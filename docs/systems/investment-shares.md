@@ -17,3 +17,14 @@
 ## 規劃介面
 
 輸入日期、池與商武發展、各持股槽、外交、艦隊數、手頭現金、剩餘必要支出。輸出不只金額，還包括交易步數、跨月狀態、可達上限、後續商路變化及何時達到事件門檻。以到結局的路徑比較「現在投入」「保留現金先跑一趟」「改走有空份額的港」，而非用固定每百分點權重。
+
+## 第二輪：現有測試對照與覆蓋缺口
+
+以 Core `5428524bb603e82517995bfc050d36f3369ab873` 讀測例，其中基線已跑月結單元；其他功能考卷在此尚未重新執行。
+
+- `MonthlyInvestmentLedgerTests.TownSettlementConvertsBothPoolsAndCreditsOnlyTheLocalRegion` 直接走轉換：發展度 4900/3900→5126/4051，兩個池 25001/13001→0；只加本地勢力 1000→1011/1007。
+- 考卷 `ExecuteCommercialInvest_0004`：巴斯拉 #38 的 8805 交易，股 66→71、池 0→8805、現金 500000→491195。 `CalcInvestRange_0006/7` 同港商 1750、軍 1800。這些不是跨月連投測試。
+- `RestockTownSpecialties_0001/2/3` 港 0 的 1／3／10 月樣本驗了槽位庫存，例如 3 月槽 0 42→44、槽 1 70→74；既有十二題沒有從非零 `MonthlyBought` 證實清零。待加 D0：偶月分類 7、已開槽、Base20/Dev500，初始庫存 3、購入 4，1 月兩欄保留，2 月預測 22/0；同港未開放槽應保留。
+- 待加 D1：月底進交易，核對舊級距、扣款和過一天；由遊戲日期入口跑到月結，再打開下一筆看新單價。只跑一個隔離定點 fixture，不開種子新局。
+
+既有入口：`dotnet test src/Uw4.Core.Tests/Uw4.Core.Tests.csproj -c Release --filter 'FullyQualifiedName~MonthlyInvestmentLedgerTests|DisplayName~RestockTownSpecialties_|DisplayName~CalcInvestRange_|DisplayName~ExecuteCommercialInvest_'`，保留 Core 快照的 `exams/` 和 `data/`。
