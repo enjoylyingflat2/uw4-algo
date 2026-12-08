@@ -71,3 +71,6 @@ Windows `.NET 10.0.404`；固定版 Core 與測試均成功編譯。篩選既有
 - [ ] [海上補給](systems/navigation-supply.md#第二輪把借用量與疲勞分開驗)：固定同版一日配對，逐船比對借用順序、剩餘量、疲勞及碼頭顯示。
 - [ ] [麗璐結局](systems/lil-ending-gate.md)：以固定七證／六證及指定港口做正反例，再由每一證反查兩軌材料、合成與海搜。本項未等於七角需求圖完成。
 - 整合與實測由 Dot B 負責，只改本分支的研究與測例證據；Core 原版不符的交 Dot A。任何定點測試都不是正式遊戲成績。
+
+## 第二批靜態查證
+以 `cc1e6f1a2a520d66cbf1de6ea75bda87bb6358da` 繼續：[攻港／NPC](systems/port-siege-npc.md)、[甲板／地方艦隊](systems/crew-proxy.md)、[寶物與情報](systems/treasure-intel.md)、[時間](systems/time.md)。四份均記入實際入口與正反例，未跑定點所以不勾完成。舊 31 項基線仍只屬 `5428524b`。半年入口、NPC 重建、在隊條件與報酬的跨系統細節保留待驗。不得把月末收入提早花、開城當滅亡，或把情報當拿到寶物。
