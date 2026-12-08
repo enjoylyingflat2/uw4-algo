@@ -5,7 +5,7 @@
 ## 0．接手與環境
 - [x] 依序讀 README、任務書、PLAYBOOK、七份攻略；攻略是需求假說與候選路線，非策略硬規則。
 - [x] 開獨立 `dot-b/system-research` 分支，確認 GitHub Connector 可讀 `core-audit`。
-- [ ] 雲端 .NET 與授權檢出 Core 可執行；不用 Windows 或 Actions。現況：Git 可讀演算法倉庫，Core Connector 可讀，終端直連 Core 無憑證。
+- [ ] 雲端 .NET 與授權檢出 Core 可執行；不用 Windows 或 Actions。現況：Git 可讀演算法倉庫、Connector 可讀 Core；Linux 已安裝並確認 .NET SDK 10.0.405，終端仍未能檢出私人 Core。需要唯讀工作區存取或帶 SHA 的完整 Core 原始碼壓縮檔。
 
 ## 1．逐一拆解系統
 每項交付 `docs/systems/<system>.md`：檔案與方法、可用狀態與輸出、公式含整數取整／截斷、跨系統依賴、邊界例，以及同一 Core SHA 的定點對照。只有讀碼或手算就標「待實測」，不勾完成。定點案例不跑新局種子。疑點記錄成公開給該專案讀者的最小可核對現象：SHA、入口、預期／實際、是否影響可行路徑；回報 Dot A，不改 Core 或繞過。
@@ -59,3 +59,6 @@
 
 ## 不手配權重：先可行，再比剩餘天數
 先用任務相依圖找必要資源／前置，排除水糧、補給、現金或事件條件不允許的安排。對剩餘路線做成對估算：當前路線與改走候選路線的「已花天數＋剩餘結局天數」相比，同時包含籌錢、跑港、等月初、戰後補船與重整的時間。同一港口可同時賺錢和推前置時只計一次；可並行的前置不把工期全加總。錢和船不是獨立分數：只看它們能否讓關鍵路徑提早。未知等待或損失先報區間；無法區分時保留多個候選，不用任意獎勵分硬選，也不讓「提早戰敗」因天數少而得高分。
+
+## 第一批研究快照
+以下已推送讀碼與定點手算，表格項目仍不勾（沒有 Core 實測）：[交易](systems/trade.md)、[航海補給](systems/navigation-supply.md)、[劇情前置](systems/story-prerequisites.md)、[投資持股](systems/investment-shares.md)、[外交](systems/diplomacy.md)、[海戰](systems/naval-battle.md)、[船體改造](systems/ship-refit.md)。下一批：攻港與 NPC 重建、甲板／地方艦隊、寶物情報及時間更新；先填一項再接下一項。固定版大型船追加艙與 PLAYBOOK 的差異記於改造文件，待查合規 UI 與 DK4PK，不依賴此差異。
