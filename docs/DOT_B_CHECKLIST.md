@@ -65,3 +65,9 @@
 
 ## 第一批執行基線
 Windows `.NET 10.0.404`；固定版 Core 與測試均成功編譯。篩選既有 `MonthlyInvestmentLedgerTests`、`WartimeInvestmentAuditTests`、`HiddenPortTrendPriceDriftTests`、`NpcStockPriceWidthAuditTests`、`RemodelDoubleArmorTests`、`RemodelUniqueRoomTests`、`SupplyVillageTests`。這是環境與相關回歸基線，研究新增邊界要逐條配上可重現案例再打勾。無種子、無正式通關重播。
+
+## 當前分工與下一輪驗收
+- [ ] 交易與投資：查定點測試是否真的覆蓋跨月改價、槽庫存重置。沒有現成測例的部分分開寫，不把 31 項基線冒充成這兩條都過。
+- [ ] [海上補給](systems/navigation-supply.md#第二輪把借用量與疲勞分開驗)：固定同版一日配對，逐船比對借用順序、剩餘量、疲勞及碼頭顯示。
+- [ ] [麗璐結局](systems/lil-ending-gate.md)：以固定七證／六證及指定港口做正反例，再由每一證反查兩軌材料、合成與海搜。本項未等於七角需求圖完成。
+- 整合與實測由 Dot B 負責，只改本分支的研究與測例證據；Core 原版不符的交 Dot A。任何定點測試都不是正式遊戲成績。
