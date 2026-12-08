@@ -5,7 +5,7 @@
 ## 0．接手與環境
 - [x] 依序讀 README、任務書、PLAYBOOK、七份攻略；攻略是需求假說與候選路線，非策略硬規則。
 - [x] 開獨立 `dot-b/system-research` 分支，確認 GitHub Connector 可讀 `core-audit`。
-- [ ] 雲端 .NET 與授權檢出 Core 可執行；不用 Windows 或 Actions。現況：Git 可讀演算法倉庫、Connector 可讀 Core；Linux 已安裝並確認 .NET SDK 10.0.405，終端仍未能檢出私人 Core。需要唯讀工作區存取或帶 SHA 的完整 Core 原始碼壓縮檔。
+- [x] 定點驗證環境：使用者授權 Windows 本機獨立快照（不切主工作樹、不用 Actions）。`core-audit` `5428524bb603e82517995bfc050d36f3369ab873` 既有測試 31 過、0 失敗、0 略過；涵蓋投資月結、價格、船艙與補給村的回歸。未跑新局種子、未寫 Bot，也沒有把這批既有測試當成全部研究公式已對答案。雲端仍只能逐檔讀 Core；現階段不再需要另補 ZIP。
 
 ## 1．逐一拆解系統
 每項交付 `docs/systems/<system>.md`：檔案與方法、可用狀態與輸出、公式含整數取整／截斷、跨系統依賴、邊界例，以及同一 Core SHA 的定點對照。只有讀碼或手算就標「待實測」，不勾完成。定點案例不跑新局種子。疑點記錄成公開給該專案讀者的最小可核對現象：SHA、入口、預期／實際、是否影響可行路徑；回報 Dot A，不改 Core 或繞過。
@@ -62,3 +62,6 @@
 
 ## 第一批研究快照
 以下已推送讀碼與定點手算，表格項目仍不勾（沒有 Core 實測）：[交易](systems/trade.md)、[航海補給](systems/navigation-supply.md)、[劇情前置](systems/story-prerequisites.md)、[投資持股](systems/investment-shares.md)、[外交](systems/diplomacy.md)、[海戰](systems/naval-battle.md)、[船體改造](systems/ship-refit.md)。下一批：攻港與 NPC 重建、甲板／地方艦隊、寶物情報及時間更新；先填一項再接下一項。固定版大型船追加艙與 PLAYBOOK 的差異記於改造文件，待查合規 UI 與 DK4PK，不依賴此差異。
+
+## 第一批執行基線
+Windows `.NET 10.0.404`；固定版 Core 與測試均成功編譯。篩選既有 `MonthlyInvestmentLedgerTests`、`WartimeInvestmentAuditTests`、`HiddenPortTrendPriceDriftTests`、`NpcStockPriceWidthAuditTests`、`RemodelDoubleArmorTests`、`RemodelUniqueRoomTests`、`SupplyVillageTests`。這是環境與相關回歸基線，研究新增邊界要逐條配上可重現案例再打勾。無種子、無正式通關重播。
