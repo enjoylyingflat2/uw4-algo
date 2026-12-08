@@ -11,6 +11,7 @@
 | `guides/0_拉斐爾.md` … `guides/6_蒂雅.md` | 七位主角各一份攻略：用語、卡住時的檢查順序、提醒、繞不過的對手、每件證怎麼拿。檔名的數字就是主角編號。 |
 | `docs/HERO_STARTING_STATES.md` | 七位主角開局狀態（資金、初始船、佔有率、初始夥伴、特殊規則與譯名對照），全部取自 `uw4-game` 開局資料。 |
 | `docs/UW4_GAME_REFERENCE.md` | `uw4-game` 七角驗收現況與卡點、Bot 進入點與指令、商品／商路／港口資料檔索引、規則書目錄與 Core 關鍵公式速查。 |
+| `docs/TASK_DOT_B_SYSTEM_RESEARCH.md` | Dot B 的任務書：先把每個系統拆開研究透、做計算器並對答案，最後才合成 Bot。合格線 10 年內。 |
 | `docs/HANDOFF_REVIEW.md` | 交接前檢核報告：已修錯誤、規則查證結論、待主人拍板事項與交接狀態判斷。 |
 | `README.md` | 這份：怎麼工作、規則紅線、分工。 |
 
