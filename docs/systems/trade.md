@@ -17,6 +17,8 @@
 
 **別把往返當進度。** 杏太郎同局重播有兩次綠角／希拉雷奧湟空航，693 個動作只兩次開交易後取消，無成交、事件旗標或物品變動；同局真正賣貨則清 20 格、入帳 27,382。路線若再次回到同港，應分開記成交、必要前置、可達性改變與合法補給；發現空轉才重估，不能光因經過同一補給港就判失敗。案例源自 [Core 既有重播，第二百五十二批](https://github.com/enjoylyingflat2/uw4-game/blob/df589d12e05e0310e9b1ba2cd5129d680f414112/docs/reviews/core-audit/CORE_TRIAGE.md)，未另跑種子，未驗替代路徑。
 
+**完整 Core 補貨／報價定點（`dd96b814`）：** [倫敦 #51 測例](../../checks/core-restock-and-quote/DotBRestockAndQuoteTests.cs) 固定 20% 股、發展 9936。三月未補貨，庫存／本月已買／正常配額維持 70／6／8；十月符合補貨，變 74／0／14。只執行補貨再開價，單價仍 727；另把品類指數由 100 變 120，舊清單還是 727，重開才是 873。兩項狀態不可混用：翻月不保證重置配額，有貨也不保證漲跌，開價要看當下行情。Windows 獨立副本一例通過；這裡直接呼叫補貨與開價，**未經時鐘跑完整月初**，指數 120 是控制條件。重現：將測例放固定 Core 獨立副本的 `src/Uw4.Core.Tests/Unit/`，執行 `dotnet test src/Uw4.Core.Tests/Uw4.Core.Tests.csproj -c Release --filter FullyQualifiedName~DotBRestockAndQuoteTests`。
+
 **手動的定點對照（既有考卷，未重跑）：** [倫敦零持股、無主計長](https://github.com/enjoylyingflat2/uw4-game/blob/dd96b81408e8e2dd0a79388c8728e685b42c9844/exams/trade/flow/flow_trade_0014.exam.json#L1303-L1339) 試買一份 #99，扣 825，庫存 42→41、本月購入 0→1、品類價格指數 100→101、前進一日，結算不擲骰。未覆蓋再買或跨月。
 
 **可重用的對照（未重跑）：** [漢堡地方艦隊既有測例](https://github.com/enjoylyingflat2/uw4-game/blob/dd96b81408e8e2dd0a79388c8728e685b42c9844/src/Uw4.Core.Tests/Rules/W64SiegeTradeAndLoadTests.TradeAndLoad.cs#L131-L179) 賣一格三級南瓜得 2,160。買入量 q、售後買前單價 p：貨艙記原價 p，購入量加 q、庫存減 q；地方艦隊費用另記折扣，投資只看營收扣買貨所剩。這不是玩家手動交易或跨月補貨的證據。手動路線不能借用地方艦隊折扣。
