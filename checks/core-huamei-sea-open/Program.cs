@@ -52,7 +52,7 @@ bool MainFleet(int person)=>w.Persons[person].ForceId==w.PlayerForceId&&!w.Fleet
 Check(w.WorldTick==1354&&f.CurrentTownId==49&&s.PlayedEvents.Contains(141)&&s.PlayedEvents.Contains(142)&&MainFleet(28),"same confirmed Manila E141");
 Check(MainFleet(14)&&!MainFleet(25)&&(w.Items[178].Flags&4)==0,"James present and no Sevi/material at start");
 if(args.Length==1){Console.WriteLine("PASS original Manila t1354 E141/E142, #28 retained, E134/#178 absent.");return;}
-Check(args.Length==2&&args[1]=="calicut-sevi","known continuation mode");
+Check(args.Length==2&&args[1] is "calicut-sevi" or "basra-al" or "basra-al-e40-accept","known continuation mode");
 if(s.Pending.Screen==ScreenId.PlazaMenu){Send(new LeaveFacility());Dialogs();}
 uint baseGold=force.TreasuryGold;
 Console.WriteLine($"Continuation starts t{w.WorldTick}, public gold {s.Screen.TownInfo?.TreasuryGold}; W/F/C {ship.Water}/{ship.Food}/{ship.SailorCount}; fatigue {f.Fatigue}.");
@@ -66,8 +66,42 @@ Send(new EnterFacility(0));Dialogs();
 Check(t==4074&&w.WorldTick==t&&before==37748&&force.TreasuryGold==before&&baseGold==38974&&s.PlayedEvents.Contains(134)&&MainFleet(25)&&MainFleet(28)&&MainFleet(14)&&
       s.PlayedEvents.Contains(141)&&s.PlayedEvents.Contains(142)&&(w.Items[178].Flags&4)==0,"actual E134 recruit Sevi, preserve opening; no #178");
 Console.WriteLine($"PASS E134 at t{t}->{w.WorldTick}: Sevi joined, entry gold {before}->{force.TreasuryGold}, route gold {baseGold}->{force.TreasuryGold}, E141/E142 retained, #178 absent; {string.Join(" | ",s.DialogLog.TakeLast(6).Select(l=>l.Text))}.");
+if(args[1]=="calicut-sevi")return;
+Check(w.WorldTick==4074&&MainFleet(25)&&!MainFleet(20)&&s.PlayedEvents.Contains(134)&&
+      !s.PlayedEvents.Contains(129),"true Calicut anchor with Sevi but no Al");
+if(s.Pending.Screen==ScreenId.PlazaMenu){Send(new LeaveFacility());Dialogs();}
+uint startCash=force.TreasuryGold;
+if(!Hop(43,"哥亞",new[]{(28248,8728),(28248,8424)},true))return;
+if(!Hop(40,"馬斯喀特",new[]{(26744,7400),(26520,7368)},true))return;
+if(s.Pending.Screen==ScreenId.EventChoiceMenu)
+{
+ Check(w.WorldTick==5484&&f.CurrentTownId==40&&(f.NavigationFlags&8)==0&&force.TreasuryGold==37240&&
+       ship.Water==41&&ship.Food==43&&ship.SailorCount==57&&f.Fatigue==38&&
+       MainFleet(25)&&MainFleet(28)&&!MainFleet(20)&&s.PlayedEvents.Contains(134)&&s.PlayedEvents.Contains(141)&&
+       !s.PlayedEvents.Contains(129)&&(w.Items[178].Flags&4)==0,"first unresolved Muscat choice at the actual safe port");
+ Console.WriteLine($"PASS first genuine stop in Muscat, E129/#20/#178 not reached. Public choice [{string.Join(" | ",s.Pending.MenuOptions?.Select(q=>q.Text)??[])}]; dialog: {string.Join(" | ",s.DialogLog.TakeLast(8).Select(l=>l.Text))}.");
+ if(args[1]=="basra-al")return;
+ var choice=s.Pending.MenuOptions?.SingleOrDefault(x=>x.Enabled&&x.Text=="好啊！");
+ Check(choice is not null,"Public accepting option for E40");
+ Send(new ChooseMenuItem(choice!.Index));Dialogs();
+ Check(w.WorldTick==5484&&force.TreasuryGold==37240&&s.PlayedEvents.Contains(40)&&
+       force.DiplomaticStates[13]==1&&s.Pending.Screen==ScreenId.TownSceneView&&MainFleet(25)&&!MainFleet(20),
+       "accepted E40 alliance; same port/date, no resource charge, no Al yet");
+ Console.WriteLine($"E40 accepted explicitly once at t{w.WorldTick}; Wooding diplomacy now allied (1), gold remains {force.TreasuryGold}; not a mandatory policy claim.");
+}
+Check(args[1]=="basra-al-e40-accept"&&s.PlayedEvents.Contains(40),"unique accept continuation");
+if(!Hop(41,"荷姆茲",new[]{(26344,7176),(26264,7000)},true))return;
+if(!Hop(38,"巴斯拉",new[]{(26200,7112),(25928,7112),(25368,6712)},true))return;
+uint basraTick=w.WorldTick, basraGold=force.TreasuryGold;
+Check(!MainFleet(20)&&!s.PlayedEvents.Contains(129),"Al not yet met before tavern");
+Send(new EnterFacility(4));Dialogs();
+Check(s.PlayedEvents.Contains(129)&&MainFleet(20)&&MainFleet(25)&&MainFleet(28)&&s.PlayedEvents.Contains(141)&&
+      s.PlayedEvents.Contains(134)&&w.WorldTick==basraTick&&force.TreasuryGold==basraGold&&(w.Items[178].Flags&4)==0,"E129 accepted Al to main fleet, prior prerequisites preserved, no material");
+Console.WriteLine($"PASS Basra tavern E129 t{basraTick}, route gold {startCash}->{force.TreasuryGold}, recruitment free/same tick, #20/#25/#28 main fleet, #178 absent; {string.Join(" | ",s.DialogLog.TakeLast(8).Select(l=>l.Text))}");
 bool Hop(int id,string name,(int X,int Y)[] via,bool continuation=false){
  if(s.Pending.Screen!=ScreenId.OceanSceneView){
+ if(continuation&&s.Pending.Screen!=ScreenId.TownSceneView)
+ {Console.WriteLine($"FIRST STOP before departing towards {name}: actual {f.CurrentTownId} t{w.WorldTick}; W/F/C {ship.Water}/{ship.Food}/{ship.SailorCount}; fatigue {f.Fatigue}, gold {force.TreasuryGold}; {s.Pending.Screen} {s.Pending.Text}.");return false;}
  Send(new EnterFacility(3));Dialogs(!continuation);
  if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==54)Yes();
  Console.WriteLine($"Dep {name} tick {w.WorldTick}, {ship.Water}/{ship.Food}/{ship.SailorCount}, fatigue {f.Fatigue}, gold {force.TreasuryGold}");
