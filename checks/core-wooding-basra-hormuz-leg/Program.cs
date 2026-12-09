@@ -31,7 +31,8 @@ bool maldonadoObserve=modeArg=="legal-west-e254-veracruz-observe";
 bool veracruzCanary=modeArg=="legal-west-veracruz-return-canary";
 bool veracruzReturn=veracruzCanary||modeArg=="legal-west-veracruz-return-azores";
 bool havanaDeclaration=modeArg=="legal-west-veracruz-havana-declaration";
-bool havanaArena=modeArg=="legal-west-veracruz-havana-arena";
+bool havanaBounded=modeArg=="legal-west-veracruz-havana-bounded";
+bool havanaArena=havanaBounded||modeArg=="legal-west-veracruz-havana-arena";
 bool havanaTarget=havanaArena||modeArg=="legal-west-veracruz-havana-target";
 bool havanaSecondIntel=havanaTarget||modeArg=="legal-west-veracruz-havana-second-intel";
 bool havanaFirstIntel=havanaSecondIntel||modeArg=="legal-west-veracruz-havana-first-intel";
@@ -400,7 +401,7 @@ foreach(bool buy in new[]{false,true})
     if(veracruzReturn) ReturnVeracruzToAzores(s,veracruzCanary);
     if(maldonadoObserve) ObserveCaribbeanFleetMarkers(s);
     if(veracruzReadiness) InspectVeracruzBoardingRoster(s,veracruzCrewPrep);
-    if(havanaSighting)ReturnVeracruzToAzores(s,false,havanaSighting:true,havanaDeclaration:havanaDeclaration,havanaFirstIntel:havanaFirstIntel,havanaSecondIntel:havanaSecondIntel,havanaTarget:havanaTarget,havanaArena:havanaArena,havanaStaff:havanaStaff,havanaOutports:havanaOutports);
+    if(havanaSighting)ReturnVeracruzToAzores(s,false,havanaSighting:true,havanaDeclaration:havanaDeclaration,havanaFirstIntel:havanaFirstIntel,havanaSecondIntel:havanaSecondIntel,havanaTarget:havanaTarget,havanaArena:havanaArena,havanaBounded:havanaBounded,havanaStaff:havanaStaff,havanaOutports:havanaOutports);
     if(indiaE254London)
     {
         var materials = new[]{167,175,184,176};
@@ -1562,7 +1563,7 @@ static void ObserveHavanaFirstIntel(GameSession s,bool secondDrink)
     }
     Console.WriteLine($"PASS Havana single drink: public #19 {otherBefore.name}/{otherBefore.level} -> {otherAfter.name}/{otherAfter.level}; #18 unchanged, not selected in Guild. No further drinks, letter, battle, or voyage.");
 }
-static void ReturnVeracruzToAzores(GameSession s,bool canary,bool havanaSighting=false,bool havanaDeclaration=false,bool havanaFirstIntel=false,bool havanaSecondIntel=false,bool havanaTarget=false,bool havanaArena=false,bool havanaStaff=false,bool havanaOutports=false)
+static void ReturnVeracruzToAzores(GameSession s,bool canary,bool havanaSighting=false,bool havanaDeclaration=false,bool havanaFirstIntel=false,bool havanaSecondIntel=false,bool havanaTarget=false,bool havanaArena=false,bool havanaBounded=false,bool havanaStaff=false,bool havanaOutports=false)
 {
     var w=s.World;
     var fleet=w.Fleets[w.PlayerFleetId];
@@ -1738,6 +1739,37 @@ static void ReturnVeracruzToAzores(GameSession s,bool canary,bool havanaSighting
                    ships.Sum(x=>x.SailorCount)!=215||fleet.Fatigue!=18||!rel.SequenceEqual(w.Forces.SelectMany(x=>x.DiplomaticStates))||!Kept())
                     throw new InvalidOperationException("Unexpected public arena or trial changed route state: "+Evidence());
                 Console.WriteLine("PASS Havana entry only: 1000 military, three own hulls, no opposing mobile ship shown on entry; zero further clock, preserves #187, no #180 or outcome. "+Evidence());
+                if(havanaBounded)
+                {
+                    var baseline=battle.Ships.Where(x=>x.FleetId==w.PlayerFleetId).ToDictionary(x=>x.MobileSlot);
+                    var flag=baseline[0]; var port=battle.Siege!;
+                    if(flag.ScreenX is not double fx||flag.ScreenY is not double fy||port.ScreenX is not double px||port.ScreenY is not double py)
+                        throw new InvalidOperationException("The public battle screen has no flagship or city center.");
+                    int heading=(int)Math.Round(Math.Atan2(px-fx,fy-py)*128/Math.PI)&255;
+                    Console.WriteLine($"BASELINE fixed visible heading {heading}, own orig {flag.Heading} projected flag {fx:F1}/{fy:F1} port {px:F1}/{py:F1}; cap96.");
+                    bool stopped=false;
+                    for(int frame=1;frame<=96;frame++)
+                    {
+                        Send(s,new SailStep(1,Heading:heading,BattleFrames:1));Drain(s);
+                        var now=s.Screen.NavalBattle;
+                        var curr=now?.Ships.Where(x=>x.FleetId==w.PlayerFleetId).ToArray()??Array.Empty<BattleShipView>();
+                        int defense=now?.Siege?.MilitaryDev??-1;
+                        bool changed=defense>=0&&defense<1000;
+                        bool loss=curr.Length!=baseline.Count||curr.Any(x=>baseline[x.MobileSlot].Durability-x.Durability>=10||x.SailorCount<baseline[x.MobileSlot].SailorCount);
+                        bool unexpected=s.Pending.Screen!=ScreenId.NavalBattleView||defense<0;
+                        if(changed||loss||unexpected||frame==96)
+                        {
+                            Console.WriteLine($"BASELINE END frame {frame}; defense {defense}, first decrease {changed}, abort hull/crew {loss}, unexpected {unexpected}, all current own slots/durability/crew {string.Join(" | ",curr.Select(x=>$"{x.MobileSlot}/{x.Durability}/{x.SailorCount}"))}, current opposition ships {(now?.Ships.Count(x=>x.FleetId!=w.PlayerFleetId)??-1)}, #187 kept {Kept()}; {Evidence()}");
+                            if(frame!=58||heading!=160||defense!=1000||changed||!loss||unexpected||
+                               !curr.Select(x=>((int)x.Durability,(int)x.SailorCount)).SequenceEqual(new[]{(68,71),(67,80),(51,63)})||
+                               w.WorldTick!=22943||own.TreasuryGold!=245377||!Kept())
+                                throw new InvalidOperationException("A different bounded result needs review, not continuation.");
+                            stopped=true;
+                            break;
+                        }
+                    }
+                    if(!stopped)throw new InvalidOperationException("No bounded stop.");
+                }
                 return;
             }
             if(s.Screen.BattleTargets!=null){Send(s,new CancelBattleTargetSelect());Drain(s);}
