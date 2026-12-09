@@ -42,7 +42,10 @@ bool eastAlex=modeArg=="legal-east-india-return"||modeArg=="legal-east-alexandri
 bool eastGeorge=eastAlex||modeArg=="legal-east-george";
 bool eastAfrica=eastGeorge||modeArg=="legal-east-africa";
 bool eastSocotra=eastAfrica||modeArg=="legal-east-socotra";
-bool asiaSeoul=modeArg=="legal-east-seoul";
+bool asiaReturnRest=modeArg=="legal-east-return-rest";
+bool asiaReturn=asiaReturnRest||modeArg=="legal-east-return";
+bool asiaMacau=modeArg=="legal-east-return-macau";
+bool asiaSeoul=asiaMacau||asiaReturn||modeArg=="legal-east-seoul";
 bool asia=asiaSeoul||modeArg is "legal-east-aceh" or "legal-east-brunei";
 bool asiaBrunei=asiaSeoul||modeArg=="legal-east-brunei";
 bool indiaPreGate=asia||eastSocotra||modeArg=="legal-east-india-pregate";
@@ -219,6 +222,8 @@ foreach(bool buy in new[]{false,true})
     }
     if(asia) ReachAceh(s,asiaBrunei);
     if(asiaSeoul) ReachSeoul(s);
+    if(asiaReturn) ProbeSeoulReturn(s,asiaReturnRest);
+    if(asiaMacau) ProbeMacauReturn(s);
     if(eastAfrica) ReachEastAfrica(s,eastGeorge,eastAlex);
     if(continueWest) ReachSocotra(s,skipKarachi,mogadishu,sofala,george,georgeRefit,skipLuandaRest,north,fullNorth,tackNorth,toIberia,toLisbon,toMed,toAlex,cashProbe,london,atlantic);
     if(returning){
@@ -381,6 +386,62 @@ static void ReachSeoul(GameSession s)
        (w.Items[167].Flags&4)==0||(w.Items[184].Flags&4)==0 || w.Forces[w.PlayerForceId].SeaAreaInfluence[5]>=2000)
         throw new InvalidOperationException("Mismatch for true #186 without #188/#179: "+Info(s));
     Console.WriteLine($"PASS actual #186 at Seoul tick {w.WorldTick}, +{w.WorldTick-start} from Brunei, East influence {w.Forces[w.PlayerForceId].SeaAreaInfluence[5]}, treasury {w.Forces[w.PlayerForceId].TreasuryGold}, #167/#184 preserved, no #188/#179.");
+}
+static void ProbeSeoulReturn(GameSession s,bool rest)
+{
+    var w=s.World; var fleet=w.Fleets[w.PlayerFleetId];
+    if(fleet.CurrentTownId!=57||!s.PlayedEvents.Contains(162)||(w.Items[186].Flags&4)==0)
+        throw new InvalidOperationException("Missing the actual Seoul state: "+Info(s));
+    if(s.Pending.Screen==ScreenId.PlazaMenu){Send(s,new LeaveFacility());Drain(s);}
+    ManualLeg(s,54,"杭州",new[]{(33944,6104),(33624,6552),(33480,6632)},0,0,0,0,harborManeuver:true);
+    ManualLeg(s,55,"泉州",new[]{(33560,6600),(33656,6600),(33656,6808),(33320,7176)},11528,270,225,61,harborManeuver:true);
+    if(rest)Rest(s);
+    uint before=w.WorldTick;
+    try
+    {
+        ManualLeg(s,49,"馬尼拉",new[]{(33288,7288),(33272,8392),(33416,8392)},0,0,0,0,harborManeuver:true);
+    }
+    catch(InvalidOperationException ex) when(s.Pending.Screen==ScreenId.CrewGoneMenu ||
+          (s.Pending.Screen==ScreenId.OceanSceneView && s.Screen.Ocean?.Water==0 && s.Screen.Ocean?.Food==0))
+    {
+        var ships=fleet.ShipInstanceIds.Where(i=>i!=208).Select(i=>w.Ships[i]).ToArray();
+        int water=ships.Sum(h=>(int)h.Water), food=ships.Sum(h=>(int)h.Food), crew=ships.Sum(h=>(int)h.SailorCount);
+        if(rest?(before!=12008||w.WorldTick!=13584||s.Pending.Screen!=ScreenId.OceanSceneView||
+                 water!=0||food!=0||crew!=215||fleet.Fatigue!=86):
+                (before!=11528||w.WorldTick!=13632||s.Pending.Screen!=ScreenId.CrewGoneMenu))
+            throw new InvalidOperationException("Fixed safe-stop outcome changed: "+Info(s),ex);
+        if(fleet.CurrentTownId==49||s.PlayedEvents.Contains(6)||(w.Items[178].Flags&4)!=0||(w.Items[185].Flags&4)!=0||(w.Items[186].Flags&4)==0)
+            throw new InvalidOperationException("Incorrect landing, reward or earlier material state after the safe stop: "+Info(s));
+        Console.WriteLine($"PASS guarded return (rest={rest}): {before}->{w.WorldTick}, public {s.Pending.Screen}; stores {water}/{food}, crew {crew}, fatigue {fleet.Fatigue}; no Manila landing; #186 retained. {Info(s)}");
+        return;
+    }
+    throw new InvalidOperationException("Fixed boundary no longer stops before Manila: "+Info(s));
+}
+static void ProbeMacauReturn(GameSession s)
+{
+    var w=s.World; var fleet=w.Fleets[w.PlayerFleetId]; var force=w.Forces[w.PlayerForceId];
+    if(fleet.CurrentTownId!=57||!s.PlayedEvents.Contains(162)||(w.Items[186].Flags&4)==0)
+        throw new InvalidOperationException("Missing the actual Seoul state: "+Info(s));
+    if(s.Pending.Screen==ScreenId.PlazaMenu){Send(s,new LeaveFacility());Drain(s);}
+    uint start=w.WorldTick,cash=force.TreasuryGold;
+    ManualLeg(s,54,"杭州",new[]{(33944,6104),(33624,6552),(33480,6632)},0,0,0,0,harborManeuver:true);
+    ManualLeg(s,55,"泉州",new[]{(33560,6600),(33656,6600),(33656,6808),(33320,7176)},11528,270,225,61,harborManeuver:true);
+    uint quanzhou=force.TreasuryGold;
+    Rest(s);
+    Console.WriteLine($"Quanzhou rest ends with treasury {force.TreasuryGold}; net cash {((long)force.TreasuryGold-quanzhou)}.");
+    ManualLeg(s,56,"澳門",new[]{(33288,7288),(32888,7576),(32680,7544)},0,0,0,0,harborManeuver:true);
+    Console.WriteLine($"Macau actual dock {w.WorldTick}, treasury {force.TreasuryGold}.");
+    if(fleet.Fatigue>=35)Rest(s);
+    ManualLeg(s,81,"吉阿丁",new[]{(32120,8840),(31944,8840)},0,0,0,0,harborManeuver:true);
+    int before=force.SeaAreaInfluence[4]; uint tick=w.WorldTick,gold=force.TreasuryGold;
+    if((w.RuinStates[24]&1)!=0||before>=2000)throw new InvalidOperationException("Expected unvisited Southeast ruin below 2000");
+    Send(s,new EnterFacility(11));Drain(s);
+    Console.WriteLine($"Ruin observations: state {w.RuinStates[24]}, influence {before}->{force.SeaAreaInfluence[4]}, cash {cash} / {gold}->{force.TreasuryGold}; inventory 178/185/186/167/184 {string.Join(',',new[]{178,185,186,167,184}.Select(i=>w.Items[i].Flags&4))}; last dialogues {string.Join(',',s.DialogLog.TakeLast(6).Select(d=>d.MsgId))}.");
+    if((w.RuinStates[24]&1)==0 || tick!=13818 || force.SeaAreaInfluence[4]!=before+40 || w.WorldTick!=tick||force.TreasuryGold!=gold||
+       (w.Items[178].Flags&4)!=0||(w.Items[185].Flags&4)!=0||(w.Items[186].Flags&4)==0 ||
+       (w.Items[167].Flags&4)==0||(w.Items[184].Flags&4)==0)
+        throw new InvalidOperationException("Expected free, zero-time ruin #24 without SEA materials: "+Info(s));
+    Console.WriteLine($"PASS Macau route with prerequisite #24: {start}->{tick} (+{tick-start}); influence {before}->{force.SeaAreaInfluence[4]}, ruin no fee/no time, treasury {cash}->{gold}; #186/#167/#184 retained and no #178/#185.");
 }
 static void ReachEastAfrica(GameSession s,bool eastGeorge,bool eastAlex)
 {

@@ -46,6 +46,15 @@ foreach(var (hero,ev,town,first,second,map,proof,addSecond,expected) in new[]{
     if(!lines.SequenceEqual(new int?[]{2518})||s.Screen.Panel is not ItemDetailPanel after||after.Item.ItemId!=map||!Owned(map)||Owned(proof)||tick!=w.WorldTick||cash!=w.Forces[w.PlayerForceId].TreasuryGold)
         throw new InvalidOperationException($"Map #{map} no-new-view control differs: {s.Pending.Screen}, lines {string.Join(',',lines)}");
     Console.WriteLine($"Map #{map} public detail Use returns to the same item detail, no map view; messages {string.Join(',',lines)}, no cost/day and not consumed.");
+    int usageStart=s.DialogLog.Count;
+    Send(s,new PanelOp(PanelOpKind.ItemUsage));Drain(s);
+    var usage=s.DialogLog.Skip(usageStart).ToArray();
+    if(!usage.Select(l=>l.MsgId).SequenceEqual(new int?[]{3877}) ||
+       s.Screen.Panel is not ItemDetailPanel usageDetail||usageDetail.Item.ItemId!=map||
+       !Owned(map)||Owned(proof)||tick!=w.WorldTick||cash!=w.Forces[w.PlayerForceId].TreasuryGold)
+        throw new InvalidOperationException("The map icon did not preserve its public detail/legend behavior.");
+    Console.WriteLine($"Icon legend only: {string.Join(" | ",usage.Select(l=>l.DisplayText??l.Text))}");
+
 
     bool Owned(int item)=>(w.Items[item].Flags&4)!=0;
 }
