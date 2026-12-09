@@ -9,7 +9,11 @@ string? modeArg=args.Skip(1).SingleOrDefault();
 bool skipKarachi=modeArg=="legal-west-africa-skip";
 bool skipLuandaRest=modeArg=="legal-west-george-skip-rest";
 bool toLisbon=modeArg=="legal-west-lisbon";
-bool checkE31=modeArg=="legal-west-alexandria-e31";
+bool battleKeep=modeArg=="legal-west-e31-keep";
+bool battleBeam=modeArg=="legal-west-e31-beam";
+bool battleAnchor=modeArg=="legal-west-e31-anchor";
+bool checkBattle=battleAnchor||battleKeep||battleBeam;
+bool checkE31=checkBattle||modeArg=="legal-west-alexandria-e31";
 bool toAlex=checkE31||modeArg=="legal-west-alexandria";
 bool toMed=toAlex||modeArg=="legal-west-tunis";
 bool toIberia=toMed||toLisbon||modeArg=="legal-west-seville";
@@ -61,7 +65,7 @@ foreach(bool buy in new[]{false,true})
     var gold=w.Forces[w.PlayerForceId];
     uint start=w.WorldTick, startGold=gold.TreasuryGold;
     var s=GameSession.StartGame(w,data.Texts,GameOptions.Original,new MemorySaveSlotStore(),
-        new FileWorldSource(data.SavesDir),data.Library,eventState:legal?new EventStateSnapshot(Enumerable.Range(1,400).Where(i=>i is not (37 or 38 or 143) && !(legalWest && i==243) && !(mogadishu && i==156) && !(sofala && i==76) && !(george && i is (107 or 117)) && !(calicut && i==118) && !(directIndia && i==100) && !(indiaMaterial && i is (101 or 102 or 197 or 103 or 198)) && !(indiaPreGate && i==224) && !((toMed||eastAlex) && i==253) && !(eastAfrica && i is (156 or 76)) && !(eastGeorge && i is (107 or 117)) && !((toAlex||eastAlex) && i is (254 or 108)) && !(checkE31 && i==31)).ToDictionary(i=>i,_=>new EventRecordState{Locked=true})):extend?new EventStateSnapshot(Enumerable.Range(1,400).Where(i=>i!=243&&(!early||i is not (38 or 143))).ToDictionary(i=>i,_=>new EventRecordState{Locked=true})):null,resumeFromSave:!legal);
+        new FileWorldSource(data.SavesDir),data.Library,eventState:legal?new EventStateSnapshot(Enumerable.Range(1,400).Where(i=>i is not (37 or 38 or 143) && !(legalWest && i==243) && !(mogadishu && i==156) && !(sofala && i==76) && !(george && i is (107 or 117)) && !(calicut && i==118) && !(directIndia && i==100) && !(indiaMaterial && i is (101 or 102 or 197 or 103 or 198)) && !(indiaPreGate && i==224) && !((toMed||eastAlex) && i==253) && !(eastAfrica && i is (156 or 76)) && !(eastGeorge && i is (107 or 117)) && !((toAlex||eastAlex) && i is (254 or 108)) && !(checkE31 && i==31) && !(checkBattle && i==12)).ToDictionary(i=>i,_=>new EventRecordState{Locked=true})):extend?new EventStateSnapshot(Enumerable.Range(1,400).Where(i=>i!=243&&(!early||i is not (38 or 143))).ToDictionary(i=>i,_=>new EventRecordState{Locked=true})):null,resumeFromSave:!legal);
     Drain(s);
     if(legal)
     {
@@ -201,6 +205,7 @@ foreach(bool buy in new[]{false,true})
     if(eastAfrica) ReachEastAfrica(s,eastGeorge,eastAlex);
     if(continueWest) ReachSocotra(s,skipKarachi,mogadishu,sofala,george,georgeRefit,skipLuandaRest,north,fullNorth,tackNorth,toIberia,toLisbon,toMed,toAlex);
     if(checkE31) ProbeAlexDeparture(s);
+    if(checkBattle) ProbeBattle(s,battleBeam,battleAnchor);
     if(extend&&missingForce<0) ReachRequiredPier(s,east,early);
 }
 static void ReachLegalWest(GameSession s,bool east,bool directIndia)
@@ -493,6 +498,45 @@ static void ReportE31(GameSession s,uint depart)
     if(w.WorldTick-depart!=160||s.Screen.InNavalBattle!=true||commanders?.Contains(44)!=true||(w.Items[182].Flags&4)!=0)
         throw new InvalidOperationException($"Expected E31 at +160 with battle commander #44, but no reward: {Info(s)}");
     Console.WriteLine($"E31 after legal departure at tick {w.WorldTick} (+{w.WorldTick-depart}), battle commanders {string.Join(',',commanders)}; no #182 or proof.");
+}
+static void ProbeBattle(GameSession s,bool beam,bool anchor)
+{
+    var w=s.World;
+    var init=s.Screen.NavalBattle??throw new InvalidOperationException("Expected legitimate E31 battle");
+    int enemy=init.Ships.First(x=>w.Fleets[x.FleetId].CommanderPersonId==44).FleetId;
+    int main=w.PlayerFleetId;
+    BattleShipView Flag(NavalBattleViewState b,int f)=>b.Ships.Where(x=>x.FleetId==f).OrderBy(x=>x.ShipSlot).First();
+    var own=Flag(init,main);
+    var theirs=Flag(init,enemy);
+    const int frames=360;
+    uint t0=w.WorldTick;
+    int? ownFirst=null,enemyFirst=null;
+    var scan0=s.EventScans.Count;
+    var endOwn=own;
+    var endEnemy=theirs;
+    var bearing=(int)Math.Round(Math.Atan2(theirs.FineX-own.FineX,-(theirs.FineY-own.FineY))*128/Math.PI)&255;
+    int heading=beam?(bearing+64)&255:own.Heading;
+    Console.WriteLine($"E31 battle starts: own {own.Durability}/{own.SailorCount}/{own.CannonName} at {own.FineX}/{own.FineY}, heading {own.Heading}; enemy {theirs.Durability}/{theirs.SailorCount}/{theirs.CannonName} at {theirs.FineX}/{theirs.FineY}; tested heading {heading}.");
+    int elapsed=0;
+    if(anchor){Send(s,new ToggleAnchor(true));Drain(s);}
+    for(int i=1;i<=frames;i++)
+    {
+        if(s.Pending.Screen!=ScreenId.NavalBattleView || s.Screen.InNavalBattle!=true)break;
+        Send(s,new SailStep(1,Heading:heading,BattleFrames:1)); Drain(s);
+        elapsed=i;
+        var b=s.Screen.NavalBattle;
+        if(b is null)break;
+        if(b.Ships.Any(x=>x.FleetId==main&&x.FireFx!=null))ownFirst??=i;
+        if(b.Ships.Any(x=>x.FleetId==enemy&&x.FireFx!=null))enemyFirst??=i;
+        endOwn=b.Ships.FirstOrDefault(x=>x.FleetId==main&&x.ShipSlot==0)??endOwn;
+        endEnemy=b.Ships.FirstOrDefault(x=>x.FleetId==enemy&&x.ShipSlot==0)??endEnemy;
+        if(endOwn.Durability<own.Durability/2||endOwn.SailorCount<own.SailorCount/2)break;
+    }
+    var leave=string.Join(';',s.EventScans.Skip(scan0).Where(e=>e.Kind==2).Select(e=>$"{e.W2}/{e.W3}"));
+    int expectedFrames=anchor?95:beam?176:360;
+    if(elapsed!=expectedFrames||ownFirst!=52||enemyFirst!=42||endOwn.Durability!=(anchor?33:68)||endEnemy.Durability!=73||leave!=(beam?"2/44":"")||s.PlayedEvents.Contains(12)||(w.Items[182].Flags&4)!=0)
+        throw new InvalidOperationException($"E31 condition A/B/C did not replay: {Info(s)}");
+    Console.WriteLine($"E31 small-window beam={beam}, anchor={anchor}: frames {elapsed}, ticks {w.WorldTick-t0}, first auto fire {ownFirst}/{enemyFirst}; own {endOwn.Durability}/{endOwn.SailorCount}, enemy {endEnemy.Durability}/{endEnemy.SailorCount}; result {leave}; E12 {s.PlayedEvents.Contains(12)}, #182 {(w.Items[182].Flags&4)!=0}; {Info(s)}");
 }
 static void FitCompass(GameSession s,bool optional)
 {
