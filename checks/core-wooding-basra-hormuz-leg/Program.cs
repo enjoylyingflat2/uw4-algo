@@ -29,8 +29,9 @@ bool veracruzCanary=modeArg=="legal-west-veracruz-return-canary";
 bool veracruzReturn=veracruzCanary||modeArg=="legal-west-veracruz-return-azores";
 bool havanaDeclaration=modeArg=="legal-west-veracruz-havana-declaration";
 bool havanaFirstIntel=modeArg=="legal-west-veracruz-havana-first-intel";
+bool havanaOutports=modeArg=="legal-west-veracruz-havana-known-outports";
 bool havanaStaff=modeArg=="legal-west-veracruz-havana-staff";
-bool havanaSighting=havanaStaff||havanaFirstIntel||havanaDeclaration||modeArg=="legal-west-veracruz-havana-sighting";
+bool havanaSighting=havanaOutports||havanaStaff||havanaFirstIntel||havanaDeclaration||modeArg=="legal-west-veracruz-havana-sighting";
 bool veracruzCrewPrep=havanaSighting||modeArg=="legal-west-veracruz-boarding-prepare";
 bool veracruzReadiness=veracruzCrewPrep||modeArg=="legal-west-veracruz-boarding-readiness";
 bool westE254BristolRest=veracruzReadiness||veracruzReturn||maldonadoObserve||veracruzIntel||modeArg=="legal-west-e254-london-veracruz-rest";
@@ -392,7 +393,7 @@ foreach(bool buy in new[]{false,true})
     if(veracruzReturn) ReturnVeracruzToAzores(s,veracruzCanary);
     if(maldonadoObserve) ObserveCaribbeanFleetMarkers(s);
     if(veracruzReadiness) InspectVeracruzBoardingRoster(s,veracruzCrewPrep);
-    if(havanaSighting)ReturnVeracruzToAzores(s,false,havanaSighting:true,havanaDeclaration:havanaDeclaration,havanaFirstIntel:havanaFirstIntel,havanaStaff:havanaStaff);
+    if(havanaSighting)ReturnVeracruzToAzores(s,false,havanaSighting:true,havanaDeclaration:havanaDeclaration,havanaFirstIntel:havanaFirstIntel,havanaStaff:havanaStaff,havanaOutports:havanaOutports);
     if(indiaE254London)
     {
         var materials = new[]{167,175,184,176};
@@ -1337,6 +1338,28 @@ static void ReachVeracruzFromLondon(GameSession s,bool restBristol)
         throw;
     }
 }
+static void CheckKnownHavanaOutports(GameSession s)
+{
+    var w=s.World; var player=w.Forces[w.PlayerForceId]; var f=w.Fleets[w.PlayerFleetId];
+    uint t=w.WorldTick,gold=player.TreasuryGold; int events=s.PlayedEvents.Count;
+    Send(s,new OpenRouteMap());Drain(s);
+    if(s.Screen.RouteMap?.AreaId!=6){Send(s,new SwitchRouteMapArea(6));Drain(s);}
+    var initial=s.Screen.RouteMap?.Frame??throw new InvalidOperationException("Missing public region");
+    if(!initial.ForceBarIds.Contains(18))throw new InvalidOperationException("Havana target has no public force button");
+    Send(s,new SelectRouteMapForce(18));Drain(s);
+    var frame=s.Screen.RouteMap?.Frame??throw new InvalidOperationException("Missing public force map");
+    var ports=frame.Ports.Where(p=>p.TownId!=255&&!string.IsNullOrEmpty(p.Tooltip)&&!p.Tooltip.StartsWith("？？？"))
+        .Select(p=>(p.TownId, Marker:p.Frame, Label:p.Tooltip.Split('\n',2)[0])).ToArray();
+    Console.WriteLine($"Public known ports: {string.Join('|',ports.Select(p=>$"{p.TownId}/{p.Label}, marker={p.Marker}"))}.");
+    var lit=ports.Where(p=>p.Marker is 1 or 3).ToArray();
+    if(!ports.Select(p=>p.TownId).Order().SequenceEqual(new[]{61,65})||lit.Length!=1||lit[0].TownId!=61)
+        throw new InvalidOperationException("Exact true Havana public known-port comparison did not reproduce.");
+    Console.WriteLine($"Known public #18 held ports (lit only): {string.Join('|',lit.Select(p=>p.Label))}; known non-capital={lit.Count(p=>p.TownId!=61)}.");
+    Send(s,new CloseRouteMapForceInfo());Drain(s);Send(s,new CloseRouteMap());Drain(s);
+    if(t!=22924||w.WorldTick!=t||player.TreasuryGold!=gold||gold!=245387||f.CurrentTownId!=61||
+       s.PlayedEvents.Count!=events||s.Pending.Screen!=ScreenId.TownSceneView)
+       throw new InvalidOperationException("Observation changed true Havana state.");
+}
 static void ObserveHavanaStaff(GameSession s)
 {
     var w=s.World; var f=w.Fleets[w.PlayerFleetId]; var gold=w.Forces[w.PlayerForceId].TreasuryGold;
@@ -1426,7 +1449,7 @@ static void ObserveHavanaFirstIntel(GameSession s)
         throw new InvalidOperationException("Unexpected cost, time, plot, diplomacy, or items on Havana intel probe.");
     Console.WriteLine($"PASS Havana single drink: public #19 {otherBefore.name}/{otherBefore.level} -> {otherAfter.name}/{otherAfter.level}; #18 unchanged, not selected in Guild. No further drinks, letter, battle, or voyage.");
 }
-static void ReturnVeracruzToAzores(GameSession s,bool canary,bool havanaSighting=false,bool havanaDeclaration=false,bool havanaFirstIntel=false,bool havanaStaff=false)
+static void ReturnVeracruzToAzores(GameSession s,bool canary,bool havanaSighting=false,bool havanaDeclaration=false,bool havanaFirstIntel=false,bool havanaStaff=false,bool havanaOutports=false)
 {
     var w=s.World;
     var fleet=w.Fleets[w.PlayerFleetId];
@@ -1578,6 +1601,7 @@ static void ReturnVeracruzToAzores(GameSession s,bool canary,bool havanaSighting
         Console.WriteLine($"PASS one Havana leg with four boarding officers, +{arrival-22625u} ticks, public resupply fee {246209u-cash}, sea unique foreign tooltips {publicHover.Count}, harbor public foreign markers {markers.Length}; #187 retained, #180 absent; no battle action.");
         if(havanaFirstIntel)ObserveHavanaFirstIntel(s);
         if(havanaStaff)ObserveHavanaStaff(s);
+        if(havanaOutports)CheckKnownHavanaOutports(s);
         return;
     }
     Rest(s);

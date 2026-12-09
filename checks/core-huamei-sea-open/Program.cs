@@ -52,7 +52,7 @@ bool MainFleet(int person)=>w.Persons[person].ForceId==w.PlayerForceId&&!w.Fleet
 Check(w.WorldTick==1354&&f.CurrentTownId==49&&s.PlayedEvents.Contains(141)&&s.PlayedEvents.Contains(142)&&MainFleet(28),"same confirmed Manila E141");
 Check(MainFleet(14)&&!MainFleet(25)&&(w.Items[178].Flags&4)==0,"James present and no Sevi/material at start");
 if(args.Length==1){Console.WriteLine("PASS original Manila t1354 E141/E142, #28 retained, E134/#178 absent.");return;}
-Check(args.Length==2&&args[1] is "calicut-sevi" or "basra-al" or "basra-al-e40-accept" or "osaka-sakura" or "basra-al-muscat-refit" or "hormuz-public-ui" or "basra-public-ui","known continuation mode");
+Check(args.Length==2&&args[1] is "calicut-sevi" or "basra-al" or "basra-al-e40-accept" or "osaka-sakura" or "basra-al-muscat-refit" or "hormuz-public-ui" or "basra-public-ui" or "basra-return56","known continuation mode");
 if(s.Pending.Screen==ScreenId.PlazaMenu){Send(new LeaveFacility());Dialogs();}
 if(args[1]=="osaka-sakura")
 {
@@ -103,8 +103,8 @@ if(s.Pending.Screen==ScreenId.EventChoiceMenu)
        "accepted E40 alliance; same port/date, no resource charge, no Al yet");
  Console.WriteLine($"E40 accepted explicitly once at t{w.WorldTick}; Wooding diplomacy now allied (1), gold remains {force.TreasuryGold}; not a mandatory policy claim.");
 }
-Check(args[1] is "basra-al-e40-accept" or "basra-al-muscat-refit" or "hormuz-public-ui" or "basra-public-ui"&&s.PlayedEvents.Contains(40),"unique accept continuation");
-if(args[1] is "hormuz-public-ui" or "basra-public-ui")
+Check(args[1] is "basra-al-e40-accept" or "basra-al-muscat-refit" or "hormuz-public-ui" or "basra-public-ui" or "basra-return56"&&s.PlayedEvents.Contains(40),"unique accept continuation");
+if(args[1] is "hormuz-public-ui" or "basra-public-ui" or "basra-return56")
 {
     Check(RefitMuscat(),"existing Muscat refit");
     Send(new EnterFacility(3));Dialogs();
@@ -138,7 +138,7 @@ if(args[1] is "hormuz-public-ui" or "basra-public-ui")
                 Send(new EnterFacility(3));Dialogs();
                 Console.WriteLine($"PUBLIC #41 pier refuel at t{w.WorldTick}: {s.Pending.Screen}/{s.Pending.MsgId}/{s.Pending.Text}");
                 if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==54){var cost=force.TreasuryGold;Yes(); Console.WriteLine($"PUBLIC #41 replenished {ship.Water}/{ship.Food}, paid {cost-force.TreasuryGold}");}
-                if(args[1]=="basra-public-ui") ContinueBasra();
+                if(args[1] is "basra-public-ui" or "basra-return56") ContinueBasra();
                 return;
             }
             if(s.Pending.MsgId is 99 or >=70 and <=76){Check(s.AnswerYesNo(false).Accepted,"decline non-target offer");Dialogs();continue;}
@@ -200,7 +200,7 @@ bool RefitMuscat()
  Console.WriteLine($"PASS legal Muscat refit tick {tick}->{w.WorldTick}, gold {gold}->{force.TreasuryGold}, crew {crew}, supply holds {rooms.Count(x=>x==9)}->{ship.RoomTypes.Count(x=>x==9)}; #25/#28 still main fleet.");
  return true;
 }
-bool Hop(int id,string name,(int X,int Y)[] via,bool continuation=false){
+bool Hop(int id,string name,(int X,int Y)[] via,bool continuation=false,Func<OceanViewState,bool>? stop=null){
  if(s.Pending.Screen!=ScreenId.OceanSceneView){
  if(continuation&&s.Pending.Screen!=ScreenId.TownSceneView)
  {Console.WriteLine($"FIRST STOP before departing towards {name}: actual {f.CurrentTownId} t{w.WorldTick}; W/F/C {ship.Water}/{ship.Food}/{ship.SailorCount}; fatigue {f.Fatigue}, gold {force.TreasuryGold}; {s.Pending.Screen} {s.Pending.Text}.");return false;}
@@ -216,7 +216,7 @@ bool Hop(int id,string name,(int X,int Y)[] via,bool continuation=false){
  int Signed(int n)=>((n+128)&255)-128;
  for(int i=0;i<2500;i++){
   var v=s.Screen.Ocean;
-  if(s.Pending.Screen!=ScreenId.OceanSceneView||v==null||v.Water<=3||v.Food<=3||v.Fatigue>=100)break;
+  if(s.Pending.Screen!=ScreenId.OceanSceneView||v==null||v.Water<=3||v.Food<=3||v.Fatigue>=100||stop?.Invoke(v)==true)break;
   var p=via[stage];
   if(stage<via.Length-1&&Math.Abs(p.X-v.FleetX)<=8&&Math.Abs(p.Y-v.FleetY)<=8)p=via[++stage];
   int heading=(int)Math.Round(Math.Atan2(p.X-v.FleetX,-(p.Y-v.FleetY))*128/Math.PI)&255;
@@ -269,11 +269,53 @@ void ContinueBasra()
                  Yes();Check(f.CurrentTownId==38&&(f.NavigationFlags&8)==0,"Basra actual berth");
                  Console.WriteLine($"BASRA PASS true berth t{w.WorldTick}, W/F {ship.Water}/{ship.Food}, cash {force.TreasuryGold}, fatigue {f.Fatigue}.");
                  if(s.Pending.Screen==ScreenId.TownSceneView){Send(new EnterFacility(4));Dialogs();}
-                 Console.WriteLine($"BASRA readout E129={s.PlayedEvents.Contains(129)}, #20={MainFleet(20)}, #178={(w.Items[178].Flags&4)!=0}.");return;
+                 Console.WriteLine($"BASRA readout E129={s.PlayedEvents.Contains(129)}, #20={MainFleet(20)}, #178={(w.Items[178].Flags&4)!=0}.");
+                 if(args[1]=="basra-return56") TryReturn56();
+                 return;
             }
             if(s.Pending.MsgId is 99 or >=70 and <=76){Check(s.AnswerYesNo(false).Accepted,"decline non-target");Dialogs();continue;}
             break;
         }
     }
     Console.WriteLine($"BASRA SAFE STOP t{w.WorldTick}, W/F {ship.Water}/{ship.Food}; {s.Pending.Screen}, {s.Pending.Text}");
+}
+
+void TryReturn56()
+{
+    Check(w.WorldTick==6617&&f.CurrentTownId==38&&MainFleet(20)&&MainFleet(25),"True Basra starting state");
+    if(s.Pending.Screen==ScreenId.TavernMenu){Send(new SelectTavernMenu(4));Dialogs();}
+    uint start=w.WorldTick, gold=force.TreasuryGold;
+    Send(new OpenRouteMap());Dialogs();
+    Send(new SwitchRouteMapArea(3));Dialogs();
+    var chart=s.Screen.RouteMap!;
+    var frame=chart.Frame!;
+    var r=frame.Routes.SingleOrDefault(l=>l.RouteId==56);
+    bool Visible((int X,int Y) p)=>p.X is >=16 and <624&&p.Y is >=64 and <464&&
+       !frame.Fog.Any(a=>p.X>=a.X&&p.X<a.X+a.W&&p.Y>=a.Y&&p.Y<a.Y+a.H);
+    bool seen=r is { Points.Count:4 }&&r.Points.All(Visible);
+    Console.WriteLine($"RETURN56 public {chart.AreaName}, route visible={seen}, t{start}, cash {gold}.");
+    Send(new CloseRouteMap());Dialogs();
+    Check(w.WorldTick==start&&force.TreasuryGold==gold,"Read-only public map");
+    if(!seen)return;
+    var via=r!.Points.Skip(1).Select(p=>
+        (X:chart.Left+(int)Math.Round((p.X-16+0.5)*chart.Width/608),
+         Y:chart.Top+(int)Math.Round((p.Y-64+0.5)*chart.Height/400))).ToArray();
+    int leg=0; uint at=start; double credit=double.PositiveInfinity; string reason="none";
+    bool arrived=Hop(41,"荷姆玆",via,continuation:true,stop:ShouldStop);
+    Console.WriteLine($"RETURN56 result arrived={arrived}, reason={reason}, t{w.WorldTick}, cash {force.TreasuryGold}, W/F/C {ship.Water}/{ship.Food}/{ship.SailorCount}, fatigue {f.Fatigue}.");
+    Check(MainFleet(20)&&MainFleet(25)&&(w.Items[178].Flags&4)==0,"Same quest state, no false material");
+    Check(!arrived&&reason=="96-tick stall"&&w.WorldTick==7077&&force.TreasuryGold==35311&&ship.Water==142&&ship.Food==143&&ship.SailorCount==57&&f.Fatigue==31&&s.Pending.Screen==ScreenId.OceanSceneView,"Exact first route reverse safety stop; no berth");
+    bool ShouldStop(OceanViewState ov)
+    {
+       uint t=w.WorldTick;
+       var p=via[leg];
+       if(leg<via.Length-1&&Math.Abs(p.X-ov.FleetX)<=8&&Math.Abs(p.Y-ov.FleetY)<=8)
+       {p=via[++leg];credit=double.PositiveInfinity;at=t;}
+       double dx=p.X-ov.FleetX,dy=p.Y-ov.FleetY,d=Math.Sqrt(dx*dx+dy*dy);
+       if(credit-d>=16){credit=d;at=t;}
+       if(t-at>=96)reason="96-tick stall";
+       else if(t-start>=950)reason="duration";
+       else if(ov.Water<=12||ov.Food<=12||ov.Fatigue>=80)reason="resources";
+       return reason!="none";
+    }
 }
