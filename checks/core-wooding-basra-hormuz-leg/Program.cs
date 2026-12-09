@@ -31,9 +31,10 @@ bool maldonadoObserve=modeArg=="legal-west-e254-veracruz-observe";
 bool veracruzCanary=modeArg=="legal-west-veracruz-return-canary";
 bool veracruzReturn=veracruzCanary||modeArg=="legal-west-veracruz-return-azores";
 bool havanaDeclaration=modeArg=="legal-west-veracruz-havana-declaration";
-bool havanaBounded=modeArg=="legal-west-veracruz-havana-bounded";
+bool havanaFitAttack=modeArg=="legal-west-veracruz-havana-fit-bounded";
+bool havanaBounded=havanaFitAttack||modeArg=="legal-west-veracruz-havana-bounded";
 bool havanaArena=havanaBounded||modeArg=="legal-west-veracruz-havana-arena";
-bool havanaFit=modeArg=="legal-west-veracruz-havana-fit";
+bool havanaFit=havanaFitAttack||modeArg=="legal-west-veracruz-havana-fit";
 bool havanaTarget=havanaFit||havanaArena||modeArg=="legal-west-veracruz-havana-target";
 bool havanaSecondIntel=havanaTarget||modeArg=="legal-west-veracruz-havana-second-intel";
 bool havanaFirstIntel=havanaSecondIntel||modeArg=="legal-west-veracruz-havana-first-intel";
@@ -402,7 +403,7 @@ foreach(bool buy in new[]{false,true})
     if(veracruzReturn) ReturnVeracruzToAzores(s,veracruzCanary);
     if(maldonadoObserve) ObserveCaribbeanFleetMarkers(s);
     if(veracruzReadiness) InspectVeracruzBoardingRoster(s,veracruzCrewPrep);
-    if(havanaSighting)ReturnVeracruzToAzores(s,false,havanaSighting:true,havanaDeclaration:havanaDeclaration,havanaFirstIntel:havanaFirstIntel,havanaSecondIntel:havanaSecondIntel,havanaTarget:havanaTarget,havanaArena:havanaArena,havanaBounded:havanaBounded,havanaFit:havanaFit,havanaStaff:havanaStaff,havanaOutports:havanaOutports);
+    if(havanaSighting)ReturnVeracruzToAzores(s,false,havanaSighting:true,havanaDeclaration:havanaDeclaration,havanaFirstIntel:havanaFirstIntel,havanaSecondIntel:havanaSecondIntel,havanaTarget:havanaTarget,havanaArena:havanaArena,havanaBounded:havanaBounded,havanaFit:havanaFit,havanaFitAttack:havanaFitAttack,havanaStaff:havanaStaff,havanaOutports:havanaOutports);
     if(indiaE254London)
     {
         var materials = new[]{167,175,184,176};
@@ -1564,7 +1565,7 @@ static void ObserveHavanaFirstIntel(GameSession s,bool secondDrink)
     }
     Console.WriteLine($"PASS Havana single drink: public #19 {otherBefore.name}/{otherBefore.level} -> {otherAfter.name}/{otherAfter.level}; #18 unchanged, not selected in Guild. No further drinks, letter, battle, or voyage.");
 }
-static void ReturnVeracruzToAzores(GameSession s,bool canary,bool havanaSighting=false,bool havanaDeclaration=false,bool havanaFirstIntel=false,bool havanaSecondIntel=false,bool havanaTarget=false,bool havanaArena=false,bool havanaBounded=false,bool havanaFit=false,bool havanaStaff=false,bool havanaOutports=false)
+static void ReturnVeracruzToAzores(GameSession s,bool canary,bool havanaSighting=false,bool havanaDeclaration=false,bool havanaFirstIntel=false,bool havanaSecondIntel=false,bool havanaTarget=false,bool havanaArena=false,bool havanaBounded=false,bool havanaFit=false,bool havanaFitAttack=false,bool havanaStaff=false,bool havanaOutports=false)
 {
     var w=s.World;
     var fleet=w.Fleets[w.PlayerFleetId];
@@ -1737,8 +1738,10 @@ static void ReturnVeracruzToAzores(GameSession s,bool canary,bool havanaSighting
                 if(!fleet.ShipInstanceIds.SequenceEqual(originalFleet)||ships[2].CannonId!=originalCannon||ships[2].EquipmentFlags!=hull||!ships[2].SailConfig.SequenceEqual(sail)||
                    Enumerable.Range(0,originalRooms.Length).Any(i=>ships[2].RoomTypes[i]!=(i==10?8:originalRooms[i]))||!durability.SequenceEqual(ships.Select(q=>q.Durability))||w.WorldTick!=23020||own.TreasuryGold!=227377||Water()!=670||Food()!=667||Crew()!=215||fleet.Fatigue!=13||!Kept())
                     throw new InvalidOperationException("Settled public fit differs: "+Info(s));
-                Console.WriteLine($"PUBLIC FIT settled {t0}->{w.WorldTick}, {g0}->{own.TreasuryGold}, supplies {Water()}/{Food()}, crew {Crew()} fatigue {fleet.Fatigue}; slot10 changed from boarding room to gun room; later battle not run");
-                return;
+                Console.WriteLine($"PUBLIC FIT settled {t0}->{w.WorldTick}, {g0}->{own.TreasuryGold}, supplies {Water()}/{Food()}, crew {Crew()} fatigue {fleet.Fatigue}; slot10 changed from boarding room to gun room.");
+                if(!havanaFitAttack)return;
+                Send(s,new SelectShipSlot(-1));Drain(s);Send(s,new SelectShipyardMenu(5));Drain(s);
+                if(s.Pending.Screen!=ScreenId.TownSceneView)throw new InvalidOperationException("Expected legal exit to town "+Evidence());
             }
             var rel=w.Forces.SelectMany(x=>x.DiplomaticStates).ToArray();
             Send(s,new EnterFacility(3));Drain(s); for(int guard=0;guard<8 && s.Pending.Kind==PendingKind.YesNo;guard++){if(!s.AnswerYesNo(false).Accepted)throw new InvalidOperationException("Decline provisioning rejected");Drain(s);} Send(s,new SelectPierMenu(0));Drain(s); Send(s,new SelectDepartMenu(0));Drain(s);
@@ -1758,8 +1761,8 @@ static void ReturnVeracruzToAzores(GameSession s,bool canary,bool havanaSighting
                    battle.Siege is not {TownName:"哈瓦那",SharePercent:0,MilitaryDev:1000}||
                    battle.Ships.Count!=3||battle.Ships.Any(x=>x.FleetId!=w.PlayerFleetId)||
                    !battle.Ships.Select(x=>(int)x.Durability).SequenceEqual(new[]{68,67,53})||
-                   w.WorldTick!=22924||own.TreasuryGold!=245377||ships.Sum(x=>x.Water)!=670||ships.Sum(x=>x.Food)!=667||
-                   ships.Sum(x=>x.SailorCount)!=215||fleet.Fatigue!=18||!rel.SequenceEqual(w.Forces.SelectMany(x=>x.DiplomaticStates))||!Kept())
+                   w.WorldTick!=(havanaFitAttack?23020u:22924u)||own.TreasuryGold!=(havanaFitAttack?227377u:245377u)||ships.Sum(x=>x.Water)!=670||ships.Sum(x=>x.Food)!=667||
+                   ships.Sum(x=>x.SailorCount)!=215||fleet.Fatigue!=(havanaFitAttack?13:18)||!rel.SequenceEqual(w.Forces.SelectMany(x=>x.DiplomaticStates))||!Kept())
                     throw new InvalidOperationException("Unexpected public arena or trial changed route state: "+Evidence());
                 Console.WriteLine("PASS Havana entry only: 1000 military, three own hulls, no opposing mobile ship shown on entry; zero further clock, preserves #187, no #180 or outcome. "+Evidence());
                 if(havanaBounded)
@@ -1783,9 +1786,14 @@ static void ReturnVeracruzToAzores(GameSession s,bool canary,bool havanaSighting
                         if(changed||loss||unexpected||frame==96)
                         {
                             Console.WriteLine($"BASELINE END frame {frame}; defense {defense}, first decrease {changed}, abort hull/crew {loss}, unexpected {unexpected}, all current own slots/durability/crew {string.Join(" | ",curr.Select(x=>$"{x.MobileSlot}/{x.Durability}/{x.SailorCount}"))}, current opposition ships {(now?.Ships.Count(x=>x.FleetId!=w.PlayerFleetId)??-1)}, #187 kept {Kept()}; {Evidence()}");
-                            if(frame!=58||heading!=160||defense!=1000||changed||!loss||unexpected||
-                               !curr.Select(x=>((int)x.Durability,(int)x.SailorCount)).SequenceEqual(new[]{(68,71),(67,80),(51,63)})||
-                               w.WorldTick!=22943||own.TreasuryGold!=245377||!Kept())
+                            if(heading!=160||unexpected||!Kept()||
+                               (havanaFitAttack?
+                                   frame!=60||defense!=990||!changed||loss||
+                                   !curr.Select(x=>((int)x.Durability,(int)x.SailorCount)).SequenceEqual(new[]{(68,71),(67,80),(53,64)})||
+                                   w.WorldTick!=23040||own.TreasuryGold!=227377||Water()!=649||Food()!=645||fleet.Fatigue!=15:
+                                   frame!=58||defense!=1000||changed||!loss||
+                                   !curr.Select(x=>((int)x.Durability,(int)x.SailorCount)).SequenceEqual(new[]{(68,71),(67,80),(51,63)})||
+                                   w.WorldTick!=22943||own.TreasuryGold!=245377))
                                 throw new InvalidOperationException("A different bounded result needs review, not continuation.");
                             stopped=true;
                             break;
