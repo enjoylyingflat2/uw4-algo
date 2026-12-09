@@ -6,7 +6,7 @@
 |---|---|---|---|
 | 北海 | #148 | 倫敦 E287→交易所 E290 交兩艙葡萄酒，開城門；帶阿姆斯特丹地圖 #162 探遺跡 #0→E108 給 #174。flag28 已設，再進阿姆斯特丹酒館 E132→#181。 | E133 北海碼頭，費南德在主隊或卡米爾加入→#155。 |
 | 地中海 |  #149 | E47 海雷丁已滅或被威壓→#175；E301→伊斯坦堡公會／城門→探遺跡 #8→E110→#182。 | E147 地中海碼頭，費南德在主隊→#156。 |
-| 非洲 | #150 | E117 聖喬治、遺跡 #10 已探→#176；索法拉 E37/E38（埃斯皮諾沙滅亡或被威壓、非洲第一）→#183。 | E138 非洲碼頭，人物 #17 在主隊→#157。 |
+| 非洲 | #150 | E117 聖喬治、遺跡 #10 已探→#176；索法拉 E37/E38（埃斯皮諾沙滅亡或從屬玩家、非洲第一）→#183。 | E138 非洲碼頭，人物 #17 在主隊→#157。 |
 | 印度洋 | #151 | E140 首名＋納哥普爾滅亡或被威壓→#177；E306→E307→E308，巴斯拉公會驗九種香料各一→#184。 | E141 印度洋旅館，費南德在主隊→#158。 |
 | 東南亞 | #152 | E66/E67/E68 按局勢取 #185；E109 後持有白金 #41，麻六甲城門 E295→#178。 | E154 地區酒館後 E155 地區碼頭，卡米爾已加入→#159。 |
 | 東亞 | #153 | 科爾夫村 #22 的 E338→#179；E59 或 E123→#186，兩路的勢力及事件條件不同。 | E151 東亞碼頭，費南德在主隊或卡米爾加入→#160。 |
@@ -31,4 +31,6 @@ E63 本身要求 E28 已完成、克利福德仍存在，所以自然流程的 E
 - **杭州 E59：** 玩家東亞第一，李家 #3 滅亡或從屬玩家。此事件排除的是已完成 **E123**（觸發表的事件索引從 0 起算），不是 E122。
 - **海上 E123：** 李家與庫恩商會 #16 都仍存在，且都未從屬玩家；陸上先完成東南亞 E49→雅加達 E50→E51→東南亞 E53，再接東亞 E55→杭州設施 #4 E149（須與庫恩結盟）→雅加達同類設施 E150→進港 E56。E53 另須普雷依拉商會 #15 滅亡、從屬玩家，或該商會在東南亞的影響力 **不等於 500**。不要提早滅／收李家或庫恩再指望走此支；先估算保住兩方並往返港口的成本，再比較杭州 E59。E123 是出海掃描，不是再進港；兩路均給 #186，沒有實跑路線天數。 [觸發表](https://github.com/enjoylyingflat2/uw4-game/blob/dd96b81408e8e2dd0a79388c8728e685b42c9844/data/event_all_triggers_2.json)・[腳本](https://github.com/enjoylyingflat2/uw4-game/blob/dd96b81408e8e2dd0a79388c8728e685b42c9844/data/event_all_scripts_2.json)・[掃描入口](https://github.com/enjoylyingflat2/uw4-game/blob/dd96b81408e8e2dd0a79388c8728e685b42c9844/src/Uw4.Core/Events/EventEngine.cs#L247-L267)（靜態）。
 
-**證據與範圍：** 固定 Core `0132cf31779b143fb459e90da81ffb80f49471c4` 的 [觸發表](https://github.com/enjoylyingflat2/uw4-game/blob/0132cf31779b143fb459e90da81ffb80f49471c4/data/event_all_triggers_2.json)、[腳本](https://github.com/enjoylyingflat2/uw4-game/blob/0132cf31779b143fb459e90da81ffb80f49471c4/data/event_all_scripts_2.json)。細節見[地中海](lil-mediterranean-proof.md)、[印度洋](lil-indian-ocean-proof.md)、[東南亞](lil-southeast-asia-proof.md)、[新大陸](lil-newworld-proof.md)、[結局](lil-ending-gate.md)。全七區的材料與合成入口已列，北海各路實際成本、東亞兩路實際時間、索法拉兩支腳本條件與 E63 後物件去向仍待對照；**未做同局通關或定點實測，不作速度成績**。
+非洲索法拉 #183：非洲第一＋埃斯皮諾沙滅亡走 E37；非洲第一＋埃斯皮諾沙**已從屬玩家**走 E38，普通同盟、降持股或從屬別家都不能替代。E36 完成與否只改演出，兩路都給物，不要求額外金錢、貨物或遊戲日；E138 合成時會收走兩件材料。[觸發表](https://github.com/enjoylyingflat2/uw4-game/blob/dd96b81408e8e2dd0a79388c8728e685b42c9844/data/event_all_triggers_2.json#L38-L40)・[腳本](https://github.com/enjoylyingflat2/uw4-game/blob/dd96b81408e8e2dd0a79388c8728e685b42c9844/data/event_all_scripts_2.json#L38-L40)（靜態）。
+
+**證據與範圍：** 固定 Core `0132cf31779b143fb459e90da81ffb80f49471c4` 的 [觸發表](https://github.com/enjoylyingflat2/uw4-game/blob/0132cf31779b143fb459e90da81ffb80f49471c4/data/event_all_triggers_2.json)、[腳本](https://github.com/enjoylyingflat2/uw4-game/blob/0132cf31779b143fb459e90da81ffb80f49471c4/data/event_all_scripts_2.json)。細節見[地中海](lil-mediterranean-proof.md)、[印度洋](lil-indian-ocean-proof.md)、[東南亞](lil-southeast-asia-proof.md)、[新大陸](lil-newworld-proof.md)、[結局](lil-ending-gate.md)。全七區的材料與合成入口已列，北海各路實際成本、東亞兩路實際時間、索法拉實際路線成本與 E63 後物件去向仍待對照；**未做同局通關或定點實測，不作速度成績**。
