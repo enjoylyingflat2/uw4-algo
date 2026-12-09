@@ -15,6 +15,8 @@
 
 自動步進只用當前風向，不把晴／暴風直接乘進航速。800×800 海格、半年季節和風偏移可改逆風分類；每步先過世界時鐘再走船，所以午夜斷糧可在位移前取消自動航行。輸出分開記「無干擾估時」和「遇敵、風暴磨損、物資耗盡能否續跑」。見 `SailingRules.ConditionsAt`、`OceanFlow.cs`、`SeaHazardRules.cs`。
 
+**自動抵達邊界：** [`AutoSailTick`](https://github.com/enjoylyingflat2/uw4-game/blob/df589d12e05e0310e9b1ba2cd5129d680f414112/src/Uw4.Core/Sailing/SailingRules.AutoSail.cs#L164-L225) 到達終點和中繼點不同。給定 A=0、中繼 B=10、終港 C=30，每 tick 固定配額10：第1 tick 配額恰好扣完，目標換 C、位置仍0；第2 tick 按對 B 的距離算已走10，立刻對齊 C 並寫到港。用普通插值會錯算3 ticks。這是讀碼定點，不是實港測速。
+
 ### 手動另算，速度不可直接和自動數字比較
 
 手動用**旗艦**帆力和即時水手；算風速、帆角與潮流，自動不吃同一套。Core 的帆力裁減取航向與風向直接相減的絕對值，不是環形最短角。潮流改速率，不直接加橫向位移；先沿船頭移動／碰岸，才轉舵。手動為 128 細像素／世界像素，自動用世界像素，換成實際到達目標的 ticks 再比較。源碼見 [`SailingRules.cs:CalcShipRawSpeed`](https://github.com/enjoylyingflat2/uw4-game/blob/406c4401e01aede53cb5da37d3929aab1d857977/src/Uw4.Core/Sailing/SailingRules.cs#L494-L562)。
