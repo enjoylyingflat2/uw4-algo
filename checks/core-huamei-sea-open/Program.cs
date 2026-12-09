@@ -233,12 +233,15 @@ if(args[1] is "hormuz-public-ui" or "basra-public-ui" or "basra-return56" or "ba
     Check(s.Pending.Screen==ScreenId.PierMenu,"public pier predeparture");
     Send(new SelectPierMenu(0));Dialogs();Send(new SelectDepartMenu(0));Dialogs();
     int Sign(int h)=>((h+128)&255)-128;
+    uint? firstHormuzIcon=null;
+    uint hormuzDepart=w.WorldTick;
     for(int i=0;i<1500;i++)
     {
         var v=s.Screen.Ocean;
         if(v==null||s.Pending.Screen!=ScreenId.OceanSceneView||v.Water<=3||v.Food<=3||v.Fatigue>=90)break;
         var sc=v.Scene;
         var icon=sc?.GroundIcons.FirstOrDefault(x=>x.TownId==41);
+        if(icon!=null)firstHormuzIcon??=w.WorldTick;
         int heading=228; // NW sea chart approach; no hard-coded target coordinate.
         if(sc!=null&&icon!=null){
           var p=sc.TexelToWorld(icon.Left+16,icon.Top+16);
@@ -254,7 +257,9 @@ if(args[1] is "hormuz-public-ui" or "basra-public-ui" or "basra-return56" or "ba
             Console.WriteLine($"PUBLIC prompt at t{w.WorldTick}: {s.Pending.MsgId} {s.Pending.Text}");
             if(s.Pending.MsgId is >=70 and <=76 && s.Pending.Text?.Contains("荷姆玆",StringComparison.Ordinal)==true)
             {
+                uint promptTick=w.WorldTick;
                 Yes(); Check(f.CurrentTownId==41&&(f.NavigationFlags&8)==0,"real #41 arrival");
+                Console.WriteLine($"BERTH41 departure {hormuzDepart}; first live icon {firstHormuzIcon?.ToString()??"not observed"}; named prompt {promptTick}; committed {w.WorldTick}.");
                 Console.WriteLine($"PASS #41 real berth t{w.WorldTick}, W/F {ship.Water}/{ship.Food}, fatigue {f.Fatigue}, cash {force.TreasuryGold}");
                 Send(new EnterFacility(3));Dialogs();
                 Console.WriteLine($"PUBLIC #41 pier refuel at t{w.WorldTick}: {s.Pending.Screen}/{s.Pending.MsgId}/{s.Pending.Text}");
@@ -364,15 +369,17 @@ void ContinueBasra()
     Send(new SelectPierMenu(0));Dialogs();Send(new SelectDepartMenu(0));Dialogs();
     var initial=s.Screen.Ocean!;
     int stage=0, x=initial.FleetX, y=initial.FleetY;
+    uint? firstBasraIcon=null, finalApproach=null;
     int Sign(int h)=>((h+128)&255)-128;
     for(int i=0;i<1600;i++)
     {
         var v=s.Screen.Ocean;
         if(v==null||s.Pending.Screen!=ScreenId.OceanSceneView||v.Water<=3||v.Food<=3||v.Fatigue>=90)break;
         if(stage==0 && v.FleetY-y>=105){stage=1; x=v.FleetX;}
-        if(stage==1 && x-v.FleetX>=250){stage=2;}
+        if(stage==1 && x-v.FleetX>=250){stage=2; finalApproach=w.WorldTick;}
         var sc=v.Scene;
         var icon=sc?.GroundIcons.FirstOrDefault(a=>a.TownId==38);
+        if(icon!=null)firstBasraIcon??=w.WorldTick;
         int heading=stage==0?149:stage==1?192:218;
         if(sc!=null&&icon!=null){
           var p=sc.TexelToWorld(icon.Left+40,icon.Top+56);
@@ -387,7 +394,9 @@ void ContinueBasra()
         if(s.Pending.Kind==PendingKind.YesNo){
             Console.WriteLine($"BASRA public prompt at t{w.WorldTick}: {s.Pending.MsgId} {s.Pending.Text}");
             if(s.Pending.MsgId is >=70 and <=76 && s.Pending.Text?.Contains("巴斯拉",StringComparison.Ordinal)==true){
+                 uint promptTick=w.WorldTick;
                  Yes();Check(f.CurrentTownId==38&&(f.NavigationFlags&8)==0,"Basra actual berth");
+                 Console.WriteLine($"BERTH38 last approach {finalApproach?.ToString()??"not observed"}; first live icon {firstBasraIcon?.ToString()??"not observed"}; named prompt {promptTick}; committed {w.WorldTick}.");
                  Console.WriteLine($"BASRA PASS true berth t{w.WorldTick}, W/F {ship.Water}/{ship.Food}, cash {force.TreasuryGold}, fatigue {f.Fatigue}.");
                  if(s.Pending.Screen==ScreenId.TownSceneView){Send(new EnterFacility(4));Dialogs();}
                  Console.WriteLine($"BASRA readout E129={s.PlayedEvents.Contains(129)}, #20={MainFleet(20)}, #178={(w.Items[178].Flags&4)!=0}.");

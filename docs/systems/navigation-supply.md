@@ -18,7 +18,7 @@
 
 重現：[固定開局測例](../../checks/core-raphael-opening-no-buy/Program.cs) 按現有入口以 `-p:Uw4GameRoot` 建置，執行 DLL 時在 Core 路徑後加 `--check-autosail`。原手動與自航拒絕後手動兩條均通過；未移動船隻、未測到港時間、未跑新種子。
 
-**公開海圖的終點不是靠港成功。** [同版 Core 的航行與港口掃描](https://github.com/enjoylyingflat2/uw4-game/blob/64abc277ad89318c2d6d151334e6fd861ba2f64e/src/Uw4.Core/Sailing/SailingRules.cs) 與 [船進港流程](https://github.com/enjoylyingflat2/uw4-game/blob/64abc277ad89318c2d6d151334e6fd861ba2f64e/src/Uw4.Core/Flow/OceanFlow.cs) 分開處理發現與命名靠港確認。現有華梅正常局在雅加達、摩加迪休、巴斯拉返荷姆玆有三個負案：各只試一條公開圖路，停時都有餘糧，96 ticks 未推近預定點、未收到正確港名的靠港提示。這不足以判定是近岸碰撞、像素投影或其他因素；其中荷姆玆另確定兩港己股都為零，不能自航紓解，卻不表示手動靠港違法。遠航按公開海圖只是候選；近岸改看當下港標、發現訊息及具名靠港，**確認後確實回到目標城鎮**才算抵港。該公開觀測方式已真達荷姆玆與巴斯拉，並非證明任何港都靠得上，也不把反覆掃角度當策略。各負案見[華梅航程紀錄](hua-mei-proof-graph.md)。
+**公開海圖的終點不是靠港成功。** [同版 Core 的航行與港口掃描](https://github.com/enjoylyingflat2/uw4-game/blob/64abc277ad89318c2d6d151334e6fd861ba2f64e/src/Uw4.Core/Sailing/SailingRules.cs) 與 [船進港流程](https://github.com/enjoylyingflat2/uw4-game/blob/64abc277ad89318c2d6d151334e6fd861ba2f64e/src/Uw4.Core/Flow/OceanFlow.cs) 分開處理發現與命名靠港確認。現有華梅正常局在雅加達、摩加迪休、巴斯拉返荷姆玆有三個負案：各只試一條公開圖路，停時都有餘糧，96 ticks 未推近預定點、未收到正確港名的靠港提示。這不足以判定是近岸碰撞、像素投影或其他因素；其中荷姆玆另確定兩港己股都為零，不能自航紓解，卻不表示手動靠港違法。遠航按公開海圖只是候選；近岸改看當下港標、發現訊息及具名靠港，**確認後確實回到目標城鎮**才算抵港。該公開觀測方式已真達荷姆玆與巴斯拉，並非證明任何港都靠得上，也不把反覆掃角度當策略。各負案見[華梅航程紀錄](hua-mei-proof-graph.md)。同版重跑正例逐 tick 記錄：荷姆玆首次看到目標圖示 t6,192，25 ticks 後出現具名確認 t6,217，接受同 tick 進城。巴斯拉近岸末段由 t6,345 起，目標圖示 t6,611，6 ticks 後 t6,617 提示並同 tick 進城。同時重跑巴斯拉回程 t7,077 未靠與索哥德拉補給分支。這只量出訊號和進城的時間差，不證明只要看到港標就會靠上。
 
 ## 估時
 
