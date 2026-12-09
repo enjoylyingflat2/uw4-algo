@@ -4,10 +4,12 @@ using Uw4.Core.Events;
 using Uw4.Core.Flow;
 using Uw4.Core.Persistence;
 
+bool london=args.Skip(1).Contains("london");
 var data=BotSession.GameData.Load(args[0]);
 bool materialBrest=args.Skip(1).Contains("brest-veracruz");
 bool materialMadeira=args.Skip(1).Contains("madeira-veracruz");
 bool toMaterial=materialBrest||materialMadeira;
+if(london&&!toMaterial)throw new ArgumentException("London starts require brest-veracruz or madeira-veracruz.");
 bool village=materialBrest||args.Skip(1).Contains("brest-village");
 bool brest=village||args.Skip(1).Contains("brest-direct");
 bool southern=materialMadeira||args.Skip(1).Contains("madeira-havana-south");
@@ -17,8 +19,8 @@ foreach(int holds in (brest||continueMadeira?new[]{16}:new[]{9,16}))
 {
     var w=WorldStore.Load(Path.Combine(data.SavesDir,"newgame_5.json"));
     var fleet=w.Fleets[w.PlayerFleetId];
-    fleet.CurrentTownId=(byte)(brest?1:30); // Same prepared Madeira dock in both fixed copies; no claimed prior trip.
-    fleet.PosX=(ushort)(brest?19624:18152);fleet.PosY=(ushort)(brest?4312:6376);
+    fleet.CurrentTownId=(byte)(london?0:brest?1:30); // London pair shares one prepared start; legacy modes keep their separate fixtures.
+    fleet.PosX=(ushort)(london?20136:brest?19624:18152);fleet.PosY=(ushort)(london?4280:brest?4312:6376);
     w.Towns[fleet.CurrentTownId].TownFlags|=2;
     w.CurrentFacilityId=13;
     var ships=fleet.ShipInstanceIds.Where(i=>i!=208).Select(i=>w.Ships[i]).ToArray();
@@ -33,6 +35,14 @@ foreach(int holds in (brest||continueMadeira?new[]{16}:new[]{9,16}))
     var st=new EventStateSnapshot(Enumerable.Range(1,400).Where(i=>!toMaterial||i!=121).ToDictionary(i=>i,_=>new EventRecordState{Locked=true}));
     var s=GameSession.StartGame(w,data.Texts,GameOptions.Original,new MemorySaveSlotStore(),new FileWorldSource(data.SavesDir),data.Library,st,resumeFromSave:true);
     Drain(s);
+    if(london)
+    {
+        var common=new (int X,int Y)[]{(20216,4280),(20056,4408),(19352,4472)};
+        bool reached=brest?Hop([..common,(19352,4296),(19624,4312)],"布利斯特",1):
+            Hop([..common,(18152,6376)],"馬德拉",30);
+        if(!reached||w.WorldTick!=(brest?671u:629u))throw new InvalidOperationException($"London first leg did not arrive: {Info(s)}");
+        Console.WriteLine($"London first leg to {(brest?"Bristol":"Madeira")}: tick {w.WorldTick}, funds {w.Forces[w.PlayerForceId].TreasuryGold}, water/food {ships.Sum(x=>(int)x.Water)}/{ships.Sum(x=>(int)x.Food)}, fatigue {fleet.Fatigue}.");
+    }
     Send(s,new EnterFacility(3));Drain(s);
     if(s.Pending.Kind!=PendingKind.YesNo||s.Pending.MsgId!=54)throw new InvalidOperationException($"No supply prompt: {Info(s)}");
     uint initial=w.Forces[w.PlayerForceId].TreasuryGold;
@@ -43,8 +53,8 @@ foreach(int holds in (brest||continueMadeira?new[]{16}:new[]{9,16}))
     Send(s,new SelectDepartMenu(0));Drain(s);
     uint depart=w.WorldTick;
     var at=s.Screen.Ocean??throw new InvalidOperationException($"No ocean: {Info(s)}");
-    if(at.FleetX!=(brest?19624:18152)||at.FleetY!=(brest?4312:6376)||depart!=0)throw new InvalidOperationException("Departure point/time differs from paired fixture");
-    Console.WriteLine($"{(brest?"Brest":"Madeira")} prepared {holds} holds, started {depart} at {at.FleetX}/{at.FleetY}, wind {at.WindAngle}/{at.WindSpeed}, {loaded}/{loaded}, fee {initial-w.Forces[w.PlayerForceId].TreasuryGold}.");
+    if(!london&&(at.FleetX!=(brest?19624:18152)||at.FleetY!=(brest?4312:6376)||depart!=0))throw new InvalidOperationException("Departure point/time differs from paired fixture");
+    Console.WriteLine($"{(brest?"Bristol":"Madeira")} prepared {holds} holds, started {depart} at {at.FleetX}/{at.FleetY}, wind {at.WindAngle}/{at.WindSpeed}, {loaded}/{loaded}, fee {initial-w.Forces[w.PlayerForceId].TreasuryGold}.");
     (int X,int Y)[] via=village?new[]{(19352,4296),(16880,5688),(16816,5680),(11560,7160),(11288,7160),(10856,7416)}:
         brest?new[]{(19352,4296),(11560,7160),(11288,7160),(10856,7416)}:new[]{(18152,6424),(12664,7928)};
     string end=brest?"哈瓦那":"聖約翰";
@@ -54,7 +64,7 @@ foreach(int holds in (brest||continueMadeira?new[]{16}:new[]{9,16}))
     for(int steps=0;steps<7200;steps++)
     {
         var v=s.Screen.Ocean??throw new InvalidOperationException($"No public sailing screen: {Info(s)}");
-        if(!brest&&w.WorldTick==1008)
+        if(!london&&!brest&&w.WorldTick==1008)
         {
             if(v.FleetX!=13440||v.FleetY!=7719)throw new InvalidOperationException($"Divergent paired position before 9-hold stop: {Info(s)}");
             Console.WriteLine($"Same position at tick 1008, {holds} holds, totals {v.Water}/{v.Food}, fatigue {v.Fatigue}.");
@@ -95,15 +105,16 @@ foreach(int holds in (brest||continueMadeira?new[]{16}:new[]{9,16}))
         if(!s.AnswerYesNo(false).Accepted)throw new InvalidOperationException($"Could not decline optional prompt: {Info(s)}");
         Drain(s);
     }
-    if(brest&&(ships.Sum(h=>(int)h.SailorCount)!=215||
+    if(!london&&brest&&(ships.Sum(h=>(int)h.SailorCount)!=215||
         (village?(!arrived||!resupplied||w.WorldTick!=1807||ships.Sum(h=>(int)h.Water)!=217||ships.Sum(h=>(int)h.Food)!=184||fleet.Fatigue!=51):
             (arrived||resupplied||w.WorldTick!=1776||ships.Sum(h=>(int)h.Water)!=13||ships.Sum(h=>(int)h.Food)!=5||fleet.Fatigue!=100))))
-        throw new InvalidOperationException($"Brest pair no longer matches expected stops: {Info(s)}");
-    if(!brest&&(ships.Sum(h=>(int)h.SailorCount)!=215||fleet.Fatigue!=43||
+        throw new InvalidOperationException($"Bristol pair no longer matches expected stops: {Info(s)}");
+    if(!london&&!brest&&(ships.Sum(h=>(int)h.SailorCount)!=215||fleet.Fatigue!=43||
        (holds==9?(arrived||w.WorldTick-depart!=1008||ships.Any(h=>h.Water!=0||h.Food!=0)):
           (!arrived||w.WorldTick-depart!=1198||ships.Sum(h=>(int)h.Water)!=282||ships.Sum(h=>(int)h.Food)!=286))))
         throw new InvalidOperationException($"Atlantic pair no longer matches expected stops: {Info(s)}");
-    Console.WriteLine($"{(brest?"Brest":"Madeira")} {holds} holds, village {resupplied}: arrived {arrived}, elapsed {w.WorldTick-depart}, phase {stage}, per-hull water {string.Join('/',ships.Select(h=>h.Water))}, food {string.Join('/',ships.Select(h=>h.Food))}, crew {ships.Sum(h=>(int)h.SailorCount)}, fatigue {fleet.Fatigue}; {Info(s)}");
+    Console.WriteLine($"{(brest?"Bristol":"Madeira")} {holds} holds, village {resupplied}: arrived {arrived}, elapsed {w.WorldTick-depart}, phase {stage}, per-hull water {string.Join('/',ships.Select(h=>h.Water))}, food {string.Join('/',ships.Select(h=>h.Food))}, crew {ships.Sum(h=>(int)h.SailorCount)}, fatigue {fleet.Fatigue}; {Info(s)}");
+    if(london&&!arrived)throw new InvalidOperationException($"London route stopped before the first crossing port: {Info(s)}");
     if(continueMadeira)
     {
         if(withRest)
@@ -125,9 +136,9 @@ foreach(int holds in (brest||continueMadeira?new[]{16}:new[]{9,16}))
         }
         else Hop(new[]{(12584,7896),(12472,7664),(11560,7160),(11288,7160),(10856,7416)},"哈瓦那",61);
         bool havana=fleet.CurrentTownId==61;
-        if(ships.Sum(h=>(int)h.SailorCount)!=215||
+        if(!london&&(ships.Sum(h=>(int)h.SailorCount)!=215||
             (southern?(!havana||w.WorldTick!=3602||ships.Sum(h=>(int)h.Water)!=196||ships.Sum(h=>(int)h.Food)!=203):
-                (havana||fleet.Fatigue!=100||w.WorldTick!=(withRest?3408u:2400u))))
+                (havana||fleet.Fatigue!=100||w.WorldTick!=(withRest?3408u:2400u)))))
             throw new InvalidOperationException($"Unexpected Madeira-Havana comparison outcome: {Info(s)}");
     }
     if(toMaterial)
@@ -145,9 +156,11 @@ foreach(int holds in (brest||continueMadeira?new[]{16}:new[]{9,16}))
         uint dock=w.WorldTick;
         Send(s,new EnterFacility(11));Drain(s);
         if(!s.PlayedEvents.Contains(121)||(w.Items[187].Flags&4)==0||w.WorldTick!=dock||
-            (w.Items[197].Flags&4)!=0||dock!=(brest?3021u:4953u)||w.Towns[65].ForceShares.Any(a=>a.ForceId==w.PlayerForceId&&a.SharePercent>0))
+            (w.Items[197].Flags&4)!=0||dock!=(london?(brest?3628u:5443u):(brest?3021u:4953u))||w.Towns[65].ForceShares.Any(a=>a.ForceId==w.PlayerForceId&&a.SharePercent>0))
             throw new InvalidOperationException($"E121 did not produce material #187 after the public crossing: {Info(s)}");
-        Console.WriteLine($"{(brest?"Brest via Azores":"Madeira via south")}, Veracruz E121/#187 at {dock}, treasury {w.Forces[w.PlayerForceId].TreasuryGold}; no contract and no proof.");
+        if(london&&(ships.Sum(h=>(int)h.SailorCount)!=215||w.Forces[w.PlayerForceId].TreasuryGold!=(brest?76634u:96935u)))
+            throw new InvalidOperationException($"London pair resource outcome changed: {Info(s)}");
+        Console.WriteLine($"{(brest?"Bristol via Azores":"Madeira via south")}, Veracruz E121/#187 at {dock}, treasury {w.Forces[w.PlayerForceId].TreasuryGold}; no contract and no proof.");
     }
     bool Hop((int X,int Y)[] north,string port,int portId)
     {
@@ -156,7 +169,7 @@ foreach(int holds in (brest||continueMadeira?new[]{16}:new[]{9,16}))
         Yes(s);
         Send(s,new SelectPierMenu(0));Drain(s);
         Send(s,new SelectDepartMenu(0));Drain(s);
-        Console.WriteLine($"Caribbean port publicly replenished: {before-w.Forces[w.PlayerForceId].TreasuryGold}, depart {w.WorldTick}.");
+        Console.WriteLine($"Port publicly replenished: {before-w.Forces[w.PlayerForceId].TreasuryGold}, depart {w.WorldTick}.");
         int index=0;
         for(int steps=0;steps<3600;steps++)
         {
@@ -177,7 +190,7 @@ foreach(int holds in (brest||continueMadeira?new[]{16}:new[]{9,16}))
             Drain(s);
         }
         bool landed=fleet.CurrentTownId==portId&&s.Pending.Screen==ScreenId.TownSceneView;
-        Console.WriteLine($"Caribbean {port} reached {landed}; index {index}, water {ships.Sum(h=>(int)h.Water)}, food {ships.Sum(h=>(int)h.Food)}, crew {ships.Sum(h=>(int)h.SailorCount)}, fatigue {fleet.Fatigue}; {Info(s)}");
+        Console.WriteLine($"{port} reached {landed}; index {index}, water {ships.Sum(h=>(int)h.Water)}, food {ships.Sum(h=>(int)h.Food)}, crew {ships.Sum(h=>(int)h.SailorCount)}, fatigue {fleet.Fatigue}; {Info(s)}");
         return landed;
     }
 }
