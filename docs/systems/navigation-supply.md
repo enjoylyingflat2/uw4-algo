@@ -17,6 +17,8 @@
 
 **自動抵達邊界：** [`AutoSailTick`](https://github.com/enjoylyingflat2/uw4-game/blob/df589d12e05e0310e9b1ba2cd5129d680f414112/src/Uw4.Core/Sailing/SailingRules.AutoSail.cs#L164-L225) 到達終點和中繼點不同。給定 A=0、中繼 B=10、終港 C=30，每 tick 固定配額10：第1 tick 配額恰好扣完，目標換 C、位置仍0；第2 tick 按對 B 的距離算已走10，立刻對齊 C 並寫到港。用普通插值會錯算3 ticks。這是讀碼定點，不是實港測速。
 
+**可呼叫：** [`AutoSailBudgetProjection.Evaluate`](../../calculators/AutoSailBudgetProjection.cs) 算單 tick 的自航預算。雲端 `dotnet run --project checks/auto-sail-budget/Smoke.csproj -c Release` 7 項全過，涵蓋逆風 96／160 邊界、人力減半、疲勞 49／50、划槳與逐帆取整。程式對照的 Core 檔在 `dd96b814` 與 `ca9c21d2` blob 相同。這不是到港時間；沒有執行 Core 航行或新種子。
+
 ### 手動另算，速度不可直接和自動數字比較
 
 手動用**旗艦**帆力和即時水手；算風速、帆角與潮流，自動不吃同一套。Core 的帆力裁減取航向與風向直接相減的絕對值，不是環形最短角。潮流改速率，不直接加橫向位移；先沿船頭移動／碰岸，才轉舵。手動為 128 細像素／世界像素，自動用世界像素，換成實際到達目標的 ticks 再比較。源碼見 [`SailingRules.cs:CalcShipRawSpeed`](https://github.com/enjoylyingflat2/uw4-game/blob/406c4401e01aede53cb5da37d3929aab1d857977/src/Uw4.Core/Sailing/SailingRules.cs#L494-L562)。
