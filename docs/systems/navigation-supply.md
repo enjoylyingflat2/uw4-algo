@@ -29,4 +29,6 @@
 - `FleetDailyRules:ConsumeDailySuppliesAsync,Deduct` 先扣本船，缺口先標記，再依槽序借。已實測：三艘各20水手，水／糧分別 [0,6,6] 時，換兩艘供應船的槽序令剩餘從 [0,2,4] 變 [0,4,2]；均配 [4,4,4] 則剩 [2,2,2]。三案面板都 1 日，不均配多 3 疲勞。
 - `SupplyVillageRules:Supply,MenuItems` 把每船水、糧各覆寫成 50×物資艙，不是相加。村莊補給、住宿、修理和招募是分開的，路線不能把它們視為同一服務。
 
+**可呼叫的逐日補給：** [`DailyProvisionProjection.Evaluate`](../../calculators/DailyProvisionProjection.cs) 以各船當日需求量為情境輸入，模擬逐船扣水糧、向同隊借、鼠患扣糧，分開回傳「本船用前不足」與「借完仍有缺口」。前者影響疲勞的加項，不等於完整疲勞預測。`dotnet run --project checks/daily-provisions/Smoke.csproj -c Release` 在雲端 6 項全過，含對照既有不均配狀態、鼠患先後和在港不扣。未重跑 Core；消耗需求的合法分布、實際航時和天候另算，不讀正式局 RNG。
+
 **證據：** [實測與可重跑測例](https://github.com/enjoylyingflat2/uw4-algo/blob/c6015f4edcf4ae6319f93bc567ea159110fc38d8/docs/systems/navigation-supply.md)（Core `5428524b`）；[新版出港讀碼與原版審計引用](https://github.com/enjoylyingflat2/uw4-algo/blob/c115f6553b54fb6b9b20c807bcaafd740bc2a907/docs/systems/navigation-supply.md)；[自動航行公式](https://github.com/enjoylyingflat2/uw4-game/blob/d380ba6b8a015df6ba54770207d4a96e0a6e9541/src/Uw4.Core/Sailing/SailingRules.AutoSail.cs)。自動／手動估時案例與干擾仍待對拍。
