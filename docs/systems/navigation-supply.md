@@ -98,3 +98,11 @@ public sealed class DotBResearchSupplyTests
     }
 }
 ```
+
+## 出港：遊戲允許，不代表這條路應該走
+
+重新核對 Core `d380ba6b8a015df6ba54770207d4a96e0a6e9541` 的 `src/Uw4.Core/Rules/PierRules.cs:DepartureCheck,SailableDays`。任一艘船 0 水手時拒絕（Msg29）；船員不足、待修、疲勞≥30 都只發警告。面板 ≤5 日／6–15 日各有不同警告，>15 無低補給警告；0 日只屬極低補給警告，不會被這個入口拒絕。此處只說該檢查，不推論所有劇情或設施都允許出港。
+
+Core 審計 [第二百二十七批](https://github.com/enjoylyingflat2/uw4-game/blob/d380ba6b8a015df6ba54770207d4a96e0a6e9541/docs/reviews/core-audit/CORE_TRIAGE.md) 記載：原版倫敦流程題 `flow_b2_0007` 顯示 0 日仍成功出海，32 ticks 後才耗盡水糧。這是引用 Core 維護紀錄，不是 Dot B 自行重跑；它也不代表 0 日可安全到港。與上節本機逐船實測（`5428524b`）分開記錄。
+
+計算器應分欄回傳「出港操作是否存在」「警告類別」「逐船物資與至下一個可靠補給點的風險」。第一欄直接編碼硬門檻，第三欄才是策略判斷；不把 Bot 自訂的安全預算寫成遊戲禁止。待對拍 0/5/6/15/16 日、0 水手的六個臨界案例，不需開新局種子。
