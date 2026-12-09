@@ -57,7 +57,9 @@ Check(s.Pending.Screen==ScreenId.TradingView&&offers?.Count>0,"Real market opene
 Check(offers?.Any(x=>x.CommodityId==94)!=true&&Cargo()=="94,94"&&w.WorldTick==0&&force.TreasuryGold==45000,
       "Iron comes from legitimate opening cargo, not Stockholm stock");
 Console.WriteLine("PASS title/E44 to authentic E138 without combat, trade, or cash and without selling the two boxes.");
-bool west=args.Contains("amsterdam-west");
+bool sellIron=args.Contains("iron-sell");
+bool keepIron=args.Contains("iron-keep");
+bool west=sellIron||keepIron||args.Contains("amsterdam-west");
 bool gerhardt=args.Contains("first-tow-gerhardt");
 bool towProbe=gerhardt||args.Contains("first-tow");
 if(!west&&!args.Contains("amsterdam")&&!towProbe)return;
@@ -84,6 +86,46 @@ if(west)Check(w.WorldTick==913&&f.CurrentTownId==2&&s.PlayedEvents.Contains(46)&
               ship.Water==128&&ship.Food==127&&ship.SailorCount==19&&f.Fatigue==8&&force.TreasuryGold==44678,
               "Verified western public arrival: E46 without combat or false material");
 
+if(sellIron||keepIron)
+{
+    Check(w.WorldTick==913&&force.TreasuryGold==44678 && Cargo()=="94,94", "True shared Amsterdam state");
+    int oldCount=s.PlayedEvents.Count;
+    Send(new EnterFacility(1)); Dialogs();
+    Check(s.Pending.Screen==ScreenId.TradeMenu,"Amsterdam public trade menu");
+    Send(new SelectTradeMenu(0)); Dialogs();
+    Check(s.Pending.Screen==ScreenId.TradeMenu&&s.DialogLog.TakeLast(2).Any(x=>x.Text.Contains("先與王宮簽完合約")), "Zero-share rejection");
+    Check(w.WorldTick==913&&force.TreasuryGold==44678,"Blocked market did not settle");
+    Send(new SelectTradeMenu(3));Dialogs();
+    Send(new EnterFacility(6));Dialogs();
+    Console.WriteLine($"Amsterdam palace {s.Pending.Screen} {string.Join(" | ",s.Pending.MenuOptions?.Select(x=>x.Index+":"+x.Text)??[])}");
+    Send(new ChooseMenuItem(0));Dialogs();
+    Check(s.Pending.Kind==PendingKind.Amount&&s.Pending.Step>0,"Public minimum contract quoted");
+    uint contract=(uint)s.Pending.Step;
+    Send(new CommercialInvest((int)contract));Dialogs();
+    Check(force.TreasuryGold==44678-contract&&w.WorldTick==961,"Same-branch real one-bag contract");
+    int ownShare=w.Towns[2].ForceShares.Where(x=>x.ForceId==w.PlayerForceId).Sum(x=>(int)x.SharePercent);
+    Console.WriteLine($"Amsterdam legal contract {contract} at {w.WorldTick}, own market share {ownShare}, cash {force.TreasuryGold}");
+    Check(ownShare==1,"One-bag contract actual share");
+    Send(new ChooseMenuItem(7));Dialogs();
+    Send(new EnterFacility(1));Dialogs();
+    Send(new SelectTradeMenu(0));Dialogs();
+    uint settledContract=force.TreasuryGold;
+    Check(s.Pending.Screen==ScreenId.TradingView,"Amsterdam public trading view");
+    for(int j=ship.CargoSlots.Length-1;j>=0;j--)
+        if(ship.CargoSlots[j].CommodityId==94){Send(new MoveCargoToSell(0,j));Dialogs();}
+    var quote=s.Screen.Trading!;
+    Console.WriteLine($"Amsterdam two iron quotes: [ {string.Join(", ",quote.SellSlots.Where(x=>x.CommodityId==94).Select(x=>x.SellPrice))} ]; total {quote.TotalIncome}, projected funds {quote.GoldAfterSettlement}; cash still {force.TreasuryGold} t{w.WorldTick}.");
+    Check(quote.SellSlots.Count(x=>x.CommodityId==94)==2 && quote.TotalIncome>0 && quote.TotalExpense==0 &&
+        force.TreasuryGold==settledContract&&w.WorldTick==961,"Two iron units in sale cart, not yet income");
+    if(sellIron){Send(new ConfirmTrade());Dialogs();Yes();}
+    else{Send(new CancelTrade());Dialogs();}
+    if(s.Pending.Screen==ScreenId.TradeMenu){Send(new SelectTradeMenu(3));Dialogs();}
+    Check(s.PlayedEvents.Contains(138)&&s.PlayedEvents.Count(x=>x==138)==1&&s.PlayedEvents.Contains(46)&&
+        !s.PlayedEvents.Contains(48) && (w.Items[181].Flags&4)==0 &&
+        (sellIron?Cargo()==""&&force.TreasuryGold==settledContract+quote.TotalIncome&&w.WorldTick==1009:
+        Cargo()=="94,94"&&force.TreasuryGold==settledContract&&w.WorldTick==961),"Cash and E138 completion depend only on confirmed transaction");
+    Console.WriteLine($"PASS Amsterdam sell={sellIron} t{w.WorldTick}, cash {force.TreasuryGold}, iron {Cargo()}, E138 retained, #181 absent; new events {string.Join(',',s.PlayedEvents.Skip(oldCount))}");
+}
 bool Hop(int id,string name,(int X,int Y)[] via){
  if(s.Pending.Screen!=ScreenId.OceanSceneView){
  Send(new EnterFacility(3));Dialogs();

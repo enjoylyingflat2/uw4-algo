@@ -23,3 +23,5 @@
 固定 Core `dd96b814` [觸發表](https://github.com/enjoylyingflat2/uw4-game/blob/dd96b81408e8e2dd0a79388c8728e685b42c9844/data/event_all_triggers_1.json)與[腳本](https://github.com/enjoylyingflat2/uw4-game/blob/dd96b81408e8e2dd0a79388c8728e685b42c9844/data/event_all_scripts_1.json)靜態對照。給物事件可能有其他分支；尚未列完每件材料上游或判定哪些海戰可避，未做新局或實測。
 
 **真首戰先驗拖船是否可行，不預算售船收入。** Core `64abc277` [同一真開局](../../checks/core-hedram-opening/Program.cs)：哥本哈根往奧斯陸在 t500 觸發 E31/#40。旗艦19人／耐久60，敵三艘各21人。保持同一公開操舵，A不調職；B依提示以公開甲板把格爾哈特移到水兵室，不過時。兩案118幀、t540均因己方19→7人止測，耐久60；敵方 A 剩14／21／15，B 剩10／21／10，職位對白刃戰有效，但未讓本分支跨過己方安全線。無勝負、無拖船、無船廠交易，兩案現金44,678不變；不等於其餘戰法皆不可行。模式 `first-tow`／`first-tow-gerhardt`。
+
+**拖船尚未入帳，先量得到手的貿易現金。** Core `64abc277` [真阿姆斯特丹](../../checks/core-hedram-opening/Program.cs) t913、44,678、開場 E44 的兩鐵。0%無合法交易，簽至1%費1,750／48 ticks。兩鐵真售2,079×2；同樣簽約後取消，停 t961／42,928，成交 t1,009／47,086。相對簽約對照多4,158金、48 ticks；相對剛抵港淨增2,408、耗96 ticks並持1%。E138沒回退，E48/#181未完成，不把一次變現冒充通關加速。測例 `iron-keep`／`iron-sell`。
