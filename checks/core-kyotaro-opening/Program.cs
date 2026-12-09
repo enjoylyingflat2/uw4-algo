@@ -49,7 +49,8 @@ if(s.Pending.Screen==ScreenId.OceanSceneView)
 Check(s.Pending.Screen==ScreenId.TownSceneView&&w.WorldTick==77&&f.CurrentTownId==49&&(f.NavigationFlags&8)==0&&ship.SailorCount==14&&
       ship.Water==0&&ship.Food==0&&f.Fatigue==36&&force.TreasuryGold==30000&&s.PlayedEvents.Contains(43)&&(w.Items[188].Flags&4)!=0,"Actual first Manila dock from the authentic opening");
 Console.WriteLine($"PASS TitleFlow->actual Manila dock; no procurement, no crew recruitment, no actions beyond docking. Played {string.Join(',',s.PlayedEvents)}.");
-if(args.Skip(1).Contains("gia-dinh"))
+bool macau=args.Skip(1).Contains("macau-e161-first-foothold");
+if(args.Skip(1).Contains("gia-dinh")||macau)
 {
   uint baseCash=force.TreasuryGold, baseTick=w.WorldTick;
   Send(new EnterFacility(4)); Dialogs();
@@ -96,6 +97,70 @@ if(args.Skip(1).Contains("gia-dinh"))
   Check(w.Persons[21].ForceId==w.PlayerForceId && (w.Items[188].Flags&4)!=0 && s.PlayedEvents.Contains(183) && !s.PlayedEvents.Contains(161) && w.WorldTick==531 && force.TreasuryGold==28935 && ship.Water==184 && ship.Food==184 && ship.SailorCount==20 && f.Fatigue==25,"Actual Charlie joins while #188 retained");
   Console.WriteLine($"PASS publicly recruited Charlie in Gia Dinh at {w.WorldTick}, spent {baseCash-force.TreasuryGold} since Manila, funds {force.TreasuryGold}, water/food/crew {ship.Water}/{ship.Food}/{ship.SailorCount}, fatigue {f.Fatigue}; E161 not assumed.");
 }
+if(macau)
+{
+    if(s.Pending.Screen==ScreenId.TradeMenu){Send(new SelectTradeMenu(3));Dialogs();}
+    Check(s.Pending.Screen==ScreenId.TownSceneView&&w.WorldTick==531&&f.CurrentTownId==81&&force.TreasuryGold==28935&&
+      w.Persons[21].ForceId==w.PlayerForceId,"unchanged lived Saigon anchor with Charlie");
+    if(!Hop(56,"澳門",new[]{(32120,8840),(32680,7544)}))
+    {
+       Console.WriteLine($"Macau first stop {w.WorldTick}, last port {f.CurrentTownId}, sea={(f.NavigationFlags&8)!=0}, stores {ship.Water}/{ship.Food}, people {ship.SailorCount}, funds {force.TreasuryGold}; E161 {s.PlayedEvents.Contains(161)}.");
+       return;
+    }
+    uint arrived=w.WorldTick,before=force.TreasuryGold;
+    Check(arrived==2451&&before==28903&&s.Pending.Screen==ScreenId.TownSceneView&&f.CurrentTownId==56&&
+       (f.NavigationFlags&8)==0&&ship.SailorCount==20&&ship.Water==120&&ship.Food==120&&f.Fatigue==47,
+       "true Macau dock with all 20 crew");
+    var town=s.Screen.TownInfo;
+    Console.WriteLine($"Macau before contract: t{arrived}, treasury {before}, visible development {town?.EconomyDev}/{town?.MilitaryDev}, prior EastAsia {force.SeaAreaInfluence[5]}.");
+    int beforeInfluence=force.SeaAreaInfluence[5];
+    Send(new EnterFacility(7));Dialogs();
+    if(s.Pending.Screen!=ScreenId.PalaceMenu||s.Pending.MenuOptions?.Any(x=>x.Index==0&&x.Enabled)!=true)
+    {
+       Console.WriteLine($"No lawful Macau compact available at this public entry ({s.Pending.Screen}); no spend.");
+       return;
+    }
+    Send(new ChooseMenuItem(0));Dialogs();
+    int quote=s.Pending.Step;
+    if(s.Pending.Kind!=PendingKind.Amount||s.Pending.MaxAmount<quote||quote>1500||quote<=0)
+    {
+       if(s.Pending.Kind==PendingKind.Amount){Send(new CommercialInvest(0));Dialogs();}
+       Console.WriteLine($"Macau quote refused/unsafe: {quote}; public state {s.Pending.Screen}; no payment.");
+       return;
+    }
+    Send(new CommercialInvest(quote));Dialogs();
+    if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99){Check(s.AnswerYesNo(false).Accepted,"monthly report");Dialogs();}
+    Check(s.Pending.Screen==ScreenId.PalaceMenu,"one-bag contract settles back to governor menu");
+    Send(new ChooseMenuItem(7));Dialogs();
+    var afterContract=force.TreasuryGold;
+    int visibleShare=s.Screen.TownInfo?.TopForces.SingleOrDefault(x=>x.IsPlayerForce)?.SharePercent??0;
+    Console.WriteLine($"One true Macau contract: price {quote}, tick {arrived}->{w.WorldTick}, gold {before}->{afterContract}, public share {visibleShare}%; East Asia {beforeInfluence}->{force.SeaAreaInfluence[5]}.");
+    Check(w.WorldTick==2499&&quote==1475&&afterContract==27428&&before-afterContract==quote&&visibleShare==1&&
+       beforeInfluence==0&&force.SeaAreaInfluence[5]==3,
+       "one paid contract produced a true legal foothold");
+    Send(new OpenRouteMap());Dialogs();
+    if(s.Screen.RouteMap?.AreaId!=5){Send(new SwitchRouteMapArea(5));Dialogs();}
+    for(int page=0;page<6;page++){
+        var frame=s.Screen.RouteMap!.Frame!;
+        if(frame.ForceBarIds.Contains((int)w.PlayerForceId))break;
+        if(!frame.CanScrollForceRight)throw new InvalidOperationException("Own East Asia force not visible after Macau share");
+        Send(new ScrollRouteMapForces(1));Dialogs();
+    }
+    Send(new SelectRouteMapForce(w.PlayerForceId));Dialogs();
+    var info=s.Screen.RouteMap?.Frame?.ForceInfo;
+    Check(info?.ForceId==w.PlayerForceId&&info.AreaInfluence==3,"public East Asia influence after the one Macau contract");
+    Console.WriteLine("Public East Asia force panel confirms 3.");
+    Send(new CloseRouteMapForceInfo());Dialogs();Send(new CloseRouteMap());Dialogs();
+    Send(new EnterFacility(3));Dialogs();
+    if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==54){Check(s.AnswerYesNo(false).Accepted,"No optional extra refill today");Dialogs();}
+    if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==962){Check(s.AnswerYesNo(false).Accepted,"No supply-ratio change");Dialogs();}
+    Check(s.Pending.Screen==ScreenId.PierMenu&&!s.PlayedEvents.Contains(161)&&(w.Items[179].Flags&4)==0&&
+         (w.Items[186].Flags&4)==0&&(w.Items[160].Flags&4)==0&&(w.Items[197].Flags&4)==0&&
+         w.Persons[21].ForceId==w.PlayerForceId&&afterContract==force.TreasuryGold&&w.WorldTick==arrived+48,
+         "observed lawful pier, below E161; no map, proof, or extra cost");
+    Console.WriteLine($"PASS first East Asia foothold from one continuity: Macau pier paid no extra gold; E161 still closed, #21 and #188 carried. No material #179/#186, no #160 or #197.");
+}
+
 bool Hop(int id,string name,(int X,int Y)[] via,bool openingLanding=false){
  if(s.Pending.Screen!=ScreenId.OceanSceneView){
  Send(new EnterFacility(3));Dialogs();
