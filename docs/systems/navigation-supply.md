@@ -7,6 +7,10 @@
 - 任一艘船 0 水手禁止出港；缺員、待修、疲勞或低補給都是 `PierRules.DepartureCheck` 的警告，不是硬擋。原版倫敦案例顯示剩 0 天仍可出港，不代表能安全到港。
 - 自動路線的可通過港要有己方正持股。路網優先項是表內距離，不是航行天數；手動航法另外算。見 `SailingRules.AutoSail.cs:IsPassableForPlayer,AutoSailPath`、`SailRoutes.cs`。
 
+**開局實測：航線圖能點，不等於能自動出港。** 雲端 Core `0a56b8ebe06cff37a8624a447109c6e0e8a4d836`，拉斐爾於第 48 tick 在里斯本補足水糧後，休達是唯一自航候選，港口面板的「自動移動」也可按；但測量室空著，確認後出現訊息 #705、仍留在航線圖。同 tick 可改手動出港。規劃器應先檢查測量員與艦長已就位，再採用自航時間；不能把已知港、有持股和介面按鈕當成可行。見 [Core 確認流程](https://github.com/enjoylyingflat2/uw4-game/blob/0a56b8ebe06cff37a8624a447109c6e0e8a4d836/src/Uw4.Core/Flow/PierFlow.cs#L221-L253)。
+
+重現：[固定開局測例](../../checks/core-raphael-opening-no-buy/Program.cs) 按現有入口以 `-p:Uw4GameRoot` 建置，執行 DLL 時在 Core 路徑後加 `--check-autosail`。原手動與自航拒絕後手動兩條均通過；未移動船隻、未測到港時間、未跑新種子。
+
 ## 估時
 
 `AutoSailBudget` 每 tick 以旗艦×2、其餘×1分別平均四帆力後取整。令橫帆合計 SQ、縱帆 LA，風減航向取 0..255；96..160（含端點）用 `LA/24+SQ/40`，其餘 `LA/16+SQ/8`。結果再乘旗艦人員有效能力、經兩次整除及桅數修正；划槳限疲勞<50 或戰中，缺員按即時有效水手降速，最低 4 像素/tick。細算保留原順序，48 ticks = 1 日；有節點時須分段處理餘額和整數座標，不能用總路程除平均速度。

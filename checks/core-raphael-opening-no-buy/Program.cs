@@ -55,13 +55,35 @@ Yes();
 Check(force.TreasuryGold==hired-100 && ship.Water==50 && ship.Food==50 && s.Pending.Screen==ScreenId.PierMenu,"Refill result");
 Send(new SelectPierMenu(0)); Dialogs();
 Check(s.Pending.Screen==ScreenId.DepartMenu,"Depart choice");
-Send(new SelectDepartMenu(0)); Dialogs();
+int? refusal=null;
+if (args.Skip(1).SequenceEqual(new[]{"--check-autosail"}))
+{
+    Send(new SelectDepartMenu(1)); Dialogs();
+    Check(s.Pending.Kind==PendingKind.AutoSailTarget,"Auto-sail route map");
+    Check(s.Screen.AutoSailTargets?.Select(p=>p.TownId).SequenceEqual(new[]{12})==true,"Only Ceuta in target list");
+    Check(ship.RoomTypes.Zip(w.FlagshipCabinPersonIds).Any(x=>x.First==5&&x.Second==0),"Raphael in captain room");
+    Check(ship.RoomTypes.Zip(w.FlagshipCabinPersonIds).All(x=>x.First!=3||x.Second==236),"Survey room empty");
+    Send(new OpenRouteMapTownInfo(12));
+    if(s.Screen.RouteMap?.Frame?.OverlapMenu is not null) Send(new PickRouteMapOverlap(0));
+    Check(s.Screen.RouteMap?.Frame?.TownPanel?.CanAutoMove==true,"Ceuta panel offers auto-move button before role validation");
+    int priorLines=s.DialogLog.Count;
+    Send(new ConfirmAutoSailMove());
+    refusal=s.DialogLog.Skip(priorLines).Single(l=>l.MsgId is >=701 and <=709).MsgId!.Value;
+    Dialogs();
+    Check(s.Pending.Kind==PendingKind.AutoSailTarget && w.WorldTick==48 && s.Screen.RouteMap?.Frame?.TownPanel is not null,"Failed confirmation leaves route map open in port at same tick");
+    Send(new AutoSailGoManual()); Dialogs();
+}
+else
+{
+    Check(args.Length==1,"Use an optional --check-autosail flag");
+    Send(new SelectDepartMenu(0)); Dialogs();
+}
 if (s.Pending.Screen==ScreenId.EventChoiceMenu)
 {
     var answer=s.Pending.MenuOptions?.SingleOrDefault(x=>x.Enabled && x.Text.Trim()=="沒問題。");
     Check(answer is not null,"Known fixed departure tutorial choice");
     Send(new ChooseMenuItem(answer!.Index)); Dialogs();
 }
-Check(s.Pending.Screen==ScreenId.OceanSceneView,"Reached at-sea input");
-Check(w.WorldTick==48 && w.PlayerFleetDepartureTownId==11 && !s.PlayedEvents.Contains(139),"No-buy departure");
-Console.WriteLine($"fixed Raphael opening without market visit: hire {30000-hired}, supply {hired-force.TreasuryGold}, cash {force.TreasuryGold}, crew {ship.SailorCount}, water/food {ship.Water}/{ship.Food}, first departure tick {w.WorldTick}, origin {w.PlayerFleetDepartureTownId}, auto pier {autoPier}. No SailStep or changed seed.");
+Check(s.Pending.Screen==ScreenId.OceanSceneView && w.WorldTick==48 && w.PlayerFleetDepartureTownId==11 && !s.PlayedEvents.Contains(139),"Manual fallback same tick without market");
+Console.WriteLine($"Raphael Lisbon: hire {30000-hired}; supply {hired-force.TreasuryGold}; cash {force.TreasuryGold}; crew {ship.SailorCount}; water/food {ship.Water}/{ship.Food}; manual departure tick {w.WorldTick}; auto pier {autoPier}. No SailStep or changed seed.");
+if(refusal is int msg) Console.WriteLine($"Ceuta is sole target and button enabled; public confirmation denied ({msg}, empty survey room); manual fallback at same tick.");
