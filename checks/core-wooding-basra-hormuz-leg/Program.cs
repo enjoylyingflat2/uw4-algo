@@ -1,12 +1,15 @@
 using Uw4.Bot.Harness;
 using Uw4.Core;
 using Uw4.Core.Flow;
+using Uw4.Core.Events;
 using Uw4.Core.Persistence;
 
+bool extend=args.Skip(1).SequenceEqual(new[]{"e243"});
 var data=BotSession.GameData.Load(args[0]);
 foreach(bool prepared in new[]{false,true})
 foreach(bool buy in new[]{false,true})
 {
+    if(extend&&!(prepared&&buy))continue;
     var w=WorldStore.Load(Path.Combine(data.SavesDir,"newgame_5.json"));
     w.CurrentFacilityId=13;
     var fleet=w.Fleets[w.PlayerFleetId];
@@ -22,7 +25,7 @@ foreach(bool buy in new[]{false,true})
     var gold=w.Forces[w.PlayerForceId];
     uint start=w.WorldTick, startGold=gold.TreasuryGold;
     var s=GameSession.StartGame(w,data.Texts,GameOptions.Original,new MemorySaveSlotStore(),
-        new FileWorldSource(data.SavesDir),data.Library,eventState:null,resumeFromSave:true);
+        new FileWorldSource(data.SavesDir),data.Library,eventState:extend?new EventStateSnapshot(Enumerable.Range(1,400).Where(i=>i!=243).ToDictionary(i=>i,_=>new EventRecordState{Locked=true})):null,resumeFromSave:true);
     Drain(s);
     uint purchase=0, revenue=0;
     if(buy)
@@ -98,7 +101,111 @@ foreach(bool buy in new[]{false,true})
         exhausted!=expectedExhausted || ships.Sum(h=>(int)h.SailorCount)!=expectedCrew)
         throw new InvalidOperationException($"Fixed leg did not replay: {Info(s)}");
     Console.WriteLine($"Basra→Hormuz prepared={prepared} buy={buy}: start={start}, depart={depart}, dock={arrival}, done={w.WorldTick}; buy={purchase}, resupply={supply}, sell={revenue}, treasury={gold.TreasuryGold}; dock supplies={arrivedWater}/{arrivedFood}, fatigue={arrivedFatigue}; crew {startingCrew}->{ships.Sum(h=>(int)h.SailorCount)}; first exhaustion tick={exhausted}.");
+    if(extend) ReachRequiredPier(s);
 }
+static void ReachRequiredPier(GameSession s)
+{
+    ExitTrade(s);
+    Stock(s);
+    Send(s,new SelectPierMenu(0)); Drain(s);
+    Send(s,new SelectDepartMenu(1)); Drain(s);
+    Send(s,new OpenRouteMapTownInfo(40));
+    if(s.Screen.RouteMap?.Frame?.OverlapMenu is not null)Send(s,new PickRouteMapOverlap(0));
+    Send(s,new ConfirmAutoSailMove()); Drain(s);
+    uint muscatDepart=s.World.WorldTick;
+    var muscat=Land(s,40,"馬斯喀特",null);
+    if(!muscat || s.PlayedEvents.Contains(243))throw new InvalidOperationException($"Muscat handoff failed: {Info(s)}");
+    Console.WriteLine($"Hormuz→Muscat dock tick {s.World.WorldTick}, duration {s.World.WorldTick-muscatDepart}.");
+    var gold=s.World.Forces[s.World.PlayerForceId];
+    var f=s.World.Fleets[s.World.PlayerFleetId];
+    uint preRefit=s.World.WorldTick, beforeGold=gold.TreasuryGold;
+    Send(s,new EnterFacility(2)); Drain(s);
+    Send(s,new SelectShipyardMenu(3)); Drain(s);
+    foreach(var (ship,slots) in new[]{(0,new[]{9,10,11,16,17}),(1,new[]{16,18})})
+    {
+        Send(s,new SelectShipSlot(ship)); Drain(s);
+        foreach(int slot in slots) for(int i=0;i<3;i++)Send(s,new RemodelAction(slot));
+        Send(s,new ConfirmRemodel()); Drain(s);
+    }
+    Send(s,new SelectShipSlot(-1)); Drain(s);
+    Send(s,new LeaveFacility()); Drain(s);
+    if(f.ShipInstanceIds.Where(i=>i!=208).Select(i=>s.World.Ships[i]).Sum(h=>h.RoomTypes.Count(t=>t==9))!=16)
+        throw new InvalidOperationException("Expected 16 supply holds");
+    Console.WriteLine($"Muscat refit and any entry repair: {s.World.WorldTick-preRefit} ticks, cash delta {(long)gold.TreasuryGold-beforeGold}.");
+    Stock(s);
+    Send(s,new SelectPierMenu(0)); Drain(s);
+    Send(s,new SelectDepartMenu(0)); Drain(s);
+    uint karachiDepart=s.World.WorldTick;
+    int stage=0;
+    var plotted=new[]{(X:27816,Y:7720),(X:27880,Y:7704)};
+    bool reached=Land(s,77,"喀拉蚩",view=>
+    {
+        var next=plotted[stage];
+        if(stage==0&&Math.Abs(view.FleetX-next.X)<=14&&Math.Abs(view.FleetY-next.Y)<=14) next=plotted[++stage];
+        int heading=(int)Math.Round(Math.Atan2(next.X-view.FleetX,-(next.Y-view.FleetY))*128/Math.PI)&255;
+        int Signed(int x)=>((x+128)&255)-128;
+        int target=Math.Clamp(Signed(view.WindAngle-heading)/2,-40,40)/4*4;
+        int now=Signed(view.SailAngle);
+        if(now!=target) Send(s,new TurnSail(now>target?-4:4));
+        return new SailStep(1,Heading:heading);
+    });
+    if(!reached)
+    {
+        var end=s.Screen.Ocean;
+        Console.WriteLine($"Muscat→Karachi safety stop: depart {karachiDepart}, tick {s.World.WorldTick}, water {end?.Water}, food {end?.Food}, at {end?.FleetX}/{end?.FleetY}; E243 not reached.");
+        return;
+    }
+    if(s.PlayedEvents.Contains(243))throw new InvalidOperationException("E243 happened before entering the pier");
+    if(s.World.Towns[77].ForceShares.Any(a=>a.ForceId==s.World.PlayerForceId&&a.SharePercent>0))
+        throw new InvalidOperationException("Unexpected Karachi contract");
+    int beforeForce=s.World.Persons[88].ForceId;
+    Send(s,new EnterFacility(3)); Drain(s);
+    if(!s.PlayedEvents.Contains(243)||(s.World.EventFlags[0]&16)==0||s.World.Persons[88].ForceId!=beforeForce)
+        throw new InvalidOperationException($"E243 did not close: {Info(s)}");
+    var ships=f.ShipInstanceIds.Where(i=>i!=208).Select(i=>s.World.Ships[i]).ToArray();
+    Console.WriteLine($"Muscat→Karachi E243 on same world: depart {karachiDepart}, E243 tick {s.World.WorldTick}; treasury {gold.TreasuryGold}; water/food {ships.Sum(h=>(int)h.Water)}/{ships.Sum(h=>(int)h.Food)}, crew {ships.Sum(h=>(int)h.SailorCount)}, fatigue {f.Fatigue}; no contract.");
+    if(karachiDepart!=774 || s.World.WorldTick!=1269 || ships.Sum(h=>(int)h.Water)<=0 || ships.Sum(h=>(int)h.Food)<=0)
+        throw new InvalidOperationException("E243 leg failed to replay with positive supplies");
+}
+static void ExitTrade(GameSession s)
+{
+    Send(s,new SelectTradeMenu(3)); Drain(s);
+}
+static void Stock(GameSession s)
+{
+    Send(s,new EnterFacility(3));Drain(s);
+    if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==54)Yes(s);
+    if(s.Pending.Screen!=ScreenId.PierMenu)throw new InvalidOperationException($"No pier menu: {Info(s)}");
+}
+static bool Land(GameSession s,int expectedTown,string name,Func<OceanViewState,SailStep>? steer)
+{
+    for(int i=0;i<2200;i++)
+    {
+        var o=s.Screen.Ocean??throw new InvalidOperationException($"No ocean: {Info(s)}");
+        if(o.Water<=0 || o.Food<=0)return false;
+        var action=steer is null?new SailStep(1):steer(o);
+        Send(s,action);Drain(s);
+        if(s.Pending.Kind==PendingKind.YesNo)
+        {
+            if(s.Pending.Text?.Contains(name,StringComparison.Ordinal)==true)
+            {
+                Yes(s);
+                var f=s.World.Fleets[s.World.PlayerFleetId];
+                if(f.CurrentTownId!=expectedTown || (f.NavigationFlags&8)!=0)throw new InvalidOperationException($"Did not dock: {Info(s)}");
+                return true;
+            }
+            if(s.Pending.MsgId==99 || (s.Pending.MsgId>=70&&s.Pending.MsgId<=76))
+            {
+                if(!s.AnswerYesNo(false).Accepted)throw new InvalidOperationException($"Cannot decline: {Info(s)}");
+                Drain(s);continue;
+            }
+            throw new InvalidOperationException($"Unexpected public question: {Info(s)}");
+        }
+        if(s.Pending.Screen!=ScreenId.OceanSceneView)throw new InvalidOperationException($"Unexpected public screen: {Info(s)}");
+    }
+    return false;
+}
+
 static void Trade(GameSession s)
 {
     Send(s,new EnterFacility(1)); Drain(s);
