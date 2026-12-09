@@ -27,11 +27,15 @@ function projection(world, region, budgets) {
       for(const [gain,price] of options) next[i+gain]=Math.min(next[i+gain],cost[i]+price);
     cost=next;
   }
-  return {ports:ports.length,cap,costAtCap:cost[cap],budgets:budgets.map(b=>[b,cost.findLastIndex(n=>n<=b)])};
+  const reaching = cost.slice(2000).filter(Number.isFinite);
+  return {ports:ports.length,cap,costAtCap:cost[cap],minCostTo2000:reaching.length?Math.min(...reaching):null,
+    budgets:budgets.map(b=>[b,cost.findLastIndex(n=>n<=b)])};
 }
 
 const path=process.argv[2];
-if (!path) throw new Error('Usage: node checks/wooding-sea-peace-cap.mjs /path/to/uw4-game/saves/newgame_5.json');
+if (!path) throw new Error('Usage: node checks/wooding-sea-peace-cap.mjs /path/to/uw4-game/saves/newgame_5.json [region]');
 const fixed = JSON.parse(readFileSync(path,'utf8'));
 if (fixed.protagonist_id!==5) throw new Error('Require fixed Woodin opening');
-console.log(JSON.stringify(projection(fixed,4,[70000,120000,170000]),null,2));
+const region=Number(process.argv[3] ?? 4);
+if(![0,4].includes(region)) throw new Error('Supported regions: 0 (North Sea), 4 (Southeast Asia)');
+console.log(JSON.stringify(projection(fixed,region,[70000,120000,170000]),null,2));
