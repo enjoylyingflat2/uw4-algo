@@ -20,7 +20,8 @@ bool holdArc=modeArg=="legal-west-e31-hold-arc";
 bool gunnerTest=stagedArc||holdArc||modeArg=="legal-west-e31-gunner";
 bool checkBattle=gunnerTest||prepBattle||battleAnchor||battleKeep||battleBeam;
 bool checkE31=checkBattle||modeArg=="legal-west-alexandria-e31";
-bool toAlex=checkE31||modeArg=="legal-west-alexandria";
+bool returning=modeArg is "legal-east-india-return" or "legal-west-india-return";
+bool toAlex=modeArg=="legal-west-india-return"||checkE31||modeArg=="legal-west-alexandria";
 bool toMed=toAlex||modeArg=="legal-west-tunis";
 bool toIberia=toMed||toLisbon||modeArg=="legal-west-seville";
 bool tackNorth=toIberia||modeArg=="legal-west-canary-tack";
@@ -32,7 +33,7 @@ bool sofala=george||modeArg=="legal-west-sofala";
 bool mogadishu=sofala||modeArg=="legal-west-mogadishu";
 bool continueWest=skipKarachi||mogadishu||modeArg=="legal-west-africa";
 bool indiaDirect=modeArg=="legal-east-india-direct";
-bool eastAlex=modeArg=="legal-east-alexandria";
+bool eastAlex=modeArg=="legal-east-india-return"||modeArg=="legal-east-alexandria";
 bool eastGeorge=eastAlex||modeArg=="legal-east-george";
 bool eastAfrica=eastGeorge||modeArg=="legal-east-africa";
 bool eastSocotra=eastAfrica||modeArg=="legal-east-socotra";
@@ -71,7 +72,7 @@ foreach(bool buy in new[]{false,true})
     var gold=w.Forces[w.PlayerForceId];
     uint start=w.WorldTick, startGold=gold.TreasuryGold;
     var s=GameSession.StartGame(w,data.Texts,GameOptions.Original,new MemorySaveSlotStore(),
-        new FileWorldSource(data.SavesDir),data.Library,eventState:legal?new EventStateSnapshot(Enumerable.Range(1,400).Where(i=>i is not (37 or 38 or 143) && !(legalWest && i==243) && !(mogadishu && i==156) && !(sofala && i==76) && !(george && i is (107 or 117)) && !(calicut && i==118) && !(directIndia && i==100) && !(indiaMaterial && i is (101 or 102 or 197 or 103 or 198)) && !(indiaPreGate && i==224) && !((toMed||eastAlex) && i==253) && !(eastAfrica && i is (156 or 76)) && !(eastGeorge && i is (107 or 117)) && !((toAlex||eastAlex) && i is (254 or 108)) && !(checkE31 && i==31) && !(checkBattle && i==12)).ToDictionary(i=>i,_=>new EventRecordState{Locked=true})):extend?new EventStateSnapshot(Enumerable.Range(1,400).Where(i=>i!=243&&(!early||i is not (38 or 143))).ToDictionary(i=>i,_=>new EventRecordState{Locked=true})):null,resumeFromSave:!legal);
+        new FileWorldSource(data.SavesDir),data.Library,eventState:legal?new EventStateSnapshot(Enumerable.Range(1,400).Where(i=>i is not (37 or 38 or 143) && !(legalWest && i==243) && !(mogadishu && i==156) && !(sofala && i==76) && !(george && i is (107 or 117)) && !(calicut && i==118) && !(directIndia && i==100) && !(indiaMaterial && i is (101 or 102 or 197 or 103 or 198)) && !(indiaPreGate && i==224) && !((toMed||eastAlex) && i==253) && !(eastAfrica && i is (156 or 76)) && !(eastGeorge && i is (107 or 117)) && !((toAlex||eastAlex) && i is (254 or 108)) && !((checkE31||returning) && i==31) && !((checkBattle||returning) && i==12)).ToDictionary(i=>i,_=>new EventRecordState{Locked=true})):extend?new EventStateSnapshot(Enumerable.Range(1,400).Where(i=>i!=243&&(!early||i is not (38 or 143))).ToDictionary(i=>i,_=>new EventRecordState{Locked=true})):null,resumeFromSave:!legal);
     Drain(s);
     if(legal)
     {
@@ -210,6 +211,21 @@ foreach(bool buy in new[]{false,true})
     }
     if(eastAfrica) ReachEastAfrica(s,eastGeorge,eastAlex);
     if(continueWest) ReachSocotra(s,skipKarachi,mogadishu,sofala,george,georgeRefit,skipLuandaRest,north,fullNorth,tackNorth,toIberia,toLisbon,toMed,toAlex);
+    if(returning){
+        void Back(int id,string name,params (int,int)[] path)=>ManualLeg(s,id,name,path,0,0,0,0,harborManeuver:true,returnEncounter:true);
+        try {
+        Back(20,"克里特",(22872,6008),(22808,6056));
+        Back(17,"西拉庫薩",(22648,5976),(22360,6008),(21704,5880));
+        Back(28,"突尼斯",(21736,5880),(21656,5976),(21320,5848),(21144,5880));
+        Back(27,"阿爾及爾",(21160,5784),(20456,5800),(20328,5896));
+        Back(12,"休達",(19384,6040));
+        throw new Exception("The expected unresolved encounter was not reached.");
+        } catch(ReturnEncounterStop stop) {
+          if(stop.Tick!=(eastAlex?16622u:15784u)||w.WorldTick!=(eastAlex?16742u:15904u)||stop.Encounters!=(eastAlex?1:2)||stop.Frames!=360||s.Screen.InNavalBattle!=true||s.PlayedEvents.Contains(12)||(w.Items[182].Flags&4)!=0)
+            throw new Exception($"Return boundary changed: {Info(s)}",stop);
+          Console.WriteLine($"PASS {modeArg}: true battle unresolved, no false landing or proof. World tick {w.WorldTick}, cash {gold.TreasuryGold}.");
+        }
+    }
     if(prepBattle) PrepareAlexBattle(s,battleUpgrade);
     if(gunnerTest) TryGunner(s);
     if(checkE31) ProbeAlexDeparture(s,prepBattle||gunnerTest);
@@ -699,7 +715,7 @@ static void Rest(GameSession s)
     Send(s,new SelectInnMenu(2)); Drain(s);
     Console.WriteLine($"Ten-day inn rest: {before}->{fleet.Fatigue} fatigue, tick {tick}->{s.World.WorldTick}.");
 }
-static void ManualLeg(GameSession s,int port,string name,(int X,int Y)[] path,uint tick,int water,int food,int fatigue,bool fromPier=false,bool skipSupply=false,bool ready=false,bool stopAtCape=false,bool stopAtGeorge=false,bool stopAtIndia=false,bool stopAtCanary=false,bool fullSail=false,bool harborManeuver=false)
+static void ManualLeg(GameSession s,int port,string name,(int X,int Y)[] path,uint tick,int water,int food,int fatigue,bool fromPier=false,bool skipSupply=false,bool ready=false,bool stopAtCape=false,bool stopAtGeorge=false,bool stopAtIndia=false,bool stopAtCanary=false,bool fullSail=false,bool harborManeuver=false,bool returnEncounter=false)
 {
     var fleet=s.World.Fleets[s.World.PlayerFleetId];
     var ships=fleet.ShipInstanceIds.Where(i=>i!=208).Select(i=>s.World.Ships[i]).ToArray();
@@ -739,7 +755,7 @@ static void ManualLeg(GameSession s,int port,string name,(int X,int Y)[] path,ui
         }
         else Trim(s,v,heading);
         return new SailStep(1,Heading:heading);
-    });
+    },returnEncounter);
     Console.WriteLine($"{name}, arrived {arrived}, depart {depart}, tick {s.World.WorldTick}; phase {stage}; water {ships.Sum(h=>(int)h.Water)}, food {ships.Sum(h=>(int)h.Food)}, crew {ships.Sum(h=>(int)h.SailorCount)}, fatigue {fleet.Fatigue}; {Info(s)}");
     if(stopAtCanary)
     {
@@ -855,14 +871,28 @@ static void Stock(GameSession s)
     if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==54)Yes(s);
     if(s.Pending.Screen!=ScreenId.PierMenu)throw new InvalidOperationException($"No pier menu: {Info(s)}");
 }
-static bool Land(GameSession s,int expectedTown,string name,Func<OceanViewState,SailStep>? steer)
+static bool Land(GameSession s,int expectedTown,string name,Func<OceanViewState,SailStep>? steer,bool returnEncounter=false)
 {
+    int encounters=0;
     for(int i=0;i<2200;i++)
     {
         var o=s.Screen.Ocean??throw new InvalidOperationException($"No ocean: {Info(s)}");
         if(o.Water<=0 || o.Food<=0)return false;
         var action=steer is null?new SailStep(1):steer(o);
         Send(s,action);Drain(s);
+        if(returnEncounter && s.Pending.Screen==ScreenId.NavalBattleView){
+          encounters++; var start=s.World.WorldTick; var frames=0; var priorScans=s.EventScans.Count; var rivals=s.Screen.NavalBattle!.Ships.Select(h=>s.World.Fleets[h.FleetId].CommanderPersonId).Distinct().ToArray();
+          for(;frames<360 && s.Pending.Screen==ScreenId.NavalBattleView;frames++) {
+            Send(s,new SailStep(1,Heading:217,BattleFrames:1)); Drain(s);
+          }
+          Console.WriteLine($"Return crossing encountered real battle {start}: frames {frames}, commanders {string.Join(',',rivals)}, result [{string.Join(';',s.EventScans.Skip(priorScans).Where(e=>e.Kind==2).TakeLast(1).Select(e=>$"{e.W2}/{e.W3}"))}], E12 {s.PlayedEvents.Contains(12)}, #182 {(s.World.Items[182].Flags&4)!=0}; {Info(s)}.");
+          if(!rivals.Any(c=>c==44))throw new Exception("Expected commander 44: "+Info(s));
+          if(s.Pending.Screen==ScreenId.NavalBattleView)throw new ReturnEncounterStop(start,frames,encounters);
+          var result=s.EventScans.Skip(priorScans).Where(e=>e.Kind==2).Select(e=>$"{e.W2}/{e.W3}").ToArray();
+          if(start!=15048 || encounters!=1 || frames!=175 || !result.SequenceEqual(new[]{"2/44"}))
+            throw new Exception("Unexpected departure from encounter: "+Info(s));
+          if(s.Pending.Screen!=ScreenId.OceanSceneView)throw new Exception("Unexpected state after battle: "+Info(s));
+        }
         if(s.Pending.Kind==PendingKind.YesNo)
         {
             if(s.Pending.Text?.Contains(name,StringComparison.Ordinal)==true)
@@ -911,3 +941,5 @@ static void Drain(GameSession s)
     }
     throw new InvalidOperationException("Dialogue limit reached");
 }
+
+sealed class ReturnEncounterStop(uint tick,int frames,int encounters): Exception {public uint Tick=>tick; public int Frames=>frames; public int Encounters=>encounters;}

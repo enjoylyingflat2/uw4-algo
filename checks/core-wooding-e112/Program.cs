@@ -50,6 +50,39 @@ foreach (var (name, relation, overlord, destroyed, doneE12, expected) in new[]
         throw new InvalidOperationException($"{name}: scan={scan}; played={played}; completed={completed}; item182={rewarded}; screen={s.Pending.Screen}");
     Console.WriteLine($"{name}: E112={played}, item182={rewarded}, item193=false.");
 }
+foreach (var (name, token, want) in new[] {
+    ("missing", -1, false), ("map-only", 156, false), ("other-region-proof", 194, false), ("matching-proof", 193, true),
+})
+{
+    var w = WorldStore.Load(Path.Combine(data.SavesDir, "newgame_5.json"));
+    w.Fleets[w.PlayerFleetId].CurrentTownId = 25;
+    w.Towns[25].TownFlags |= 2;
+    w.CurrentFacilityId = 13;
+    var diplomat = w.Persons[37];
+    diplomat.ForceId = w.PlayerForceId;
+    diplomat.State = 0;
+    Array.Fill(diplomat.Stats, (byte)255);
+    int cabin = Array.IndexOf(w.Ships[w.Fleets[w.PlayerFleetId].ShipInstanceIds[0]].RoomTypes, (byte)6);
+    if (cabin < 0) throw new InvalidOperationException("Fixture needs a diplomat cabin.");
+    w.FlagshipCabinPersonIds[cabin] = 37;
+    int leader = w.Forces[9].LeaderPersonId;
+    w.Persons[leader].TalkMark = 2;
+    if (token >= 0) w.Items[token].Flags |= 4;
+    var s = GameSession.StartGame(w, data.Texts, GameOptions.Original, new MemorySaveSlotStore(),
+        new FileWorldSource(data.SavesDir), data.Library,
+        new EventStateSnapshot(Enumerable.Range(1,400).ToDictionary(i=>i,_=>new EventRecordState{Locked=true})),
+        resumeFromSave:true);
+    Drain(s);
+    uint gold = w.Forces[w.PlayerForceId].TreasuryGold, tick=w.WorldTick;
+    Send(s, new EnterFacility(5)); Drain(s);
+    Send(s, new SelectGuildMenu(2)); Drain(s);
+    if (s.Pending.Screen != ScreenId.LetterMenu) throw new InvalidOperationException($"Letter menu missing: {name}/{s.Pending.Screen}");
+    bool offered = s.Pending.MenuOptions?.Any(o=>o.Index==5 && o.Enabled && o.Text.Contains("威壓",StringComparison.Ordinal)) == true;
+    if (offered != want || w.WorldTick != tick || w.Forces[w.PlayerForceId].TreasuryGold != gold)
+        throw new InvalidOperationException($"{name}: vassal letter offered={offered}; {s.Pending.Screen}");
+    Console.WriteLine($"{name}: vassal letter offered={offered}; no time or gold spent; no letter sent.");
+}
+
 static void Send(GameSession s, PlayerAction action)
 {
     var result = s.Submit(action);
