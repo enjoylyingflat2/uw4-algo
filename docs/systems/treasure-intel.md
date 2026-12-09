@@ -7,3 +7,9 @@
 - `Rules/SeaSearchRules.cs:Radius,FindTreasure,ClaimTreasure`：半徑基礎 32，加瞭望能力整除 10，任一船 SpecialFlags ==5 再加 16。有效座標、揭露旗與未取得旗要同時符合，距平方 ≤ 半徑平方；多件命中先低 ID。按「是」並關掉說明才結算；恰好拿到 #191 追蹤目標才清該地圖。一般 #191 不等於劇情霸者地圖。
 
 定點對照入口（尚未跑）：`SeaSearchTreasureTests.ExploringAMarkedTreasureGrantsItOnceAndDoesNotClaimAnUnrevealedProof` 經探索、確認、關說明驗一次性；`GuildDeliveryMapTests` 驗接受／拒絕替代地圖；`TavernVillageRumorTests.VillageRumorKeepsEarlierVillageOnAnEqualAxis` 驗同軸比較。另加半徑邊界、無錢請客、持股30/31、發出港和友港的對照。供規劃的輸出是持有/目標、揭露、到哪交、是否損失物件和現金；不可把這些全壓成「任務已完成」。
+
+### 合圖後的公開定位待核對
+
+[五個公開入口定點](../../checks/core-wooding-map-visibility/Program.cs)重現於 Core `64abc277ad89318c2d6d151334e6fd861ba2f64e`。在亞力山卓或突尼斯，兩半持有時碼頭 E256 消耗 #175/#182、給地中海圖 #156，不給 #193；巴斯拉與缺半件兩個反例不給圖。巴斯拉 E258 消耗 #177/#184、給印度洋圖 #158，不給 #195。以上兩半明示預置以隔離測例，不算實際取證。
+
+**重建版待 Core 核對：** 上述兩張地圖從公開「資訊 → 持有寶物 → 地圖詳情 → 使用」，能看見使用鈕，但實際都出 **訊息 2518**，停在同一張詳情，沒有彈出新的地圖畫面，也沒扣時或消耗。現行 `DeckRules.UseItem` 會把兩張圖落入航海道具之外的預設處理；[既有原版反組譯紀錄](https://github.com/enjoylyingflat2/uw4-game/blob/64abc277ad89318c2d6d151334e6fd861ba2f64e/reference/screens/w36_explore_plaza_remodel_gallery_truth.md#42-道具使用的台詞同一區段不是拒拆反組譯本輪沒實跑)將寶物地圖類另行處理。下一步由 Core 線核原版實際的開圖入口及是否有其他可見提示，對回此測例；此處僅證明這條公開按鈕路徑沒有顯圖，未宣稱所有公開線索皆不存在。演算法不偷讀實際世界物品座標，不以取得地圖冒充開海或證物。
