@@ -9,7 +9,8 @@ string? modeArg=args.Skip(1).SingleOrDefault();
 bool skipKarachi=modeArg=="legal-west-africa-skip";
 bool skipLuandaRest=modeArg=="legal-west-george-skip-rest";
 bool toLisbon=modeArg=="legal-west-lisbon";
-bool toAlex=modeArg=="legal-west-alexandria";
+bool checkE31=modeArg=="legal-west-alexandria-e31";
+bool toAlex=checkE31||modeArg=="legal-west-alexandria";
 bool toMed=toAlex||modeArg=="legal-west-tunis";
 bool toIberia=toMed||toLisbon||modeArg=="legal-west-seville";
 bool tackNorth=toIberia||modeArg=="legal-west-canary-tack";
@@ -60,7 +61,7 @@ foreach(bool buy in new[]{false,true})
     var gold=w.Forces[w.PlayerForceId];
     uint start=w.WorldTick, startGold=gold.TreasuryGold;
     var s=GameSession.StartGame(w,data.Texts,GameOptions.Original,new MemorySaveSlotStore(),
-        new FileWorldSource(data.SavesDir),data.Library,eventState:legal?new EventStateSnapshot(Enumerable.Range(1,400).Where(i=>i is not (37 or 38 or 143) && !(legalWest && i==243) && !(mogadishu && i==156) && !(sofala && i==76) && !(george && i is (107 or 117)) && !(calicut && i==118) && !(directIndia && i==100) && !(indiaMaterial && i is (101 or 102 or 197 or 103 or 198)) && !(indiaPreGate && i==224) && !((toMed||eastAlex) && i==253) && !(eastAfrica && i is (156 or 76)) && !(eastGeorge && i is (107 or 117)) && !((toAlex||eastAlex) && i is (254 or 108))).ToDictionary(i=>i,_=>new EventRecordState{Locked=true})):extend?new EventStateSnapshot(Enumerable.Range(1,400).Where(i=>i!=243&&(!early||i is not (38 or 143))).ToDictionary(i=>i,_=>new EventRecordState{Locked=true})):null,resumeFromSave:!legal);
+        new FileWorldSource(data.SavesDir),data.Library,eventState:legal?new EventStateSnapshot(Enumerable.Range(1,400).Where(i=>i is not (37 or 38 or 143) && !(legalWest && i==243) && !(mogadishu && i==156) && !(sofala && i==76) && !(george && i is (107 or 117)) && !(calicut && i==118) && !(directIndia && i==100) && !(indiaMaterial && i is (101 or 102 or 197 or 103 or 198)) && !(indiaPreGate && i==224) && !((toMed||eastAlex) && i==253) && !(eastAfrica && i is (156 or 76)) && !(eastGeorge && i is (107 or 117)) && !((toAlex||eastAlex) && i is (254 or 108)) && !(checkE31 && i==31)).ToDictionary(i=>i,_=>new EventRecordState{Locked=true})):extend?new EventStateSnapshot(Enumerable.Range(1,400).Where(i=>i!=243&&(!early||i is not (38 or 143))).ToDictionary(i=>i,_=>new EventRecordState{Locked=true})):null,resumeFromSave:!legal);
     Drain(s);
     if(legal)
     {
@@ -199,6 +200,7 @@ foreach(bool buy in new[]{false,true})
     }
     if(eastAfrica) ReachEastAfrica(s,eastGeorge,eastAlex);
     if(continueWest) ReachSocotra(s,skipKarachi,mogadishu,sofala,george,georgeRefit,skipLuandaRest,north,fullNorth,tackNorth,toIberia,toLisbon,toMed,toAlex);
+    if(checkE31) ProbeAlexDeparture(s);
     if(extend&&missingForce<0) ReachRequiredPier(s,east,early);
 }
 static void ReachLegalWest(GameSession s,bool east,bool directIndia)
@@ -450,6 +452,47 @@ static void ReachTunis(GameSession s,bool toAlex,bool eastCase)
     if(eastCase&&((w.Items[167].Flags&4)==0||(w.Items[184].Flags&4)==0||!s.PlayedEvents.Contains(224)))
         throw new InvalidOperationException("East route lost a verified Indian prerequisite");
     Console.WriteLine($"Alexandria E254 at {w.WorldTick}, #37 and #175, E108 {s.PlayedEvents.Contains(108)}, treasury {w.Forces[w.PlayerForceId].TreasuryGold}, water/food {ships.Sum(h=>(int)h.Water)}/{ships.Sum(h=>(int)h.Food)}, fatigue {f.Fatigue}, no proof.");
+}
+static void ProbeAlexDeparture(GameSession s)
+{
+    var w=s.World;
+    Stock(s);
+    Send(s,new SelectPierMenu(0)); Drain(s);
+    Send(s,new SelectDepartMenu(0)); Drain(s);
+    uint depart=w.WorldTick;
+    if(s.PlayedEvents.Contains(31))
+    {
+        ReportE31(s,depart);
+        return;
+    }
+    for(int i=0;i<320;i++)
+    {
+        if(s.Pending.Kind==PendingKind.YesNo)
+        {
+            if(s.Pending.MsgId!=99&&s.Pending.MsgId is not (>=70 and <=76))throw new InvalidOperationException($"Unexpected short watch question: {Info(s)}");
+            if(!s.AnswerYesNo(false).Accepted)throw new InvalidOperationException($"Could not decline: {Info(s)}");
+            Drain(s);
+        }
+        var v=s.Screen.Ocean;
+        if(v is null||v.Water==0||v.Food==0)throw new InvalidOperationException($"Unexpected watch state: {Info(s)}");
+        int heading=(int)Math.Round(Math.Atan2(22872-v.FleetX,-(6008-v.FleetY))*128/Math.PI)&255;
+        Trim(s,v,heading);
+        Send(s,new SailStep(1,Heading:heading));Drain(s);
+        if(s.PlayedEvents.Contains(31))
+        {
+            ReportE31(s,depart);
+            return;
+        }
+    }
+    throw new InvalidOperationException("Expected fixed E31 encounter was not observed.");
+}
+static void ReportE31(GameSession s,uint depart)
+{
+    var w=s.World;
+    var commanders=s.Screen.NavalBattle?.Ships.Select(v=>v.FleetId).Distinct().Select(i=>(int)w.Fleets[i].CommanderPersonId).ToArray();
+    if(w.WorldTick-depart!=160||s.Screen.InNavalBattle!=true||commanders?.Contains(44)!=true||(w.Items[182].Flags&4)!=0)
+        throw new InvalidOperationException($"Expected E31 at +160 with battle commander #44, but no reward: {Info(s)}");
+    Console.WriteLine($"E31 after legal departure at tick {w.WorldTick} (+{w.WorldTick-depart}), battle commanders {string.Join(',',commanders)}; no #182 or proof.");
 }
 static void FitCompass(GameSession s,bool optional)
 {
