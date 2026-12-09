@@ -154,7 +154,10 @@ Check(f.CurrentTownId==11 && s.Pending.Screen==ScreenId.TownSceneView,"public Li
 var arrival=w.WorldTick; uint arrivalCash=force.TreasuryGold;
 Check(arrival==3743&&arrivalCash==28026,"comparison same state");
 Console.WriteLine($"MERCHANT BASE: port {f.CurrentTownId}, tick {arrival}, available gold {arrivalCash}; crew {ship.SailorCount}; water {ship.Water}; food {ship.Food}.");
-bool restockTest=args.Contains("restock-check");
+bool aprilOil=args.Contains("april-ceuta-oil");
+bool aprilEmpty=args.Contains("april-ceuta-empty");
+bool aprilAlternative=aprilOil||aprilEmpty||args.Contains("april-alternative");
+bool restockTest=aprilAlternative||args.Contains("restock-check");
 if(restockTest||args.Contains("purchase-loop")||args.Contains("control-loop"))
 {
  bool purchase=restockTest||args.Contains("purchase-loop");
@@ -315,6 +318,74 @@ if(restockTest||args.Contains("purchase-loop")||args.Contains("control-loop"))
    var second=w.Ships[f.ShipInstanceIds[1]];
    Console.WriteLine($"TRUE RETURN before re-quote: Lisbon dock t4562 / settle t4610; fleet water/food {ship.Water+second.Water}/{ship.Food+second.Food}; flagship {ship.Water}/{ship.Food}, merchant {second.Water}/{second.Food}, crew {ship.SailorCount}/{second.SailorCount}, fatigue {f.Fatigue}.");
    LogQuote("April after real first round");
+   if(aprilAlternative)
+   {
+     const int ceuta=12;
+     uint cash=force.TreasuryGold, date=w.WorldTick;
+     var hls=f.ShipInstanceIds.Where(id=>id!=208).Select(id=>w.Ships[id]).ToArray();
+     Check(hls.All(h=>h.CargoSlots.All(x=>x.CommodityId==106)),"Actual empty fleet");
+     OpenTrade();
+     var market=s.Screen.Trading!;
+     Console.WriteLine($"REAL OPEN MARKET: {string.Join(" | ",market.Offers.Select(x=>$"{x.CommodityId} {x.Name} {x.Price} ×{x.Remaining} double={x.DoublePrice}"))}");
+     var oil=market.Offers.Single(x=>x.CommodityId==14&&x.Remaining>0&&!x.DoublePrice);
+     // One possible cargo only, because it is a specialty here and not in Ceuta;
+     // that establishes neither the current sale quote nor a profit.
+     Check(!w.TownStatics[ceuta].SpecialtySlots.Any(x=>x.CommodityId==14),"Oil is not a Ceuta local specialty");
+     Send(new SelectShip(0));Dialogs();
+     Send(new BuySpecialty(oil.OfferRow));Dialogs();
+     var staged=s.Screen.Trading!;
+     Check(staged.TotalExpense==oil.Price&&staged.GoldAfterSettlement==cash-oil.Price&&
+           staged.CargoSlots.Count(x=>x.CommodityId==14&&x.IsNewPurchase)==1&&force.TreasuryGold==cash&&w.WorldTick==date,
+       "Oil candidate is a legal staged trade (not settled)");
+     Console.WriteLine($"Candidate #14 {oil.Name}, normal {oil.Remaining}, unit {oil.Price}, one-unit quote cash {staged.GoldAfterSettlement}; destination sale unknown.");
+     if(aprilOil)
+     {
+       Send(new ConfirmTrade());Dialogs();Yes();ClearReport();
+       Check(w.WorldTick==date+48&&force.TreasuryGold==cash-oil.Price&&
+             hls.Sum(h=>h.CargoSlots.Count(x=>x.CommodityId==14))==1,"Real one-unit oil purchase");
+     }
+     else {Send(new CancelTrade());Dialogs();}
+     Send(new SelectTradeMenu(3));Dialogs();
+     if(!aprilOil)
+       Check(s.Pending.Screen==ScreenId.TownSceneView&&force.TreasuryGold==cash&&w.WorldTick==date&&
+             hls.All(h=>h.CargoSlots.All(x=>x.CommodityId==106)), "Discard staged option leaves empty baseline unchanged");
+     if(aprilOil||aprilEmpty)
+     {
+       uint t0=w.WorldTick, departCash=force.TreasuryGold;
+       bool arrived=Hop(ceuta,"休達",new[]{(18952,5800),(18952,5912),(19248,6016),(19336,6016),(19384,6040)});
+       Console.WriteLine($"APRIL ARRIVAL oil={aprilOil}, reached {arrived}, depart {t0}, world {w.WorldTick}, cash {force.TreasuryGold}, departure resupply net {(long)departCash-force.TreasuryGold}; water/food [{string.Join(",",hls.Select(h=>$"{h.Water}/{h.Food}"))}], crew [{string.Join(",",hls.Select(h=>h.SailorCount))}], fatigue {f.Fatigue}.");
+       if(!arrived)
+       {
+         Check(f.CurrentTownId!=ceuta|| (f.NavigationFlags&8)!=0,"No claimed Ceuta landing");
+         Check(!aprilOil||hls.Sum(h=>h.CargoSlots.Count(x=>x.CommodityId==14))==1,"Oil retained, no sale");
+         Console.WriteLine($"SAFE STOP trade={aprilOil}, no sale or arrival, no later option simulated.");
+         return;
+       }
+       Check(f.CurrentTownId==ceuta && (f.NavigationFlags&8)==0 && hls.Sum(h=>h.Water)>0 && hls.Sum(h=>h.Food)>0, "Actual safe Ceuta");
+       Check(w.WorldTick==(aprilOil?4811u:4767u)&&force.TreasuryGold==(aprilOil?23881u:24303u)&&
+             hls.Sum(h=>h.Water)==(aprilOil?145:144)&&hls.Sum(h=>h.Food)==144&&
+             hls.Select(h=>(int)h.SailorCount).SequenceEqual(new[]{9,10}), "Recorded April common arrival");
+       if(aprilOil)
+       {
+         uint placeCash=force.TreasuryGold, placeTick=w.WorldTick;
+         SellKind(14);
+         Check(placeTick==4811&&w.WorldTick==4859&&force.TreasuryGold==24570&&force.TreasuryGold-placeCash==689&&
+               hls.All(h=>h.CargoSlots.All(x=>x.CommodityId==106)),"Actual oil disposition and cash");
+         Console.WriteLine($"APRIL SALE actual {force.TreasuryGold-placeCash}, net commodity {(long)force.TreasuryGold-placeCash-oil.Price}, settled {w.WorldTick}, gold {force.TreasuryGold}");
+       }
+       Console.WriteLine($"PASS APRIL endpoint oil={aprilOil} t{w.WorldTick} cash {force.TreasuryGold}, fleet supplies {hls.Sum(h=>h.Water)}/{hls.Sum(h=>h.Food)}, treasury change {(long)force.TreasuryGold-cash}, resource quote not treated as income");
+       return;
+     }
+     Send(new EnterFacility(3));Dialogs();
+     if(s.Pending.MsgId==54){Check(s.AnswerYesNo(false).Accepted,"Do not purchase supplies during menu probe");Dialogs();}
+     if(s.Pending.MsgId==962){Check(s.AnswerYesNo(false).Accepted,"Do not change supply ratio");Dialogs();}
+     Check(s.Pending.Screen==ScreenId.PierMenu&&w.WorldTick==date&&force.TreasuryGold==cash,"Public no-refill pier");
+     Send(new SelectPierMenu(0));Dialogs();
+     Check(s.Pending.Screen==ScreenId.DepartMenu&&w.WorldTick==date&&force.TreasuryGold==cash,"Empty manual departure option, not executed");
+     Console.WriteLine($"PASS empty alternative at t{date}: public departure menu {string.Join(" | ",s.Pending.MenuOptions?.Select(x=>x.Text)??[])}, cash {cash}, true remaining water/food {hls.Sum(x=>x.Water)}/{hls.Sum(x=>x.Food)}, no sailing or order confirmation.");
+     return;
+   }
+
    Send(new EnterFacility(8));Dialogs();
    for(int i=0;Calendar.At(w.WorldTick).Month<5 && i<3;i++)
    {
