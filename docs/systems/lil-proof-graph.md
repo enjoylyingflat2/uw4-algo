@@ -28,7 +28,7 @@ E63 本身要求 E28 已完成、克利福德仍存在，所以自然流程的 E
 
 東亞 #186 二選一，不在合成時補判：
 
-- **杭州 E59：** 玩家東亞第一，李家 #3 滅亡或從屬玩家。此事件排除的是已完成 **E123**（觸發表的事件索引從 0 起算），不是 E122。
+- **杭州 E59：** 玩家東亞第一，李家 #3 滅亡或從屬玩家。此事件排除的是已完成 **E123**（觸發表的事件索引從 0 起算），不是 E122。 [同版雲端公開定點](../../checks/core-lil-hangzhou-e59/Program.cs)驗 5 例：#3 從屬時，己方 429 或與 #17 同 428 均觸發；427、只有同盟、或 E123 已完成均不觸發。平手案是這個固定對手編號順序，不等於所有平手都按玩家優先。正例只入手 #186、未拿 #179；不把造好的附庸當已跑政治攻略。
 - **海上 E123：** 李家與庫恩商會 #16 都仍存在，且都未從屬玩家；陸上先完成東南亞 E49→雅加達 E50→E51→東南亞 E53，再接東亞 E55→杭州設施 #4 E149（須與庫恩結盟）→雅加達同類設施 E150→進港 E56。E53 另須普雷依拉商會 #15 滅亡、從屬玩家，或該商會在東南亞的影響力 **不等於 500**。不要提早滅／收李家或庫恩再指望走此支；先估算保住兩方並往返港口的成本，再比較杭州 E59。E123 是出海掃描，不是再進港；兩路均給 #186，沒有實跑路線天數。 [觸發表](https://github.com/enjoylyingflat2/uw4-game/blob/dd96b81408e8e2dd0a79388c8728e685b42c9844/data/event_all_triggers_2.json)・[腳本](https://github.com/enjoylyingflat2/uw4-game/blob/dd96b81408e8e2dd0a79388c8728e685b42c9844/data/event_all_scripts_2.json)・[掃描入口](https://github.com/enjoylyingflat2/uw4-game/blob/dd96b81408e8e2dd0a79388c8728e685b42c9844/src/Uw4.Core/Events/EventEngine.cs#L247-L267)（靜態）。
 
 非洲索法拉 #183：非洲第一＋埃斯皮諾沙滅亡走 E37；非洲第一＋埃斯皮諾沙**已從屬玩家**走 E38，普通同盟、降持股或從屬別家都不能替代。E36 完成與否只改演出，兩路都給物，不要求額外金錢、貨物或遊戲日；E138 合成時會收走兩件材料。[觸發表](https://github.com/enjoylyingflat2/uw4-game/blob/dd96b81408e8e2dd0a79388c8728e685b42c9844/data/event_all_triggers_2.json#L38-L40)・[腳本](https://github.com/enjoylyingflat2/uw4-game/blob/dd96b81408e8e2dd0a79388c8728e685b42c9844/data/event_all_scripts_2.json#L38-L40)（靜態）。

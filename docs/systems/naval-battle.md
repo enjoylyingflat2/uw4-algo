@@ -14,7 +14,7 @@
 
 ## 戰後的第三條收入路
 
-[Core `dd96b814` 拖船](https://github.com/enjoylyingflat2/uw4-game/blob/dd96b81408e8e2dd0a79388c8728e685b42c9844/src/Uw4.Core/Rules/NavalBattleRules.Loot.cs#L259-L315) 限赫德拉姆 #1、杏太郎 #4，俘獲敵船且動態船槽有空。拖來的船沒有水手、水糧或貨；要進有船廠的港才卸船，卸前再被打敗或撤退會失去。其他角色仍有符合條件的共用戰利品，不能拖走戰利船，不等於只能跑商。赫德拉姆另有符合條件的[擊沉／俘獲基準價補償](https://github.com/enjoylyingflat2/uw4-game/blob/dd96b81408e8e2dd0a79388c8728e685b42c9844/src/Uw4.Core/Rules/NavalBattleRules.Loot.cs#L154-L175)（合計 >10 才付整除 10），杏太郎沒有這筆。
+[Core `dd96b814` 拖船](https://github.com/enjoylyingflat2/uw4-game/blob/dd96b81408e8e2dd0a79388c8728e685b42c9844/src/Uw4.Core/Rules/NavalBattleRules.Loot.cs#L259-L315) 限赫德拉姆 #1、杏太郎 #4，俘獲敵船且動態船槽有空。掛拖建立船槽時水手與水糧為零；貨物只按實際世界／可見貨格計，不預設會送貨；要進有船廠的港才卸船，卸前再被打敗或撤退會失去。其他角色仍有符合條件的共用戰利品，不能拖走戰利船，不等於只能跑商。赫德拉姆另有符合條件的[擊沉／俘獲基準價補償](https://github.com/enjoylyingflat2/uw4-game/blob/dd96b81408e8e2dd0a79388c8728e685b42c9844/src/Uw4.Core/Rules/NavalBattleRules.Loot.cs#L154-L175)（合計 >10 才付整除 10），杏太郎沒有這筆。
 
 - **賣**：本港入塢可賣，[船廠報價](https://github.com/enjoylyingflat2/uw4-game/blob/dd96b81408e8e2dd0a79388c8728e685b42c9844/src/Uw4.Core/Rules/ShipyardRules.cs#L83-L127) 看船型、帆、裝備、砲與港市景氣，不看當前耐久。不要假設要修捕獲船才能賣；要算的是我方受損、徵補與回港成本。
 - **留**：比較避開的同等購船支出，扣啟用船槽、補員、補給、修理／改艙成本。這條不是現金收入。同一艘只能列入留用或賣出，不得兩算。
@@ -22,3 +22,5 @@
 先比原本劇情就要打一仗時的額外拖回成本；再和純商路／為了俘船才開戰比較。用同一後續目標的抵達日、可用現金／船、敗退機率和重整時間比較，不預設捕船必勝或必快。靜態研讀，未跑比較局。
 
 **公平對照（抽象手算）：** 兩案同起始國庫 5,000、同一船廠港和劇情狀態，均需可出港且有 5,600 可付。跑商 −1,000＋1,700−100，D+6 有 5,600；俘船路 D+5 戰後現金＋300（已含補償）、重整／補給 −400，未出售僅 4,900，實售＋800 才到 5,700。抓不到、拖丟、進不了港或中途付不起要另計，不用成功樣本當平均。實測須逐段核對國庫、船槽與可用狀態；[既有 NEON 入塢對照](https://github.com/enjoylyingflat2/uw4-game/blob/dd96b81408e8e2dd0a79388c8728e685b42c9844/docs/reviews/core-audit/CORE_TRIAGE.md#L491)已核對到港解除拖曳、不修目前耐久；缺的是同一重播從俘獲到入塢與出售的完整對拍。
+
+**能入帳的時點。** [原版固定靠港結果](https://github.com/enjoylyingflat2/uw4-game/blob/40d76c3990688ce34a3e1948e72ff348b1965b36/reference/rules/w51_tow_flee_exp_diplo_truth.md#12-拖船靠港325實跑反組譯)：同批拖船在有船廠的哈瓦那入塢並出現 325，在無船廠的美利達則照常停靠但仍在拖。船本身要在可售畫面看實際報價、確認售出才增加現金；留用則只算可省的買船成本。原版已有貨的拖船在入塢時不清貨，但交易所只看現役船，換入現役才可賣該貨。這只驗已存在的拖船如何入庫、取貨，不推斷所有俘虜都帶貨，也不把未到港的成本當可支出金。
