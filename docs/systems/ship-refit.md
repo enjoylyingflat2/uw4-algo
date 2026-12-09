@@ -15,3 +15,9 @@
 [Core `dd96b814` 改造後重分水糧](https://github.com/enjoylyingflat2/uw4-game/blob/dd96b81408e8e2dd0a79388c8728e685b42c9844/src/Uw4.Core/Rules/ShipyardRules.cs#L688-L759)：現役船的水、糧各自合池，再依船序及補給比例分裝（每物資艙總容量 100），溢出捨棄，不進船塢。手算：獨船 3 物資艙、水糧各 150；若槽位合法，改為 2 物資艙＋1 貨艙，比例 50:50 後水糧各剩 100。下一段若至少要水、糧各 120，原船可出發，改後即使有錢也補不到，必須另找合法中停或增加船。此例未跑 Core。
 
 **可呼叫：** [`RefitProvisionProjection.Evaluate`](../../calculators/RefitProvisionProjection.cs) 輸入合法改艙結果和逐船水糧，回傳改後逐船分配、丟棄量與是否達到呼叫端的補給底線。雲端 .NET 10 執行 `dotnet run --project checks/refit-provisions/Smoke.csproj -c Release`，6 項全過（溢出、兩種短缺、船槽順序、逐船底線、空隊）。不計改裝價格／天數或實際航程安全；本輪沒有重跑 Core 測例。
+
+## 拉斐爾開局的 25 貨格：一艘模板再複製
+
+固定 `dd96b814` 讀碼候選：里斯本本地可造 [#21 中型槳帆並用船](https://github.com/enjoylyingflat2/uw4-game/blob/dd96b81408e8e2dd0a79388c8728e685b42c9844/data/ship_types.json)；#25 阿拉伯式中型船的造船海域不同，不套到里斯本。#21 原有 2 貨艙；改普通位 #11、#22 和追加位 #24 可達 5 格，保留 #16、#23 兩個物資艙。[改艙循環](https://github.com/enjoylyingflat2/uw4-game/blob/dd96b81408e8e2dd0a79388c8728e685b42c9844/reference/screens/shipyard/deck_remodel.md#L55-L70)・[買船適用性](https://github.com/enjoylyingflat2/uw4-game/blob/dd96b81408e8e2dd0a79388c8728e685b42c9844/src/Uw4.Core/Rules/ShipyardRules.cs#L283-L359)。
+
+船價倍率 100%、保留原砲型時：標準新船 12,200；拆砲室等改艙退 1,400，做完第一艘淨 10,800／2 天。以本港可建、在主艦隊或本地船塢的改好船作模板，[客製複製](https://github.com/enjoylyingflat2/uw4-game/blob/dd96b81408e8e2dd0a79388c8728e685b42c9844/src/Uw4.Core/Rules/ShipyardRules.cs#L313-L359) 每艘 9,400／2 天；一改四複製合計 **48,400 船體淨投入、10 天工期**，逐艘買標準再改是 54,000／10 天。[炮價](https://github.com/enjoylyingflat2/uw4-game/blob/dd96b81408e8e2dd0a79388c8728e685b42c9844/src/Uw4.Core/Rules/ShipyardRules.cs#L95-L127)・[退款與工期](https://github.com/enjoylyingflat2/uw4-game/blob/dd96b81408e8e2dd0a79388c8728e685b42c9844/src/Uw4.Core/Rules/ShipyardRules.cs#L498-L601)。未含船員、水糧、貨款、合約、匯價事件或舊船出售；不代表手頭 48,400 就能同時養起五艘。新船未配水手也不能出港。本案為定價讀碼，尚未在船廠定點連續驗證；先比較加一艘的額外貨艙何時真的能買到貨，再決定何時加船，別讓滿編綁走週轉金。
