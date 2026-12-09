@@ -157,9 +157,10 @@ Console.WriteLine($"MERCHANT BASE: port {f.CurrentTownId}, tick {arrival}, avail
 bool aprilOil=args.Contains("april-ceuta-oil");
 bool aprilEmpty=args.Contains("april-ceuta-empty");
 bool aprilAlternative=aprilOil||aprilEmpty||args.Contains("april-alternative");
+bool mayControl=args.Contains("may-control");
 bool maySecondLoop=args.Contains("may-second-loop");
 bool restockTest=maySecondLoop||aprilAlternative||args.Contains("restock-check");
-if(restockTest||args.Contains("purchase-loop")||args.Contains("control-loop"))
+if(mayControl||restockTest||args.Contains("purchase-loop")||args.Contains("control-loop"))
 {
  bool purchase=restockTest||args.Contains("purchase-loop");
  void ClearReport()
@@ -229,7 +230,7 @@ if(restockTest||args.Contains("purchase-loop")||args.Contains("control-loop"))
     var old=force.TreasuryGold;
     if(bought>0){
       var q=s.Screen.Trading!;
-      if(maySecondLoop&&Calendar.At(w.WorldTick).Month==5)
+      if((mayControl||maySecondLoop)&&Calendar.At(w.WorldTick).Month==5)
       {
          var offers=q.Offers.Where(x=>x.CommodityId==cid);
          Console.WriteLine($"May buy staged #{cid} x{bought}, quote cost {q.TotalExpense}; remaining {string.Join(',',offers.Select(x=>$"{x.Price}/{x.Remaining}"))}, before t{w.WorldTick}.");
@@ -280,7 +281,7 @@ if(restockTest||args.Contains("purchase-loop")||args.Contains("control-loop"))
        if(w.Ships[f.ShipInstanceIds[i]].CargoSlots[j].CommodityId==cid){Send(new MoveCargoToSell(i,j));Dialogs();sold++;}
     Check(sold>0,"stock to sell");
     var old=force.TreasuryGold;
-    if(maySecondLoop&&Calendar.At(w.WorldTick).Month==5)
+    if((mayControl||maySecondLoop)&&Calendar.At(w.WorldTick).Month==5)
        Console.WriteLine($"May sell staged #{cid} x{sold}, public quote revenue {s.Screen.Trading!.TotalIncome}, before t{w.WorldTick}.");
     Send(new ConfirmTrade());Dialogs();Yes();ClearReport();
     Send(new SelectTradeMenu(3));Dialogs();
@@ -320,6 +321,55 @@ if(restockTest||args.Contains("purchase-loop")||args.Contains("control-loop"))
  SellKind(101);
  Check(f.CurrentTownId==11&&w.WorldTick==(purchase?4610u:4461u)&&force.TreasuryGold==(purchase?24333u:30988u),"actual common settlement");
  Console.WriteLine($"COMMON LISBON {purchase}: tick {w.WorldTick}, cash {force.TreasuryGold}; delta from common start {(long)force.TreasuryGold-arrivalCash}");
+ if(mayControl)
+ {
+   Check(!purchase&&w.WorldTick==4461&&force.TreasuryGold==30988&&f.CurrentTownId==11&&
+         f.ShipInstanceIds.Count(x=>x!=208)==1&&ship.CargoSlots.All(x=>x.CommodityId==106),"Same observed one-ship April endpoint");
+   uint a=w.WorldTick, aGold=force.TreasuryGold;
+   Send(new EnterFacility(8));Dialogs();
+   foreach(int nights in new[]{2,0})
+   {
+     Send(new SelectInnMenu(1));Dialogs();Send(new SelectInnDaysMenu(nights));Dialogs();
+     for(int j=0;j<12&&s.Pending.Kind==PendingKind.YesNo;j++)
+     {
+       Check(s.AnswerYesNo(s.Pending.MsgId!=99).Accepted,"Real inn payment / decline report");Dialogs();
+     }
+     Check(s.Pending.Screen==ScreenId.InnMenu,"Back at public inn after waiting");
+   }
+   Check(w.WorldTick==6045 && force.TreasuryGold==30955,"33-day lawful nearest alignment; five ticks before comparable 6050");
+   Send(new SelectInnMenu(2));Dialogs();
+   var date=Calendar.At(w.WorldTick);
+   uint start=w.WorldTick,startGold=force.TreasuryGold,minCash=startGold;
+   int minW=int.MaxValue,minF=int.MaxValue,maxFatigue=0;
+   void ObserveAtSea(){minCash=Math.Min(minCash,force.TreasuryGold);minW=Math.Min(minW,ship.Water);minF=Math.Min(minF,ship.Food);maxFatigue=Math.Max(maxFatigue,f.Fatigue);}
+   Console.WriteLine($"CONTROL MAY from {a}/{aGold}: PUBLIC wait {start-a} ticks/{aGold-startGold} gold; start {date.Month}/{date.Day}+{date.HourTick} t{start}, cash {startGold}, one ship, crew {ship.SailorCount}; five ticks before t6050.");
+   OpenTrade();
+   var quote=s.Screen.Trading!.Offers.Single(x=>x.CommodityId==82&&!x.DoublePrice);
+   Console.WriteLine($"Control same Lisbon quote almond {quote.Price}/{quote.Remaining}, buy max two reachable holds");
+   Send(new CancelTrade());Dialogs();Send(new SelectTradeMenu(3));Dialogs();
+   int almonds=BuyOneKind(82);
+   Check(almonds==2,"Two real almonds fit; no second ship");
+   uint afterBuy1=force.TreasuryGold; minCash=Math.Min(minCash,afterBuy1);
+   if(!Hop(12,"休達",new[]{(18952,5800),(18952,5912),(19248,6016),(19336,6016),(19384,6040)},ObserveAtSea))
+   {Console.WriteLine("CONTROL STOP before Ceuta; no sale or completed first leg.");return;}
+   uint ceuta=w.WorldTick,beforeSell1=force.TreasuryGold;
+   SellKind(82);
+   uint afterSell1=force.TreasuryGold;
+   int furs=BuyOneKind(101);
+   uint afterBuy2=force.TreasuryGold; minCash=Math.Min(minCash,afterBuy2);
+   if(!Hop(11,"里斯本",new[]{(19336,6016),(19248,6016),(18952,5912),(18952,5800),(19016,5752)},ObserveAtSea))
+   {Console.WriteLine("CONTROL STOP before same Lisbon endpoint; no fur sale.");return;}
+   uint lisbon=w.WorldTick,beforeSell2=force.TreasuryGold;
+   if(furs>0)SellKind(101);
+   uint goods=startGold-afterBuy1+afterSell1-afterBuy2, proceeds=afterSell1-beforeSell1+force.TreasuryGold-beforeSell2;
+   uint waterBill=afterBuy1-beforeSell1+afterBuy2-beforeSell2;
+   Check(f.CurrentTownId==11&&(f.NavigationFlags&8)==0&&ceuta==6250&&lisbon==6699&&w.WorldTick==6747&&
+         goods==3002&&proceeds==5968&&waterBill==18&&furs==2&&minCash==29327&&force.TreasuryGold==33903&&
+         minW==43&&minF==45&&ship.Water==43&&ship.Food==45&&maxFatigue==1&&ship.SailorCount==9&&
+         ship.CargoSlots.All(x=>x.CommodityId==106)&&(long)proceeds-goods-waterBill==(long)force.TreasuryGold-startGold,
+         "True same port return and cash reconciled");
+   Console.WriteLine($"PASS CONTROL MAY: Lisbon {start}->{ceuta} Ceuta->{lisbon} Lisbon dock->{w.WorldTick} settled; almonds {almonds}, furs {furs}, goods {goods}, proceeds {proceeds}, pier {waterBill}, cash {startGold}->{force.TreasuryGold}, floor {minCash}; minimum W/F {minW}/{minF}, final {ship.Water}/{ship.Food}/{ship.SailorCount}, max fatigue {maxFatigue}.");
+ }
  if(restockTest)
  {
    Check(w.WorldTick==4610&&force.TreasuryGold==24333,"Original complete first trip did not change");
