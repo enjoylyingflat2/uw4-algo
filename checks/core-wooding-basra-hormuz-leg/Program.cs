@@ -6,7 +6,8 @@ using Uw4.Core.Persistence;
 
 bool east=args.Skip(1).SequenceEqual(new[]{"e243-goa"});
 string? modeArg=args.Skip(1).SingleOrDefault();
-bool lean=modeArg is "legal-min" or "legal-min14";
+bool legalWest=modeArg=="legal-west";
+bool lean=legalWest||modeArg is "legal-min" or "legal-min14";
 bool legal=lean||modeArg is "legal" or "legal14";
 bool refitOpening=modeArg is "legal14" or "legal-min14";
 bool early=modeArg is "early" or "early-no-esp" or "early-no-nago";
@@ -34,7 +35,7 @@ foreach(bool buy in new[]{false,true})
     var gold=w.Forces[w.PlayerForceId];
     uint start=w.WorldTick, startGold=gold.TreasuryGold;
     var s=GameSession.StartGame(w,data.Texts,GameOptions.Original,new MemorySaveSlotStore(),
-        new FileWorldSource(data.SavesDir),data.Library,eventState:legal?new EventStateSnapshot(Enumerable.Range(1,400).Where(i=>i is not (37 or 38 or 143)).ToDictionary(i=>i,_=>new EventRecordState{Locked=true})):extend?new EventStateSnapshot(Enumerable.Range(1,400).Where(i=>i!=243&&(!early||i is not (38 or 143))).ToDictionary(i=>i,_=>new EventRecordState{Locked=true})):null,resumeFromSave:!legal);
+        new FileWorldSource(data.SavesDir),data.Library,eventState:legal?new EventStateSnapshot(Enumerable.Range(1,400).Where(i=>i is not (37 or 38 or 143) && !(legalWest && i==243)).ToDictionary(i=>i,_=>new EventRecordState{Locked=true})):extend?new EventStateSnapshot(Enumerable.Range(1,400).Where(i=>i!=243&&(!early||i is not (38 or 143))).ToDictionary(i=>i,_=>new EventRecordState{Locked=true})):null,resumeFromSave:!legal);
     Drain(s);
     if(legal)
     {
@@ -161,7 +162,40 @@ foreach(bool buy in new[]{false,true})
             throw new InvalidOperationException($"Early chain differs; missing force {missingForce}, e143 {e143Tick}, E38 {ran}, item {has}; {Info(s)}");
         Console.WriteLine($"Early chain at Hormuz: missing force={missingForce}, E143 tick={e143Tick}, E38 on docking={e38OnDock}, item189={has}; E243 not yet.");
     }
+    if(legalWest) ReachLegalWest(s);
     if(extend&&missingForce<0) ReachRequiredPier(s,east,early);
+}
+static void ReachLegalWest(GameSession s)
+{
+    ManualLeg(s,40,"馬斯喀特",new[]{(26344,7176),(26520,7368)},722,365,366,3);
+    if(s.PlayedEvents.Contains(243))throw new InvalidOperationException("Unexpected E243 at Muscat");
+    ManualLeg(s,77,"喀拉蚩",new[]{(27816,7720),(27880,7704)},1216,321,234,14);
+    if(s.PlayedEvents.Contains(243))throw new InvalidOperationException("Unexpected E243 before pier");
+    int beforeForce=s.World.Persons[88].ForceId;
+    Send(s,new EnterFacility(3)); Drain(s);
+    if(!s.PlayedEvents.Contains(243)||(s.World.EventFlags[0]&16)==0||s.World.Persons[88].ForceId!=beforeForce||s.World.FlagshipCabinPersonIds[7]!=236 || s.World.Forces[s.World.PlayerForceId].TreasuryGold!=167374)
+        throw new InvalidOperationException($"Expected original-start exact E243 with no surveyor: {Info(s)}");
+    Console.WriteLine($"E243 at {s.World.WorldTick}, treasury {s.World.Forces[s.World.PlayerForceId].TreasuryGold}; no purchase, no refit, no surveyor.");
+}
+static void ManualLeg(GameSession s,int port,string name,(int X,int Y)[] path,uint tick,int water,int food,int fatigue)
+{
+    var fleet=s.World.Fleets[s.World.PlayerFleetId];
+    var ships=fleet.ShipInstanceIds.Where(i=>i!=208).Select(i=>s.World.Ships[i]).ToArray();
+    Stock(s);
+    Send(s,new SelectPierMenu(0)); Drain(s);
+    Send(s,new SelectDepartMenu(0)); Drain(s);
+    uint depart=s.World.WorldTick;
+    int stage=0;
+    bool arrived=Land(s,port,name,v=>{
+        var p=path[stage];
+        if(stage<path.Length-1 && Math.Abs(p.X-v.FleetX)<=8 && Math.Abs(p.Y-v.FleetY)<=8) p=path[++stage];
+        int heading=(int)Math.Round(Math.Atan2(p.X-v.FleetX,-(p.Y-v.FleetY))*128/Math.PI)&255;
+        Trim(s,v,heading);
+        return new SailStep(1,Heading:heading);
+    });
+    Console.WriteLine($"{name}, arrived {arrived}, depart {depart}, tick {s.World.WorldTick}; phase {stage}; water {ships.Sum(h=>(int)h.Water)}, food {ships.Sum(h=>(int)h.Food)}, crew {ships.Sum(h=>(int)h.SailorCount)}, fatigue {fleet.Fatigue}; {Info(s)}");
+    if(!arrived || s.World.WorldTick!=tick || ships.Sum(h=>(int)h.Water)!=water || ships.Sum(h=>(int)h.Food)!=food || fleet.Fatigue!=fatigue || ships.Sum(h=>(int)h.SailorCount)!=215)
+        throw new InvalidOperationException($"Stopped before confirmed safe landing: {Info(s)}");
 }
 static void Trim(GameSession s,OceanViewState view,int heading)
 {
