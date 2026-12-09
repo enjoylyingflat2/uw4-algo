@@ -71,15 +71,15 @@
 - [交易](systems/trade.md)・[投資與港口工單](systems/investment-shares.md)・[時間](systems/time.md)
 - [船體改造](systems/ship-refit.md)・[航行與補給](systems/navigation-supply.md)・[甲板與地方艦隊](systems/crew-proxy.md)
 - [外交](systems/diplomacy.md)・[海戰](systems/naval-battle.md)・[攻港／NPC](systems/port-siege-npc.md)
-- [寶物與情報](systems/treasure-intel.md)・[結局前置](systems/story-prerequisites.md)・[麗璐印度洋證](systems/lil-indian-ocean-proof.md)・[麗璐東南亞證](systems/lil-southeast-asia-proof.md)・[麗璐 E72](systems/lil-ending-gate.md)
+- [寶物與情報](systems/treasure-intel.md)・[結局前置](systems/story-prerequisites.md)・[麗璐印度洋證](systems/lil-indian-ocean-proof.md)・[麗璐東南亞證](systems/lil-southeast-asia-proof.md)・[麗璐地中海證](systems/lil-mediterranean-proof.md)・[麗璐 E72](systems/lil-ending-gate.md)
 
 **驗證現況：** Windows 獨立副本 Core `5428524b` 的既有回歸分兩批 31、80 項全過，不是兩批新增案例。新增逐船借水一個測試（涵蓋三態）通過。其餘以各頁標示的 Core SHA 和待驗狀態為準。[分批演進、完整證據及測試名稱](https://github.com/enjoylyingflat2/uw4-algo/blob/ab51e626e1599879da5379dcdcc37b5247f02199/docs/DOT_B_CHECKLIST.md)。
 
 ## 下一批（工作清單未清完就接著做）
 
-- [ ] 航行：手動和自動估時分開；先補船帆、人員、風險具體對照。自動配額已整理；逐 tick 到達及中斷待驗。
+- [ ] 航行：手動／自動估時公式已分開；逐 tick 到達及中斷待驗。
 - [ ] 港口現金流：已有改艙／投資／跨月案例，接著補實際成交現金與週期淨利的輸出。跨月連投的定點測例仍待跑。
-- [ ] 麗璐：印度洋與東南亞已整理；待核對白金供應、其他證的跨區依賴、E72 正反例。未完成不勾整張角色圖。
+- [ ] 麗璐：印度洋、東南亞、地中海已整理；白金開槽已讀碼，其他證、可替代貨源及 E72 正反例待驗。未完成不勾整張角色圖。
 - [ ] 其他角色：保留各自必要、替代、不可逆條件；有可並行項就派工，不重做同一支線。
 - [ ] 原版差異：大型船追加艙砲位待證，不採用為捷徑。
 
