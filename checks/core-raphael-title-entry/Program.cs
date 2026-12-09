@@ -157,7 +157,8 @@ Console.WriteLine($"MERCHANT BASE: port {f.CurrentTownId}, tick {arrival}, avail
 bool aprilOil=args.Contains("april-ceuta-oil");
 bool aprilEmpty=args.Contains("april-ceuta-empty");
 bool aprilAlternative=aprilOil||aprilEmpty||args.Contains("april-alternative");
-bool restockTest=aprilAlternative||args.Contains("restock-check");
+bool maySecondLoop=args.Contains("may-second-loop");
+bool restockTest=maySecondLoop||aprilAlternative||args.Contains("restock-check");
 if(restockTest||args.Contains("purchase-loop")||args.Contains("control-loop"))
 {
  bool purchase=restockTest||args.Contains("purchase-loop");
@@ -204,7 +205,7 @@ if(restockTest||args.Contains("purchase-loop")||args.Contains("control-loop"))
  int BuyOneKind(int cid)
  {
     OpenTrade();
-    if(restockTest&&cid==82)
+    if(restockTest&&cid==82&&Calendar.At(w.WorldTick).Month==3)
    {
      var market=s.Screen.Trading!;
      var qt=market.Offers.Single(x=>x.CommodityId==82&&!x.DoublePrice);
@@ -228,8 +229,13 @@ if(restockTest||args.Contains("purchase-loop")||args.Contains("control-loop"))
     var old=force.TreasuryGold;
     if(bought>0){
       var q=s.Screen.Trading!;
+      if(maySecondLoop&&Calendar.At(w.WorldTick).Month==5)
+      {
+         var offers=q.Offers.Where(x=>x.CommodityId==cid);
+         Console.WriteLine($"May buy staged #{cid} x{bought}, quote cost {q.TotalExpense}; remaining {string.Join(',',offers.Select(x=>$"{x.Price}/{x.Remaining}"))}, before t{w.WorldTick}.");
+      }
       ManualTradeSettlement.Result? beforeDay=null;
-      if(restockTest&&cid==82)
+      if(restockTest&&cid==82&&Calendar.At(w.WorldTick).Month==3)
       {
         int slotId=Array.FindIndex(w.TownStatics[11].SpecialtySlots,x=>x.CommodityId==82);
         var sl=w.Towns[11].SpecialtySlots[slotId];
@@ -274,6 +280,8 @@ if(restockTest||args.Contains("purchase-loop")||args.Contains("control-loop"))
        if(w.Ships[f.ShipInstanceIds[i]].CargoSlots[j].CommodityId==cid){Send(new MoveCargoToSell(i,j));Dialogs();sold++;}
     Check(sold>0,"stock to sell");
     var old=force.TreasuryGold;
+    if(maySecondLoop&&Calendar.At(w.WorldTick).Month==5)
+       Console.WriteLine($"May sell staged #{cid} x{sold}, public quote revenue {s.Screen.Trading!.TotalIncome}, before t{w.WorldTick}.");
     Send(new ConfirmTrade());Dialogs();Yes();ClearReport();
     Send(new SelectTradeMenu(3));Dialogs();
     Console.WriteLine($"Trade sell {cid} x{sold}, inflow {force.TreasuryGold-old}, at {w.WorldTick}");
@@ -397,7 +405,56 @@ if(restockTest||args.Contains("purchase-loop")||args.Contains("control-loop"))
    }
    Check(Calendar.At(w.WorldTick).Month==5 && s.Pending.Screen==ScreenId.InnMenu,"Public waiting reached May");
    Send(new SelectInnMenu(2));Dialogs();
-   LogQuote("May re-quote, no second purchase");
+   LogQuote(maySecondLoop?"May matched re-quote before second purchase":"May re-quote, no second purchase");
+   if(maySecondLoop)
+   {
+      var hulls=f.ShipInstanceIds.Where(i=>i!=208).Select(i=>w.Ships[i]).ToArray();
+      Check(w.WorldTick==6050&&force.TreasuryGold==24303&&f.CurrentTownId==11&&(f.NavigationFlags&8)==0&&hulls.Length==2&&
+            hulls.All(h=>h.CargoSlots.All(x=>x.CommodityId==106)),"same May public buy anchor, two empty ships");
+      uint start=w.WorldTick,startCash=force.TreasuryGold,minCash=startCash;
+      int minWater=int.MaxValue,minFood=int.MaxValue,maxFatigue=0;
+      void ObserveSea()
+      {
+        minWater=Math.Min(minWater,hulls.Min(h=>(int)h.Water));
+        minFood=Math.Min(minFood,hulls.Min(h=>(int)h.Food));
+        minCash=Math.Min(minCash,force.TreasuryGold);
+        maxFatigue=Math.Max(maxFatigue,f.Fatigue);
+      }
+      Console.WriteLine($"MAY LOOP START t{start}, cash {startCash}, waiting cost versus April {(long)24333-startCash}, crews {string.Join('/',hulls.Select(h=>h.SailorCount))}.");
+      Check(BuyOneKind(82)==7,"May legally filled all seven normal almond holds");
+      uint outAlmond=force.TreasuryGold; minCash=Math.Min(minCash,outAlmond);
+      if(!Hop(12,"休達",new[]{(18952,5800),(18952,5912),(19248,6016),(19336,6016),(19384,6040)},ObserveSea))
+      { Console.WriteLine("May loop stop before Ceuta; no revenue or common endpoint."); return; }
+      uint dockCeuta=w.WorldTick, beforeSell=force.TreasuryGold;
+      SellKind(82);
+      uint afterSell=force.TreasuryGold;
+      int furs=BuyOneKind(101);
+      uint outFur=force.TreasuryGold; minCash=Math.Min(minCash,outFur);
+      if(!Hop(11,"里斯本",new[]{(19336,6016),(19248,6016),(18952,5912),(18952,5800),(19016,5752)},ObserveSea))
+      { Console.WriteLine("May loop stop before true Lisbon return; no return revenue or common endpoint."); return; }
+      uint dockLisbon=w.WorldTick,beforeFurSale=force.TreasuryGold;
+      if(furs>0) SellKind(101);
+      uint gross=(afterSell-beforeSell)+(force.TreasuryGold-beforeFurSale);
+      uint goods=(startCash-outAlmond)+(afterSell-outFur);
+      uint waterBill=(outAlmond-beforeSell)+(outFur-beforeFurSale);
+      Check(Calendar.At(w.WorldTick).Month==5&&f.CurrentTownId==11&&(f.NavigationFlags&8)==0&&
+         dockCeuta==6251&&dockLisbon==6719&&w.WorldTick==6767&&furs==5&&force.TreasuryGold==32032&&minCash==18673&&
+         startCash-outAlmond==5600&&afterSell-beforeSell==10521&&afterSell-outFur==3675&&force.TreasuryGold-beforeFurSale==6525&&
+         outAlmond-beforeSell==30&&outFur-beforeFurSale==12&&gross==17046&&goods==9275&&waterBill==42&&
+         minWater==44&&minFood==43&&maxFatigue==7&&
+         (long)gross-goods-waterBill==(long)force.TreasuryGold-startCash&&
+         hulls.All(h=>h.CargoSlots.All(x=>x.CommodityId==106))&&hulls.Select(h=>(int)h.SailorCount).SequenceEqual(new[]{9,10})&&minWater>0&&minFood>0,
+         "true May same-world closed cash/crew/supply reconciliation");
+      Console.WriteLine($"MAY LOOP: Lisbon {start}→Ceuta {dockCeuta}→Lisbon dock {dockLisbon} settle {w.WorldTick}; 7 almond/{furs} fur; revenue {gross}, goods cost {goods}, pier cost {waterBill}, cash {startCash}->{force.TreasuryGold}, minimum {minCash}; min per-ship stores {minWater}/{minFood}, max fatigue {maxFatigue}, final {string.Join(';',hulls.Select(h=>$"{h.Water}/{h.Food}/{h.SailorCount}"))}.");
+      OpenTrade();
+      var finalAlmond=s.Screen.Trading!.Offers.Single(x=>x.CommodityId==82&&!x.DoublePrice);
+      Console.WriteLine($"May same-Lisbon actual re-quote: almond price {finalAlmond.Price}, normal remaining {finalAlmond.Remaining}; no third purchase.");
+      Send(new CancelTrade());Dialogs();Send(new SelectTradeMenu(3));Dialogs();
+      Check(finalAlmond.Price==808&&finalAlmond.Remaining==0&&w.Towns[11].SpecialtySlots[almondSlot].Stock==30&&
+         w.Towns[11].SpecialtySlots[almondSlot].MonthlyBought==7&&w.WorldTick==6767&&force.TreasuryGold==32032,
+         "second cycle exhausts the same-month almond quota again; quote inspection is read-only");
+      Console.WriteLine("PASS fixed second commercial loop: actual market amounts, time, safety, cash floor and post-trade quota cross-checked from public run.");
+   }
  }
  return;
 }
@@ -432,7 +489,7 @@ foreach(var offer in s.Screen.Trading!.Offers.Where(o=>!o.DoublePrice))
     Console.WriteLine($"Public normal-price offer: {offer.Name} grade {offer.Grade} quote {offer.Price} remaining {offer.Remaining}");
 Check(w.WorldTick==arrival&&force.TreasuryGold==arrivalCash,"no purchase, trade or elapsed time from probe");
 
-bool Hop(int id,string name,(int X,int Y)[] via){
+bool Hop(int id,string name,(int X,int Y)[] via,Action? observe=null){
  if(s.Pending.Screen!=ScreenId.OceanSceneView){
  Send(new EnterFacility(3));Dialogs(true);
  if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==54)Yes();
@@ -441,6 +498,7 @@ bool Hop(int id,string name,(int X,int Y)[] via){
  int stage=0;
  int Signed(int n)=>((n+128)&255)-128;
  for(int i=0;i<2500;i++){
+  observe?.Invoke();
   var v=s.Screen.Ocean;
   if(v==null||v.Water==0||v.Food==0||v.Fatigue>=100)break;
   var p=via[stage];
@@ -454,6 +512,7 @@ bool Hop(int id,string name,(int X,int Y)[] via){
   if(s.Pending.Kind==PendingKind.YesNo){
    if(s.Pending.Text?.Contains(name)==true){Yes();
      if(f.CurrentTownId!=id)throw new Exception("Not docked");
+     observe?.Invoke();
      Console.WriteLine($"Dock {name} tick {w.WorldTick}, {ship.Water}/{ship.Food}/{ship.SailorCount}, fatigue {f.Fatigue}, gold {force.TreasuryGold}");return true;}
    if(s.Pending.MsgId is 99 or >=70 and <=76 || !istanbul && args.Contains("merchant") && s.Pending.Text?.Contains("支援嗎")==true){Check(s.AnswerYesNo(false).Accepted,"Decline");Dialogs(true);continue;}
    break;
