@@ -14,7 +14,7 @@
 
 規劃可重用 [劇情在隊判定](crew-proxy.md)；「已加入」可兼任有效地方提督，「在主隊」不能以已加入代替。北海、東亞、新大陸不需要兩位都收才能滿足合成 OR。提前估算跨區物件及港口權限；例如東南亞白金的已知途徑跨新大陸、非洲，鍊金術書只能開一港一格。
 
-北海上游以 [更新版觸發表](https://github.com/enjoylyingflat2/uw4-game/blob/64abc277ad89318c2d6d151334e6fd861ba2f64e/data/event_all_triggers_2.json) 複核：Core `64abc277` 的 `required_events` 是零基完成位：公會 E288 要 `[286]`＝E287；交易所 E290 要 `[287]`＝E288 且貨艙有葡萄酒×2。既有受控酒測例預置了 E288；#162 不替代該完成位。還未自北海勢力 85 的真局跑通這條線。染料 E132 的硬門檻是旗 #28（[FlagSetPasses](https://github.com/enjoylyingflat2/uw4-game/blob/dd96b81408e8e2dd0a79388c8728e685b42c9844/src/Uw4.Core/Events/EventEngine.Trigger.cs) 解碼 `0x1CFFFFFF`），不是手上有某封信或旗 #27。若同入口先觸發一次性的 E131，再進酒館檢查 E132。
+北海上游以 [更新版觸發表](https://github.com/enjoylyingflat2/uw4-game/blob/64abc277ad89318c2d6d151334e6fd861ba2f64e/data/event_all_triggers_2.json) 複核：Core `64abc277` 的 `required_events` 是零基完成位：公會 E288 要 `[286]`＝E287；交易所 E290 要 `[287]`＝E288 且貨艙有葡萄酒×2。[同版倫敦交易所正反對照](../../checks/core-lil-wine-gate/Program.cs)（`e288-direct`）固定 E287 完成、兩艙酒且沒有 #162；只改 E288 完成位。未辦公會：沒播 E290、酒 2 艙、現金不變；已辦公會：真播 E290、酒清零、即入金 8,000，兩者 t0。未跑北海勢力由 85 升至 700 的真局，不把預置條件當實航進度。染料 E132 的硬門檻是旗 #28（[FlagSetPasses](https://github.com/enjoylyingflat2/uw4-game/blob/dd96b81408e8e2dd0a79388c8728e685b42c9844/src/Uw4.Core/Events/EventEngine.Trigger.cs) 解碼 `0x1CFFFFFF`），不是手上有某封信或旗 #27。若同入口先觸發一次性的 E131，再進酒館檢查 E132。
 
 | 北海染料上游 | 能否新設旗 #28 |
 |---|---|
