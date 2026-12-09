@@ -14,7 +14,8 @@ bool sofala=george||modeArg=="legal-west-sofala";
 bool mogadishu=sofala||modeArg=="legal-west-mogadishu";
 bool continueWest=skipKarachi||mogadishu||modeArg=="legal-west-africa";
 bool indiaDirect=modeArg=="legal-east-india-direct";
-bool indiaMaterial=indiaDirect||modeArg=="legal-east-india-material";
+bool indiaPreGate=modeArg=="legal-east-india-pregate";
+bool indiaMaterial=indiaPreGate||indiaDirect||modeArg=="legal-east-india-material";
 bool directIndia=indiaMaterial||modeArg=="legal-east-india-gate";
 bool calicutQuote=modeArg=="legal-east-calicut-quote";
 bool calicut=directIndia||calicutQuote||modeArg=="legal-east-calicut";
@@ -48,7 +49,7 @@ foreach(bool buy in new[]{false,true})
     var gold=w.Forces[w.PlayerForceId];
     uint start=w.WorldTick, startGold=gold.TreasuryGold;
     var s=GameSession.StartGame(w,data.Texts,GameOptions.Original,new MemorySaveSlotStore(),
-        new FileWorldSource(data.SavesDir),data.Library,eventState:legal?new EventStateSnapshot(Enumerable.Range(1,400).Where(i=>i is not (37 or 38 or 143) && !(legalWest && i==243) && !(mogadishu && i==156) && !(sofala && i==76) && !(george && i is (107 or 117)) && !(calicut && i==118) && !(directIndia && i==100) && !(indiaMaterial && i is (101 or 102 or 197 or 103 or 198))).ToDictionary(i=>i,_=>new EventRecordState{Locked=true})):extend?new EventStateSnapshot(Enumerable.Range(1,400).Where(i=>i!=243&&(!early||i is not (38 or 143))).ToDictionary(i=>i,_=>new EventRecordState{Locked=true})):null,resumeFromSave:!legal);
+        new FileWorldSource(data.SavesDir),data.Library,eventState:legal?new EventStateSnapshot(Enumerable.Range(1,400).Where(i=>i is not (37 or 38 or 143) && !(legalWest && i==243) && !(mogadishu && i==156) && !(sofala && i==76) && !(george && i is (107 or 117)) && !(calicut && i==118) && !(directIndia && i==100) && !(indiaMaterial && i is (101 or 102 or 197 or 103 or 198)) && !(indiaPreGate && i==224)).ToDictionary(i=>i,_=>new EventRecordState{Locked=true})):extend?new EventStateSnapshot(Enumerable.Range(1,400).Where(i=>i!=243&&(!early||i is not (38 or 143))).ToDictionary(i=>i,_=>new EventRecordState{Locked=true})):null,resumeFromSave:!legal);
     Drain(s);
     if(legal)
     {
@@ -183,7 +184,7 @@ foreach(bool buy in new[]{false,true})
         if(!s.PlayedEvents.Contains(100))throw new InvalidOperationException($"Expected public Calicut E100 after raising influence: {Info(s)}");
         var f=s.World.Forces[s.World.PlayerForceId];
         Console.WriteLine($"E100 opened in Calicut at {s.World.WorldTick}, India influence {f.SeaAreaInfluence[3]}, funds {f.TreasuryGold}; #167 not yet.");
-        if(indiaMaterial)ReachIndiaMaterial(s,indiaDirect);
+        if(indiaMaterial)ReachIndiaMaterial(s,indiaDirect,indiaPreGate);
     }
     if(continueWest) ReachSocotra(s,skipKarachi,mogadishu,sofala,george,georgeRefit,skipLuandaRest);
     if(extend&&missingForce<0) ReachRequiredPier(s,east,early);
@@ -222,7 +223,7 @@ static void ReachCalicut(GameSession s,bool quote,bool directIndia)
     Send(s,new ChooseMenuItem(7)); Drain(s);
     if(w.WorldTick!=tick||force.TreasuryGold!=treasury)throw new InvalidOperationException("Quote changed time or paid out");
 }
-static void ReachIndiaMaterial(GameSession s,bool direct)
+static void ReachIndiaMaterial(GameSession s,bool direct,bool pregate)
 {
     if(direct)
     {
@@ -253,6 +254,15 @@ static void ReachIndiaMaterial(GameSession s,bool direct)
         throw new InvalidOperationException($"Expected #167 on inn entry without overnight fee: {Info(s)}");
     var f=s.World.Forces[s.World.PlayerForceId];
     Console.WriteLine($"Madras E198, true #167 at {s.World.WorldTick}; funds {f.TreasuryGold}; did not have to pay for room; E197 branch chosen in Calcutta.");
+    if(!pregate)return;
+    if(s.Pending.Screen==ScreenId.InnMenu){Send(s,new SelectInnMenu(2)); Drain(s);}
+    ManualLeg(s,42,"卡利亥特",new[]{(28968,8728),(28728,9144),(28456,9144),(28440,8853)},0,0,0,0);
+    uint before=f.TreasuryGold, pass=s.World.WorldTick;
+    Send(s,new EnterFacility(11)); Drain(s);
+    if(!s.PlayedEvents.Contains(224)||s.World.WorldTick!=pass||f.TreasuryGold!=before||(s.World.Items[167].Flags&4)==0)
+        throw new InvalidOperationException($"E224 did not complete without payment at Calicut: {Info(s)}");
+    Console.WriteLine($"Calicut E224 after actual #167 at {pass}; no passage of time or payment, treasury {before}, #167 still held.");
+
 }
 static void PalaceSpend(GameSession s,int facility,(int menu,int bags,int expectedStep)[] moves)
 {
