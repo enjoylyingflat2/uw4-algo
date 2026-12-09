@@ -19,3 +19,33 @@ try
     throw new Exception("Expected invalid loop duration to fail");
 }
 catch(ArgumentOutOfRangeException){ Console.WriteLine("PASS invalid loop duration"); }
+
+var a=new[]{new C.ObservedCycle(718,2962,1614)};
+var b=new[]{new C.ObservedCycle(723,8807,5814)};
+const int start=3743, gold=28026;
+C.ObservedResult A(int end,int reserve=0)=>C.EvaluateObserved(start,end,gold,reserve,0,0,a);
+C.ObservedResult B(int end,int reserve=0,int funds=gold)=>C.EvaluateObserved(start,end,funds,reserve,144,12500,b);
+void Eq(C.ObservedResult x, int loops, long cash, int t, C.ObservedStop reason, int reserve=0)
+{
+ if(x!=new C.ObservedResult(loops,cash,Math.Max(0,cash-reserve),t,reason))throw new Exception(x.ToString());
+ Console.WriteLine(x);
+}
+Eq(A(4610),1,30988,4461,C.ObservedStop.NoMoreObservations);
+Eq(B(4610),1,24333,4610,C.ObservedStop.NoMoreObservations);
+Eq(B(4609),0,28026,3743,C.ObservedStop.Deadline);
+Eq(B(9000,9712),1,24333,4610,C.ObservedStop.NoMoreObservations,9712);
+Eq(B(9000,9713),0,28026,3743,C.ObservedStop.CashFloor,9713);
+Eq(B(9000,0,12499),0,12499,3743,C.ObservedStop.CashFloor);
+Eq(A(9000),1,30988,4461,C.ObservedStop.NoMoreObservations);
+Eq(C.EvaluateObserved(start,9000,gold,0,0,0,Array.Empty<C.ObservedCycle>()),0,28026,3743,C.ObservedStop.NoMoreObservations);
+
+Eq(C.EvaluateObserved(10,99,20,5,0,0,new[]{new C.ObservedCycle(5,-3,3),new C.ObservedCycle(6,9,12)}),
+   2,26,21,C.ObservedStop.NoMoreObservations,5);
+try
+{
+    _=C.EvaluateObserved(10,99,20,5,0,0,new[]{new C.ObservedCycle(5,-4,3)});
+    throw new Exception("Expected invalid observed draw to fail");
+}
+catch(ArgumentException){ Console.WriteLine("PASS invalid observed cash draw"); }
+Eq(C.EvaluateObserved(10,99,20,6,0,0,new[]{new C.ObservedCycle(5,-3,3),new C.ObservedCycle(6,9,12)}),
+   1,17,15,C.ObservedStop.CashFloor,6);
