@@ -75,21 +75,21 @@
 - [交易](systems/trade.md)・[投資與港口工單](systems/investment-shares.md)・[時間](systems/time.md)
 - [船體改造](systems/ship-refit.md)・[航行與補給](systems/navigation-supply.md)・[甲板與地方艦隊](systems/crew-proxy.md)
 - [外交](systems/diplomacy.md)・[海戰](systems/naval-battle.md)・[攻港／NPC](systems/port-siege-npc.md)
-- [寶物與情報](systems/treasure-intel.md)・[七角結局前置](systems/story-prerequisites.md)・[麗璐七證到結局需求圖](systems/lil-proof-graph.md)・[伍丁七證到結局需求圖](systems/wooding-proof-graph.md)・[拉斐爾七證到結局需求圖](systems/rafael-proof-graph.md)・[赫德拉姆七證到結局需求圖](systems/hedram-proof-graph.md)・[蒂雅七證到結局需求圖](systems/tia-proof-graph.md)
+- [寶物與情報](systems/treasure-intel.md)・[七角結局前置](systems/story-prerequisites.md)・[麗璐七證到結局需求圖](systems/lil-proof-graph.md)・[伍丁七證到結局需求圖](systems/wooding-proof-graph.md)・[拉斐爾七證到結局需求圖](systems/rafael-proof-graph.md)・[赫德拉姆七證到結局需求圖](systems/hedram-proof-graph.md)・[蒂雅](systems/tia-proof-graph.md)・[華梅](systems/hua-mei-proof-graph.md)・[杏太郎](systems/kyotaro-proof-graph.md)
 
 **驗證現況：** Windows 獨立副本 Core `5428524b` 的既有回歸分兩批 31、80 項全過，不是兩批新增案例。新增逐船借水一個測試（涵蓋三態）通過。其餘以各頁標示的 Core SHA 和待驗狀態為準。[分批演進、完整證據及測試名稱](https://github.com/enjoylyingflat2/uw4-algo/blob/ab51e626e1599879da5379dcdcc37b5247f02199/docs/DOT_B_CHECKLIST.md)。
 
 ## 下一批（工作清單未清完就接著做）
 
 - [ ] 航行：手動／自動估時公式已分開；已推導恰耗完配額的中繼案例；到達與中斷仍須對拍。
-- [ ] 第一個共用計算器：從合法報價的單筆手動成交開始，先對購買、賣買合單、現金不足與庫存變更的定點；航行與跨月另接，不混算。
+- [ ] 第一個共用計算器：單筆固定價結算已可呼叫，8 個獨立檢查通過；含既有倫敦考卷的快照對照，沒有新跑 Core。下一步串同局換港後的重新報價、航行與跨月，還未驗完整跑商計算器。
 - [ ] 港口現金流：已有改艙／投資／跨月案例，已補兩港循環、第二圈市場狀態與空轉紀錄；零持股試買已有倫敦既有考卷可對照；同局兩港第二圈的行情與補貨仍待對拍。已將跨月配額差縮成一筆投資的最小對照，待跑。
 - [ ] 麗璐：七區材料／合成／真證皆已納入一張圖；補各區上游、不可逆分支與 E72 正反例後再勾完整驗收。
 - [ ] 伍丁：七區合成及結局圖已列，歷史通關與現版停點已分開；已補三區上游、伊文可下令但不可按一般途徑換船、印度洋還款與市場代價；歷史帶只有 D1199 等有限時間錨。
 - [ ] 拉斐爾：七區合成與結局已列，先完成印度洋真證才有東南亞 #178；已補七區合成設施／人物、北海、印度洋和東南亞材料；下一步核對其他四區上游；舊 D11491 只用已公開的歷史紀錄，不再另找缺失原帶，逐段日期留空；新版結局情境不算新局通關。
 - [ ] 赫德拉姆：七區給物／合成與王宮 E286→進港 E85→王宮 E158 已列；逐區戰鬥上游待核。
 - [ ] 蒂雅：七證直接入口、從屬方向與 E80→E81 兩個結局港已列；上游與替代結局港仍待對照。
-- [ ] 其他角色：保留各自必要、替代、不可逆條件；有可並行項就派工，不重做同一支線。
+- [ ] 七角均已有直接材料／合成／正式結局的初圖；仍須追上游的必要、替代、不可逆條件，不當成完成驗收。
 - [ ] 原版差異：大型船追加艙砲位待證，不採用為捷徑。
 
 **文件規則：** 系統或角色以單頁規格為準，按「可用規則 → 影響決策 → 最小能重算的例子 → 證據與待驗」整合。不要在正式頁追加工作日誌，長推導與測試全文連回固定提交。研究取得新證據就推；未實測則標明，不等全套、不以輪數宣告完成。
