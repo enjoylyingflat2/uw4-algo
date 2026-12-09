@@ -5,11 +5,13 @@ using Uw4.Core.Persistence;
 using Uw4.Data;
 
 var data=BotSession.GameData.Load(args[0]);
-var (hero, commodity, origin, destination, ask, bid) = args.Skip(1).SingleOrDefault() switch
+var scenario = args.Skip(1).SingleOrDefault();
+var (hero, commodity, origin, destination, ask, bid) = scenario switch
 {
     null => (5, 8, 38, 41, 440u, 1383u),
     "raphael" => (0, 82, 11, 12, 800u, 1534u),
-    _ => throw new ArgumentException("Expected optional raphael"),
+    "lil-control" => (0, 82, 11, 12, 800u, 1610u),
+    _ => throw new ArgumentException("Expected optional raphael or lil-control"),
 };
 byte purchasedGrade=0; ushort recordedPrice=0;
 foreach(bool commit in new[]{false,true})
@@ -56,6 +58,7 @@ foreach(bool commit in new[]{false,true})
 World AtTown(int town)
 {
     var w=WorldStore.Load(Path.Combine(data.SavesDir,$"newgame_{hero}.json"));
+    if(scenario=="lil-control") w.ProtagonistId=2; // Isolate the hero price parameter; not a Lil campaign.
     w.Fleets[w.PlayerFleetId].CurrentTownId=(byte)town;
     w.Towns[town].TownFlags |= 2;
     w.CurrentFacilityId=13;
