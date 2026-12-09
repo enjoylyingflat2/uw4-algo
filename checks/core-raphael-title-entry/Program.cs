@@ -198,13 +198,13 @@ if(args.Contains("flagship-extra-supply-quote"))
  Console.WriteLine($"PASS staged-only cancellation t{w.WorldTick}, cash {force.TreasuryGold}, actual supply rooms {ship.RoomTypes.Count(r=>r==9)}, W/F/C {ship.Water}/{ship.Food}/{ship.SailorCount}. No departure or remodel.");
  return;
 }
-if(args.Contains("africa-saint-george-safety")||args.Contains("africa-public-progress")||args.Contains("africa-public-route50"))
+if(args.Contains("africa-saint-george-safety")||args.Contains("africa-public-progress")||(args.Contains("africa-public-route50")||args.Contains("africa-public-route50-dock")))
 {
 // The public sail stops on the first unsafe leg. This check asserts a boundary, not a port or material award.
 Check(Hop(30,"馬德拉",new[]{(18888,5768),(18152,6376)})&&w.WorldTick==4022&&force.TreasuryGold==28012,"Real Madeira stop");
 Check(Measure(31,"拉斯帕馬斯",(18152,6824),out var successfulGuard)&&w.WorldTick==4138&&force.TreasuryGold==28004&&
  ship.SailorCount==9&&ship.Water==47&&ship.Food==47&&f.Fatigue==8,"Real Las Palmas last safe dock");
-if(args.Contains("africa-public-route50"))
+if((args.Contains("africa-public-route50")||args.Contains("africa-public-route50-dock")))
 {
  MeasureVisibleRoute50();
  return;
@@ -611,6 +611,7 @@ Check(w.WorldTick==arrival&&force.TreasuryGold==arrivalCash,"no purchase, trade 
 
 void MeasureVisibleRoute50()
 {
+ bool extended=args.Contains("africa-public-route50-dock");
  uint t0=w.WorldTick,gold=force.TreasuryGold;
  Send(new OpenRouteMap());Dialogs();
  Send(new SwitchRouteMapArea(1));Dialogs();
@@ -633,13 +634,39 @@ void MeasureVisibleRoute50()
   (X:chart.Left+(int)Math.Round((p.X-16+0.5)*chart.Width/608),
    Y:chart.Top+(int)Math.Round((p.Y-64+0.5)*chart.Height/400))).ToArray();
  Console.WriteLine($"ROUTE50 public turn estimates {Print(via)} from chart bounds {chart.Left}/{chart.Top}/{chart.Width}/{chart.Height}.");
+ if(extended)
+ {
+   Send(new SwitchRouteMapArea(2));Dialogs();
+   var africa=s.Screen.RouteMap!;
+   var af=africa.Frame!;
+   var last=af.Routes.SingleOrDefault(r=>r.RouteId==50);
+   var final=last?.Points.LastOrDefault();
+   bool seen=final is { } fpt && fpt.X is >=16 and <624&&fpt.Y is >=64 and <464&&
+      !af.Fog.Any(r=>fpt.X>=r.X&&fpt.X<r.X+r.W&&fpt.Y>=r.Y&&fpt.Y<r.Y+r.H);
+   Console.WriteLine($"ROUTE50 Africa public frame {africa.AreaId}; endpoint visible={seen}; route listed={last!=null}.");
+   if(!seen)
+   {
+      Send(new CloseRouteMap());Dialogs();
+      Check(w.WorldTick==t0&&force.TreasuryGold==gold,"Unknown chart end remains untouched");
+      return;
+   }
+   var q=final!.Value;
+   via=via.Append((africa.Left+(int)Math.Round((q.X-16+0.5)*africa.Width/608),africa.Top+(int)Math.Round((q.Y-64+0.5)*africa.Height/400))).ToArray();
+ }
  Send(new CloseRouteMap());Dialogs();Check(w.WorldTick==t0&&force.TreasuryGold==gold,"Map left unchanged");
  int waypoint=0;
  double credit=double.PositiveInfinity;
  uint creditAt=t0;
  string? stop=null;
- Hop(32,"綠角",via,stopBeforeStep:ShouldStop);
+ bool docked=Hop(32,"綠角",via,stopBeforeStep:ShouldStop);
  Console.WriteLine($"ROUTE50 final t{w.WorldTick}, stop {stop}, screen {s.Pending.Screen}, port {f.CurrentTownId}, cash {force.TreasuryGold}, W/F/C {ship.Water}/{ship.Food}/{ship.SailorCount}, fatigue {f.Fatigue}.");
+ if(extended)
+ {
+    Check(docked ? f.CurrentTownId==32&&s.Pending.Screen==ScreenId.TownSceneView : stop is not null,"Report only true Cape Verde docking or observed safety stop");
+    Check(docked&&w.WorldTick==4546&&force.TreasuryGold==27998&&ship.Water==43&&ship.Food==42&&ship.SailorCount==9&&f.Fatigue==11,"Exact public Cape Verde dock, time, gold, and safety");
+    Check((w.Items[176].Flags&4)==0,"No Saint George material awarded");
+    return;
+ }
  Check(w.WorldTick<=t0+144&&s.Pending.Screen==ScreenId.OceanSceneView&&stop is not null&&
    (w.Items[176].Flags&4)==0&&!s.PlayedEvents.Contains(125),"Bounded public observation only");
 
@@ -650,15 +677,16 @@ void MeasureVisibleRoute50()
    var p=via[waypoint];
    if(Math.Abs(p.X-v.FleetX)<=8&&Math.Abs(p.Y-v.FleetY)<=8)
    {
-      if(waypoint==via.Length-1){stop="reached second visible waypoint";return true;}
+      if(waypoint==via.Length-1){stop=extended?"reached visible endpoint without a dock":"reached second visible waypoint";return true;}
       waypoint++;p=via[waypoint];credit=double.PositiveInfinity;creditAt=t;
-      Console.WriteLine($"ROUTE50 reached first public waypoint t{t}; pos {v.FleetX}/{v.FleetY}.");
+      Console.WriteLine($"ROUTE50 reached public waypoint {waypoint} at t{t}; pos {v.FleetX}/{v.FleetY}.");
    }
    var dx=p.X-v.FleetX;var dy=p.Y-v.FleetY;
    double d=Math.Sqrt(dx*dx+dy*dy);
    if(credit-d>=16){credit=d;creditAt=t;}
    if(t-creditAt>=96)stop="96-tick stall";
-   else if(t-t0>=144)stop="144-tick cap";
+   else if(extended&&(v.Water<=5||v.Food<=5||v.Fatigue>=80))stop="conservative resource cap";
+   else if(t-t0>=(extended?950:144))stop=extended?"950-tick cap":"144-tick cap";
    if((t-t0)%48==0||stop is not null)
     Console.WriteLine($"ROUTE50 t{t} +{t-t0} leg {waypoint+1} pos {v.FleetX}/{v.FleetY}; d={d:F2}, credit={credit:F2}@{creditAt}; {v.Water}/{v.Food} fatigue{v.Fatigue}.");
    return stop is not null;
