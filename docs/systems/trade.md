@@ -54,6 +54,8 @@
 
 **角色差異不是全面禁用：** 伍丁 #5 的[改艙](https://github.com/enjoylyingflat2/uw4-game/blob/dd96b81408e8e2dd0a79388c8728e685b42c9844/src/Uw4.Core/Rules/RemodelSession.cs#L167-L185)跳過禮拜室 #18，不能預設靠「改禮拜室→派傳教士→免費試用」催流行；[免費試用](https://github.com/enjoylyingflat2/uw4-game/blob/dd96b81408e8e2dd0a79388c8728e685b42c9844/src/Uw4.Core/Rules/PlazaRules.cs#L351-L366)本身查有無傳教士與可用貨，不另查主角。固定[伍丁開局](https://github.com/enjoylyingflat2/uw4-game/blob/dd96b81408e8e2dd0a79388c8728e685b42c9844/saves/newgame_5.json)的 107 筆世界船與 [39 份標準藍圖](https://github.com/enjoylyingflat2/uw4-game/blob/dd96b81408e8e2dd0a79388c8728e685b42c9844/data/ship_build_specs.json)均無此房；特訂只複製現役或停泊樣船，不能從無到有。日後劇情或船轉移能否合法提供，尚無證據，不進預設候選。伍丁仍可賣已流行商品，也可在符合主計長／年度明星貨條件時走[另一廣場推銷入口](https://github.com/enjoylyingflat2/uw4-game/blob/dd96b81408e8e2dd0a79388c8728e685b42c9844/src/Uw4.Core/Rules/PlazaRules.cs#L248-L270)。[流行品成交的海域影響](https://github.com/enjoylyingflat2/uw4-game/blob/dd96b81408e8e2dd0a79388c8728e685b42c9844/src/Uw4.Core/Rules/SettlementRules.cs#L132-L172)一般每份 +1、麗璐 +2，和麗璐固定售價倍率分開結算。
 
+[同艙起點與公開廣場四案](../../checks/core-role-plaza/Program.cs)在 Core `40d76c3990688ce34a3e1948e72ff348b1965b36` 通過：從房型 17 改下一個，拉斐爾有禮拜室 18＋有人，會出現免費試用；伍丁跳至 19，免費試用不出現。另用同貨、同港分別有／無足夠會計能力的配置，兩角都只有會計條件成立才出現「推銷流行品」。這驗的是**可用選項**，沒按推銷、未證一定起流行。讀碼：自然流行仍可照常利用；推銷有不同結果與勢力條件，不可預記一定有流行或一定升市佔。
+
 ## 第一個可呼叫的單筆結算：固定報價、無議價
 
 - **輸入：** 已合法開交易所、由 Core 購物車驗過的船艙及掛單、已報買賣總額、國庫、是否確認、實際商品槽庫存／本月已買／配額資料。此版不預覽亂數；議價未關閉、有流行獎勵或要算跨日市場，回傳待對照，不報推算成交。
