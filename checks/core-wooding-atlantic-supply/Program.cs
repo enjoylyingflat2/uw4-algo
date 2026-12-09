@@ -5,13 +5,15 @@ using Uw4.Core.Flow;
 using Uw4.Core.Persistence;
 
 var data=BotSession.GameData.Load(args[0]);
-foreach(int holds in new[]{9,16})
+bool village=args.Skip(1).Contains("brest-village");
+bool brest=village||args.Skip(1).Contains("brest-direct");
+foreach(int holds in (brest?new[]{16}:new[]{9,16}))
 {
     var w=WorldStore.Load(Path.Combine(data.SavesDir,"newgame_5.json"));
     var fleet=w.Fleets[w.PlayerFleetId];
-    fleet.CurrentTownId=30; // Same prepared Madeira dock in both fixed copies; no claimed prior trip.
-    fleet.PosX=18152;fleet.PosY=6376;
-    w.Towns[30].TownFlags|=2;
+    fleet.CurrentTownId=(byte)(brest?1:30); // Same prepared Madeira dock in both fixed copies; no claimed prior trip.
+    fleet.PosX=(ushort)(brest?19624:18152);fleet.PosY=(ushort)(brest?4312:6376);
+    w.Towns[fleet.CurrentTownId].TownFlags|=2;
     w.CurrentFacilityId=13;
     var ships=fleet.ShipInstanceIds.Where(i=>i!=208).Select(i=>w.Ships[i]).ToArray();
     ships[0].SailorCount=71;ships[1].SailorCount=80;ships[2].SailorCount=64;
@@ -35,22 +37,25 @@ foreach(int holds in new[]{9,16})
     Send(s,new SelectDepartMenu(0));Drain(s);
     uint depart=w.WorldTick;
     var at=s.Screen.Ocean??throw new InvalidOperationException($"No ocean: {Info(s)}");
-    if(at.FleetX!=18152||at.FleetY!=6376||depart!=0)throw new InvalidOperationException("Departure point/time differs from paired fixture");
-    Console.WriteLine($"Madeira prepared {holds} holds, started {depart} at {at.FleetX}/{at.FleetY}, wind {at.WindAngle}/{at.WindSpeed}, {loaded}/{loaded}, fee {initial-w.Forces[w.PlayerForceId].TreasuryGold}.");
-    (int X,int Y)[] via={(18152,6424),(12664,7928)};
+    if(at.FleetX!=(brest?19624:18152)||at.FleetY!=(brest?4312:6376)||depart!=0)throw new InvalidOperationException("Departure point/time differs from paired fixture");
+    Console.WriteLine($"{(brest?"Brest":"Madeira")} prepared {holds} holds, started {depart} at {at.FleetX}/{at.FleetY}, wind {at.WindAngle}/{at.WindSpeed}, {loaded}/{loaded}, fee {initial-w.Forces[w.PlayerForceId].TreasuryGold}.");
+    (int X,int Y)[] via=village?new[]{(19352,4296),(16880,5688),(16816,5680),(11560,7160),(11288,7160),(10856,7416)}:
+        brest?new[]{(19352,4296),(11560,7160),(11288,7160),(10856,7416)}:new[]{(18152,6424),(12664,7928)};
+    string end=brest?"哈瓦那":"聖約翰";
+    bool resupplied=false;
     int stage=0;
     bool arrived=false;
     for(int steps=0;steps<7200;steps++)
     {
         var v=s.Screen.Ocean??throw new InvalidOperationException($"No public sailing screen: {Info(s)}");
-        if(w.WorldTick==1008)
+        if(!brest&&w.WorldTick==1008)
         {
             if(v.FleetX!=13440||v.FleetY!=7719)throw new InvalidOperationException($"Divergent paired position before 9-hold stop: {Info(s)}");
             Console.WriteLine($"Same position at tick 1008, {holds} holds, totals {v.Water}/{v.Food}, fatigue {v.Fatigue}.");
         }
         if(v.Water==0||v.Food==0||v.Fatigue>=100)break;
         var p=via[stage];
-        if(stage==0&&Math.Abs(v.FleetX-p.X)<=8&&Math.Abs(v.FleetY-p.Y)<=8)p=via[++stage];
+        if(stage<via.Length-1&&Math.Abs(v.FleetX-p.X)<=8&&Math.Abs(v.FleetY-p.Y)<=8)p=via[++stage];
         int heading=(int)Math.Round(Math.Atan2(p.X-v.FleetX,-(p.Y-v.FleetY))*128/Math.PI)&255;
         int delta=Signed(heading-v.Heading);
         bool turnSlow=Math.Abs(delta)>=12;
@@ -60,21 +65,39 @@ foreach(int holds in new[]{9,16})
         if(sail!=target)Send(s,new TurnSail(sail>target?-4:4));
         Send(s,new SailStep(1,Heading:heading));Drain(s);
         if(s.Pending.Kind!=PendingKind.YesNo)continue;
-        if(s.Pending.Text?.Contains("聖約翰",StringComparison.Ordinal)==true)
+        if(s.Pending.Text?.Contains(end,StringComparison.Ordinal)==true)
         {
-            Yes(s); arrived=fleet.CurrentTownId==63&&s.Pending.Screen==ScreenId.TownSceneView;
+            Yes(s); arrived=fleet.CurrentTownId==(brest?61:63)&&s.Pending.Screen==ScreenId.TownSceneView;
             if(!arrived)throw new InvalidOperationException($"Did not dock publicly: {Info(s)}");
             break;
+        }
+        if(village&&!resupplied&&s.Pending.Text?.Contains("速亞群島",StringComparison.Ordinal)==true)
+        {
+            Yes(s);
+            if(s.Pending.Screen!=ScreenId.VillageMenu)throw new InvalidOperationException($"Expected legal village menu: {Info(s)}");
+            var supply=s.Pending.MenuOptions!.Single(x=>x.Text=="補給");
+            Send(s,new ChooseMenuItem(supply.Index));Drain(s);
+            if(ships.Sum(h=>(int)h.Water)!=loaded || ships.Sum(h=>(int)h.Food)!=loaded)throw new InvalidOperationException("Village did not fill supplies");
+            var leave=s.Pending.MenuOptions!.Single(x=>x.Text=="出港");
+            Send(s,new ChooseMenuItem(leave.Index));Drain(s);
+            Console.WriteLine($"Natural Azores discovery and stop at {w.WorldTick}; publicly refilled, current fatigue {fleet.Fatigue}.");
+            resupplied=true;
+            if(stage==1)stage++;
+            continue;
         }
         if(s.Pending.MsgId!=99&&s.Pending.MsgId is not (>=70 and <=76))throw new InvalidOperationException($"Unexpected sea prompt: {Info(s)}");
         if(!s.AnswerYesNo(false).Accepted)throw new InvalidOperationException($"Could not decline optional prompt: {Info(s)}");
         Drain(s);
     }
-    if(ships.Sum(h=>(int)h.SailorCount)!=215||fleet.Fatigue!=43||
+    if(brest&&(ships.Sum(h=>(int)h.SailorCount)!=215||
+        (village?(!arrived||!resupplied||w.WorldTick!=1807||ships.Sum(h=>(int)h.Water)!=217||ships.Sum(h=>(int)h.Food)!=184||fleet.Fatigue!=51):
+            (arrived||resupplied||w.WorldTick!=1776||ships.Sum(h=>(int)h.Water)!=13||ships.Sum(h=>(int)h.Food)!=5||fleet.Fatigue!=100))))
+        throw new InvalidOperationException($"Brest pair no longer matches expected stops: {Info(s)}");
+    if(!brest&&(ships.Sum(h=>(int)h.SailorCount)!=215||fleet.Fatigue!=43||
        (holds==9?(arrived||w.WorldTick-depart!=1008||ships.Any(h=>h.Water!=0||h.Food!=0)):
-          (!arrived||w.WorldTick-depart!=1198||ships.Sum(h=>(int)h.Water)!=282||ships.Sum(h=>(int)h.Food)!=286)))
+          (!arrived||w.WorldTick-depart!=1198||ships.Sum(h=>(int)h.Water)!=282||ships.Sum(h=>(int)h.Food)!=286))))
         throw new InvalidOperationException($"Atlantic pair no longer matches expected stops: {Info(s)}");
-    Console.WriteLine($"Madeira {holds} holds: arrived {arrived}, elapsed {w.WorldTick-depart}, phase {stage}, per-hull water {string.Join('/',ships.Select(h=>h.Water))}, food {string.Join('/',ships.Select(h=>h.Food))}, crew {ships.Sum(h=>(int)h.SailorCount)}, fatigue {fleet.Fatigue}; {Info(s)}");
+    Console.WriteLine($"{(brest?"Brest":"Madeira")} {holds} holds, village {resupplied}: arrived {arrived}, elapsed {w.WorldTick-depart}, phase {stage}, per-hull water {string.Join('/',ships.Select(h=>h.Water))}, food {string.Join('/',ships.Select(h=>h.Food))}, crew {ships.Sum(h=>(int)h.SailorCount)}, fatigue {fleet.Fatigue}; {Info(s)}");
 }
 static int Signed(int x)=>((x+128)&255)-128;
 static string Info(GameSession s)=>$"tick {s.World.WorldTick}, {s.Pending.Screen}/{s.Pending.Kind} {s.Pending.MsgId} {s.Pending.Text}, {s.Screen.Ocean?.FleetX}/{s.Screen.Ocean?.FleetY}";
