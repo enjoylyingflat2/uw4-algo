@@ -7,3 +7,12 @@
 - `Rules/NavalBattleRules.Loot.cs:TowCapturedShips,DockTowedShipsOnArrival,LoseTowedShipsOnDefeatOrRetreat`：只主角 1/4，俘獲態 4、旗標許可且有船槽才拖。無船廠港不卸，入有船廠港才入庫，途中撤退或戰敗失去仍拖船貨。估收益須包含回航與損失風險。
 
 輸入要包括逐船裝備、砲槽、船員分配與能力、水手/物資、後續可進港與拖曳。輸出暫列時間、損失與入庫條件，而不是先編勝率。後續校準傷害、戰場位置、撤退、押回與再補給；勝率必用合法可見資訊所定義的不確定性，不取主局 RNG。
+
+## 戰後的第三條收入路
+
+[Core `dd96b814` 拖船](https://github.com/enjoylyingflat2/uw4-game/blob/dd96b81408e8e2dd0a79388c8728e685b42c9844/src/Uw4.Core/Rules/NavalBattleRules.Loot.cs#L259-L315) 限赫德拉姆 #1、杏太郎 #4，俘獲敵船且動態船槽有空。拖來的船沒有水手、水糧或貨；要進有船廠的港才卸船，卸前再被打敗或撤退會失去。其他角色仍有符合條件的共用戰利品，不能拖走戰利船，不等於只能跑商。赫德拉姆另有符合條件的[擊沉／俘獲基準價補償](https://github.com/enjoylyingflat2/uw4-game/blob/dd96b81408e8e2dd0a79388c8728e685b42c9844/src/Uw4.Core/Rules/NavalBattleRules.Loot.cs#L154-L175)（合計 >10 才付整除 10），杏太郎沒有這筆。
+
+- **賣**：本港入塢可賣，[船廠報價](https://github.com/enjoylyingflat2/uw4-game/blob/dd96b81408e8e2dd0a79388c8728e685b42c9844/src/Uw4.Core/Rules/ShipyardRules.cs#L83-L127) 看船型、帆、裝備、砲與港市景氣，不看當前耐久。不要假設要修捕獲船才能賣；要算的是我方受損、徵補與回港成本。
+- **留**：比較避開的同等購船支出，扣啟用船槽、補員、補給、修理／改艙成本。這條不是現金收入。同一艘只能列入留用或賣出，不得兩算。
+
+先比原本劇情就要打一仗時的額外拖回成本；再和純商路／為了俘船才開戰比較。用同一後續目標的抵達日、可用現金／船、敗退機率和重整時間比較，不預設捕船必勝或必快。靜態研讀，未跑比較局。
