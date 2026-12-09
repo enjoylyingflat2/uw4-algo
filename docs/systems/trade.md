@@ -19,6 +19,8 @@
 
 **手動的定點對照（既有考卷，未重跑）：** [倫敦零持股、無主計長](https://github.com/enjoylyingflat2/uw4-game/blob/dd96b81408e8e2dd0a79388c8728e685b42c9844/exams/trade/flow/flow_trade_0014.exam.json#L1303-L1339) 試買一份 #99，扣 825，庫存 42→41、本月購入 0→1、品類價格指數 100→101、前進一日，結算不擲骰。未覆蓋再買或跨月。
 
-**可重用的對照（未重跑）：** [漢堡地方艦隊既有測例](https://github.com/enjoylyingflat2/uw4-game/blob/dd96b81408e8e2dd0a79388c8728e685b42c9844/src/Uw4.Core.Tests/Rules/W64SiegeTradeAndLoadTests.TradeAndLoad.cs#L131-L179) 賣一格三級南瓜得 2,160。買入量 q、售後買前單價 p：貨艙記原價 p，購入量加 q、庫存減 q；地方艦隊費用另記折扣，投資只看營收扣買貨所剩。這不是玩家手動交易或跨月補貨的證據。手動兩港對照仍須沿同一局 A 買 → B 賣／買 → A，逐筆核對金庫、日曆、庫存、購入量、剩餘配額與貨艙，不能借用地方艦隊折扣。
+**可重用的對照（未重跑）：** [漢堡地方艦隊既有測例](https://github.com/enjoylyingflat2/uw4-game/blob/dd96b81408e8e2dd0a79388c8728e685b42c9844/src/Uw4.Core.Tests/Rules/W64SiegeTradeAndLoadTests.TradeAndLoad.cs#L131-L179) 賣一格三級南瓜得 2,160。買入量 q、售後買前單價 p：貨艙記原價 p，購入量加 q、庫存減 q；地方艦隊費用另記折扣，投資只看營收扣買貨所剩。這不是玩家手動交易或跨月補貨的證據。手動路線不能借用地方艦隊折扣。
+
+**下一個定點（設計，未執行）：** 同月同一世界、一格空貨艙。A 商品供給／庫存 4、持股 50%，買一份 X 後庫存 3、本月已買 1、正常配額 2→1。B 先在購物車勾賣 X 騰貨位，再買 Y；同單結算只請求前進一日，金庫應為原本金 − A 買價 + B 賣價 − B 買價，且 A 的兩個計數不變。回 A 重建報價後配額仍應是 1。用當下 Core 報價對答案；測例只隔離交易狀態，不假裝驗了航行或月初補貨。購物車先勾賣是為騰艙，成交後的市場副作用仍照 Core 先買後賣。
 
 **證據：** [交易報價與補貨的固定讀碼記錄](https://github.com/enjoylyingflat2/uw4-algo/blob/6954acf939ca90c0601d21ed0559312f93483bf4/docs/systems/trade.md)、[成交與議價的固定讀碼記錄](https://github.com/enjoylyingflat2/uw4-algo/blob/290dfb5627b67b96f9e8629e608a9ce03f7636a7/docs/systems/trade.md)。同版跨月清零、零配額、本金門檻待對拍。
