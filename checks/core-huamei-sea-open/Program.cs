@@ -52,7 +52,7 @@ bool MainFleet(int person)=>w.Persons[person].ForceId==w.PlayerForceId&&!w.Fleet
 Check(w.WorldTick==1354&&f.CurrentTownId==49&&s.PlayedEvents.Contains(141)&&s.PlayedEvents.Contains(142)&&MainFleet(28),"same confirmed Manila E141");
 Check(MainFleet(14)&&!MainFleet(25)&&(w.Items[178].Flags&4)==0,"James present and no Sevi/material at start");
 if(args.Length==1){Console.WriteLine("PASS original Manila t1354 E141/E142, #28 retained, E134/#178 absent.");return;}
-Check(args.Length==2&&args[1] is "calicut-sevi" or "basra-al" or "basra-al-e40-accept" or "osaka-sakura" or "basra-al-muscat-refit" or "hormuz-public-ui" or "basra-public-ui" or "basra-return56" or "basra-return-shares" or "malacca-control" or "malacca-contract" or "jakarta69","known continuation mode");
+Check(args.Length==2&&args[1] is "calicut-sevi" or "basra-al" or "basra-al-e40-accept" or "osaka-sakura" or "basra-al-muscat-refit" or "hormuz-public-ui" or "basra-public-ui" or "basra-return56" or "basra-return-shares" or "malacca-control" or "malacca-contract" or "jakarta69" or "calicut-map-buy" or "calicut-map-cancel","known continuation mode");
 if(s.Pending.Screen==ScreenId.PlazaMenu){Send(new LeaveFacility());Dialogs();}
 if(args[1]=="osaka-sakura")
 {
@@ -130,6 +130,28 @@ Send(new EnterFacility(0));Dialogs();
 Check(t==4074&&w.WorldTick==t&&before==37748&&force.TreasuryGold==before&&baseGold==38974&&s.PlayedEvents.Contains(134)&&MainFleet(25)&&MainFleet(28)&&MainFleet(14)&&
       s.PlayedEvents.Contains(141)&&s.PlayedEvents.Contains(142)&&(w.Items[178].Flags&4)==0,"actual E134 recruit Sevi, preserve opening; no #178");
 Console.WriteLine($"PASS E134 at t{t}->{w.WorldTick}: Sevi joined, entry gold {before}->{force.TreasuryGold}, route gold {baseGold}->{force.TreasuryGold}, E141/E142 retained, #178 absent; {string.Join(" | ",s.DialogLog.TakeLast(6).Select(l=>l.Text))}.");
+if(args[1] is "calicut-map-buy" or "calicut-map-cancel")
+{
+ bool buy=args[1]=="calicut-map-buy";
+ Check(w.WorldTick==4074&&force.TreasuryGold==37748&&f.CurrentTownId==42&&(w.Items[171].Flags&4)==0&&MainFleet(25),"same live Calicut");
+ if(s.Pending.Screen==ScreenId.PlazaMenu){Send(new LeaveFacility());Dialogs();}
+ Send(new EnterFacility(5));Dialogs();
+ Console.WriteLine($"Calicut guild {s.Pending.Screen}");
+ Check(s.Pending.Screen==ScreenId.GuildMenu,"public guild");
+ Send(new SelectGuildMenu(0));Dialogs();
+ Console.WriteLine($"Calicut public stock {string.Join(",",s.Pending.ItemIds??Array.Empty<int>())}");
+ Check(s.Pending.ItemIds?.Contains(171)==true,"#171 is actually in public stock");
+ Send(new SelectItemSlot(171));Dialogs();
+ Check(s.Pending.Screen==ScreenId.ItemInfoView&&s.Pending.InfoItemId==171,"public #171 info");
+ Send(new ConfirmItemInfo());Dialogs();
+ var lines=s.DialogLog.TakeLast(5).Select(x=>x.Text).ToArray();
+ Console.WriteLine($"Calicut quote={s.Pending.Kind}/{s.Pending.MsgId} {s.Pending.Text}: {string.Join(" | ",lines)}");
+ Check(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==1260,"public purchase quote");
+ Check(s.AnswerYesNo(buy).Accepted,"public answer");Dialogs();
+ Console.WriteLine($"Calicut {(buy?"bought":"declined")}: tick {w.WorldTick}, gold {force.TreasuryGold}, owned {(w.Items[171].Flags&4)!=0}, home {w.Items[171].HomeTownId}; {string.Join(" | ",s.DialogLog.TakeLast(6).Select(x=>x.Text))}");
+ Check(w.WorldTick==4074&&((w.Items[171].Flags&4)!=0)==buy&&force.TreasuryGold==(buy?34748u:37748u)&&MainFleet(25)&&(w.Items[179].Flags&4)==0,"receipt only, not material");
+ return;
+}
 if(args[1]=="calicut-sevi")return;
 Check(w.WorldTick==4074&&MainFleet(25)&&!MainFleet(20)&&s.PlayedEvents.Contains(134)&&
       !s.PlayedEvents.Contains(129),"true Calicut anchor with Sevi but no Al");

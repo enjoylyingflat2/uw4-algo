@@ -31,7 +31,9 @@ bool maldonadoObserve=modeArg=="legal-west-e254-veracruz-observe";
 bool veracruzCanary=modeArg=="legal-west-veracruz-return-canary";
 bool veracruzReturn=veracruzCanary||modeArg=="legal-west-veracruz-return-azores";
 bool havanaDeclaration=modeArg=="legal-west-veracruz-havana-declaration";
-bool havanaSecondIntel=modeArg=="legal-west-veracruz-havana-second-intel";
+bool havanaArena=modeArg=="legal-west-veracruz-havana-arena";
+bool havanaTarget=havanaArena||modeArg=="legal-west-veracruz-havana-target";
+bool havanaSecondIntel=havanaTarget||modeArg=="legal-west-veracruz-havana-second-intel";
 bool havanaFirstIntel=havanaSecondIntel||modeArg=="legal-west-veracruz-havana-first-intel";
 bool havanaOutports=modeArg=="legal-west-veracruz-havana-known-outports";
 bool havanaStaff=modeArg=="legal-west-veracruz-havana-staff";
@@ -398,7 +400,7 @@ foreach(bool buy in new[]{false,true})
     if(veracruzReturn) ReturnVeracruzToAzores(s,veracruzCanary);
     if(maldonadoObserve) ObserveCaribbeanFleetMarkers(s);
     if(veracruzReadiness) InspectVeracruzBoardingRoster(s,veracruzCrewPrep);
-    if(havanaSighting)ReturnVeracruzToAzores(s,false,havanaSighting:true,havanaDeclaration:havanaDeclaration,havanaFirstIntel:havanaFirstIntel,havanaSecondIntel:havanaSecondIntel,havanaStaff:havanaStaff,havanaOutports:havanaOutports);
+    if(havanaSighting)ReturnVeracruzToAzores(s,false,havanaSighting:true,havanaDeclaration:havanaDeclaration,havanaFirstIntel:havanaFirstIntel,havanaSecondIntel:havanaSecondIntel,havanaTarget:havanaTarget,havanaArena:havanaArena,havanaStaff:havanaStaff,havanaOutports:havanaOutports);
     if(indiaE254London)
     {
         var materials = new[]{167,175,184,176};
@@ -1560,7 +1562,7 @@ static void ObserveHavanaFirstIntel(GameSession s,bool secondDrink)
     }
     Console.WriteLine($"PASS Havana single drink: public #19 {otherBefore.name}/{otherBefore.level} -> {otherAfter.name}/{otherAfter.level}; #18 unchanged, not selected in Guild. No further drinks, letter, battle, or voyage.");
 }
-static void ReturnVeracruzToAzores(GameSession s,bool canary,bool havanaSighting=false,bool havanaDeclaration=false,bool havanaFirstIntel=false,bool havanaSecondIntel=false,bool havanaStaff=false,bool havanaOutports=false)
+static void ReturnVeracruzToAzores(GameSession s,bool canary,bool havanaSighting=false,bool havanaDeclaration=false,bool havanaFirstIntel=false,bool havanaSecondIntel=false,bool havanaTarget=false,bool havanaArena=false,bool havanaStaff=false,bool havanaOutports=false)
 {
     var w=s.World;
     var fleet=w.Fleets[w.PlayerFleetId];
@@ -1711,6 +1713,37 @@ static void ReturnVeracruzToAzores(GameSession s,bool canary,bool havanaSighting
             throw new InvalidOperationException("Public map altered true Havana stop.");
         Console.WriteLine($"PASS one Havana leg with four boarding officers, +{arrival-22625u} ticks, public resupply fee {246209u-cash}, sea unique foreign tooltips {publicHover.Count}, harbor public foreign markers {markers.Length}; #187 retained, #180 absent; no battle action.");
         if(havanaFirstIntel)ObserveHavanaFirstIntel(s,havanaSecondIntel);
+        if(havanaTarget){
+            if(w.WorldTick!=22924||own.TreasuryGold!=245377||ships.Sum(x=>x.Water)!=670||ships.Sum(x=>x.Food)!=667||fleet.Fatigue!=18||ships.Sum(x=>x.SailorCount)!=215||w.Towns[61].ForceShares.Any(x=>x.ForceId==w.PlayerForceId&&x.SharePercent>0)) throw new InvalidOperationException("Wrong Havana ownership/readiness anchor.");
+            Console.WriteLine($"READINESS player Havana share {w.Towns[61].ForceShares.Where(x=>x.ForceId==w.PlayerForceId).Sum(x=>x.SharePercent)}; deck by active ship {string.Join(" | ",ships.Select(x=>$"{x.SailorCount} crew, {x.Durability} durability, cannon {x.CannonId}, rooms {string.Join(",",x.RoomTypes)}"))}");
+            var rel=w.Forces.SelectMany(x=>x.DiplomaticStates).ToArray();
+            Send(s,new EnterFacility(3));Drain(s); for(int guard=0;guard<8 && s.Pending.Kind==PendingKind.YesNo;guard++){if(!s.AnswerYesNo(false).Accepted)throw new InvalidOperationException("Decline provisioning rejected");Drain(s);} Send(s,new SelectPierMenu(0));Drain(s); Send(s,new SelectDepartMenu(0));Drain(s);
+            if(s.Pending.Screen!=ScreenId.OceanSceneView) throw new InvalidOperationException("Normal Havana departure did not reach ocean: "+Evidence());
+            Send(s,new OpenBattleTargetSelect());Drain(s); var targets=s.Screen.BattleTargets??throw new InvalidOperationException("No public target pane");
+            Console.WriteLine("PUBLIC TARGET LIST "+string.Join(" | ",targets.Select(x=>$"{x.TargetKind}/{x.TargetId}/{x.Label}")));
+            if(targets.Count!=1||targets[0].TargetKind!="town"||targets[0].TargetId!=61) throw new InvalidOperationException("Expected just the town target.");
+            Send(s,new SelectBattleTarget("town",61));Drain(s);
+            if(s.Pending.Kind!=PendingKind.YesNo||s.Pending.Text?.Contains("哈瓦那")!=true)
+                throw new InvalidOperationException("No public Havana attack confirmation.");
+            if(!s.AnswerYesNo(havanaArena).Accepted)throw new InvalidOperationException("Attack choice rejected.");
+            Drain(s);
+            if(havanaArena)
+            {
+                var battle=s.Screen.NavalBattle??throw new InvalidOperationException("No actual arena: "+Evidence());
+                if(s.Pending.Screen!=ScreenId.NavalBattleView||
+                   battle.Siege is not {TownName:"哈瓦那",SharePercent:0,MilitaryDev:1000}||
+                   battle.Ships.Count!=3||battle.Ships.Any(x=>x.FleetId!=w.PlayerFleetId)||
+                   !battle.Ships.Select(x=>(int)x.Durability).SequenceEqual(new[]{68,67,53})||
+                   w.WorldTick!=22924||own.TreasuryGold!=245377||ships.Sum(x=>x.Water)!=670||ships.Sum(x=>x.Food)!=667||
+                   ships.Sum(x=>x.SailorCount)!=215||fleet.Fatigue!=18||!rel.SequenceEqual(w.Forces.SelectMany(x=>x.DiplomaticStates))||!Kept())
+                    throw new InvalidOperationException("Unexpected public arena or trial changed route state: "+Evidence());
+                Console.WriteLine("PASS Havana entry only: 1000 military, three own hulls, no opposing mobile ship shown on entry; zero further clock, preserves #187, no #180 or outcome. "+Evidence());
+                return;
+            }
+            if(s.Screen.BattleTargets!=null){Send(s,new CancelBattleTargetSelect());Drain(s);}
+            if(s.Pending.Screen!=ScreenId.OceanSceneView||s.Screen.InNavalBattle==true||w.WorldTick!=22924||own.TreasuryGold!=245377||ships.Sum(x=>x.Water)!=670||ships.Sum(x=>x.Food)!=667||ships.Sum(x=>x.SailorCount)!=215||fleet.Fatigue!=18||!rel.SequenceEqual(w.Forces.SelectMany(x=>x.DiplomaticStates))||!Kept()) throw new InvalidOperationException("Target observation altered plot or diplomacy: "+Evidence());
+            Console.WriteLine("PASS legally departed, observed selectable targets without combat: "+Evidence());
+        }
         if(havanaStaff)ObserveHavanaStaff(s);
         if(havanaOutports)CheckKnownHavanaOutports(s);
         return;
