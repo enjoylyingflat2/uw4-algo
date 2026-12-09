@@ -23,7 +23,8 @@ bool gunnerTest=stagedArc||holdArc||modeArg=="legal-west-e31-gunner";
 bool checkBattle=gunnerTest||prepBattle||battleAnchor||battleKeep||battleBeam;
 bool checkE31=checkBattle||modeArg=="legal-west-alexandria-e31";
 bool indiaE254London=modeArg=="legal-india-london-south";
-bool westE254London=modeArg=="legal-west-e254-london";
+bool quoteNorth=modeArg=="legal-west-e254-london-quote";
+bool westE254London=quoteNorth||modeArg=="legal-west-e254-london";
 bool returning=modeArg is "legal-east-india-return" or "legal-west-india-return";
 bool heavyFlag=modeArg=="legal-west-heavy-flag";
 bool checkHeavy=heavyFlag||modeArg=="legal-west-heavy-control";
@@ -337,6 +338,7 @@ foreach(bool buy in new[]{false,true})
             s.PlayedEvents.Contains(31) || s.PlayedEvents.Contains(12) || (w.Items[182].Flags&4)!=0)
             throw new Exception("Expected real London E115 and #174 without battle or #182: "+Info(s));
         Console.WriteLine($"PASS west E254 to London E115 #174: t14871->{w.WorldTick}, treasury 187839->{gold.TreasuryGold}, 215 crew, water/food 487/482, fatigue 20; E31/E12 not played, #182 absent.");
+        if(quoteNorth) InspectLondonQuotes(s);
     }
     if(indiaE254London)
     {
@@ -415,6 +417,69 @@ static void ReachLondonFromAlexandriaSouth(GameSession s)
         Hop(0,"倫敦",(19448,4696),(19448,4488),(19768,4456),(20056,4408),(20216,4280),(20136,4280));
         Send(s,new EnterFacility(11)); Drain(s);
 }
+static void InspectLondonQuotes(GameSession s)
+{
+    var w=s.World;
+    var f=w.Forces[w.PlayerForceId];
+    uint tick=w.WorldTick, gold=f.TreasuryGold;
+    var shares=w.Towns.SelectMany(t=>t.ForceShares.Select(x=>(x.ForceId,x.SharePercent))).ToArray();
+
+    Send(s,new OpenRouteMap()); Drain(s);
+    var map=s.Screen.RouteMap;
+    if(map?.AreaId!=0||map.Frame is null)
+        throw new InvalidOperationException("Expected public North Sea route map");
+    var visibleForceIds=new HashSet<int>();
+    while(s.Screen.RouteMap?.Frame is {} frame)
+    {
+        visibleForceIds.UnionWith(frame.ForceBarIds);
+        if(!frame.CanScrollForceRight) break;
+        Send(s,new ScrollRouteMapForces(1)); Drain(s);
+    }
+    if(!visibleForceIds.SetEquals(new[]{4,5,22})||visibleForceIds.Contains(w.PlayerForceId))
+        throw new InvalidOperationException("North Sea's visible force list changed");
+    Console.WriteLine("North Sea self influence is not on the public route map: no own force button.");
+
+    var ports=s.Screen.RouteMap!.Frame!.PortSpots.Select(x=>x.TownId).ToArray();
+    if(!ports.SequenceEqual(new[]{0,2,4,5,7}))throw new InvalidOperationException("Visible North Sea ports changed");
+    foreach(int id in ports)
+    {
+        Send(s,new OpenRouteMapTownInfo(id)); Drain(s);
+        if(s.Screen.RouteMap?.Frame?.OverlapMenu is not null){Send(s,new PickRouteMapOverlap(0)); Drain(s);}
+        var port=s.Screen.RouteMap?.Frame?.TownPanel?.Info;
+        if(port?.TownId!=id || port.IsDiscovered != (id is 0 or 4))
+            throw new InvalidOperationException("North Sea discovery boundary changed");
+        if(id==0 && (port.EconomyDev!=4808 || port.MilitaryDev!=4000 ||
+           port.TopForces.Count!=1 || port.TopForces[0].IsPlayerForce ||
+           port.TopForces[0].ForceId!=4 || port.TopForces[0].SharePercent!=77))
+            throw new InvalidOperationException("London public development/share display changed");
+        Console.WriteLine(port.IsDiscovered
+            ? $"{port.TownName}: trade/military development {port.EconomyDev}/{port.MilitaryDev}; displayed shares {string.Join(',',port.TopForces.Select(x=>$"{x.ForceId}:{x.SharePercent}"))}"
+            : $"{port.TownName}: undiscovered; share and development unknown");
+        Send(s,new CloseRouteMapTownInfo()); Drain(s);
+    }
+    Send(s,new CloseRouteMap()); Drain(s);
+
+    void Quote(PlayerAction a,string label,int step,int cap)
+    {
+        Send(s,a); Drain(s);
+        if(s.Pending.Kind!=PendingKind.Amount||s.Pending.Step!=step||s.Pending.MaxAmount!=cap)
+            throw new InvalidOperationException($"{label} changed: {Info(s)}");
+        Console.WriteLine($"London public {label} quote: {step} per bag, max {cap}; no payment.");
+        Send(s,new CommercialInvest(0)); Drain(s);
+    }
+    Send(s,new EnterFacility(6)); Drain(s);
+    Quote(new ChooseMenuItem(0),"contract",2202,44040);
+    Quote(new ChooseMenuItem(1),"military",2000,40000);
+    Send(s,new ChooseMenuItem(7)); Drain(s);
+    Send(s,new EnterFacility(1)); Drain(s);
+    Quote(new SelectTradeMenu(1),"commercial",2404,48080);
+    Send(s,new SelectTradeMenu(3)); Drain(s);
+    if(s.Pending.Screen!=ScreenId.TownSceneView||w.WorldTick!=tick||f.TreasuryGold!=gold||
+       !w.Towns.SelectMany(t=>t.ForceShares.Select(x=>(x.ForceId,x.SharePercent))).SequenceEqual(shares))
+        throw new InvalidOperationException("Quote/cancel changed time, cash, or shares");
+    Console.WriteLine($"PASS public London quotes cancelled in place at tick {tick}, gold {gold}, unchanged shares in every port.");
+}
+
 static void ReachLegalWest(GameSession s,bool east,bool directIndia)
 {
     ManualLeg(s,40,"馬斯喀特",new[]{(26344,7176),(26520,7368)},722,365,366,3);
