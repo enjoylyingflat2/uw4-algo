@@ -15,7 +15,9 @@ bool battleAnchor=modeArg=="legal-west-e31-anchor";
 bool battleUpgrade=modeArg=="legal-west-e31-upgrade";
 bool battleRepair=modeArg=="legal-west-e31-repair";
 bool prepBattle=battleUpgrade||battleRepair;
-bool checkBattle=prepBattle||battleAnchor||battleKeep||battleBeam;
+bool holdArc=modeArg=="legal-west-e31-hold-arc";
+bool gunnerTest=holdArc||modeArg=="legal-west-e31-gunner";
+bool checkBattle=gunnerTest||prepBattle||battleAnchor||battleKeep||battleBeam;
 bool checkE31=checkBattle||modeArg=="legal-west-alexandria-e31";
 bool toAlex=checkE31||modeArg=="legal-west-alexandria";
 bool toMed=toAlex||modeArg=="legal-west-tunis";
@@ -208,8 +210,9 @@ foreach(bool buy in new[]{false,true})
     if(eastAfrica) ReachEastAfrica(s,eastGeorge,eastAlex);
     if(continueWest) ReachSocotra(s,skipKarachi,mogadishu,sofala,george,georgeRefit,skipLuandaRest,north,fullNorth,tackNorth,toIberia,toLisbon,toMed,toAlex);
     if(prepBattle) PrepareAlexBattle(s,battleUpgrade);
-    if(checkE31) ProbeAlexDeparture(s,prepBattle);
-    if(checkBattle&&s.PlayedEvents.Contains(31)) ProbeBattle(s,battleBeam,battleAnchor,prepBattle);
+    if(gunnerTest) TryGunner(s);
+    if(checkE31) ProbeAlexDeparture(s,prepBattle||gunnerTest);
+    if(checkBattle&&s.PlayedEvents.Contains(31)) ProbeBattle(s,battleBeam,battleAnchor,prepBattle||gunnerTest,holdArc);
     if(extend&&missingForce<0) ReachRequiredPier(s,east,early);
 }
 static void ReachLegalWest(GameSession s,bool east,bool directIndia)
@@ -462,6 +465,21 @@ static void ReachTunis(GameSession s,bool toAlex,bool eastCase)
         throw new InvalidOperationException("East route lost a verified Indian prerequisite");
     Console.WriteLine($"Alexandria E254 at {w.WorldTick}, #37 and #175, E108 {s.PlayedEvents.Contains(108)}, treasury {w.Forces[w.PlayerForceId].TreasuryGold}, water/food {ships.Sum(h=>(int)h.Water)}/{ships.Sum(h=>(int)h.Food)}, fatigue {f.Fatigue}, no proof.");
 }
+static void TryGunner(GameSession s)
+{
+    Send(s,new OpenDeck());Drain(s);
+    Send(s,new DeckOp(DeckOpKind.Slot,18));Drain(s);
+    if(s.Screen.Panel is not RecommendPanel panel)
+        throw new InvalidOperationException($"Expected vacant flagship gun room and recommendation pane: {Info(s)}");
+    var candidates=panel.Candidates.ToArray();
+    int pick=Array.FindIndex(candidates,p=>p.PersonId is not (5 or 35)&&!p.Assigned);
+    Console.WriteLine($"Public flagship gun room #18, required {panel.Threshold}, unassigned candidates: {string.Join(',',candidates.Where(p=>!p.Assigned).Select(p=>$"{p.PersonId}/{p.Value}"))}");
+    if(pick>=0){Send(s,new PanelOp(PanelOpKind.Pick,pick));Drain(s);}
+    else {Send(s,new PanelOp(PanelOpKind.Cancel));Drain(s);}
+    Send(s,new DeckOp(DeckOpKind.Leave));Drain(s);
+    if(s.World.FlagshipCabinPersonIds[7]!=35||s.World.FlagshipCabinPersonIds[14]!=5)
+        throw new InvalidOperationException("Captains or surveyor were disturbed");
+}
 static void PrepareAlexBattle(GameSession s,bool upgrade)
 {
     var w=s.World;
@@ -539,7 +557,7 @@ static void ReportE31(GameSession s,uint depart,bool prepared)
         throw new InvalidOperationException($"Expected E31 at +160 with battle commander #44, but no reward: {Info(s)}");
     Console.WriteLine($"E31 after legal departure at tick {w.WorldTick} (+{w.WorldTick-depart}), battle commanders {string.Join(',',commanders)}; no #182 or proof.");
 }
-static void ProbeBattle(GameSession s,bool beam,bool anchor,bool prepared)
+static void ProbeBattle(GameSession s,bool beam,bool anchor,bool prepared,bool holdArc)
 {
     var w=s.World;
     var init=s.Screen.NavalBattle??throw new InvalidOperationException("Expected legitimate E31 battle");
@@ -547,6 +565,8 @@ static void ProbeBattle(GameSession s,bool beam,bool anchor,bool prepared)
     int main=w.PlayerFleetId;
     BattleShipView Flag(NavalBattleViewState b,int f)=>b.Ships.Single(x=>x.FleetId==f&&x.MobileSlot%5==0);
     var own=Flag(init,main);
+    int gunT0=w.BattleGuns[own.MobileSlot].ReloadMax;
+    Console.WriteLine($"Forensic only, original flagship gunner slot18={w.FlagshipCabinPersonIds[18]}, reload max {gunT0}, counter {w.BattleGuns[own.MobileSlot].ReloadCounter}.");
     var theirs=Flag(init,enemy);
     const int frames=360;
     uint t0=w.WorldTick;
@@ -557,10 +577,11 @@ static void ProbeBattle(GameSession s,bool beam,bool anchor,bool prepared)
     int enemyMin=theirs.Durability, ownMin=own.Durability;
     int? ownFlagFirst=null, enemyFlagFirst=null;
     var bearing=(int)Math.Round(Math.Atan2(theirs.FineX-own.FineX,-(theirs.FineY-own.FineY))*128/Math.PI)&255;
-    int heading=beam?217:own.Heading; // Preserve recorded rudder input for the comparison.
+    int heading=holdArc?176:beam?217:own.Heading; // Preserve recorded rudder input for the comparison.
     Console.WriteLine($"E31 battle starts: own {own.Durability}/{own.SailorCount}/{own.CannonName} at {own.FineX}/{own.FineY}, heading {own.Heading}; enemy {theirs.Durability}/{theirs.SailorCount}/{theirs.CannonName} at {theirs.FineX}/{theirs.FineY}; tested heading {heading}.");
     int elapsed=0;
     if(anchor){Send(s,new ToggleAnchor(true));Drain(s);}
+    if(holdArc){Send(s,new ToggleHalfSail(true));Drain(s);}
     for(int i=1;i<=frames;i++)
     {
         if(s.Pending.Screen!=ScreenId.NavalBattleView || s.Screen.InNavalBattle!=true)break;
@@ -576,6 +597,12 @@ static void ProbeBattle(GameSession s,bool beam,bool anchor,bool prepared)
         if(endEnemy?.FireFx!=null)enemyFlagFirst??=i;
         ownMin=Math.Min(ownMin,endOwn.Durability);
         if(endEnemy!=null)enemyMin=Math.Min(enemyMin,endEnemy.Durability);
+        if(i is 42 or 52 or 90 or 115 or 150)
+        {
+            int dx=endEnemy is null?0:(int)(endEnemy.FineX-endOwn.FineX), dy=endEnemy is null?0:(int)(endEnemy.FineY-endOwn.FineY);
+            int rel=(int)Math.Round(Math.Atan2(dx,-dy)*128/Math.PI)-endOwn.Heading;
+            Console.WriteLine($"Forensic frame {i}: reload {w.BattleGuns[own.MobileSlot].ReloadCounter}/{gunT0}; relative-angle {rel&255}, distance2 {dx*dx+dy*dy}; targetVisible {endEnemy!=null}.");
+        }
         if(endOwn.Durability<own.Durability/2||endOwn.SailorCount<own.SailorCount/2)break;
     }
     var leave=string.Join(';',s.EventScans.Skip(scan0).Where(e=>e.Kind==2).Select(e=>$"{e.W2}/{e.W3}"));
