@@ -198,17 +198,19 @@ if(args.Contains("flagship-extra-supply-quote"))
  Console.WriteLine($"PASS staged-only cancellation t{w.WorldTick}, cash {force.TreasuryGold}, actual supply rooms {ship.RoomTypes.Count(r=>r==9)}, W/F/C {ship.Water}/{ship.Food}/{ship.SailorCount}. No departure or remodel.");
  return;
 }
-if(args.Contains("africa-saint-george-safety")||args.Contains("africa-public-progress")||(args.Contains("africa-public-route50")||(args.Contains("africa-public-route50-dock")||args.Contains("africa-public-route107"))))
+if(args.Contains("africa-saint-george-safety")||args.Contains("africa-public-progress")||(args.Contains("africa-public-route50")||(args.Contains("africa-public-route50-dock")||(args.Contains("africa-public-route107")||args.Contains("africa-public-cape-outlet")))))
 {
 // The public sail stops on the first unsafe leg. This check asserts a boundary, not a port or material award.
 Check(Hop(30,"馬德拉",new[]{(18888,5768),(18152,6376)})&&w.WorldTick==4022&&force.TreasuryGold==28012,"Real Madeira stop");
 Check(Measure(31,"拉斯帕馬斯",(18152,6824),out var successfulGuard)&&w.WorldTick==4138&&force.TreasuryGold==28004&&
  ship.SailorCount==9&&ship.Water==47&&ship.Food==47&&f.Fatigue==8,"Real Las Palmas last safe dock");
-if((args.Contains("africa-public-route50")||(args.Contains("africa-public-route50-dock")||args.Contains("africa-public-route107"))))
+if((args.Contains("africa-public-route50")||(args.Contains("africa-public-route50-dock")||(args.Contains("africa-public-route107")||args.Contains("africa-public-cape-outlet")))))
 {
  MeasureVisibleRoute50();
  if(args.Contains("africa-public-route107")&&f.CurrentTownId==32&&s.Pending.Screen==ScreenId.TownSceneView)
    MeasurePublicAfricaRelay();
+ if(args.Contains("africa-public-cape-outlet")&&f.CurrentTownId==32&&s.Pending.Screen==ScreenId.TownSceneView)
+   MeasureCapeOutlet();
  return;
 }
 Check(!Measure(32,"綠角",(18056,8376),out var failedGuard)&&w.WorldTick==6528&&force.TreasuryGold==27998&&
@@ -613,7 +615,7 @@ Check(w.WorldTick==arrival&&force.TreasuryGold==arrivalCash,"no purchase, trade 
 
 void MeasureVisibleRoute50()
 {
- bool extended=(args.Contains("africa-public-route50-dock")||args.Contains("africa-public-route107"));
+ bool extended=(args.Contains("africa-public-route50-dock")||args.Contains("africa-public-route107")||args.Contains("africa-public-cape-outlet"));
  uint t0=w.WorldTick,gold=force.TreasuryGold;
  Send(new OpenRouteMap());Dialogs();
  Send(new SwitchRouteMapArea(1));Dialogs();
@@ -693,6 +695,46 @@ void MeasureVisibleRoute50()
     Console.WriteLine($"ROUTE50 t{t} +{t-t0} leg {waypoint+1} pos {v.FleetX}/{v.FleetY}; d={d:F2}, credit={credit:F2}@{creditAt}; {v.Water}/{v.Food} fatigue{v.Fatigue}.");
    return stop is not null;
  }
+}
+void MeasureCapeOutlet()
+{
+ uint t0=w.WorldTick, gold=force.TreasuryGold;
+ // No destination or map dump: examine only the eight neighbours that project onto the public ocean view.
+ Send(new EnterFacility(3));Dialogs(true);
+ if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==54)Yes();
+ Send(new SelectPierMenu(0));Dialogs();Send(new SelectDepartMenu(0));Dialogs();
+ var v=s.Screen.Ocean!;
+ var chart=v.Chart!;
+ var projection=v.Scene!;
+ var px=v.FleetX;
+ var py=v.FleetY;
+ int n=chart.CellPixels, tx=px/n,ty=py/n;
+ bool Visible(int x,int y)=>projection.WorldToScreen(x,y) is { } p&&p.X>=0&&p.X<256&&p.Y>=0&&p.Y<400;
+ bool IsVisibleClear(int x,int y)
+ {
+   if(!Visible(x,y))return false;
+   int cx=x/n,cy=y/n;
+   int cell=chart.CellClass(cx,cy);
+   if(cell==0)return true;
+   if(cell==2)return false;
+   int rx=x%n,ry=y%n;
+   int sx=rx<5?-1:rx>=n-5?1:0,sy=ry<5?-1:ry>=n-5?1:0;
+   if(sx!=0&&(!Visible((cx+sx)*n+n/2,cy*n+n/2)||chart.CellClass(cx+sx,cy)==2))return false;
+   if(sy!=0&&(!Visible(cx*n+n/2,(cy+sy)*n+n/2)||chart.CellClass(cx,cy+sy)==2))return false;
+   return true;
+ }
+ int options=0;
+ for(int dy=-1;dy<=1;dy++)for(int dx=-1;dx<=1;dx++)
+ {
+   if(dx==0&&dy==0)continue;
+   int x=(tx+dx)*n+n/2,y=(ty+dy)*n+n/2;
+   if(!Visible(x,y)||chart.CellClass(tx+dx,ty+dy)!=0)continue;
+   int steps=Math.Max(Math.Abs(x-px),Math.Abs(y-py));
+   if(steps>=16&&Enumerable.Range(1,steps).All(i=>IsVisibleClear(px+(x-px)*i/steps,py+(y-py)*i/steps)))options++;
+ }
+ Console.WriteLine($"CAPE OUTLET: t{t0}, start tile={chart.CellClass(tx,ty)}, local visible corridors={options}, pier paid {gold-force.TreasuryGold}.");
+ Check(t0==4546&&w.WorldTick==t0&&chart.CellClass(tx,ty)==1&&options==0&&gold-force.TreasuryGold==30&&ship.Water==50&&ship.Food==50,
+       "No supported adjacent exit found in initial viewport; stop without a movement step");
 }
 void MeasurePublicAfricaRelay()
 {
