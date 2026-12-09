@@ -4,7 +4,8 @@ using Uw4.Core.Flow;
 using Uw4.Core.Events;
 using Uw4.Core.Persistence;
 
-bool extend=args.Skip(1).SequenceEqual(new[]{"e243"});
+bool east=args.Skip(1).SequenceEqual(new[]{"e243-goa"});
+bool extend=east||args.Skip(1).SequenceEqual(new[]{"e243"});
 var data=BotSession.GameData.Load(args[0]);
 foreach(bool prepared in new[]{false,true})
 foreach(bool buy in new[]{false,true})
@@ -101,9 +102,9 @@ foreach(bool buy in new[]{false,true})
         exhausted!=expectedExhausted || ships.Sum(h=>(int)h.SailorCount)!=expectedCrew)
         throw new InvalidOperationException($"Fixed leg did not replay: {Info(s)}");
     Console.WriteLine($"Basra→Hormuz prepared={prepared} buy={buy}: start={start}, depart={depart}, dock={arrival}, done={w.WorldTick}; buy={purchase}, resupply={supply}, sell={revenue}, treasury={gold.TreasuryGold}; dock supplies={arrivedWater}/{arrivedFood}, fatigue={arrivedFatigue}; crew {startingCrew}->{ships.Sum(h=>(int)h.SailorCount)}; first exhaustion tick={exhausted}.");
-    if(extend) ReachRequiredPier(s);
+    if(extend) ReachRequiredPier(s,east);
 }
-static void ReachRequiredPier(GameSession s)
+static void ReachRequiredPier(GameSession s,bool east)
 {
     ExitTrade(s);
     Stock(s);
@@ -137,8 +138,9 @@ static void ReachRequiredPier(GameSession s)
     Send(s,new SelectDepartMenu(0)); Drain(s);
     uint karachiDepart=s.World.WorldTick;
     int stage=0;
-    var plotted=new[]{(X:27816,Y:7720),(X:27880,Y:7704)};
-    bool reached=Land(s,77,"喀拉蚩",view=>
+    var plotted=east?new[]{(X:26744,Y:7400),(X:28248,Y:8424)}:new[]{(X:27816,Y:7720),(X:27880,Y:7704)};
+    int targetPort=east?43:77; string targetName=east?"哥亞":"喀拉蚩";
+    bool reached=Land(s,targetPort,targetName,view=>
     {
         var next=plotted[stage];
         if(stage==0&&Math.Abs(view.FleetX-next.X)<=14&&Math.Abs(view.FleetY-next.Y)<=14) next=plotted[++stage];
@@ -152,19 +154,18 @@ static void ReachRequiredPier(GameSession s)
     if(!reached)
     {
         var end=s.Screen.Ocean;
-        Console.WriteLine($"Muscat→Karachi safety stop: depart {karachiDepart}, tick {s.World.WorldTick}, water {end?.Water}, food {end?.Food}, at {end?.FleetX}/{end?.FleetY}; E243 not reached.");
-        return;
+        throw new InvalidOperationException($"Muscat→{targetName} safety stop: depart {karachiDepart}, tick {s.World.WorldTick}, water {end?.Water}, food {end?.Food}, at {end?.FleetX}/{end?.FleetY}; E243 not reached.");
     }
     if(s.PlayedEvents.Contains(243))throw new InvalidOperationException("E243 happened before entering the pier");
-    if(s.World.Towns[77].ForceShares.Any(a=>a.ForceId==s.World.PlayerForceId&&a.SharePercent>0))
-        throw new InvalidOperationException("Unexpected Karachi contract");
+    if(s.World.Towns[targetPort].ForceShares.Any(a=>a.ForceId==s.World.PlayerForceId&&a.SharePercent>0))
+        throw new InvalidOperationException("Unexpected new contract");
     int beforeForce=s.World.Persons[88].ForceId;
     Send(s,new EnterFacility(3)); Drain(s);
     if(!s.PlayedEvents.Contains(243)||(s.World.EventFlags[0]&16)==0||s.World.Persons[88].ForceId!=beforeForce)
         throw new InvalidOperationException($"E243 did not close: {Info(s)}");
     var ships=f.ShipInstanceIds.Where(i=>i!=208).Select(i=>s.World.Ships[i]).ToArray();
-    Console.WriteLine($"Muscat→Karachi E243 on same world: depart {karachiDepart}, E243 tick {s.World.WorldTick}; treasury {gold.TreasuryGold}; water/food {ships.Sum(h=>(int)h.Water)}/{ships.Sum(h=>(int)h.Food)}, crew {ships.Sum(h=>(int)h.SailorCount)}, fatigue {f.Fatigue}; no contract.");
-    if(karachiDepart!=774 || s.World.WorldTick!=1269 || ships.Sum(h=>(int)h.Water)<=0 || ships.Sum(h=>(int)h.Food)<=0)
+    Console.WriteLine($"Muscat→{targetName} E243 on same world: depart {karachiDepart}, E243 tick {s.World.WorldTick}; treasury {gold.TreasuryGold}; water/food {ships.Sum(h=>(int)h.Water)}/{ships.Sum(h=>(int)h.Food)}, crew {ships.Sum(h=>(int)h.SailorCount)}, fatigue {f.Fatigue}; no contract.");
+    if(karachiDepart!=774 || s.World.WorldTick!=(east?1425u:1269u) || ships.Sum(h=>(int)h.Water)<=0 || ships.Sum(h=>(int)h.Food)<=0)
         throw new InvalidOperationException("E243 leg failed to replay with positive supplies");
 }
 static void ExitTrade(GameSession s)
