@@ -23,6 +23,8 @@ bool gunnerTest=stagedArc||holdArc||modeArg=="legal-west-e31-gunner";
 bool checkBattle=gunnerTest||prepBattle||battleAnchor||battleKeep||battleBeam;
 bool checkE31=checkBattle||modeArg=="legal-west-alexandria-e31";
 bool indiaE254London=modeArg=="legal-india-london-south";
+bool veracruzContractMarket=modeArg=="legal-west-veracruz-contract-market";
+bool veracruzContractQuote=veracruzContractMarket||modeArg=="legal-west-veracruz-contract-quote";
 bool veracruzIntel=modeArg=="legal-west-e254-veracruz-intel";
 bool maldonadoObserve=modeArg=="legal-west-e254-veracruz-observe";
 bool veracruzCanary=modeArg=="legal-west-veracruz-return-canary";
@@ -34,7 +36,7 @@ bool havanaStaff=modeArg=="legal-west-veracruz-havana-staff";
 bool havanaSighting=havanaOutports||havanaStaff||havanaFirstIntel||havanaDeclaration||modeArg=="legal-west-veracruz-havana-sighting";
 bool veracruzCrewPrep=havanaSighting||modeArg=="legal-west-veracruz-boarding-prepare";
 bool veracruzReadiness=veracruzCrewPrep||modeArg=="legal-west-veracruz-boarding-readiness";
-bool westE254BristolRest=veracruzReadiness||veracruzReturn||maldonadoObserve||veracruzIntel||modeArg=="legal-west-e254-london-veracruz-rest";
+bool westE254BristolRest=veracruzContractQuote||veracruzReadiness||veracruzReturn||maldonadoObserve||veracruzIntel||modeArg=="legal-west-e254-london-veracruz-rest";
 bool westE254Veracruz=westE254BristolRest||modeArg=="legal-west-e254-london-veracruz";
 bool quoteNorth=modeArg=="legal-west-e254-london-quote";
 bool westE254London=quoteNorth||westE254Veracruz||modeArg=="legal-west-e254-london";
@@ -390,6 +392,7 @@ foreach(bool buy in new[]{false,true})
     }
     if(westE254Veracruz) ReachVeracruzFromLondon(s,westE254BristolRest);
     if(veracruzIntel) InspectActualVeracruz(s);
+    if(veracruzContractQuote) InspectVeracruzContractQuote(s,veracruzContractMarket);
     if(veracruzReturn) ReturnVeracruzToAzores(s,veracruzCanary);
     if(maldonadoObserve) ObserveCaribbeanFleetMarkers(s);
     if(veracruzReadiness) InspectVeracruzBoardingRoster(s,veracruzCrewPrep);
@@ -1337,6 +1340,54 @@ static void ReachVeracruzFromLondon(GameSession s,bool restBristol)
         Console.WriteLine($"FIRST STOP west E254 London to Veracruz: {Info(s)}; cash {force.TreasuryGold}, per ship water {string.Join('/',hulls.Select(h=>h.Water))}, food {string.Join('/',hulls.Select(h=>h.Food))}, crew {hulls.Sum(h=>h.SailorCount)}, fatigue {fleet.Fatigue}; {ex.Message}");
         throw;
     }
+}
+static void InspectVeracruzContractQuote(GameSession s,bool buy)
+{
+    var w=s.World; var pf=w.Forces[w.PlayerForceId]; var f=w.Fleets[w.PlayerFleetId];
+    uint t=w.WorldTick,gold=pf.TreasuryGold; int n=s.PlayedEvents.Count;
+    var before=w.Towns[65].ForceShares.Select(x=>(x.ForceId,x.SharePercent)).ToArray();
+    if(t!=22625||gold!=246209||f.CurrentTownId!=65||s.Screen.TownInfo?.FacilityOpen[7]!=true||
+       (w.Items[187].Flags&4)==0||(w.Items[180].Flags&4)!=0)
+        throw new InvalidOperationException("Expected true Veracruz after E121.");
+    Send(s,new EnterFacility(7));Drain(s);
+    if(s.Pending.Screen!=ScreenId.PalaceMenu)throw new InvalidOperationException($"Unexpected public governor menu: {Info(s)}");
+    Send(s,new ChooseMenuItem(0));Drain(s);
+    var a=s.Screen.InvestmentPad;
+    Console.WriteLine($"VERACRUZ contract public: {s.Pending.Screen}, minimum {a?.MinAmount}, step {a?.Step}; {string.Join(" | ",s.DialogLog.TakeLast(2).Select(x=>x.Text))}");
+    if(buy)
+    {
+        if(a is not { MinAmount:1266,Step:1266 })throw new InvalidOperationException("No matching staged minimum; stop.");
+        Send(s,new CommercialInvest(a.MinAmount));Drain(s);
+        if(s.Pending.MsgId==99&&s.Pending.Kind==PendingKind.YesNo){if(!s.AnswerYesNo(false).Accepted)throw new Exception("Monthly prompt");Drain(s);}
+        var after=w.Towns[65].ForceShares.Select(x=>(x.ForceId,x.SharePercent)).ToArray();
+        Console.WriteLine($"VERACRUZ bought once: t{w.WorldTick}, cash {pf.TreasuryGold}; share state {string.Join('|',after)}, quest {s.PlayedEvents.Count}/{n}, {s.Pending.Screen}.");
+        if(s.Pending.Screen==ScreenId.PalaceMenu){Send(s,new ChooseMenuItem(7));Drain(s);}
+        if(s.Pending.Screen==ScreenId.TownSceneView)
+        {
+            Send(s,new OpenRouteMap());Drain(s);
+            if(s.Screen.RouteMap?.AreaId!=6){Send(s,new SwitchRouteMapArea(6));Drain(s);}
+            Send(s,new OpenRouteMapTownInfo(65));Drain(s);
+            if(s.Screen.RouteMap?.Frame?.OverlapMenu!=null){Send(s,new PickRouteMapOverlap(0));Drain(s);}
+            var panel=s.Screen.RouteMap?.Frame?.TownPanel?.Info;
+            if(panel?.TownId!=65||!panel.TopForces.Any(x=>x.IsPlayerForce&&x.SharePercent==1)||
+               !panel.TopForces.Any(x=>x.ForceId==19&&x.SharePercent==73))
+                throw new InvalidOperationException("Public share panel must confirm both unchanged enemy and new own share.");
+            Send(s,new CloseRouteMapTownInfo());Drain(s);Send(s,new CloseRouteMap());Drain(s);
+            Send(s,new EnterFacility(1));Drain(s);
+            if(s.Pending.Screen==ScreenId.TradeMenu){Send(s,new SelectTradeMenu(0));Drain(s);}
+            Console.WriteLine($"VERACRUZ fresh market ({s.Pending.Screen}): {s.Screen.Trading?.Offers.Count??0} public offers; t{w.WorldTick}, cash {pf.TreasuryGold}, own {after.Where(x=>x.ForceId==w.PlayerForceId).Sum(x=>x.SharePercent)}; #180={(w.Items[180].Flags&4)!=0}.");
+        }
+        if(w.WorldTick!=22673||pf.TreasuryGold!=244943||f.CurrentTownId!=65||s.PlayedEvents.Count!=n||
+           s.Pending.Screen!=ScreenId.TradingView||s.Screen.Trading?.Offers.Count!=5||(w.Items[187].Flags&4)==0||(w.Items[180].Flags&4)!=0)
+            throw new InvalidOperationException("One-day legal contract and newly entered market must match observed state.");
+        return;
+    }
+    if(a is { MinAmount:1266,Step:1266 }){Send(s,new CommercialInvest(0));Drain(s);}
+    else throw new InvalidOperationException("Did not see predicted public minimum; no paid action taken.");
+    if(s.Pending.Screen!=ScreenId.PalaceMenu||w.WorldTick!=t||pf.TreasuryGold!=gold||f.CurrentTownId!=65||
+       s.PlayedEvents.Count!=n||!before.SequenceEqual(w.Towns[65].ForceShares.Select(x=>(x.ForceId,x.SharePercent))))
+        throw new InvalidOperationException("A read-only quote should not affect the route or share.");
+    Console.WriteLine($"PASS canceled Veracruz quote, t{t}, cash {gold}; no new shares, quest or transaction.");
 }
 static void CheckKnownHavanaOutports(GameSession s)
 {

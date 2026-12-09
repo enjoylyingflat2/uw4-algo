@@ -52,7 +52,7 @@ bool MainFleet(int person)=>w.Persons[person].ForceId==w.PlayerForceId&&!w.Fleet
 Check(w.WorldTick==1354&&f.CurrentTownId==49&&s.PlayedEvents.Contains(141)&&s.PlayedEvents.Contains(142)&&MainFleet(28),"same confirmed Manila E141");
 Check(MainFleet(14)&&!MainFleet(25)&&(w.Items[178].Flags&4)==0,"James present and no Sevi/material at start");
 if(args.Length==1){Console.WriteLine("PASS original Manila t1354 E141/E142, #28 retained, E134/#178 absent.");return;}
-Check(args.Length==2&&args[1] is "calicut-sevi" or "basra-al" or "basra-al-e40-accept" or "osaka-sakura" or "basra-al-muscat-refit" or "hormuz-public-ui" or "basra-public-ui" or "basra-return56","known continuation mode");
+Check(args.Length==2&&args[1] is "calicut-sevi" or "basra-al" or "basra-al-e40-accept" or "osaka-sakura" or "basra-al-muscat-refit" or "hormuz-public-ui" or "basra-public-ui" or "basra-return56" or "basra-return-shares","known continuation mode");
 if(s.Pending.Screen==ScreenId.PlazaMenu){Send(new LeaveFacility());Dialogs();}
 if(args[1]=="osaka-sakura")
 {
@@ -103,8 +103,8 @@ if(s.Pending.Screen==ScreenId.EventChoiceMenu)
        "accepted E40 alliance; same port/date, no resource charge, no Al yet");
  Console.WriteLine($"E40 accepted explicitly once at t{w.WorldTick}; Wooding diplomacy now allied (1), gold remains {force.TreasuryGold}; not a mandatory policy claim.");
 }
-Check(args[1] is "basra-al-e40-accept" or "basra-al-muscat-refit" or "hormuz-public-ui" or "basra-public-ui" or "basra-return56"&&s.PlayedEvents.Contains(40),"unique accept continuation");
-if(args[1] is "hormuz-public-ui" or "basra-public-ui" or "basra-return56")
+Check(args[1] is "basra-al-e40-accept" or "basra-al-muscat-refit" or "hormuz-public-ui" or "basra-public-ui" or "basra-return56" or "basra-return-shares"&&s.PlayedEvents.Contains(40),"unique accept continuation");
+if(args[1] is "hormuz-public-ui" or "basra-public-ui" or "basra-return56" or "basra-return-shares")
 {
     Check(RefitMuscat(),"existing Muscat refit");
     Send(new EnterFacility(3));Dialogs();
@@ -138,7 +138,7 @@ if(args[1] is "hormuz-public-ui" or "basra-public-ui" or "basra-return56")
                 Send(new EnterFacility(3));Dialogs();
                 Console.WriteLine($"PUBLIC #41 pier refuel at t{w.WorldTick}: {s.Pending.Screen}/{s.Pending.MsgId}/{s.Pending.Text}");
                 if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==54){var cost=force.TreasuryGold;Yes(); Console.WriteLine($"PUBLIC #41 replenished {ship.Water}/{ship.Food}, paid {cost-force.TreasuryGold}");}
-                if(args[1] is "basra-public-ui" or "basra-return56") ContinueBasra();
+                if(args[1] is "basra-public-ui" or "basra-return56" or "basra-return-shares") ContinueBasra();
                 return;
             }
             if(s.Pending.MsgId is 99 or >=70 and <=76){Check(s.AnswerYesNo(false).Accepted,"decline non-target offer");Dialogs();continue;}
@@ -271,6 +271,7 @@ void ContinueBasra()
                  if(s.Pending.Screen==ScreenId.TownSceneView){Send(new EnterFacility(4));Dialogs();}
                  Console.WriteLine($"BASRA readout E129={s.PlayedEvents.Contains(129)}, #20={MainFleet(20)}, #178={(w.Items[178].Flags&4)!=0}.");
                  if(args[1]=="basra-return56") TryReturn56();
+                 if(args[1]=="basra-return-shares") ReadReturnShares();
                  return;
             }
             if(s.Pending.MsgId is 99 or >=70 and <=76){Check(s.AnswerYesNo(false).Accepted,"decline non-target");Dialogs();continue;}
@@ -318,4 +319,26 @@ void TryReturn56()
        else if(ov.Water<=12||ov.Food<=12||ov.Fatigue>=80)reason="resources";
        return reason!="none";
     }
+}
+
+void ReadReturnShares()
+{
+    if(s.Pending.Screen==ScreenId.TavernMenu){Send(new SelectTavernMenu(4));Dialogs();}
+    uint t=w.WorldTick,gold=force.TreasuryGold;
+    Send(new OpenRouteMap());Dialogs();Send(new SwitchRouteMapArea(3));Dialogs();
+    foreach(int id in new[]{38,41})
+    {
+        Send(new OpenRouteMapTownInfo(id));Dialogs();
+        if(s.Screen.RouteMap?.Frame?.OverlapMenu!=null){Send(new PickRouteMapOverlap(0));Dialogs();}
+        var info=s.Screen.RouteMap?.Frame?.TownPanel?.Info;
+        if(info==null||info.TownId!=id||!info.IsDiscovered)
+            throw new InvalidOperationException("Publicly known berth and map panel required");
+        if(info.TopForces.Count!=1||info.TopForces[0].ForceId!=13||info.TopForces[0].SharePercent!=(id==38?73:51)||info.TopForces.Any(x=>x.IsPlayerForce))
+           throw new InvalidOperationException("Expected no current personal holdings in both legal relay ports");
+        Console.WriteLine($"RETURN SHARES {info.TownId} {info.TownName}; holdings {string.Join('|',info.TopForces.Select(x=>$"{x.ForceId}:{x.SharePercent}/{x.IsPlayerForce}"))}; visible own {info.TopForces.Where(x=>x.IsPlayerForce).Sum(x=>x.SharePercent)}.");
+        Send(new CloseRouteMapTownInfo());Dialogs();
+    }
+    Send(new CloseRouteMap());Dialogs();
+    Check(t==6617&&gold==35580&&w.WorldTick==t&&force.TreasuryGold==gold&&f.CurrentTownId==38&&
+          MainFleet(20)&&MainFleet(25)&&s.PlayedEvents.Contains(129),"Hua Mei public read only; no voyage, wages, contract or quest.");
 }
