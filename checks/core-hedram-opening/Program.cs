@@ -59,7 +59,8 @@ Check(offers?.Any(x=>x.CommodityId==94)!=true&&Cargo()=="94,94"&&w.WorldTick==0&
 Console.WriteLine("PASS title/E44 to authentic E138 without combat, trade, or cash and without selling the two boxes.");
 bool sellIron=args.Contains("iron-sell");
 bool keepIron=args.Contains("iron-keep");
-bool west=sellIron||keepIron||args.Contains("amsterdam-west");
+bool fleetProbe=args.Contains("amsterdam-fleet-probe");
+bool west=fleetProbe||sellIron||keepIron||args.Contains("amsterdam-west");
 bool gerhardt=args.Contains("first-tow-gerhardt");
 bool towProbe=gerhardt||args.Contains("first-tow");
 if(!west&&!args.Contains("amsterdam")&&!towProbe)return;
@@ -86,6 +87,49 @@ if(west)Check(w.WorldTick==913&&f.CurrentTownId==2&&s.PlayedEvents.Contains(46)&
               ship.Water==128&&ship.Food==127&&ship.SailorCount==19&&f.Fatigue==8&&force.TreasuryGold==44678,
               "Verified western public arrival: E46 without combat or false material");
 
+if(fleetProbe)
+{
+  uint t=w.WorldTick, funds=force.TreasuryGold;
+  var initialCabins=w.FlagshipCabinPersonIds.ToArray();
+  Send(new OpenDeck());Dialogs();
+  Send(new DeckOp(DeckOpKind.ToggleMode));Dialogs();
+  Send(new DeckOp(DeckOpKind.Roster));Dialogs();
+  Check(s.Screen.Panel is PersonStatusPanel {Roster:not null},"Actual visible roster");
+  var ids=((PersonStatusPanel)s.Screen.Panel!).Roster!.People.Select(x=>x.PersonId).ToArray();
+  var proxy=new CoreQueries(data.Texts).For(w).Proxy;
+  var eligible=proxy.CandidateCommanders();
+  int max=0;
+  var expected=new Dictionary<int,int>{[1]=107,[19]=117,[26]=96,[21]=84};
+  Check(ids.ToHashSet().SetEquals(expected.Keys),"Exact public roster at former Amsterdam stop");
+  foreach(var id in ids)
+  {
+    Send(new PanelOp(PanelOpKind.Pick,id));Dialogs();
+    var panel=s.Screen.Panel as PersonStatusPanel;
+    Check(panel?.PersonId==id,"Public roster selection");
+    Check(panel!.Abilities[1]==expected[id] && proxy.Leadership(id)==expected[id] &&
+          panel.Marks.Any(mark=>mark.Ability==1&&mark.Threshold==150), "Public leadership, captain context, and visible commander threshold");
+    if(id!=(int)w.ProtagonistId)max=Math.Max(max,proxy.Leadership(id));
+    Console.WriteLine($"Public roster {id} {panel!.Name} current-room effective leadership {panel.Abilities[1]}, base {panel.BaseAbilities[1]}, marks [{string.Join(",",panel.Marks.Where(x=>x.Ability==1).Select(x=>x.Name+":"+x.Threshold))}]; Core read-only captain-context leadership {proxy.Leadership(id)}, eligible {eligible.Contains(id)} (not the panel's room).");
+  }
+  Send(new PanelOp(PanelOpKind.Close));Dialogs();
+  Send(new DeckOp(DeckOpKind.Leave));Dialogs();
+  Check(s.Pending.Screen==ScreenId.TownSceneView,"Return to town from public roster");
+  bool present=s.Screen.TownInfo?.FacilityOpen.ElementAtOrDefault(2)==true;
+  Console.WriteLine($"Amsterdam shipyard is publicly open: {present}");
+  if(!present){Console.WriteLine("STOP no shipyard available");return;}
+  Send(new EnterFacility(2));Dialogs();
+  if(s.Pending.MsgId==947){Check(s.AnswerYesNo(false).Accepted,"Do not repair");Dialogs();}
+  Check(s.Pending.Screen==ScreenId.ShipyardMenu,"Amsterdam public shipyard");
+  Check(s.Pending.MenuOptions?.Any(x=>x.Index==4)==true,"Shipyard has public dock");
+  Send(new SelectShipyardMenu(4));Dialogs();
+  Check(s.Pending.Screen==ScreenId.DockMenu,"Amsterdam public dock options");
+  var menu=s.Pending.MenuOptions!.ToArray();
+  Console.WriteLine($"Dock options [{string.Join(", ",menu.Select(x=>x.Index+":"+x.Text))}]; captain-context maximum excluding protagonist {max}, candidates {eligible.Count}, force exists {proxy.PlayerForceExists}, deposit independently affordable {proxy.CanAffordDeposit}.");
+  Check(!menu.Any(m=>m.Index==3)&&eligible.Count==0&&max==117,"Formation unavailable; no candidate at 150");
+  Check(w.WorldTick==t&&force.TreasuryGold==funds&&w.FlagshipCabinPersonIds.SequenceEqual(initialCabins),"Read-only actions never changed date, cash, or cabin assignments");
+  Console.WriteLine("PASS natural Amsterdam: no valid captain, no publicly offered formation; no ship purchased or fleet formed.");
+  return;
+}
 if(sellIron||keepIron)
 {
     Check(w.WorldTick==913&&force.TreasuryGold==44678 && Cargo()=="94,94", "True shared Amsterdam state");
