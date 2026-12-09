@@ -49,7 +49,8 @@ if(s.Pending.Screen==ScreenId.OceanSceneView)
 Check(s.Pending.Screen==ScreenId.TownSceneView&&w.WorldTick==77&&f.CurrentTownId==49&&(f.NavigationFlags&8)==0&&ship.SailorCount==14&&
       ship.Water==0&&ship.Food==0&&f.Fatigue==36&&force.TreasuryGold==30000&&s.PlayedEvents.Contains(43)&&(w.Items[188].Flags&4)!=0,"Actual first Manila dock from the authentic opening");
 Console.WriteLine($"PASS TitleFlow->actual Manila dock; no procurement, no crew recruitment, no actions beyond docking. Played {string.Join(',',s.PlayedEvents)}.");
-bool macau=args.Skip(1).Contains("macau-e161-first-foothold");
+bool seoul=args.Skip(1).Contains("seoul-map169-stock");
+bool macau=seoul||args.Skip(1).Contains("macau-e161-first-foothold");
 if(args.Skip(1).Contains("gia-dinh")||macau)
 {
   uint baseCash=force.TreasuryGold, baseTick=w.WorldTick;
@@ -161,6 +162,55 @@ if(macau)
     Console.WriteLine($"PASS first East Asia foothold from one continuity: Macau pier paid no extra gold; E161 still closed, #21 and #188 carried. No material #179/#186, no #160 or #197.");
 }
 
+if(seoul)
+{
+    Check(w.WorldTick==2499&&f.CurrentTownId==56&&force.TreasuryGold==27428&&
+      s.Pending.Screen==ScreenId.PierMenu&&w.Persons[21].ForceId==w.PlayerForceId&&(w.Items[188].Flags&4)!=0,
+      "same live post-contract Macau pier anchor");
+    Send(new SelectPierMenu(3));Dialogs();
+    bool holding()=>(w.Items[169].Flags&4)!=0;
+    bool North(int town,string name,params (int,int)[] path)
+    {
+      bool docked=Hop(town,name,path);
+      if(!docked) Console.WriteLine($"First uncompleted leg to {name}, t{w.WorldTick}; last town {f.CurrentTownId}, navigation bit {(f.NavigationFlags&8)!=0}, water/food {ship.Water}/{ship.Food}, crew {ship.SailorCount}, fatigue {f.Fatigue}, gold {force.TreasuryGold}; map already held={holding()}.");
+      return docked;
+    }
+    if(!North(55,"泉州",(32888,7576),(33288,7288),(33320,7176)))return;
+    Check(w.WorldTick==2837&&force.TreasuryGold==27268&&f.CurrentTownId==55,"fixed actual Quanzhou anchor");
+    if(!North(54,"杭州",(33656,6808),(33656,6600),(33560,6600),(33480,6632)))return;
+    Check(w.WorldTick==3390&&force.TreasuryGold==27240&&f.CurrentTownId==54,"fixed actual Hangzhou anchor");
+    if(!North(57,"京城",(33624,6552),(33944,6104),(34056,6008)))return;
+    Check(s.Pending.Screen==ScreenId.TownSceneView&&f.CurrentTownId==57&&(f.NavigationFlags&8)==0&&
+       ship.SailorCount==20&&ship.Water>0&&ship.Food>0&&w.Persons[21].ForceId==w.PlayerForceId&&
+       (w.Items[188].Flags&4)!=0&&!holding(),"genuine Seoul TownScene, retained prior crew/material, no preexisting map");
+    uint tick=w.WorldTick,gold=force.TreasuryGold;
+    Check(tick==3694&&gold==27196&&ship.Water==188&&ship.Food==188&&f.Fatigue==28,
+       "fixed same-world Seoul time, state and paid supply total");
+    Console.WriteLine($"Seoul after Macau: true dock t{tick}, gold {gold}, t travel {tick-2499}, treasury delta {(long)gold-27428}, supplies {ship.Water}/{ship.Food}, crew {ship.SailorCount}, fatigue {f.Fatigue}.");
+    if(s.Screen.TownInfo?.FacilityOpen[5]!=true){Console.WriteLine("First stop: guild not visibly open, no quote or purchase.");return;}
+    Send(new EnterFacility(5));Dialogs();
+    if(s.Pending.Screen!=ScreenId.GuildMenu){Console.WriteLine($"First stop: guild entry {s.Pending.Screen}/{s.Pending.MsgId}; no shelf or price verified.");return;}
+    Send(new SelectGuildMenu(0));Dialogs();
+    var stock=(s.Pending.ItemIds??Array.Empty<int>()).ToArray();
+    Console.WriteLine($"Seoul live public guild listing: {string.Join(',',stock)}; #169 on shelf {stock.Contains(169)}.");
+    Check(stock.SequenceEqual(new[]{18,169}),"fixed public Seoul shelf includes actual #169");
+    if(stock.Contains(169))
+    {
+       Send(new SelectItemSlot(169));Dialogs();
+       Send(new ConfirmItemInfo());Dialogs();
+       Check(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==1260&&s.Pending.Text?.Contains("１０００")==true,
+          "real public 1000 quote for map #169");
+       Console.WriteLine($"Seoul public #169 quote: {s.Pending.Text}");
+       Check(s.AnswerYesNo(false).Accepted,"decline quoted map");
+       Dialogs();
+    }
+    if(s.Pending.Screen==ScreenId.ItemSelectView){Send(new CancelItemSelect());Dialogs();}
+    if(s.Pending.Screen==ScreenId.GuildMenu){Send(new SelectGuildMenu(5));Dialogs();}
+    Check(s.Pending.Screen==ScreenId.TownSceneView&&w.WorldTick==tick&&force.TreasuryGold==gold&&!holding()&&
+       !new[]{161,51,52,85,162,163}.Any(s.PlayedEvents.Contains),
+       "actual guild inspection only changed view, no map purchase/closing a material event");
+    Console.WriteLine($"PASS Seoul actual public shelf investigation #169={stock.Contains(169)}; no spending, action time, map acquisition or material.");
+}
 bool Hop(int id,string name,(int X,int Y)[] via,bool openingLanding=false){
  if(s.Pending.Screen!=ScreenId.OceanSceneView){
  Send(new EnterFacility(3));Dialogs();

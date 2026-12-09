@@ -40,3 +40,5 @@ E63 本身要求 E28 已完成、克利福德仍存在，所以自然流程的 E
 **證據與範圍：** 固定 Core `0132cf31779b143fb459e90da81ffb80f49471c4` 的 [觸發表](https://github.com/enjoylyingflat2/uw4-game/blob/0132cf31779b143fb459e90da81ffb80f49471c4/data/event_all_triggers_2.json)、[腳本](https://github.com/enjoylyingflat2/uw4-game/blob/0132cf31779b143fb459e90da81ffb80f49471c4/data/event_all_scripts_2.json)。細節見[地中海](lil-mediterranean-proof.md)、[印度洋](lil-indian-ocean-proof.md)、[東南亞](lil-southeast-asia-proof.md)、[新大陸](lil-newworld-proof.md)、[結局](lil-ending-gate.md)。全七區的材料與合成入口已列，北海各路實際成本、東亞兩路實際時間、索法拉實際路線成本與 E63 後物件去向仍待對照；**未做同局通關或定點實測，不作速度成績**。
 
 **瑪麗人情可提前，北海700仍是硬條件。** [真開局續航](../../checks/core-lil-opening-material/Program.cs)，Core `64abc277`、`london revisit wine mary`。阿姆斯特丹 t574 持 #181 後只花1,500買 #128 彩虹玻璃珠，不買 #162；南特簽8%付8,400、兩艙酒付920，真返倫敦 t2,292（水36／糧33、16人）。瑪麗兩輪酒共四杯30金，公開確認送禮，時鐘不前進；兩艙貿易酒及 #181 保留。北海只有85，未觸發 E287、E290，沒有 #174。人情可順路提早做，不能替代700。
+
+**不把「北海好賺」預支到沒有交易權的港。** [真倫敦 t2,292](../../checks/core-lil-opening-material/Program.cs) 在接受瑪麗贈禮後，交易所按買賣要求先簽約，王宮又以克利福德獨佔拒絕、沒有報價。時間、金庫23,938和兩艙劇情酒均不變，無可驗購入量或實售，麗璐5%不能替代。此局倫敦不列交易收益，不否定有股可交易的其他北海港。#162 不當成 E290/E108 必要，不專程折返。模式 `london revisit wine mary london-market`。

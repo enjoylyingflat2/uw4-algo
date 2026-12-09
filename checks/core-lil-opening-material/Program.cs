@@ -138,6 +138,37 @@ Check(gifted&&!Gift()&&!Map()&&w.Persons[215].TalkMark==2&&w.WorldTick==entryTic
       (w.Items[181].Flags&4)!=0&&(w.Items[174].Flags&4)==0&&ship.CargoSlots.Count(x=>x.CommodityId==35)==2,
       "gift completed without 700 or touching wine/maps");
 Console.WriteLine($"PASS Mary publicly accepted glass beads; London t{entryTick}->{w.WorldTick}, gold {entryGold}->{force.TreasuryGold}, North influence {force.SeaAreaInfluence[0]}, #181/two wines retained, no E287/E290 or #174. {string.Join(" | ",s.DialogLog.TakeLast(6).Select(x=>x.Text))}");
+if(args.Contains("london-market"))
+{
+  uint marketTick=w.WorldTick, marketGold=force.TreasuryGold;
+  Check(marketTick==2292&&marketGold==23938&&force.SeaAreaInfluence[0]==85&&ship.CargoSlots.Count(x=>x.CommodityId==35)==2&&!Map()&&w.Persons[215].TalkMark==2,"Same London campaign; two task wines protected");
+  if(s.Pending.Screen==ScreenId.TavernMenu){Send(new SelectTavernMenu(4));Dialogs();}
+  Check(s.Pending.Screen==ScreenId.TownSceneView,"Public London street");
+  var openTown=s.Screen.TownInfo!;
+  int? visibleShare=openTown.TopForces.FirstOrDefault(x=>x.IsPlayerForce)?.SharePercent;
+  int actual=w.Towns[0].ForceShares.Where(x=>x.ForceId==w.PlayerForceId).Sum(x=>(int)x.SharePercent);
+  int holds=ship.RoomTypes.Count(x=>x==10);
+  Console.WriteLine($"LONDON public market {openTown.FacilityOpen[1]}, displayed own holding {visibleShare?.ToString()??"no row"}, two wines / {holds} active holds; t{marketTick}, cash {marketGold}.");
+  Check(openTown.FacilityOpen[1]&&holds==2&&actual==0,"No share and no hold to spare");
+  Send(new EnterFacility(1));Dialogs();
+  Check(s.Pending.Screen==ScreenId.TradeMenu,"London public trade entrance");
+  int shown=s.DialogLog.Count;
+  Send(new SelectTradeMenu(0));Dialogs();
+  var denial=s.DialogLog.Skip(shown).ToArray();
+  Check(s.Pending.Screen==ScreenId.TradeMenu&&denial.Any(x=>x.Text.Contains("先與王宮簽完合約")), "No London market rights");
+  Console.WriteLine($"Trade refused: {string.Join(" | ",denial.Select(x=>x.Text))}; no inventory/price exposed.");
+  Send(new SelectTradeMenu(3));Dialogs();
+  Send(new EnterFacility(6));Dialogs();
+  Check(s.Pending.Screen==ScreenId.PalaceMenu&&s.Pending.MenuOptions!.Any(x=>x.Index==0),"Public contract eligibility menus");
+  int audience=s.DialogLog.Count;
+  Send(new ChooseMenuItem(0));Dialogs();
+  var reply=s.DialogLog.Skip(audience).ToArray();
+  Console.WriteLine($"London contract request: {s.Pending.Kind}/{s.Pending.Screen}, step {s.Pending.Step}; {string.Join(" | ",reply.Select(x=>x.Text))}; no payment.");
+  Check(s.Pending.Screen==ScreenId.PalaceMenu&&s.Pending.Step==0&&reply.Any(x=>x.Text.Contains("克利福德軍")&&x.Text.Contains("獨佔合約")),"Clifford monopoly explicitly prevents a London contract");
+  Check(w.WorldTick==marketTick&&force.TreasuryGold==marketGold&&ship.CargoSlots.Count(x=>x.CommodityId==35)==2&&
+        force.SeaAreaInfluence[0]==85&&!Map()&&!s.PlayedEvents.Contains(290),"No market, contract or story advance");
+  Console.WriteLine("PASS fixed London market denial: no lawful London cargo staged, no departure or new map, no profit inferred.");
+}
 bool Gift()=>(w.Items[128].Flags&4)!=0;
 bool Map()=>(w.Items[162].Flags&4)!=0;
 bool Hop(int id,string name,(int X,int Y)[] via){
