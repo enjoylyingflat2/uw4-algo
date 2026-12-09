@@ -49,7 +49,8 @@ if(s.Pending.Screen==ScreenId.OceanSceneView)
 Check(s.Pending.Screen==ScreenId.TownSceneView&&w.WorldTick==77&&f.CurrentTownId==49&&(f.NavigationFlags&8)==0&&ship.SailorCount==14&&
       ship.Water==0&&ship.Food==0&&f.Fatigue==36&&force.TreasuryGold==30000&&s.PlayedEvents.Contains(43)&&(w.Items[188].Flags&4)!=0,"Actual first Manila dock from the authentic opening");
 Console.WriteLine($"PASS TitleFlow->actual Manila dock; no procurement, no crew recruitment, no actions beyond docking. Played {string.Join(',',s.PlayedEvents)}.");
-bool seoul=args.Skip(1).Contains("seoul-map169-stock");
+bool hangzhouRuin=args.Skip(1).Contains("hangzhou-ruin16-from-seoul");
+bool seoul=hangzhouRuin||args.Skip(1).Contains("seoul-map169-stock");
 bool macau=seoul||args.Skip(1).Contains("macau-e161-first-foothold");
 if(args.Skip(1).Contains("gia-dinh")||macau)
 {
@@ -201,15 +202,54 @@ if(seoul)
        Check(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==1260&&s.Pending.Text?.Contains("１０００")==true,
           "real public 1000 quote for map #169");
        Console.WriteLine($"Seoul public #169 quote: {s.Pending.Text}");
-       Check(s.AnswerYesNo(false).Accepted,"decline quoted map");
+       Check(s.AnswerYesNo(hangzhouRuin).Accepted,hangzhouRuin?"pay the true 1,000-gold quote":"decline quoted map");
        Dialogs();
     }
     if(s.Pending.Screen==ScreenId.ItemSelectView){Send(new CancelItemSelect());Dialogs();}
     if(s.Pending.Screen==ScreenId.GuildMenu){Send(new SelectGuildMenu(5));Dialogs();}
-    Check(s.Pending.Screen==ScreenId.TownSceneView&&w.WorldTick==tick&&force.TreasuryGold==gold&&!holding()&&
-       !new[]{161,51,52,85,162,163}.Any(s.PlayedEvents.Contains),
-       "actual guild inspection only changed view, no map purchase/closing a material event");
-    Console.WriteLine($"PASS Seoul actual public shelf investigation #169={stock.Contains(169)}; no spending, action time, map acquisition or material.");
+    if(hangzhouRuin)
+    {
+       Check(s.Pending.Screen==ScreenId.TownSceneView&&w.WorldTick==3694&&force.TreasuryGold==26196&&holding()&&
+          (w.RuinStates[16]&1)==0&&w.Persons[21].ForceId==w.PlayerForceId&&(w.Items[188].Flags&4)!=0,
+         "true public Seoul purchase at 1000 and no time, #169 held and Hangzhou ruin unexplored");
+       Console.WriteLine($"Actual map #169 purchase at Seoul, t{w.WorldTick}, treasury {gold}->{force.TreasuryGold}, map in bag.");
+       if(!North(54,"杭州",(33944,6104),(33624,6552),(33560,6600),(33480,6632)))return;
+       uint arrived=w.WorldTick, cash=force.TreasuryGold;
+       int influence=force.SeaAreaInfluence[5];
+       Check(arrived==3867&&cash==26172&&influence==3&&s.Pending.Screen==ScreenId.TownSceneView&&
+          f.CurrentTownId==54&&(f.NavigationFlags&8)==0&&ship.SailorCount==20&&ship.Water==192&&ship.Food==192&&f.Fatigue==22&&holding(),
+          "actual same-journey Hangzhou return with map, 173 ticks, 24 gold refill");
+       var attempt=s.Submit(new EnterFacility(11));Dialogs();
+       Console.WriteLine($"Hangzhou gate t{w.WorldTick}, public accepted={attempt.Accepted}, reason={attempt.Reason}, E153={s.PlayedEvents.Contains(153)}, ruin16={(w.RuinStates[16]&1)!=0}, map169={holding()}, influence {influence}->{force.SeaAreaInfluence[5]}, cash {cash}->{force.TreasuryGold}; {string.Join("|",s.DialogLog.TakeLast(5).Select(x=>x.Text))}.");
+       if(!attempt.Accepted||(w.RuinStates[16]&1)==0){Console.WriteLine("First stop: real Hangzhou returned to gate but ruin16 not explored.");return;}
+       Check(w.WorldTick==arrived&&force.TreasuryGold==cash&&w.Persons[21].ForceId==w.PlayerForceId&&(w.Items[188].Flags&4)!=0&&
+          s.PlayedEvents.Contains(153)&&holding()&&force.SeaAreaInfluence[5]==43&&
+          !new[]{161,51,52,85,162,163}.Any(s.PlayedEvents.Contains)&&
+          new[]{179,186,160,197}.All(i=>(w.Items[i].Flags&4)==0),
+          "first Hangzhou ruin only: no other gate nor requested material has been completed");
+       Send(new OpenRouteMap());Dialogs();
+       if(s.Screen.RouteMap?.AreaId!=5){Send(new SwitchRouteMapArea(5));Dialogs();}
+       for(int page=0;page<6;page++)
+       {
+          var frame=s.Screen.RouteMap!.Frame!;
+          if(frame.ForceBarIds.Contains((int)w.PlayerForceId))break;
+          if(!frame.CanScrollForceRight)throw new InvalidOperationException("Own East Asia force still hidden after contract");
+          Send(new ScrollRouteMapForces(1));Dialogs();
+       }
+       Send(new SelectRouteMapForce(w.PlayerForceId));Dialogs();
+       var scene=s.Screen.RouteMap?.Frame?.ForceInfo;
+       Check(scene?.ForceId==w.PlayerForceId&&scene.AreaInfluence==43,"public East Asia force window shows actual 43");
+       Send(new CloseRouteMapForceInfo());Dialogs();Send(new CloseRouteMap());Dialogs();
+       Check(w.WorldTick==arrived&&force.TreasuryGold==cash&&s.Pending.Screen==ScreenId.TownSceneView,"public audit and ruin had no time/fees");
+       Console.WriteLine($"PASS actual Seoul purchase and Hangzhou #16 at {w.WorldTick}, 1,000 map + {26196-cash} resupply, zero gate fee/time, influence {influence}->{force.SeaAreaInfluence[5]}; #21/#188 retained; no #179/#186/#160/#197.");
+    }
+    else
+    {
+      Check(s.Pending.Screen==ScreenId.TownSceneView&&w.WorldTick==tick&&force.TreasuryGold==gold&&!holding()&&
+         !new[]{161,51,52,85,162,163}.Any(s.PlayedEvents.Contains),
+         "actual guild inspection only changed view, no map purchase/closing a material event");
+      Console.WriteLine($"PASS Seoul actual public shelf investigation #169={stock.Contains(169)}; no spending, action time, map acquisition or material.");
+    }
 }
 bool Hop(int id,string name,(int X,int Y)[] via,bool openingLanding=false){
  if(s.Pending.Screen!=ScreenId.OceanSceneView){
