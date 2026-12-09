@@ -1,3 +1,5 @@
+using Uw4.Core.Time;
+using Uw4.Algo.Calculators;
 using Uw4.Core;
 using Uw4.Data;
 using Uw4.Bot.Harness;
@@ -136,7 +138,229 @@ if(istanbul)
     Check(w.WorldTick==arrived&&force.TreasuryGold==cash,"entry checks must not silently spend or wait");
     if(!gate.Accepted&&!s.PlayedEvents.Contains(309)&&!s.PlayedEvents.Contains(119))
        Console.WriteLine($"PASS true Athens→Istanbul, door remains closed at tick {arrived}, cash {cash}; no #182. Sailing advance {arrived-1600}, net treasury change {(long)cash-28140}.");
+    return;
 }
+if(!args.Contains("merchant"))return;
+if(!Hop(20,"克里特",new[]{(22648,5976),(22808,6056)}))throw new Exception("Return leg not complete");
+if(!Hop(17,"西拉庫薩",new[]{(22648,5976),(22360,6008),(21736,5880),(21704,5880)}))throw new Exception("Return leg not complete");
+if(!Hop(28,"突尼斯",new[]{(21736,5904),(21712,6040),(21600,6120),(21400,6120),(21320,5848),(21160,5784),(21144,5880)}))throw new Exception("Return leg not complete");
+ Console.WriteLine($"Tunis choice {s.Pending.Text}: {string.Join("|",s.Pending.MenuOptions?.Select(k=>k.Index+":"+k.Text)??Array.Empty<string>())}; {string.Join("|",s.DialogLog.TakeLast(5).Select(x=>x.Text))}");
+ if(s.Pending.Screen==ScreenId.EventChoiceMenu){var skip=s.Pending.MenuOptions?.Single(x=>x.Text.Trim()=="已經沒事兒了。"); Check(skip!=null,"known optional tutorial refusal"); Send(new ChooseMenuItem(skip!.Index)); Dialogs();}
+if(!Hop(27,"阿爾及爾",new[]{(21160,5784),(20456,5804),(20328,5896)}))throw new Exception("Return leg not complete");
+if(!Hop(12,"休達",new[]{(19992,5856),(19384,6040)}))throw new Exception("Return leg not complete");
+if (s.Pending.Screen==ScreenId.TradeMenu){Send(new SelectTradeMenu(3));Dialogs();}
+if(!Hop(11,"里斯本",new[]{(19336,6016),(19248,6016),(18952,5912),(18952,5800),(19016,5752)}))throw new Exception("Return leg not complete");
+Check(f.CurrentTownId==11 && s.Pending.Screen==ScreenId.TownSceneView,"public Lisbon common endpoint");
+var arrival=w.WorldTick; uint arrivalCash=force.TreasuryGold;
+Check(arrival==3743&&arrivalCash==28026,"comparison same state");
+Console.WriteLine($"MERCHANT BASE: port {f.CurrentTownId}, tick {arrival}, available gold {arrivalCash}; crew {ship.SailorCount}; water {ship.Water}; food {ship.Food}.");
+bool restockTest=args.Contains("restock-check");
+if(restockTest||args.Contains("purchase-loop")||args.Contains("control-loop"))
+{
+ bool purchase=restockTest||args.Contains("purchase-loop");
+ void ClearReport()
+ {
+   if(s.Pending.Kind==PendingKind.YesNo && s.Pending.MsgId==99){Check(s.AnswerYesNo(false).Accepted,"decline reading report");Dialogs();}
+ }
+ void EnterShipyard()
+ {
+   Send(new EnterFacility(2));Dialogs();
+   if(s.Pending.Kind==PendingKind.YesNo && s.Pending.MsgId==947){Check(s.AnswerYesNo(false).Accepted,"decline optional repair");Dialogs();}
+ }
+ if(purchase)
+ {
+   EnterShipyard(); Send(new SelectShipyardMenu(0));Dialogs(); Send(new SelectShipyardBuyMenu(0));Dialogs();
+   var buyRow=s.Screen.ShipSelect!.Rows.Single(x=>x.ShipTypeId==21);
+   Send(new SelectShipSlot(buyRow.Index));Dialogs();
+   Check(s.Pending.MsgId==257,"medium ship purchase quote");Yes();
+   Send(new ConfirmShipName("里斯本商船"));Dialogs();Yes();ClearReport();
+   if(s.Pending.Screen==ScreenId.ShipyardBuyMenu){Send(new SelectShipyardBuyMenu(2));Dialogs();}
+   Check(s.Pending.Screen==ScreenId.ShipyardMenu && f.ShipInstanceIds[1]!=208,"medium ship joined");
+   Console.WriteLine($"SHIP paid/settled {arrivalCash-force.TreasuryGold}, gold {force.TreasuryGold}, tick {w.WorldTick}");
+   Send(new SelectShipyardMenu(3));Dialogs();Send(new SelectShipSlot(1));Dialogs();
+   foreach(int room in new[]{11,22,24})
+   {
+     for(int i=0;i<5&&s.Screen.Remodel!.Rooms[room]!=10;i++)Send(new RemodelAction(room));
+     Check(s.Screen.Remodel!.Rooms[room]==10,"cargo room committed on plan");
+   }
+   var plan=s.Screen.Remodel!;
+   Check(plan.Rooms.Count(x=>x==10)==5 && plan.Rooms.Count(x=>x==9)==2,"five cargo two supply");
+   Console.WriteLine($"REFIT quote cost={plan.Cost} days={plan.Days}");
+   Send(new ConfirmRemodel());Dialogs();ClearReport();
+   if(s.Pending.Kind==PendingKind.YesNo)Yes();
+   if(s.Screen.ShipSelect!=null){Send(new SelectShipSlot(-1));Dialogs();}
+   Send(new SelectShipyardMenu(5));Dialogs();
+   Send(new EnterFacility(4));Dialogs();Send(new SelectTavernMenu(2));Dialogs();Yes();ClearReport();
+   if(s.Pending.Kind==PendingKind.YesNo){Check(s.AnswerYesNo(false).Accepted,"one hiring round only");Dialogs();}
+   Check(s.Pending.Kind==PendingKind.CrewAlloc&&s.Pending.CrewTarget>=19,"enough recruits for two ships");
+   Send(new AdjustCrewAlloc(0,9));Send(new AdjustCrewAlloc(1,10));Send(new ConfirmCrewAlloc());Dialogs();
+   if(s.Pending.Kind==PendingKind.YesNo)Yes();
+   Send(new SelectTavernMenu(4));Dialogs();
+   Console.WriteLine($"AFTER SHIP, REFIT, HIRE cash {force.TreasuryGold}, elapsed {w.WorldTick-arrival}; crews {ship.SailorCount}/{w.Ships[f.ShipInstanceIds[1]].SailorCount}");
+ }
+ int BuyOneKind(int cid)
+ {
+    OpenTrade();
+    if(restockTest&&cid==82)
+   {
+     var market=s.Screen.Trading!;
+     var qt=market.Offers.Single(x=>x.CommodityId==82&&!x.DoublePrice);
+     var t=Calendar.At(w.WorldTick);
+     Console.WriteLine($"March true pre-purchase {t.Month}/{t.Day} t{w.WorldTick}, almond quote {qt.Price}/{qt.Remaining}");
+   }
+   int bought=0;
+    for(int i=0;i<f.ShipInstanceIds.Length && f.ShipInstanceIds[i]!=208;i++)
+    {
+       var h=w.Ships[f.ShipInstanceIds[i]];
+       int cap=h.RoomTypes.Count(x=>x==10);
+       Send(new SelectShip(i));Dialogs();
+       for(int j=0;j<cap;j++)
+       {
+         var offer=s.Screen.Trading!.Offers.FirstOrDefault(x=>x.CommodityId==cid&&x.Remaining>0&&!x.DoublePrice);
+         if(offer==null) break;
+         Send(new BuySpecialty(offer.OfferRow));Dialogs();
+         bought++;
+       }
+    }
+    var old=force.TreasuryGold;
+    if(bought>0){
+      var q=s.Screen.Trading!;
+      ManualTradeSettlement.Result? beforeDay=null;
+      if(restockTest&&cid==82)
+      {
+        int slotId=Array.FindIndex(w.TownStatics[11].SpecialtySlots,x=>x.CommodityId==82);
+        var sl=w.Towns[11].SpecialtySlots[slotId];
+        int share=w.Towns[11].ForceShares.Where(x=>x.ForceId==w.PlayerForceId).Sum(x=>(int)x.SharePercent);
+        int full=w.TownStatics[11].SpecialtySlots[slotId].BaseSupply*(w.Towns[11].EconomyDev/50+100)/100;
+        var holds=new List<ManualTradeSettlement.Hold>();
+        for(byte i=0;i<f.ShipInstanceIds.Length&&f.ShipInstanceIds[i]!=208;i++)
+        {
+          var boat=w.Ships[f.ShipInstanceIds[i]];
+          for(byte j=0;j<boat.CargoSlots.Length;j++)
+          {
+            var c=boat.CargoSlots[j];
+            if(c.CommodityId==cid) holds.Add(new(i,j,c.CommodityId,c.Grade,c.BuyPrice));
+          }
+        }
+        // Market cart stages cargo independently; the cash/slot assertion uses actual public quote.
+        beforeDay=ManualTradeSettlement.Evaluate(new(old,q.TotalExpense,q.TotalIncome,true,[],holds,
+          [new((byte)slotId,sl.Stock,sl.MonthlyBought,full,share,0,bought,false)]));
+        Check(beforeDay.Status==ManualTradeSettlement.Status.Settled&&beforeDay.Treasury==9926&&
+              beforeDay.Specialties[0].Stock==30&&beforeDay.Specialties[0].MonthlyBought==7&&beforeDay.RequiresCoreRequote,
+              "Pre-advance ManualTradeSettlement matches known staged cash and quota decrement");
+      }
+      Send(new ConfirmTrade());Dialogs();Yes();ClearReport();
+      if(beforeDay is not null)
+      {
+        var sl=w.Towns[11].SpecialtySlots[beforeDay.Specialties[0].Slot];
+        Check(force.TreasuryGold==beforeDay.Treasury&&sl.Stock==beforeDay.Specialties[0].Stock&&
+              sl.MonthlyBought==beforeDay.Specialties[0].MonthlyBought,"Core same-month actual matches projection");
+      }
+    }
+    else {Send(new CancelTrade());Dialogs();}
+    Send(new SelectTradeMenu(3));Dialogs();
+    Console.WriteLine($"Trade buy {cid} x{bought}, outflow {old-force.TreasuryGold}, at {w.WorldTick}");
+    return bought;
+ }
+ void SellKind(int cid)
+ {
+    OpenTrade();
+    int sold=0;
+    for(int i=0;i<f.ShipInstanceIds.Length&&f.ShipInstanceIds[i]!=208;i++)
+      for(int j=w.Ships[f.ShipInstanceIds[i]].CargoSlots.Length-1;j>=0;j--)
+       if(w.Ships[f.ShipInstanceIds[i]].CargoSlots[j].CommodityId==cid){Send(new MoveCargoToSell(i,j));Dialogs();sold++;}
+    Check(sold>0,"stock to sell");
+    var old=force.TreasuryGold;
+    Send(new ConfirmTrade());Dialogs();Yes();ClearReport();
+    Send(new SelectTradeMenu(3));Dialogs();
+    Console.WriteLine($"Trade sell {cid} x{sold}, inflow {force.TreasuryGold-old}, at {w.WorldTick}");
+ }
+ void OpenTrade()
+ {
+   Send(new EnterFacility(1));Dialogs();
+   if(s.Pending.Screen==ScreenId.EventChoiceMenu){
+     var done=s.Pending.MenuOptions?.SingleOrDefault(x=>x.Text.Trim()=="原來如此。");
+     Check(done!=null,"market tutorial");
+     Send(new ChooseMenuItem(done!.Index));Dialogs();
+     if(s.Pending.Screen==ScreenId.TownSceneView){Send(new EnterFacility(1));Dialogs();}
+   }
+   Send(new SelectTradeMenu(0));Dialogs();Check(s.Pending.Screen==ScreenId.TradingView,"trade screen");
+ }
+ int almondSlot=Array.FindIndex(w.TownStatics[11].SpecialtySlots,x=>x.CommodityId==82);
+ void LogQuote(string phase)
+ {
+   var d=Calendar.At(w.WorldTick);
+   var slot=w.Towns[11].SpecialtySlots[almondSlot];
+   OpenTrade();
+   var visible=s.Screen.Trading!.Offers.Where(x=>x.CommodityId==82).ToArray();
+   int regular=visible.Where(x=>!x.DoublePrice).Sum(x=>x.Remaining);
+   Check(d.Month==4 ? regular==0&&slot.Stock==30&&slot.MonthlyBought==7 : d.Month==5&&regular==7&&slot.Stock==37&&slot.MonthlyBought==0,
+         "Same Lisbon public future quote, fixed non-restock vs restock boundary");
+   Console.WriteLine($"{phase} {d.Month}/{d.Day} tick {w.WorldTick} cash {force.TreasuryGold}; almond normal {regular}, offers {string.Join(",",visible.Select(x=>$"{x.Price}/{x.Remaining}/double={x.DoublePrice}"))}; stock {slot.Stock}, bought {slot.MonthlyBought}.");
+   Send(new CancelTrade());Dialogs();
+   Send(new SelectTradeMenu(3));Dialogs();
+ }
+ Check(BuyOneKind(82)==(purchase?7:2),"normal almond purchase quantity");
+ Check(Hop(12,"休達",new[]{(18952,5800),(18952,5912),(19248,6016),(19336,6016),(19384,6040)}),"round trip reached Ceuta");
+ SellKind(82);
+ Console.WriteLine($"COMMON CEUTA {purchase}: tick {w.WorldTick}, cash {force.TreasuryGold}");
+ Check(BuyOneKind(101)==(purchase?5:2),"normal fur purchase quantity");
+ Check(Hop(11,"里斯本",new[]{(19336,6016),(19248,6016),(18952,5912),(18952,5800),(19016,5752)}),"round trip returned to Lisbon");
+ SellKind(101);
+ Check(f.CurrentTownId==11&&w.WorldTick==(purchase?4610u:4461u)&&force.TreasuryGold==(purchase?24333u:30988u),"actual common settlement");
+ Console.WriteLine($"COMMON LISBON {purchase}: tick {w.WorldTick}, cash {force.TreasuryGold}; delta from common start {(long)force.TreasuryGold-arrivalCash}");
+ if(restockTest)
+ {
+   Check(w.WorldTick==4610&&force.TreasuryGold==24333,"Original complete first trip did not change");
+   var second=w.Ships[f.ShipInstanceIds[1]];
+   Console.WriteLine($"TRUE RETURN before re-quote: Lisbon dock t4562 / settle t4610; fleet water/food {ship.Water+second.Water}/{ship.Food+second.Food}; flagship {ship.Water}/{ship.Food}, merchant {second.Water}/{second.Food}, crew {ship.SailorCount}/{second.SailorCount}, fatigue {f.Fatigue}.");
+   LogQuote("April after real first round");
+   Send(new EnterFacility(8));Dialogs();
+   for(int i=0;Calendar.At(w.WorldTick).Month<5 && i<3;i++)
+   {
+     Send(new SelectInnMenu(1));Dialogs();Send(new SelectInnDaysMenu(1));Dialogs();
+     for(int j=0;j<12&&s.Pending.Kind==PendingKind.YesNo;j++)
+     {
+       Check(s.AnswerYesNo(s.Pending.MsgId!=99).Accepted,"Inn payment / decline report");Dialogs();
+     }
+   }
+   Check(Calendar.At(w.WorldTick).Month==5 && s.Pending.Screen==ScreenId.InnMenu,"Public waiting reached May");
+   Send(new SelectInnMenu(2));Dialogs();
+   LogQuote("May re-quote, no second purchase");
+ }
+ return;
+}
+Send(new EnterFacility(2));Dialogs();
+ if(s.Pending.Kind==PendingKind.YesNo && s.Pending.MsgId==947){Console.WriteLine($"Public repair optional: {s.Pending.Text}"); Check(s.AnswerYesNo(false).Accepted,"decline optional repairs");Dialogs();}
+Check(s.Pending.Screen==ScreenId.ShipyardMenu,"Lisbon shipyard");
+Send(new SelectShipyardMenu(0));Dialogs();
+Send(new SelectShipyardBuyMenu(0));Dialogs();
+var row=s.Screen.ShipSelect?.Rows.SingleOrDefault(r=>r.ShipTypeId==21);
+Check(row!=null,"Medium #21 on public standard ship list");
+Console.WriteLine($"Public #21 {row!.Name}: {row.PriceText}, enabled={row.Enabled}");
+Send(new SelectShipSlot(row.Index));Dialogs();
+Console.WriteLine($"Selected #21 pending {s.Pending.Kind}/{s.Pending.Screen}/{s.Pending.MsgId}: {s.Pending.Text}");
+if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==257)
+{
+ Check(s.AnswerYesNo(false).Accepted,"decline inspected public quote");Dialogs();
+}
+if(s.Pending.Screen==ScreenId.ShipSelectView){Send(new SelectShipSlot(-1));Dialogs();}
+if(s.Pending.Screen==ScreenId.ShipyardBuyMenu){Send(new SelectShipyardBuyMenu(2));Dialogs();}
+if(s.Pending.Screen==ScreenId.ShipyardMenu){Send(new SelectShipyardMenu(5));Dialogs();}
+Check(s.Pending.Screen==ScreenId.TownSceneView,"exit quote inspection");
+Send(new EnterFacility(1));Dialogs();
+if(s.Pending.Screen==ScreenId.EventChoiceMenu){
+ var done=s.Pending.MenuOptions?.SingleOrDefault(x=>x.Text.Trim()=="原來如此。");
+ Check(done!=null,"recognized optional market-share tutorial");
+ Send(new ChooseMenuItem(done!.Index));Dialogs();
+ if(s.Pending.Screen==ScreenId.TownSceneView){Send(new EnterFacility(1));Dialogs();}
+}
+Send(new SelectTradeMenu(0));Dialogs();
+Check(s.Pending.Screen==ScreenId.TradingView,"opened Lisbon public trade");
+foreach(var offer in s.Screen.Trading!.Offers.Where(o=>!o.DoublePrice))
+    Console.WriteLine($"Public normal-price offer: {offer.Name} grade {offer.Grade} quote {offer.Price} remaining {offer.Remaining}");
+Check(w.WorldTick==arrival&&force.TreasuryGold==arrivalCash,"no purchase, trade or elapsed time from probe");
+
 bool Hop(int id,string name,(int X,int Y)[] via){
  if(s.Pending.Screen!=ScreenId.OceanSceneView){
  Send(new EnterFacility(3));Dialogs(true);
@@ -160,7 +384,7 @@ bool Hop(int id,string name,(int X,int Y)[] via){
    if(s.Pending.Text?.Contains(name)==true){Yes();
      if(f.CurrentTownId!=id)throw new Exception("Not docked");
      Console.WriteLine($"Dock {name} tick {w.WorldTick}, {ship.Water}/{ship.Food}/{ship.SailorCount}, fatigue {f.Fatigue}, gold {force.TreasuryGold}");return true;}
-   if(s.Pending.MsgId is 99 or >=70 and <=76){Check(s.AnswerYesNo(false).Accepted,"Decline");Dialogs(true);continue;}
+   if(s.Pending.MsgId is 99 or >=70 and <=76 || !istanbul && args.Contains("merchant") && s.Pending.Text?.Contains("支援嗎")==true){Check(s.AnswerYesNo(false).Accepted,"Decline");Dialogs(true);continue;}
    break;
   }
  }
