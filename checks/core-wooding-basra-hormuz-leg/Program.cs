@@ -21,9 +21,13 @@ bool gunnerTest=stagedArc||holdArc||modeArg=="legal-west-e31-gunner";
 bool checkBattle=gunnerTest||prepBattle||battleAnchor||battleKeep||battleBeam;
 bool checkE31=checkBattle||modeArg=="legal-west-alexandria-e31";
 bool returning=modeArg is "legal-east-india-return" or "legal-west-india-return";
-bool toAlex=modeArg=="legal-west-india-return"||checkE31||modeArg=="legal-west-alexandria";
+bool heavyFlag=modeArg=="legal-west-heavy-flag";
+bool checkHeavy=heavyFlag||modeArg=="legal-west-heavy-control";
+bool toAlex=checkHeavy||modeArg=="legal-west-india-return"||checkE31||modeArg=="legal-west-alexandria";
 bool cashProbe=modeArg=="cash-iberia-gate";
-bool toMed=cashProbe||toAlex||modeArg=="legal-west-tunis";
+bool atlantic=modeArg=="legal-west-london-atlantic";
+bool london=atlantic||modeArg=="legal-west-london";
+bool toMed=london||cashProbe||toAlex||modeArg=="legal-west-tunis";
 bool toIberia=toMed||toLisbon||modeArg=="legal-west-seville";
 bool tackNorth=toIberia||modeArg=="legal-west-canary-tack";
 bool fullNorth=tackNorth||modeArg=="legal-west-canary-full";
@@ -73,7 +77,7 @@ foreach(bool buy in new[]{false,true})
     var gold=w.Forces[w.PlayerForceId];
     uint start=w.WorldTick, startGold=gold.TreasuryGold;
     var s=GameSession.StartGame(w,data.Texts,GameOptions.Original,new MemorySaveSlotStore(),
-        new FileWorldSource(data.SavesDir),data.Library,eventState:legal?new EventStateSnapshot(Enumerable.Range(1,400).Where(i=>i is not (37 or 38 or 143) && !(legalWest && i==243) && !(mogadishu && i==156) && !(sofala && i==76) && !(george && i is (107 or 117)) && !(calicut && i==118) && !(directIndia && i==100) && !(indiaMaterial && i is (101 or 102 or 197 or 103 or 198)) && !(indiaPreGate && i==224) && !((toMed||eastAlex) && i==253) && !(eastAfrica && i is (156 or 76)) && !(eastGeorge && i is (107 or 117)) && !((toAlex||eastAlex) && i is (254 or 108)) && !((checkE31||returning) && i==31) && !((checkBattle||returning) && i==12)).ToDictionary(i=>i,_=>new EventRecordState{Locked=true})):extend?new EventStateSnapshot(Enumerable.Range(1,400).Where(i=>i!=243&&(!early||i is not (38 or 143))).ToDictionary(i=>i,_=>new EventRecordState{Locked=true})):null,resumeFromSave:!legal);
+        new FileWorldSource(data.SavesDir),data.Library,eventState:legal?new EventStateSnapshot(Enumerable.Range(1,400).Where(i=>i is not (37 or 38 or 143) && !(legalWest && i==243) && !(mogadishu && i==156) && !(sofala && i==76) && !(george && i is (107 or 117)) && !(calicut && i==118) && !(directIndia && i==100) && !(indiaMaterial && i is (101 or 102 or 197 or 103 or 198)) && !(indiaPreGate && i==224) && !((toMed||eastAlex) && i==253) && !(eastAfrica && i is (156 or 76)) && !(eastGeorge && i is (107 or 117)) && !((toAlex||eastAlex) && i is (254 or 108)) && !(london && i==115) && !(atlantic && i==121) && !((checkE31||returning||checkHeavy) && i==31) && !((checkBattle||returning||checkHeavy) && i==12)).ToDictionary(i=>i,_=>new EventRecordState{Locked=true})):extend?new EventStateSnapshot(Enumerable.Range(1,400).Where(i=>i!=243&&(!early||i is not (38 or 143))).ToDictionary(i=>i,_=>new EventRecordState{Locked=true})):null,resumeFromSave:!legal);
     Drain(s);
     if(legal)
     {
@@ -211,7 +215,7 @@ foreach(bool buy in new[]{false,true})
         if(indiaMaterial)ReachIndiaMaterial(s,indiaDirect,indiaPreGate,eastSocotra);
     }
     if(eastAfrica) ReachEastAfrica(s,eastGeorge,eastAlex);
-    if(continueWest) ReachSocotra(s,skipKarachi,mogadishu,sofala,george,georgeRefit,skipLuandaRest,north,fullNorth,tackNorth,toIberia,toLisbon,toMed,toAlex,cashProbe);
+    if(continueWest) ReachSocotra(s,skipKarachi,mogadishu,sofala,george,georgeRefit,skipLuandaRest,north,fullNorth,tackNorth,toIberia,toLisbon,toMed,toAlex,cashProbe,london,atlantic);
     if(returning){
         int beforeReturn=s.EventScans.Count;
         void Back(int id,string name,params (int,int)[] path)=>ManualLeg(s,id,name,path,0,0,0,0,harborManeuver:true,returnEncounter:true);
@@ -234,6 +238,7 @@ foreach(bool buy in new[]{false,true})
           Console.WriteLine($"PASS {modeArg}: true battle unresolved, no false landing or proof. World tick {w.WorldTick}, cash {gold.TreasuryGold}.");
         }
     }
+    if(checkHeavy){ if(heavyFlag)RefitHeavy(s); HitOnce(s,heavyFlag); }
     if(prepBattle) PrepareAlexBattle(s,battleUpgrade);
     if(gunnerTest) TryGunner(s);
     if(checkE31) ProbeAlexDeparture(s,prepBattle||gunnerTest);
@@ -371,7 +376,7 @@ static void PalaceSpend(GameSession s,int facility,(int menu,int bags,int expect
     }
     Send(s,new ChooseMenuItem(7)); Drain(s);
 }
-static void ReachSocotra(GameSession s,bool skipKarachi,bool mogadishu,bool sofala,bool george,bool georgeRefit,bool skipLuandaRest,bool north,bool fullNorth,bool tackNorth,bool toIberia,bool toLisbon,bool toMed,bool toAlex,bool cashProbe=false)
+static void ReachSocotra(GameSession s,bool skipKarachi,bool mogadishu,bool sofala,bool george,bool georgeRefit,bool skipLuandaRest,bool north,bool fullNorth,bool tackNorth,bool toIberia,bool toLisbon,bool toMed,bool toAlex,bool cashProbe=false,bool london=false,bool atlantic=false)
 {
     ManualLeg(s,40,"馬斯喀特",new[]{(27816,7720),(26520,7368)},skipKarachi?0u:1891u,250,149,20,true,skipKarachi);
     if(skipKarachi)return;
@@ -427,12 +432,12 @@ static void ReachSocotra(GameSession s,bool skipKarachi,bool mogadishu,bool sofa
                 if(!s.PlayedEvents.Contains(107)||!s.PlayedEvents.Contains(117)||(w.Items[176].Flags&4)==0)
                     throw new InvalidOperationException($"Expected both events and material #176: {Info(s)}");
                 Console.WriteLine($"Saint George E107/E117 and #176 acquired at {w.WorldTick}; treasury {force.TreasuryGold}, Africa influence {force.SeaAreaInfluence[2]}; no proof award.");
-                if(north) ReachCanary(s,fullNorth,tackNorth,toIberia,toLisbon,toMed,toAlex,cashProbe:cashProbe);
+                if(north) ReachCanary(s,fullNorth,tackNorth,toIberia,toLisbon,toMed,toAlex,cashProbe:cashProbe,london:london,atlantic:atlantic);
             }
         }
     }
 }
-static void ReachCanary(GameSession s,bool fullNorth,bool tackNorth,bool toIberia,bool toLisbon,bool toMed,bool toAlex,bool eastCase=false,bool cashProbe=false)
+static void ReachCanary(GameSession s,bool fullNorth,bool tackNorth,bool toIberia,bool toLisbon,bool toMed,bool toAlex,bool eastCase=false,bool cashProbe=false,bool london=false,bool atlantic=false)
 {
     if(!eastCase||s.World.Fleets[s.World.PlayerFleetId].Fatigue>=32)Rest(s);
     ManualLeg(s,72,"希拉雷奧湟",new[]{(19864,9560),(19016,9560),(18488,9160),(18488,8968)},eastCase?0u:10377u,416,337,15,harborManeuver:eastCase);
@@ -446,6 +451,31 @@ static void ReachCanary(GameSession s,bool fullNorth,bool tackNorth,bool toIberi
     {
         ManualLeg(s,13,"塞爾維亞",new[]{(19304,5976)},eastCase?0u:13469u,548,550,22,fullSail:true);
         FitCompass(s,eastCase);
+        if(london){
+          void North(int id,string name,params (int,int)[] path)=>ManualLeg(s,id,name,path,0,0,0,0,harborManeuver:true);
+          North(11,"里斯本",(18952,5912),(18952,5800),(19016,5752));
+          North(4,"南特",(18888,5768),(18888,5144),(19864,4936));
+          North(0,"倫敦",(19448,4696),(19448,4488),(19768,4456),(20056,4408),(20216,4280),(20136,4280));
+          Send(s,new EnterFacility(11));Drain(s);
+          if(s.World.WorldTick!=15143||s.World.Forces[s.World.PlayerForceId].TreasuryGold!=190895||!s.PlayedEvents.Contains(115)||(s.World.Items[174].Flags&4)==0)throw new Exception("London arrival but no E115: "+Info(s));
+          Console.WriteLine($"PASS London E115 and #174 at {s.World.WorldTick}, cash {s.World.Forces[s.World.PlayerForceId].TreasuryGold}");
+          if(atlantic){
+            North(1,"布利斯特",(20216,4280),(20056,4408),(19352,4472),(19352,4296),(19624,4312));
+            var w=s.World;
+            var hulls=w.Fleets[w.PlayerFleetId].ShipInstanceIds.Where(i=>i!=208).Select(i=>w.Ships[i]).ToArray();
+            Console.WriteLine($"Bristol with #174 {(w.Items[174].Flags&4)!=0}, {hulls.Sum(h=>h.RoomTypes.Count(r=>r==9))} supply holds at {w.WorldTick}, cash {w.Forces[w.PlayerForceId].TreasuryGold}");
+            RefitSupplies(s,escort:true,minimal:true);
+            if (!CrossAfterBristol(s)) throw new InvalidOperationException("The same opening did not arrive in Havana with a public Azores refill.");
+            {
+              Rest(s);
+              North(65,"委拉克路斯",(10536,7352),(10104,7368),(9304,7832));
+              Send(s,new EnterFacility(11));Drain(s);
+              if(w.WorldTick!=18608||w.Forces[w.PlayerForceId].TreasuryGold!=188550||hulls.Sum(h=>(int)h.SailorCount)!=215||!s.PlayedEvents.Contains(121)||(w.Items[174].Flags&4)==0||(w.Items[187].Flags&4)==0||(w.Items[192].Flags&4)!=0||(w.Items[197].Flags&4)!=0)throw new Exception("Missing material");
+              Console.WriteLine($"PASS both #174 and #187 at {w.WorldTick}, gold {w.Forces[w.PlayerForceId].TreasuryGold}, water/food {hulls.Sum(h=>(int)h.Water)}/{hulls.Sum(h=>(int)h.Food)}, fatigue {w.Fleets[w.PlayerFleetId].Fatigue}");
+            }
+          }
+          return;
+        }
         if(cashProbe){
           var w=s.World;
           var force=w.Forces[w.PlayerForceId];
@@ -482,6 +512,61 @@ static void ReachCanary(GameSession s,bool fullNorth,bool tackNorth,bool toIberi
         }
         if(toMed) ReachTunis(s,toAlex,eastCase);
     }
+}
+static bool CrossAfterBristol(GameSession s) {
+    int Signed(int n)=>((n+128)&255)-128;
+    var w=s.World;
+    var fleet=w.Fleets[w.PlayerFleetId];
+    var ships=fleet.ShipInstanceIds.Where(i=>i!=208).Select(i=>w.Ships[i]).ToArray();
+    Stock(s); Send(s,new SelectPierMenu(0)); Drain(s);
+    Send(s,new SelectDepartMenu(0)); Drain(s);
+    const int loaded=800;
+    var via=new (int X,int Y)[]{(19352,4296),(16880,5688),(16816,5680),(11560,7160),(11288,7160),(10856,7416)};
+    const string end="哈瓦那";
+    bool resupplied=false;
+    int stage=0;
+    bool arrived=false;
+    for(int steps=0;steps<7200;steps++)
+    {
+        var v=s.Screen.Ocean??throw new InvalidOperationException($"No public sailing screen: {Info(s)}");
+        if(v.Water==0||v.Food==0||v.Fatigue>=100)break;
+        var p=via[stage];
+        if(stage<via.Length-1&&Math.Abs(v.FleetX-p.X)<=8&&Math.Abs(v.FleetY-p.Y)<=8)p=via[++stage];
+        int heading=(int)Math.Round(Math.Atan2(p.X-v.FleetX,-(p.Y-v.FleetY))*128/Math.PI)&255;
+        int delta=Signed(heading-v.Heading);
+        bool turnSlow=Math.Abs(delta)>=12;
+        if(v.HalfSail!=turnSlow)Send(s,new ToggleHalfSail(turnSlow));
+        int sail=Signed(v.SailAngle);
+        int target=turnSlow?64:Math.Clamp(Signed(v.WindAngle-heading)/2,-40,40)/4*4;
+        if(sail!=target)Send(s,new TurnSail(sail>target?-4:4));
+        Send(s,new SailStep(1,Heading:heading));Drain(s);
+        if(s.Pending.Kind!=PendingKind.YesNo)continue;
+        if(s.Pending.Text?.Contains(end,StringComparison.Ordinal)==true)
+        {
+            Yes(s); arrived=fleet.CurrentTownId==61&&s.Pending.Screen==ScreenId.TownSceneView;
+            if(!arrived)throw new InvalidOperationException($"Did not dock publicly: {Info(s)}");
+            break;
+        }
+        if(!resupplied&&s.Pending.Text?.Contains("速亞群島",StringComparison.Ordinal)==true)
+        {
+            Yes(s);
+            if(s.Pending.Screen!=ScreenId.VillageMenu)throw new InvalidOperationException($"Expected legal village menu: {Info(s)}");
+            var supply=s.Pending.MenuOptions!.Single(x=>x.Text=="補給");
+            Send(s,new ChooseMenuItem(supply.Index));Drain(s);
+            if(ships.Sum(h=>(int)h.Water)!=loaded || ships.Sum(h=>(int)h.Food)!=loaded)throw new InvalidOperationException("Village did not fill supplies");
+            var leave=s.Pending.MenuOptions!.Single(x=>x.Text=="出港");
+            Send(s,new ChooseMenuItem(leave.Index));Drain(s);
+            Console.WriteLine($"Natural Azores discovery and stop at {w.WorldTick}; publicly refilled, current fatigue {fleet.Fatigue}.");
+            resupplied=true;
+            if(stage==1)stage++;
+            continue;
+        }
+        if(s.Pending.MsgId!=99&&s.Pending.MsgId is not (>=70 and <=76))throw new InvalidOperationException($"Unexpected sea prompt: {Info(s)}");
+        if(!s.AnswerYesNo(false).Accepted)throw new InvalidOperationException($"Could not decline optional prompt: {Info(s)}");
+        Drain(s);
+    }
+    Console.WriteLine($"Atlantic continued: docked {arrived}, Azores {resupplied}, phase {stage}, time {w.WorldTick}, water/food {ships.Sum(h=>(int)h.Water)}/{ships.Sum(h=>(int)h.Food)}, fatigue {fleet.Fatigue}, crew {ships.Sum(h=>(int)h.SailorCount)}, cash {w.Forces[w.PlayerForceId].TreasuryGold}; {Info(s)}");
+    return arrived&&resupplied&&w.WorldTick==17479;
 }
 static void ReachTunis(GameSession s,bool toAlex,bool eastCase)
 {
@@ -672,6 +757,105 @@ static void ProbeBattle(GameSession s,bool beam,bool anchor,bool prepared,bool h
         throw new InvalidOperationException($"E31 condition A/B/C did not replay: {Info(s)}");
     Console.WriteLine($"E31 small-window beam={beam}, anchor={anchor}: frames {elapsed}, ticks {w.WorldTick-t0}, first fleet fire {ownFirst}/{enemyFirst}, first flag fire {ownFlagFirst}/{enemyFlagFirst}; own {endOwn.Durability}/{endOwn.SailorCount}, enemy {(endEnemy is null?"not visible":$"{endEnemy.Durability}/{endEnemy.SailorCount}")}, min flag durability {ownMin}/{enemyMin}; result {leave}; E12 {s.PlayedEvents.Contains(12)}, #182 {(w.Items[182].Flags&4)!=0}; {Info(s)}");
 }
+static void RefitHeavy(GameSession s)
+{
+    var w=s.World; var f=w.Forces[w.PlayerForceId]; var fleet=w.Fleets[w.PlayerFleetId];
+    var h=w.Ships[fleet.ShipInstanceIds[0]];
+    void status(string item)=>Console.WriteLine($"{item}: {w.WorldTick}, funds {f.TreasuryGold}, {Info(s)}");
+    uint start=f.TreasuryGold; uint tick=w.WorldTick;
+    Send(s,new EnterFacility(2));Drain(s);
+    if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==947){status("Repair quote"); Yes(s);}
+    status("Repair settled");
+    Send(s,new SelectShipyardMenu(3));Drain(s);
+    Send(s,new SelectShipSlot(0));Drain(s);
+    foreach(int slot in new[]{24,30}) { Send(s,new RemodelAction(slot));Drain(s); }
+    foreach(int slot in new[]{9,10,11}) for(int i=0;i<3;i++){ Send(s,new RemodelAction(slot));Drain(s); }
+    for(int i=0;i<2;i++){ Send(s,new RemodelAction(16));Drain(s); }
+    Send(s,new ConfirmRemodel());Drain(s);
+    status("4/4 refit quote");
+    if(s.Pending.MsgId!=1467)throw new Exception(Info(s));
+    Yes(s);
+    if(s.Pending.MsgId==99){s.AnswerYesNo(false);Drain(s);}
+    status("Refit settled");
+    if(h.RoomTypes.Count(r=>r==8)!=4||h.RoomTypes.Count(r=>r==7)!=4||h.RoomTypes.Count(r=>r==9)!=5||h.CannonId!=1)
+       throw new Exception("Unexpected actual layout: "+string.Join(',',h.RoomTypes));
+    Send(s,new SelectShipSlot(-1));Drain(s);
+    Send(s,new SelectShipyardMenu(5));Drain(s);
+    Send(s,new EnterFacility(4));Drain(s);
+    Send(s,new SelectTavernMenu(1));Drain(s); status("Treat quote"); Yes(s);status("Treat paid");
+    Send(s,new SelectTavernMenu(2));Drain(s);status("Recruit quote");Yes(s);status("Recruited before accepting more, or allocation");
+    if(s.Pending.Kind==PendingKind.YesNo){ if(!s.AnswerYesNo(false).Accepted)throw new Exception(Info(s));Drain(s); }
+    Console.WriteLine($"Public allocation total={s.Screen.CrewAlloc?.Total}; initial={string.Join(',',fleet.ShipInstanceIds.Where(x=>x!=208).Select(x=>w.Ships[x].SailorCount))}");
+    for(int i=0;i<3;i++){Send(s,new AdjustCrewAlloc(i,new[]{131,80,64}[i]));Drain(s);}
+    Send(s,new ConfirmCrewAlloc());Drain(s);
+    if(s.Pending.Kind==PendingKind.YesNo)Yes(s);
+    status("Crew allocation confirmed");
+    Send(s,new SelectTavernMenu(4));Drain(s);
+    TryGunner(s);
+    var ids=fleet.ShipInstanceIds.Where(i=>i!=208).ToArray();
+    int[] rooms={0,0,0,1,2,2,2,3,4,8,8,8,12,13,5,6,7,9,8,20,14,15,7,9,7,9,9,9,16,19,7};
+    if(w.FlagshipCabinPersonIds[18]!=37 || h.CannonId!=1 || h.Durability!=70 ||
+       !h.RoomTypes.Select(r=>(int)r).SequenceEqual(rooms) || ids.Sum(i=>w.Ships[i].RoomTypes.Count(x=>x==9))!=10 ||
+       !ids.Select(i=>(int)w.Ships[i].SailorCount).SequenceEqual(new[]{131,80,64}) ||
+       w.WorldTick-tick!=192 || start-f.TreasuryGold!=79831)
+        throw new InvalidOperationException("Committed heavy configuration, price or duration changed: "+Info(s));
+    Console.WriteLine($"PREPARATION COMMITTED: {w.WorldTick-tick} ticks, net cash spent {start-f.TreasuryGold}, gunner {w.FlagshipCabinPersonIds[18]}, flag {h.Durability}hp, repeated layouts {string.Join('/',h.RoomTypes)}, crew {string.Join(',',ids.Select(i=>w.Ships[i].SailorCount))}.");
+}
+static void HitOnce(GameSession s,bool heavy)
+{
+    var w=s.World; var F=w.Fleets[w.PlayerFleetId]; var ownId=w.PlayerFleetId;
+    Stock(s);
+    Send(s,new SelectPierMenu(0));Drain(s); Send(s,new SelectDepartMenu(0));Drain(s);
+    var shipIds=F.ShipInstanceIds.Where(x=>x!=208).ToArray();
+    Console.WriteLine($"DEPART heavy={heavy} tick {w.WorldTick} treasury {w.Forces[w.PlayerForceId].TreasuryGold}; crew={string.Join(',',shipIds.Select(i=>w.Ships[i].SailorCount))}; water={string.Join(',',shipIds.Select(i=>w.Ships[i].Water))}; food={string.Join(',',shipIds.Select(i=>w.Ships[i].Food))}");
+    int[] targetStores=heavy?new[]{250,150,100}:new[]{450,150,100};
+    int[] targetCrew=heavy?new[]{131,80,64}:new[]{71,80,64};
+    if(!shipIds.Select(i=>(int)w.Ships[i].Water).SequenceEqual(targetStores)||
+       !shipIds.Select(i=>(int)w.Ships[i].Food).SequenceEqual(targetStores)||
+       !shipIds.Select(i=>(int)w.Ships[i].SailorCount).SequenceEqual(targetCrew) ||
+       (heavy? w.WorldTick!=15063||w.Forces[w.PlayerForceId].TreasuryGold!=108008
+             : w.WorldTick!=14871||w.Forces[w.PlayerForceId].TreasuryGold!=187839))
+        throw new InvalidOperationException("Departure budget or setup changed: "+Info(s));
+    int startScan=s.EventScans.Count, stage=0;
+    var path=new[]{(22872,6008),(22808,6056)};
+    for(int i=0;i<520 && s.Screen.InNavalBattle!=true;i++)
+    {
+        var v=s.Screen.Ocean??throw new Exception(Info(s));
+        if(v.Water<=0||v.Food<=0)break;
+        var p=path[stage]; if(stage==0&&Math.Abs(p.Item1-v.FleetX)<=8&&Math.Abs(p.Item2-v.FleetY)<=8)p=path[++stage];
+        int heading=(int)Math.Round(Math.Atan2(p.Item1-v.FleetX,-(p.Item2-v.FleetY))*128/Math.PI)&255;
+        bool turning=Math.Abs(((heading-v.Heading+128)&255)-128)>=12;
+        if(v.HalfSail!=turning)Send(s,new ToggleHalfSail(turning));
+        if(turning){int trim=((v.SailAngle+128)&255)-128;if(trim!=64)Send(s,new TurnSail(trim>64?-4:4));}
+        else Trim(s,v,heading);
+        Send(s,new SailStep(1,Heading:heading));Drain(s);
+        if(s.Pending.Kind==PendingKind.YesNo){Console.WriteLine("Return prompt before battle: "+Info(s)); if(!s.AnswerYesNo(false).Accepted)throw new Exception(Info(s)); Drain(s);}
+    }
+    Console.WriteLine($"First-sight trace: {string.Join(';',s.EventScans.Skip(startScan).Where(e=>e.Kind==3).Select(e=>$"{e.W1}/{e.W3}/{e.W4}"))}; tick={w.WorldTick}; E31={s.PlayedEvents.Contains(31)}.");
+    if(s.Screen.NavalBattle is not { } initial || w.WorldTick!=(heavy?15235u:15048u))
+        throw new InvalidOperationException("No comparable encounter at the fixed boundary: "+Info(s));
+    var enemy=initial.Ships.FirstOrDefault(h=>h.MobileSlot%5==0&&w.Fleets[h.FleetId].CommanderPersonId==44);
+    if(enemy is null||s.PlayedEvents.Count(e=>e==31)!=1||!s.EventScans.Skip(startScan).Any(e=>e.Kind==3&&e.W3==64&&e.W4==9))
+        throw new InvalidOperationException("Different E31 trigger: "+Info(s));
+    var ours=initial.Ships.Single(h=>h.MobileSlot==0);
+    int ownMin=ours.Durability, enemyMin=enemy.Durability, ownCrewMin=ours.SailorCount, enemyCrewMin=enemy.SailorCount, frames=0;
+    int? ourFlag=null,theirFlag=null; var old=s.EventScans.Count;
+    Console.WriteLine($"TRUE BATTLE tick={w.WorldTick}; ours {ours.Durability}/{ours.SailorCount} at {ours.FineX}/{ours.FineY}; #44 {enemy.Durability}/{enemy.SailorCount} at {enemy.FineX}/{enemy.FineY}; maintain initial flag heading {ours.Heading} (no sweep).");
+    for(int i=1;i<=360&&s.Screen.InNavalBattle==true;i++)
+    {
+        Send(s,new SailStep(1,Heading:ours.Heading,BattleFrames:1));Drain(s);frames=i;
+        if(s.Screen.NavalBattle is not { } b)break;
+        var us=b.Ships.FirstOrDefault(h=>h.MobileSlot==0);
+        var them=b.Ships.FirstOrDefault(h=>h.MobileSlot==enemy.MobileSlot&&h.FleetId==enemy.FleetId);
+        if(us is not null){ownMin=Math.Min(ownMin,us.Durability);ownCrewMin=Math.Min(ownCrewMin,us.SailorCount);if(us.FireFx!=null)ourFlag??=i;}
+        if(them is not null){enemyMin=Math.Min(enemyMin,them.Durability);enemyCrewMin=Math.Min(enemyCrewMin,them.SailorCount);if(them.FireFx!=null)theirFlag??=i;}
+        if(ownMin<ours.Durability/2||ownCrewMin<ours.SailorCount/2)break;
+    }
+    if(frames!=360 || s.Screen.InNavalBattle!=true || s.EventScans.Skip(old).Any(e=>e.Kind==2) ||
+       s.PlayedEvents.Contains(12) || (w.Items[182].Flags&4)!=0)
+        throw new InvalidOperationException("The fixed comparison was expected to stay unresolved without E12/#182: "+Info(s));
+    Console.WriteLine($"END battle frames {frames}, tick {w.WorldTick}; minimum own {ownMin}/{ownCrewMin}, #44 {enemyMin}/{enemyCrewMin}; first flags shooting {ourFlag}/{theirFlag}, E12 {s.PlayedEvents.Contains(12)}, #182 {(w.Items[182].Flags&4)!=0}; leave {string.Join(';',s.EventScans.Skip(old).Where(e=>e.Kind==2).Select(e=>$"{e.W2}/{e.W3}"))}.");
+}
 static void FitCompass(GameSession s,bool optional)
 {
     var w=s.World;
@@ -721,7 +905,7 @@ static void FitCompass(GameSession s,bool optional)
         throw new InvalidOperationException($"Wrong crew or time after GUILD and deck assignment: {Info(s)}");
     Console.WriteLine($"Seville compass bought without shares at {tick}, public quote {quote}; paid {before-force.TreasuryGold}; Hashim survey {ability}/{p.Threshold}, captain retained; not yet proof of automatic sailing.");
 }
-static void RefitSupplies(GameSession s,bool escort=false)
+static void RefitSupplies(GameSession s,bool escort=false,bool minimal=false)
 {
     var w=s.World;
     var force=w.Forces[w.PlayerForceId];
@@ -731,13 +915,13 @@ static void RefitSupplies(GameSession s,bool escort=false)
     Send(s,new SelectShipyardMenu(3)); Drain(s);
     Send(s,new SelectShipSlot(escort?1:0)); Drain(s);
     uint refitTick=w.WorldTick, refitGold=force.TreasuryGold;
-    foreach(int room in (escort?new[]{16,18,22,23}:new[]{9,10,11,16,17})) for(int i=0;i<3;i++)Send(s,new RemodelAction(room));
+    foreach(int room in (escort?(minimal?new[]{16,18}:new[]{16,18,22,23}):new[]{9,10,11,16,17})) for(int i=0;i<3;i++)Send(s,new RemodelAction(room));
     Send(s,new ConfirmRemodel()); Drain(s);
     if(s.Pending.Kind==PendingKind.YesNo && s.Pending.MsgId==99){ if(!s.AnswerYesNo(false).Accepted) throw new InvalidOperationException($"Expected report decline: {Info(s)}"); Drain(s); }
     Send(s,new SelectShipSlot(-1)); Drain(s);
     Send(s,new LeaveFacility()); Drain(s);
-    if(ships.Sum(h=>h.RoomTypes.Count(x=>x==9))!=(escort?18:14) || w.WorldTick-refitTick!=96)throw new InvalidOperationException($"Expected changed supply holds and two days: {Info(s)}");
-    Console.WriteLine($"Public refit to {(escort?18:14)} supply holds at port {w.Fleets[w.PlayerFleetId].CurrentTownId}; time {w.WorldTick-refitTick}, treasury change including routine settlement {(long)force.TreasuryGold-refitGold}.");
+    if(ships.Sum(h=>h.RoomTypes.Count(x=>x==9))!=(escort?(minimal?16:18):14) || w.WorldTick-refitTick!=96)throw new InvalidOperationException($"Expected changed supply holds and two days: {Info(s)}");
+    Console.WriteLine($"Public refit to {(escort?(minimal?16:18):14)} supply holds at port {w.Fleets[w.PlayerFleetId].CurrentTownId}; time {w.WorldTick-refitTick}, treasury change including routine settlement {(long)force.TreasuryGold-refitGold}.");
 }
 static void Rest(GameSession s)
 {
