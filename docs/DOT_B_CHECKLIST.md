@@ -7,7 +7,7 @@
 - [x] 開獨立 `dot-b/system-research` 分支，確認 GitHub Connector 可讀 `core-audit`。
 - [x] 定點驗證環境：使用者授權 Windows 本機獨立快照（不切主工作樹、不用 Actions）。`core-audit` `5428524bb603e82517995bfc050d36f3369ab873` 既有測試 31 過、0 失敗、0 略過；涵蓋投資月結、價格、船艙與補給村的回歸。未跑新局種子、未寫 Bot，也沒有把這批既有測試當成全部研究公式已對答案。這是當時的 Windows 驗證基線。
 
-- [x] 雲端 headless 基線：從固定 Core `dd96b81408e8e2dd0a79388c8728e685b42c9844` 驗 Git 雜湊後組裝最小原始碼與資料。透過 Linux .NET 10 以 `dotnet build src/Uw4.Bot/Uw4.Bot.csproj -c Release -m:1 -nodeReuse:false` 建置 Core／既有 Bot，0 錯誤；文字、事件、海圖、200 條航線及七份既有快照均可載入，`deps 0 139` 無頭入口通過。未建立遊戲局、未跑 Bot 策略或新種子。之後優先用雲端做測試與長跑，不用 GitHub Actions；不要把這次建置當成最新版或通關驗收。
+- [x] 雲端 headless 基線：已同步 GitHub `core-audit` 的 `10bb0a25bbb1589534996d898e4e070b9889cab1`，逐檔核對 444 個執行必要檔案（同雜湊才重用），Linux .NET 10 全新工作區以 `dotnet build src/Uw4.Bot/Uw4.Bot.csproj -c Release -m:1 -nodeReuse:false` 建置 Core／既有 Bot，0 錯誤；文字、事件、海圖、200 條航線、七份既有快照及 `deps 0 139` 無頭入口通過。未開新遊戲、未跑新種子或整局。後續每批定點、回放或驗收前查最新 Core SHA，確認程式碼與資料一致才執行，雲端優先，不用 GitHub Actions。
 
 ## 一套規劃器：共用機制、角色能力、角色劇情
 
