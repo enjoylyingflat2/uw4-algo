@@ -17,6 +17,19 @@
 
 **兩港一圈：** 空艙開局1000，A 買 2X×100→800；B 同單賣 2X×150 並買 2Y×90→920；A 賣 2Y×120→1160。假設無折扣、合法可買，航行8日、另付40，空艙收尾淨利120、共11日（3筆交易），約10.91金／日。這是抽象手算，非實際行情。第二圈帶入金庫、逐船貨物的品級與買價、港槽庫存／本月已買、類別價格指數／海域基價／流行熱度，以及新日期。[配額入口](https://github.com/enjoylyingflat2/uw4-game/blob/dd96b81408e8e2dd0a79388c8728e685b42c9844/src/Uw4.Core/Rules/TradeCartRules.cs#L98-L112)手算：完整供給50、20%份額，先買6，庫存44但本月正常配額只剩4；只有進到該品類真正補貨月才重置，不能把任意月份變更當補滿。每次成交會改變下一圈的庫存和價格；[Core 結算](https://github.com/enjoylyingflat2/uw4-game/blob/df589d12e05e0310e9b1ba2cd5129d680f414112/src/Uw4.Core/Rules/SettlementRules.cs)先買後賣更新，不能直接把第一圈收益乘圈數。
 
+## 北海搶先，還是在地中海先攢本錢？
+
+拉斐爾 [固定開局](https://github.com/enjoylyingflat2/uw4-game/blob/dd96b81408e8e2dd0a79388c8728e685b42c9844/saves/newgame_0.json) 只在里斯本、休達各 20%，北海為零；開場 E46 沒改北海港。北海可先手動抵達，但[交易所正常入口](https://github.com/enjoylyingflat2/uw4-game/blob/dd96b81408e8e2dd0a79388c8728e685b42c9844/src/Uw4.Core/Flow/TradeHouseFlow.cs#L350-L379) 驗入門時持股大於零，不能把購物車的「零正常配額試買一格」當零持股入口。先在[王宮／總督府簽約](https://github.com/enjoylyingflat2/uw4-game/blob/dd96b81408e8e2dd0a79388c8728e685b42c9844/src/Uw4.Core/Rules/PalaceRules.cs#L39-L132)拿 1%，各花一日，起始倫敦 2,250、布利斯特 825、阿姆斯特丹 1,750、布魯日／南特各 1,050（未算航程、月結與 NPC 變動）；零持股先做普通商投不買到份額。倫敦克利福德持 80%，也不能預設在北海每港都容易擴股。
+
+| 首趟候選（固定開局、未跑） | 每格買→賣 | 目前正常配額 |
+|---|---:|---:|
+| 里斯本→休達：槍砲 #90 | 1,277→2,333 | 5 |
+| 休達→里斯本：毛皮 #101 | 700→1,464 | 5 |
+| 倫敦→布利斯特：毛織品 #51 | 582→1,860 | 0 |
+| 布利斯特→倫敦：牛肉 #6 | 450→1,150 | 0 |
+
+[價格](https://github.com/enjoylyingflat2/uw4-game/blob/dd96b81408e8e2dd0a79388c8728e685b42c9844/src/Uw4.Core/Rules/PriceRules.cs#L25-L88)・[配額](https://github.com/enjoylyingflat2/uw4-game/blob/dd96b81408e8e2dd0a79388c8728e685b42c9844/src/Uw4.Core/Rules/TradeCartRules.cs#L98-L141)按初態手算，北海列是未簽約的理論報價，不是可交易收益。即使拿滿倫敦開局剩餘的 20%，毛織品的完整補貨量 48，單期正常只可買 9 格；**25 格艙位不等於 25 格都有高利貨可買**，要混貨、換港、等補貨或提高持股再比較。從 3 萬到 100／200 萬，以 730 日算，資金須平均每天淨增約 1,329／2,699；這是找路線用的門檻，不是已達到的回報。下一步對照兩地達到首筆持續買量的日子，以及買船改艙、補給、早期劇情的機會成本，不能用單格利差選區域。
+
 **別把往返當進度。** 杏太郎同局重播有兩次綠角／希拉雷奧湟空航，693 個動作只兩次開交易後取消，無成交、事件旗標或物品變動；同局真正賣貨則清 20 格、入帳 27,382。路線若再次回到同港，應分開記成交、必要前置、可達性改變與合法補給；發現空轉才重估，不能光因經過同一補給港就判失敗。案例源自 [Core 既有重播，第二百五十二批](https://github.com/enjoylyingflat2/uw4-game/blob/df589d12e05e0310e9b1ba2cd5129d680f414112/docs/reviews/core-audit/CORE_TRIAGE.md)，未另跑種子，未驗替代路徑。
 
 **完整 Core 補貨／報價定點（`dd96b814`）：** [倫敦 #51 測例](../../checks/core-restock-and-quote/DotBRestockAndQuoteTests.cs) 固定 20% 股、發展 9936。三月未補貨，庫存／本月已買／正常配額維持 70／6／8；十月符合補貨，變 74／0／14。只執行補貨再開價，單價仍 727；另把品類指數由 100 變 120，舊清單還是 727，重開才是 873。兩項狀態不可混用：翻月不保證重置配額，有貨也不保證漲跌，開價要看當下行情。前例直接呼叫補貨與開價，指數 120 是控制條件。另一例由 `WorldClock.AdvanceTickAsync` 跨 9/30 末格至 10/1（13103→13104），庫存 74、購入量 0、份額不變、配額 14；該固定狀態下指數 120→117，舊報價仍 873，重開變 851。兩例在 Windows 獨立副本皆通過，未驗兩港循環。重現：將測例放固定 Core 獨立副本的 `src/Uw4.Core.Tests/Unit/`，執行 `dotnet test src/Uw4.Core.Tests/Uw4.Core.Tests.csproj -c Release --filter FullyQualifiedName~DotBRestockAndQuoteTests`。
