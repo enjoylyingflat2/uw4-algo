@@ -25,3 +25,5 @@
 **正式結局：** 任一港進港 E82 同時驗七件真證；之後到里斯本 #11 王宮 E168（直接要求 E82，腳本 i365 結局）。不把返回里斯本列成 E82 的地點限制，也不把夏洛特／朋沙科拉建城支線列為 E168 前置。
 
 證據：Core `dd96b814` [觸發表](https://github.com/enjoylyingflat2/uw4-game/blob/dd96b81408e8e2dd0a79388c8728e685b42c9844/data/event_all_triggers_0.json) 與[腳本](https://github.com/enjoylyingflat2/uw4-game/blob/dd96b81408e8e2dd0a79388c8728e685b42c9844/data/event_all_scripts_0.json)。靜態核對，未實測；各區上游的完整門檻與時間窗尚未查完。
+
+**已定位的通關帶（非現版成績）：** [第 135–138 批](https://github.com/enjoylyingflat2/uw4-game/blob/544b943f98afcef8e2eb8d6082aa0a2abac3b415/docs/reviews/core-audit/RUN_EVIDENCE_INDEX.md#L322-L326) 找到 503000 的完整歷史帶；舊 Core `2681063` D11491 七證＋E168，314,074 動作／7,043 檢查點。報告釘錄帶 SHA-256 `1c404c2c1dcc3be79227ecf76f5d3ea4342ea6de19495d604cc0611185854ec6`，但沒有可直接下載原帶的路徑。重播於 `683dfbd` D126 首次檢查點分歧，追到午夜經驗成長修正後亂數呼叫範圍不同，不是同一帶在新 Core 通關。[第 247 批](https://github.com/enjoylyingflat2/uw4-game/blob/544b943f98afcef8e2eb8d6082aa0a2abac3b415/docs/reviews/core-audit/CORE_TRIAGE.md#L1546-L1549) 是現行 `8a1d4c6` 從已持七證的里斯本情境驗 E168，不算從新局通關。
