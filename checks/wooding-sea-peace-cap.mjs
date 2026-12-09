@@ -27,8 +27,11 @@ function projection(world, region, budgets) {
       for(const [gain,price] of options) next[i+gain]=Math.min(next[i+gain],cost[i]+price);
     cost=next;
   }
-  const reaching = cost.slice(2000).filter(Number.isFinite);
-  return {ports:ports.length,cap,costAtCap:cost[cap],minCostTo2000:reaching.length?Math.min(...reaching):null,
+  const toTarget = target => {
+    const reaching = cost.slice(target).filter(Number.isFinite);
+    return reaching.length ? Math.min(...reaching) : null;
+  };
+  return {ports:ports.length,cap,costAtCap:cost[cap],minCostTo1000:toTarget(1000),minCostTo2000:toTarget(2000),
     budgets:budgets.map(b=>[b,cost.findLastIndex(n=>n<=b)])};
 }
 
