@@ -29,7 +29,8 @@ bool veracruzCanary=modeArg=="legal-west-veracruz-return-canary";
 bool veracruzReturn=veracruzCanary||modeArg=="legal-west-veracruz-return-azores";
 bool havanaDeclaration=modeArg=="legal-west-veracruz-havana-declaration";
 bool havanaFirstIntel=modeArg=="legal-west-veracruz-havana-first-intel";
-bool havanaSighting=havanaFirstIntel||havanaDeclaration||modeArg=="legal-west-veracruz-havana-sighting";
+bool havanaStaff=modeArg=="legal-west-veracruz-havana-staff";
+bool havanaSighting=havanaStaff||havanaFirstIntel||havanaDeclaration||modeArg=="legal-west-veracruz-havana-sighting";
 bool veracruzCrewPrep=havanaSighting||modeArg=="legal-west-veracruz-boarding-prepare";
 bool veracruzReadiness=veracruzCrewPrep||modeArg=="legal-west-veracruz-boarding-readiness";
 bool westE254BristolRest=veracruzReadiness||veracruzReturn||maldonadoObserve||veracruzIntel||modeArg=="legal-west-e254-london-veracruz-rest";
@@ -391,7 +392,7 @@ foreach(bool buy in new[]{false,true})
     if(veracruzReturn) ReturnVeracruzToAzores(s,veracruzCanary);
     if(maldonadoObserve) ObserveCaribbeanFleetMarkers(s);
     if(veracruzReadiness) InspectVeracruzBoardingRoster(s,veracruzCrewPrep);
-    if(havanaSighting)ReturnVeracruzToAzores(s,false,havanaSighting:true,havanaDeclaration:havanaDeclaration,havanaFirstIntel:havanaFirstIntel);
+    if(havanaSighting)ReturnVeracruzToAzores(s,false,havanaSighting:true,havanaDeclaration:havanaDeclaration,havanaFirstIntel:havanaFirstIntel,havanaStaff:havanaStaff);
     if(indiaE254London)
     {
         var materials = new[]{167,175,184,176};
@@ -1336,6 +1337,43 @@ static void ReachVeracruzFromLondon(GameSession s,bool restBristol)
         throw;
     }
 }
+static void ObserveHavanaStaff(GameSession s)
+{
+    var w=s.World; var f=w.Fleets[w.PlayerFleetId]; var gold=w.Forces[w.PlayerForceId].TreasuryGold;
+    uint before=w.WorldTick; int events=s.PlayedEvents.Count;
+    var assignments=w.FlagshipCabinPersonIds.ToArray();
+    Send(s,new OpenDeck());Drain(s);
+    var deck=s.Screen.Panel as DeckPanel??throw new InvalidOperationException("No public deck panel.");
+    var room=deck.Slots.SingleOrDefault(x=>x.RoomType==19);
+    if(room is not {Slot:29,PersonId:236})throw new InvalidOperationException("Expected the actual empty staff room in slot 29.");
+    Console.WriteLine($"Current public staff room slot {room.Slot}, {room.RoomName}, occupant none.");
+    Send(s,new DeckOp(DeckOpKind.Slot,room.Slot));Drain(s);
+    var rec=s.Screen.Panel as RecommendPanel??throw new InvalidOperationException("No staff recommendation panel.");
+    if(rec.Threshold!=120||rec.Candidates.Count!=0)throw new InvalidOperationException("Expected public staff threshold 120 and no eligible recommendation.");
+    Console.WriteLine($"Staff public threshold {rec.Threshold}; eligible count {rec.Candidates.Count}.");
+    Send(s,new PanelOp(PanelOpKind.Cancel));Drain(s);
+    Send(s,new DeckOp(DeckOpKind.Leave));Drain(s);
+    Send(s,new OpenRouteMap());Drain(s);
+    if(s.Screen.RouteMap?.AreaId!=6){Send(s,new SwitchRouteMapArea(6));Drain(s);}
+    foreach(int id in new[]{61,65})
+    {
+        Send(s,new OpenRouteMapTownInfo(id));Drain(s);
+        if(s.Screen.RouteMap?.Frame?.OverlapMenu!=null){Send(s,new PickRouteMapOverlap(0));Drain(s);}
+        var view=s.Screen.RouteMap?.Frame?.TownPanel?.Info??throw new InvalidOperationException("Missing public town panel.");
+        var expected=id==61?(eco:1380,mil:1000,owner:18,share:61,fleets:1):(eco:2567,mil:2500,owner:19,share:73,fleets:3);
+        var actual=view.TopForces.Single();
+        if(view.TownId!=id||view.EconomyDev!=expected.eco||view.MilitaryDev!=expected.mil||
+           actual.ForceId!=expected.owner||actual.SharePercent!=expected.share||!actual.ShowCapitalFlag||actual.FleetCount!=expected.fleets)
+            throw new InvalidOperationException("Unexpected published town share, capital, development, or fleet count.");
+        Console.WriteLine($"Public {view.TownId}/{view.TownName} dev {view.EconomyDev}/{view.MilitaryDev}, shares {string.Join('|',view.TopForces.Select(x=>$"{x.ForceId}:{x.SharePercent}, capital:{x.ShowCapitalFlag}, fleets:{(x.ShowCapitalFlag?x.FleetCount.ToString():"hidden")}"))}.");
+        Send(s,new CloseRouteMapTownInfo());Drain(s);
+    }
+    Send(s,new CloseRouteMap());Drain(s);
+    if(before!=22924||w.WorldTick!=before||w.Forces[w.PlayerForceId].TreasuryGold!=gold||gold!=245387||
+       f.CurrentTownId!=61||s.PlayedEvents.Count!=events||!assignments.SequenceEqual(w.FlagshipCabinPersonIds))
+        throw new InvalidOperationException("Read-only public observation altered the route.");
+    Console.WriteLine("PASS no duties moved, tavern drink, investment, travel, elapsed time or spending.");
+}
 static void ObserveHavanaFirstIntel(GameSession s)
 {
     var w=s.World; var fleet=w.Fleets[w.PlayerFleetId]; var force=w.Forces[w.PlayerForceId];
@@ -1388,7 +1426,7 @@ static void ObserveHavanaFirstIntel(GameSession s)
         throw new InvalidOperationException("Unexpected cost, time, plot, diplomacy, or items on Havana intel probe.");
     Console.WriteLine($"PASS Havana single drink: public #19 {otherBefore.name}/{otherBefore.level} -> {otherAfter.name}/{otherAfter.level}; #18 unchanged, not selected in Guild. No further drinks, letter, battle, or voyage.");
 }
-static void ReturnVeracruzToAzores(GameSession s,bool canary,bool havanaSighting=false,bool havanaDeclaration=false,bool havanaFirstIntel=false)
+static void ReturnVeracruzToAzores(GameSession s,bool canary,bool havanaSighting=false,bool havanaDeclaration=false,bool havanaFirstIntel=false,bool havanaStaff=false)
 {
     var w=s.World;
     var fleet=w.Fleets[w.PlayerFleetId];
@@ -1539,6 +1577,7 @@ static void ReturnVeracruzToAzores(GameSession s,bool canary,bool havanaSighting
             throw new InvalidOperationException("Public map altered true Havana stop.");
         Console.WriteLine($"PASS one Havana leg with four boarding officers, +{arrival-22625u} ticks, public resupply fee {246209u-cash}, sea unique foreign tooltips {publicHover.Count}, harbor public foreign markers {markers.Length}; #187 retained, #180 absent; no battle action.");
         if(havanaFirstIntel)ObserveHavanaFirstIntel(s);
+        if(havanaStaff)ObserveHavanaStaff(s);
         return;
     }
     Rest(s);

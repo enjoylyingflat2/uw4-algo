@@ -154,6 +154,50 @@ Check(f.CurrentTownId==11 && s.Pending.Screen==ScreenId.TownSceneView,"public Li
 var arrival=w.WorldTick; uint arrivalCash=force.TreasuryGold;
 Check(arrival==3743&&arrivalCash==28026,"comparison same state");
 Console.WriteLine($"MERCHANT BASE: port {f.CurrentTownId}, tick {arrival}, available gold {arrivalCash}; crew {ship.SailorCount}; water {ship.Water}; food {ship.Food}.");
+if(args.Contains("flagship-extra-supply-quote"))
+{
+ // Read a staged remodel quote. ConfirmRemodel is intentionally never sent (zero-cost plans may commit directly).
+ const int slot=9;
+ var oldRooms=ship.RoomTypes.ToArray();
+ var oldSail=ship.SailConfig.ToArray();
+ var oldPeople=w.FlagshipCabinPersonIds.ToArray();
+ var oldFleet=f.ShipInstanceIds.ToArray();
+ var oldStores=(ship.Water,ship.Food);
+ var oldCrew=ship.SailorCount;
+ var oldCannon=ship.CannonId;
+ var oldEquipment=ship.EquipmentFlags;
+ var oldDurability=ship.Durability;
+ Check(oldRooms[slot]==10&&oldRooms.Count(x=>x==9)==1&&oldRooms.Count(x=>x==10)==2&&
+   oldPeople[slot]==236&&ship.CargoSlots.All(c=>c.CommodityId==106)&&oldCrew==9&&oldStores==(45,43),
+   "Real Lisbon single flagship with one supply room and an unoccupied empty cargo room to repurpose");
+ Send(new EnterFacility(2)); Dialogs();
+ if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==947){Check(s.AnswerYesNo(false).Accepted,"Decline optional repairs");Dialogs();}
+ Check(s.Pending.Screen==ScreenId.ShipyardMenu,"Shipyard entry");
+ Send(new SelectShipyardMenu(3));Dialogs();
+ var flagship=s.Screen.ShipSelect!.Rows.Single(row=>row.Index==0&&row.ShipTypeId==ship.ShipTypeId);
+ Send(new SelectShipSlot(flagship.Index));Dialogs();
+ var view=s.Screen.Remodel!;
+ Check(view.ShipId==f.ShipInstanceIds[0]&&view.Rooms.SequenceEqual(oldRooms.Select(r=>(int)r)),"Public original flagship deck");
+ for(int attempt=0;attempt<4&&s.Screen.Remodel!.Rooms[slot]!=9;attempt++)Send(new RemodelAction(slot));
+ view=s.Screen.Remodel!;
+ Check(view.Rooms[slot]==9&&view.Rooms.Count(r=>r==9)==2&&view.Rooms.Count(r=>r==10)==1&&
+   view.Rooms.Select((r,i)=>(r,i)).Where(x=>x.r!=oldRooms[x.i]).Select(x=>x.i).SequenceEqual(new[]{slot})&&
+   view.Sail.SequenceEqual(view.OriginalSail)&&view.Hull==view.OriginalHull&&view.CannonId==view.OriginalCannonId&&
+   view.Cost==0&&view.Days==2&&view.Gold==arrivalCash,
+   "Public staged quote changes only one empty cargo room, not personnel rooms, existing supply, sails, hull or cannon");
+ Console.WriteLine($"FLAGSHIP QUOTE {view.Name} type {view.ShipTypeId} slot {slot} cargo 10→stores 9; supply 1→2; cargo 2→1; quote {view.Cost} gold / {view.Days} days; cash {view.Gold}; nonempty deck posts (index:person) {string.Join(',',oldPeople.Select((person,index)=>(person,index)).Where(x=>x.person!=236).Select(x=>$"{x.index}:{x.person}"))}.");
+ Send(new CancelRemodel());Dialogs();
+ Check(s.Screen.Remodel is null&&s.Screen.ShipSelect is not null,"Cancellation returns to ship selection");
+ Send(new SelectShipSlot(-1));Dialogs();Send(new SelectShipyardMenu(5));Dialogs();
+ Check(s.Pending.Screen==ScreenId.TownSceneView&&f.CurrentTownId==11&&f.ShipInstanceIds.SequenceEqual(oldFleet)&&
+  w.WorldTick==arrival&&force.TreasuryGold==arrivalCash&&ship.RoomTypes.SequenceEqual(oldRooms)&&
+  w.FlagshipCabinPersonIds.SequenceEqual(oldPeople)&&ship.SailConfig.SequenceEqual(oldSail)&&
+  oldStores==(ship.Water,ship.Food)&&oldCrew==ship.SailorCount&&oldCannon==ship.CannonId&&
+  oldEquipment==ship.EquipmentFlags&&oldDurability==ship.Durability&&ship.CargoSlots.All(c=>c.CommodityId==106),
+  "Cancelled quote leaves real street, clock, cash, flagship, hull, crew, deck posts, cargo and supplies unchanged");
+ Console.WriteLine($"PASS staged-only cancellation t{w.WorldTick}, cash {force.TreasuryGold}, actual supply rooms {ship.RoomTypes.Count(r=>r==9)}, W/F/C {ship.Water}/{ship.Food}/{ship.SailorCount}. No departure or remodel.");
+ return;
+}
 if(args.Contains("africa-saint-george-safety")||args.Contains("africa-public-progress"))
 {
 // The public sail stops on the first unsafe leg. This check asserts a boundary, not a port or material award.
