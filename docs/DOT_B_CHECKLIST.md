@@ -72,7 +72,7 @@
 - [交易](systems/trade.md)・[投資與港口工單](systems/investment-shares.md)・[時間](systems/time.md)
 - [船體改造](systems/ship-refit.md)・[航行與補給](systems/navigation-supply.md)・[甲板與地方艦隊](systems/crew-proxy.md)
 - [外交](systems/diplomacy.md)・[海戰](systems/naval-battle.md)・[攻港／NPC](systems/port-siege-npc.md)
-- [寶物與情報](systems/treasure-intel.md)・[七角結局前置](systems/story-prerequisites.md)・[麗璐七證到結局需求圖](systems/lil-proof-graph.md)・[伍丁七證到結局需求圖](systems/wooding-proof-graph.md)・[拉斐爾七證到結局需求圖](systems/rafael-proof-graph.md)
+- [寶物與情報](systems/treasure-intel.md)・[七角結局前置](systems/story-prerequisites.md)・[麗璐七證到結局需求圖](systems/lil-proof-graph.md)・[伍丁七證到結局需求圖](systems/wooding-proof-graph.md)・[拉斐爾七證到結局需求圖](systems/rafael-proof-graph.md)・[赫德拉姆七證到結局需求圖](systems/hedram-proof-graph.md)
 
 **驗證現況：** Windows 獨立副本 Core `5428524b` 的既有回歸分兩批 31、80 項全過，不是兩批新增案例。新增逐船借水一個測試（涵蓋三態）通過。其餘以各頁標示的 Core SHA 和待驗狀態為準。[分批演進、完整證據及測試名稱](https://github.com/enjoylyingflat2/uw4-algo/blob/ab51e626e1599879da5379dcdcc37b5247f02199/docs/DOT_B_CHECKLIST.md)。
 
@@ -83,6 +83,7 @@
 - [ ] 麗璐：七區材料／合成／真證皆已納入一張圖；補各區上游、不可逆分支與 E72 正反例後再勾完整驗收。
 - [ ] 伍丁：七區合成及結局圖已列，歷史通關與現版停點已分開；已補新大陸、東南亞雙材料和地中海燈的上游；歷史帶只有 D1199 等有限時間錨。
 - [ ] 拉斐爾：七區合成與結局已列，先完成印度洋真證才有東南亞 #178；已補七區合成設施／人物、北海、印度洋和東南亞材料；下一步核對其他四區上游。
+- [ ] 赫德拉姆：七區給物／合成與王宮 E286→進港 E85→王宮 E158 已列；逐區戰鬥上游待核。
 - [ ] 其他角色：保留各自必要、替代、不可逆條件；有可並行項就派工，不重做同一支線。
 - [ ] 原版差異：大型船追加艙砲位待證，不採用為捷徑。
 
