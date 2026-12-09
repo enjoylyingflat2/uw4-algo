@@ -23,7 +23,8 @@ bool gunnerTest=stagedArc||holdArc||modeArg=="legal-west-e31-gunner";
 bool checkBattle=gunnerTest||prepBattle||battleAnchor||battleKeep||battleBeam;
 bool checkE31=checkBattle||modeArg=="legal-west-alexandria-e31";
 bool indiaE254London=modeArg=="legal-india-london-south";
-bool veracruzContractMarket=modeArg=="legal-west-veracruz-contract-market";
+bool veracruzGuildList=modeArg=="legal-west-veracruz-guild-quote";
+bool veracruzContractMarket=veracruzGuildList||modeArg=="legal-west-veracruz-contract-market";
 bool veracruzContractQuote=veracruzContractMarket||modeArg=="legal-west-veracruz-contract-quote";
 bool veracruzIntel=modeArg=="legal-west-e254-veracruz-intel";
 bool maldonadoObserve=modeArg=="legal-west-e254-veracruz-observe";
@@ -392,7 +393,7 @@ foreach(bool buy in new[]{false,true})
     }
     if(westE254Veracruz) ReachVeracruzFromLondon(s,westE254BristolRest);
     if(veracruzIntel) InspectActualVeracruz(s);
-    if(veracruzContractQuote) InspectVeracruzContractQuote(s,veracruzContractMarket);
+    if(veracruzContractQuote) InspectVeracruzContractQuote(s,veracruzContractMarket,veracruzGuildList);
     if(veracruzReturn) ReturnVeracruzToAzores(s,veracruzCanary);
     if(maldonadoObserve) ObserveCaribbeanFleetMarkers(s);
     if(veracruzReadiness) InspectVeracruzBoardingRoster(s,veracruzCrewPrep);
@@ -1341,7 +1342,7 @@ static void ReachVeracruzFromLondon(GameSession s,bool restBristol)
         throw;
     }
 }
-static void InspectVeracruzContractQuote(GameSession s,bool buy)
+static void InspectVeracruzContractQuote(GameSession s,bool buy,bool listGuild)
 {
     var w=s.World; var pf=w.Forces[w.PlayerForceId]; var f=w.Fleets[w.PlayerFleetId];
     uint t=w.WorldTick,gold=pf.TreasuryGold; int n=s.PlayedEvents.Count;
@@ -1373,6 +1374,7 @@ static void InspectVeracruzContractQuote(GameSession s,bool buy)
                !panel.TopForces.Any(x=>x.ForceId==19&&x.SharePercent==73))
                 throw new InvalidOperationException("Public share panel must confirm both unchanged enemy and new own share.");
             Send(s,new CloseRouteMapTownInfo());Drain(s);Send(s,new CloseRouteMap());Drain(s);
+            if(listGuild){InspectVeracruzGuildList(s);return;}
             Send(s,new EnterFacility(1));Drain(s);
             if(s.Pending.Screen==ScreenId.TradeMenu){Send(s,new SelectTradeMenu(0));Drain(s);}
             Console.WriteLine($"VERACRUZ fresh market ({s.Pending.Screen}): {s.Screen.Trading?.Offers.Count??0} public offers; t{w.WorldTick}, cash {pf.TreasuryGold}, own {after.Where(x=>x.ForceId==w.PlayerForceId).Sum(x=>x.SharePercent)}; #180={(w.Items[180].Flags&4)!=0}.");
@@ -1388,6 +1390,44 @@ static void InspectVeracruzContractQuote(GameSession s,bool buy)
        s.PlayedEvents.Count!=n||!before.SequenceEqual(w.Towns[65].ForceShares.Select(x=>(x.ForceId,x.SharePercent))))
         throw new InvalidOperationException("A read-only quote should not affect the route or share.");
     Console.WriteLine($"PASS canceled Veracruz quote, t{t}, cash {gold}; no new shares, quest or transaction.");
+}
+static void InspectVeracruzGuildList(GameSession s)
+{
+    var w=s.World; var f=w.Fleets[w.PlayerFleetId]; var pf=w.Forces[w.PlayerForceId];
+    uint t=w.WorldTick,gold=pf.TreasuryGold; int n=s.PlayedEvents.Count;
+    Send(s,new OpenRouteMap());Drain(s);
+    if(s.Screen.RouteMap?.AreaId!=6){Send(s,new SwitchRouteMapArea(6));Drain(s);}
+    Send(s,new SelectRouteMapForce(w.PlayerForceId));Drain(s);
+    var force=s.Screen.RouteMap?.Frame?.ForceInfo??throw new InvalidOperationException("Missing public own total influence.");
+    if(!force.IsPlayer)throw new InvalidOperationException("Expected own public force panel.");
+    int total=force.TotalInfluence;
+    var seen=new List<(int Kind,long Reward)>();
+    Send(s,new CloseRouteMapForceInfo());Drain(s);Send(s,new CloseRouteMap());Drain(s);
+    Send(s,new EnterFacility(5));Drain(s);
+    Console.WriteLine($"VERACRUZ public guild t{t} cash {gold}, current total influence {total}, menu {s.Pending.Screen}: {string.Join('|',s.Pending.MenuOptions?.Select(x=>$"{x.Index}:{x.Text}")??[])}.");
+    if(s.Pending.Screen==ScreenId.GuildMenu&&s.Pending.MenuOptions?.Any(x=>x.Index==3&&x.Enabled)==true)
+    {
+        Send(s,new SelectGuildMenu(3));Drain(s);
+        if(s.Pending.Screen==ScreenId.GuildRequestMenu)
+        {
+            var opts=s.Pending.MenuOptions!.Where(x=>x.Enabled&&x.Text!="取消").Select(x=>x.Index).ToArray();
+            foreach(int row in opts)
+            {
+                Send(s,new ChooseMenuItem(row));Drain(s);
+                if(s.Pending.Panel is not RequestInfoPanel p)throw new InvalidOperationException("Only public request info, never accept.");
+                seen.Add((p.Info.Kind,p.Info.Reward));
+                Console.WriteLine($"VERACRUZ public request text: {p.Info.Description}");
+                Console.WriteLine($"VERACRUZ public request {p.Info.Kind}/{p.Info.KindName}, reward {p.Info.Reward} at {p.Info.IssuerTownName}; meets necessary share-reward bound {p.Info.Reward/10>total}.");
+                Send(s,new ChooseMenuItem(1));Drain(s);
+            }
+            var cancel=s.Pending.MenuOptions!.Single(x=>x.Text=="取消");
+            Send(s,new ChooseMenuItem(cancel.Index));Drain(s);
+        }
+    }
+    if(s.Pending.Screen==ScreenId.GuildMenu){Send(s,new SelectGuildMenu(5));Drain(s);}
+    if(t!=22673||gold!=244943||total!=814||!seen.SequenceEqual(new[]{(0,42000L),(1,7950L)})||w.WorldTick!=t||gold!=pf.TreasuryGold||f.CurrentTownId!=65||s.PlayedEvents.Count!=n||(w.Items[180].Flags&4)!=0)
+       throw new InvalidOperationException("Different public side effects. No acceptance action sent.");
+    Console.WriteLine($"VERACRUZ guild listings ended: t{t}, cash {gold}; no request accepted, no settlement.");
 }
 static void CheckKnownHavanaOutports(GameSession s)
 {
