@@ -8,6 +8,10 @@
 
 輸入要包括逐船裝備、砲槽、船員分配與能力、水手/物資、後續可進港與拖曳。輸出暫列時間、損失與入庫條件，而不是先編勝率。後續校準傷害、戰場位置、撤退、押回與再補給；勝率必用合法可見資訊所定義的不確定性，不取主局 RNG。
 
+## 俘獲前：人物配置和水手數分開看
+
+在未提前進單挑／狙擊且命中可開白刃畫面的那一支，旗艦 4–30 槽中合格同行人員有 4 位就可上白刃甲板，只有 3 位則跳過畫面與該次數值接舷、僅檢查是否已俘獲。敵方若仍有水手，不會在此一分支直接被俘；另一分支仍可走數值接舷，並非「少於四人不能俘船」。以 [人物名冊](https://github.com/enjoylyingflat2/uw4-game/blob/dd96b81408e8e2dd0a79388c8728e685b42c9844/src/Uw4.Core/Rules/BoardingScreenRules.cs#L64-L99) 和 [接敵分流](https://github.com/enjoylyingflat2/uw4-game/blob/dd96b81408e8e2dd0a79388c8728e685b42c9844/src/Uw4.Core/Rules/NavalBattleRules.Contact.cs#L198-L254) 做固定前提比較，不看正式局 RNG。[邊界撤退](https://github.com/enjoylyingflat2/uw4-game/blob/dd96b81408e8e2dd0a79388c8728e685b42c9844/src/Uw4.Core/Rules/NavalBattleRules.Retreat.cs#L19-L32)還受戰鬥中心位置影響，不以「一定可撤」當無成本保險。未做實測。
+
 ## 戰後的第三條收入路
 
 [Core `dd96b814` 拖船](https://github.com/enjoylyingflat2/uw4-game/blob/dd96b81408e8e2dd0a79388c8728e685b42c9844/src/Uw4.Core/Rules/NavalBattleRules.Loot.cs#L259-L315) 限赫德拉姆 #1、杏太郎 #4，俘獲敵船且動態船槽有空。拖來的船沒有水手、水糧或貨；要進有船廠的港才卸船，卸前再被打敗或撤退會失去。其他角色仍有符合條件的共用戰利品，不能拖走戰利船，不等於只能跑商。赫德拉姆另有符合條件的[擊沉／俘獲基準價補償](https://github.com/enjoylyingflat2/uw4-game/blob/dd96b81408e8e2dd0a79388c8728e685b42c9844/src/Uw4.Core/Rules/NavalBattleRules.Loot.cs#L154-L175)（合計 >10 才付整除 10），杏太郎沒有這筆。
