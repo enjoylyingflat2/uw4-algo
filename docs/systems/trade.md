@@ -13,4 +13,6 @@
 
 **商路比較：** 真正買量還受貨艙、現金、各站庫存約束；同港第二次靠泊不能重用第一輪的存貨。比較開始第一圈和長期多圈；扣航行、補給、修理和過日，再看能否一起推主線。[同完工日但因月初而差一份配額的例子](investment-shares.md#港口工單排序同日完成也不一定同配額)。
 
+**別把往返當進度。** 杏太郎同局重播有兩次綠角／希拉雷奧湟空航，693 個動作只兩次開交易後取消，無成交、事件旗標或物品變動；同局真正賣貨則清 20 格、入帳 27,382。路線若再次回到同港，應分開記成交、必要前置、可達性改變與合法補給；發現空轉才重估，不能光因經過同一補給港就判失敗。案例源自 [Core 既有重播，第二百五十二批](https://github.com/enjoylyingflat2/uw4-game/blob/df589d12e05e0310e9b1ba2cd5129d680f414112/docs/reviews/core-audit/CORE_TRIAGE.md)，未另跑種子，未驗替代路徑。
+
 **證據：** [交易報價與補貨的固定讀碼記錄](https://github.com/enjoylyingflat2/uw4-algo/blob/6954acf939ca90c0601d21ed0559312f93483bf4/docs/systems/trade.md)、[成交與議價的固定讀碼記錄](https://github.com/enjoylyingflat2/uw4-algo/blob/290dfb5627b67b96f9e8629e608a9ce03f7636a7/docs/systems/trade.md)。同版跨月清零、零配額、本金門檻待對拍。
