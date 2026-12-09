@@ -76,3 +76,31 @@ var firstObserved = B(aprilSettled);
 Eq(C.EvaluateObserved(firstObserved.CompletedTick,mayFinished,firstObserved.CashGold,0,
    mayReady-aprilSettled,aprilGold-mayGold,may),1,mayEndGold,mayFinished,C.ObservedStop.NoMoreObservations);
 Console.WriteLine("PASS two observed Lisbon cycles via composed calls, no third observation; May only +7,729 gold/717 ticks; April wait plus May +7,699 gold/2,157 ticks; floor 18,673.");
+
+// Same-task comparisons are independent, never a cross-hero ranking. First Lisbon and
+// May already have their own checks above. These cases do not repeat any observed trip.
+C.ObservedResult ObservedLeg(int now, int by, int cash, int floor, int t, int net, int draw)
+    => C.EvaluateObserved(now, by, cash, floor, 0, 0, [new(t,net,draw)]);
+
+// Rafael, April real common Ceuta arrival versus sale there (no wait for May).
+Eq(ObservedLeg(4610,4767,24333,0,157,-30,30),1,24303,4767,C.ObservedStop.NoMoreObservations);
+Eq(ObservedLeg(4610,4767,24333,0,249,237,452),0,24333,4610,C.ObservedStop.Deadline);
+Eq(ObservedLeg(4610,4859,24333,23882,249,237,452),0,24333,4610,C.ObservedStop.CashFloor,23882);
+Eq(ObservedLeg(4610,4859,24333,23881,249,237,452),1,24570,4859,C.ObservedStop.NoMoreObservations,23881);
+
+// Wooding: both arrive at Muscat with #189; earliest safe stop is not the most liquid.
+Eq(ObservedLeg(0,722,170000,0,722,-2288,2288),1,167712,722,C.ObservedStop.NoMoreObservations);
+Eq(ObservedLeg(0,722,170000,0,858,7050,5750),0,170000,0,C.ObservedStop.Deadline);
+Eq(ObservedLeg(0,858,170000,164251,858,7050,5750),0,170000,0,C.ObservedStop.CashFloor,164251);
+Eq(ObservedLeg(0,858,170000,164250,858,7050,5750),1,177050,858,C.ObservedStop.NoMoreObservations,164250);
+
+// Hedram: after the shared Amsterdam one-share payment, E138 and E46 remain complete
+// in either branch; selling the nonrequired iron does not award #181.
+Eq(C.EvaluateObserved(961,1009,42928,0,0,0,[]),0,42928,961,C.ObservedStop.NoMoreObservations);
+Eq(ObservedLeg(961,1008,42928,0,48,4158,0),0,42928,961,C.ObservedStop.Deadline);
+Eq(ObservedLeg(961,1009,42928,0,48,4158,0),1,47086,1009,C.ObservedStop.NoMoreObservations);
+
+// Li Lu: observed monopoly blocks London commerce and both cargo holds are reserved
+// for story wine. No legal observed leg is supplied; unchanged cash is not a zero-profit forecast.
+Eq(C.EvaluateObserved(2292,3000,23938,0,0,0,[]),0,23938,2292,C.ObservedStop.NoMoreObservations);
+Console.WriteLine("PASS independent observed role bounds: Rafael Ceuta, Wooding Muscat #189, Hedram Amsterdam, Li Lu no London offer.");
