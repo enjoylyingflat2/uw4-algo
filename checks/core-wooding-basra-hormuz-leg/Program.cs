@@ -6,6 +6,8 @@ using Uw4.Core.Persistence;
 
 bool east=args.Skip(1).SequenceEqual(new[]{"e243-goa"});
 string? modeArg=args.Skip(1).SingleOrDefault();
+bool legal=modeArg is "legal" or "legal14";
+bool refitOpening=modeArg=="legal14";
 bool early=modeArg is "early" or "early-no-esp" or "early-no-nago";
 int missingForce=modeArg=="early-no-esp"?12:modeArg=="early-no-nago"?14:-1;
 bool extend=east||early||modeArg=="e243";
@@ -13,6 +15,7 @@ var data=BotSession.GameData.Load(args[0]);
 foreach(bool prepared in new[]{false,true})
 foreach(bool buy in new[]{false,true})
 {
+    if(legal&&(prepared||buy))continue;
     if(extend&&!(prepared&&buy))continue;
     var w=WorldStore.Load(Path.Combine(data.SavesDir,"newgame_5.json"));
     w.CurrentFacilityId=13;
@@ -30,8 +33,24 @@ foreach(bool buy in new[]{false,true})
     var gold=w.Forces[w.PlayerForceId];
     uint start=w.WorldTick, startGold=gold.TreasuryGold;
     var s=GameSession.StartGame(w,data.Texts,GameOptions.Original,new MemorySaveSlotStore(),
-        new FileWorldSource(data.SavesDir),data.Library,eventState:extend?new EventStateSnapshot(Enumerable.Range(1,400).Where(i=>i!=243&&(!early||i is not (38 or 143))).ToDictionary(i=>i,_=>new EventRecordState{Locked=true})):null,resumeFromSave:true);
+        new FileWorldSource(data.SavesDir),data.Library,eventState:legal?new EventStateSnapshot(Enumerable.Range(1,400).Where(i=>i is not (37 or 38 or 143)).ToDictionary(i=>i,_=>new EventRecordState{Locked=true})):extend?new EventStateSnapshot(Enumerable.Range(1,400).Where(i=>i!=243&&(!early||i is not (38 or 143))).ToDictionary(i=>i,_=>new EventRecordState{Locked=true})):null,resumeFromSave:!legal);
     Drain(s);
+    if(legal)
+    {
+        if(!s.PlayedEvents.Contains(37)||gold.TreasuryGold!=170000||w.FlagshipCabinPersonIds[7]!=236)throw new InvalidOperationException($"Expected actual E37 with empty survey room; {Info(s)}");
+        startGold=gold.TreasuryGold;
+        if(refitOpening)
+        {
+            Send(s,new EnterFacility(2)); Drain(s);
+            Send(s,new SelectShipyardMenu(3)); Drain(s);
+            Send(s,new SelectShipSlot(0)); Drain(s);
+            foreach(int room in new[]{9,10,11,16,17}) for(int i=0;i<3;i++)Send(s,new RemodelAction(room));
+            Send(s,new ConfirmRemodel()); Drain(s);
+            Send(s,new SelectShipSlot(-1)); Drain(s);
+            Send(s,new LeaveFacility()); Drain(s);
+            if(ships.Sum(h=>h.RoomTypes.Count(x=>x==9))!=14)throw new InvalidOperationException("Expected 14 supply holds");
+        }
+    }
     uint purchase=0, revenue=0;
     if(buy)
     {
@@ -71,9 +90,15 @@ foreach(bool buy in new[]{false,true})
         var p=plotted[leg];
         if(leg<plotted.Length-1 && Math.Abs(p.X-v.FleetX)<=12 && Math.Abs(p.Y-v.FleetY)<=12) p=plotted[++leg];
         int heading=(int)Math.Round(Math.Atan2(p.X-v.FleetX,-(p.Y-v.FleetY))*128/Math.PI)&255;
+        if(legal) Trim(s,v,heading);
         Send(s,prepared?new SailStep(1):new SailStep(1,Heading:heading)); Drain(s);
         if(s.PlayedEvents.Contains(143)) e143Tick??=w.WorldTick;
         if(ships.Sum(h=>(int)h.Water)==0 || ships.Sum(h=>(int)h.Food)==0) exhausted??=w.WorldTick;
+        if(legal&&exhausted!=null)
+        {
+            Console.WriteLine($"Legal unprepared opening refit14={refitOpening}: safety stop at {w.WorldTick}, departed {depart}, crew {ships.Sum(h=>(int)h.SailorCount)}, pos {v.FleetX}/{v.FleetY}; got E143={s.PlayedEvents.Contains(143)}. Not docked.");
+            return;
+        }
         if(s.Pending.Kind==PendingKind.YesNo)
         {
             var q=s.Pending.Text??"";
@@ -105,10 +130,15 @@ foreach(bool buy in new[]{false,true})
         (true,false)=>(338u,338u,68650u,(uint?)null,457),
         _=>(386u,434u,69593u,(uint?)null,457)
     };
-    if(!early && (arrival!=expectedDock || w.WorldTick!=expectedDone || gold.TreasuryGold!=expectedGold ||
+    if(!early && !legal && (arrival!=expectedDock || w.WorldTick!=expectedDone || gold.TreasuryGold!=expectedGold ||
         exhausted!=expectedExhausted || ships.Sum(h=>(int)h.SailorCount)!=expectedCrew))
         throw new InvalidOperationException($"Fixed leg did not replay: {Info(s)}");
     Console.WriteLine($"Basra→Hormuz prepared={prepared} buy={buy}: start={start}, depart={depart}, dock={arrival}, done={w.WorldTick}; buy={purchase}, resupply={supply}, sell={revenue}, treasury={gold.TreasuryGold}; dock supplies={arrivedWater}/{arrivedFood}, fatigue={arrivedFatigue}; crew {startingCrew}->{ships.Sum(h=>(int)h.SailorCount)}; first exhaustion tick={exhausted}.");
+    if(legal)
+    {
+        if(!e38OnDock || (w.Items[189].Flags&4)==0 || w.FlagshipCabinPersonIds[7]!=236)throw new InvalidOperationException("Legal opening failed to acquire instrument without surveyor");
+        Console.WriteLine($"Legal unprepared opening refit14={refitOpening}: E37→E143 tick {e143Tick}→Hormuz E38/item189 tick {arrival}; cost {supply}, water {arrivedWater}, food {arrivedFood}, fatigue {arrivedFatigue}.");
+    }
     if(early)
     {
         bool ran=s.PlayedEvents.Contains(38), has=(w.Items[189].Flags&4)!=0, expected=missingForce<0;
@@ -117,6 +147,13 @@ foreach(bool buy in new[]{false,true})
         Console.WriteLine($"Early chain at Hormuz: missing force={missingForce}, E143 tick={e143Tick}, E38 on docking={e38OnDock}, item189={has}; E243 not yet.");
     }
     if(extend&&missingForce<0) ReachRequiredPier(s,east,early);
+}
+static void Trim(GameSession s,OceanViewState view,int heading)
+{
+    int Signed(int x)=>((x+128)&255)-128;
+    int target=Math.Clamp(Signed(view.WindAngle-heading)/2,-40,40)/4*4;
+    int now=Signed(view.SailAngle);
+    if(now!=target) Send(s,new TurnSail(now>target?-4:4));
 }
 static void ReachRequiredPier(GameSession s,bool east,bool early)
 {
