@@ -14,4 +14,6 @@
 
 **新大陸注意：** 波多韋羅 #67 城門 E141 給 #180，要 #180／#161 尚不在手、旗 #81 已設、遺跡 #21 已探。旗 #81 的已知鏈為 E72→E138 或 E73→E139，先得旗 #83，再由 E74／E140 設 #81；E72、E73 都要求埃斯康特 #19 真的滅亡，不是威壓。地中海 E143 則是有條件的備用路，要 E62 已完、勢力 #7 已滅、未持 #182／#156、區域第一且仍持 #192／#198／#194／#195 任一，不能先交存全數再假定可用。
 
-固定 Core [觸發表](https://github.com/enjoylyingflat2/uw4-game/blob/dd96b81408e8e2dd0a79388c8728e685b42c9844/data/event_all_triggers_4.json)、[腳本](https://github.com/enjoylyingflat2/uw4-game/blob/dd96b81408e8e2dd0a79388c8728e685b42c9844/data/event_all_scripts_4.json)。材料上游和替代路仍待細查，未實測或開新局。
+固定 Core [觸發表](https://github.com/enjoylyingflat2/uw4-game/blob/dd96b81408e8e2dd0a79388c8728e685b42c9844/data/event_all_triggers_4.json)、[腳本](https://github.com/enjoylyingflat2/uw4-game/blob/dd96b81408e8e2dd0a79388c8728e685b42c9844/data/event_all_scripts_4.json)。下列早期公開流程已實測，七證材料後半與結局仍待。
+
+**真標題開局，先找可用的隊員而不是刷勢力。** Core [測例](../../checks/core-kyotaro-opening/Program.cs)（`64abc277`，模式 `gia-dinh`）：海上開場→馬尼拉 **77** 公開 E43 取 #188。酒館招募540、最小合約125、碼頭補給400，共1,065；原船20人、水糧200／200於173出航。**531** 真靠吉阿丁 #81，剩28,935、水184／糧184、20人、疲25；交易所完成 E114 對話後，公開 E183 讓查理 #21 入隊，無額外金錢或時間，當下勢力0，不用等杭州 E161 的東亞1,500。#188 本來就由 E43 取得；#21 是未來 E211 的一條在隊條件，未合圖、未找到任一真證。

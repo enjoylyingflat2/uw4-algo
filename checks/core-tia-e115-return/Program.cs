@@ -99,7 +99,8 @@ if(s.Pending.Screen==ScreenId.PierMenu){Do(new SelectPierMenu(3));Drain();}
 var after=PublicInfluence();
 Check(after.total==41&&after.area==41,"observable regional and world total conserved");
 Console.WriteLine($"Portobelo final tick {w.WorldTick}, cash {pf.TreasuryGold}, regional/world {after.area}/{after.total}, player shares 64/67/68 = {Share(w,64)}/{Share(w,67)}/{Share(w,68)}.");
-if(args.Contains("ruin21"))
+bool investHome=args.Contains("portobelo-commercial20");
+if(args.Contains("ruin21")||investHome)
 {
    Check(w.WorldTick==641 && pf.TreasuryGold==48908 && (w.RuinStates[21]&1)==0&&s.Pending.Screen==ScreenId.TownSceneView,"untouched real homeport fixture");
    uint tick=w.WorldTick, cash=pf.TreasuryGold;
@@ -112,6 +113,23 @@ if(args.Contains("ruin21"))
       Check(found.area==71&&found.total==71&&w.WorldTick==tick&&pf.TreasuryGold==cash,"zero-cost first discovery +30");
       Check(!new[]{147,148,32}.Any(s.PlayedEvents.Contains),"did not trigger unrelated material or E32");
       Console.WriteLine($"Public #21 discovered; regional/world {after.area}/{after.total}->{found.area}/{found.total}; tick {tick}->{w.WorldTick}; gold {cash}->{pf.TreasuryGold}; E147/148/32 all false.");
+      if(investHome)
+      {
+         Check(s.Screen.TownInfo?.TownId==67&&s.Screen.TownInfo.EconomyDev==100&&s.Screen.TownInfo.MilitaryDev==200&&
+              s.Screen.TownInfo.TopForces.Any(x=>x.IsPlayerForce&&x.SharePercent==20),"observable Portobelo market anchor");
+         Do(new EnterFacility(1));Drain();
+         Do(new SelectTradeMenu(1));Drain();
+         Check(s.Pending.Kind==PendingKind.Amount&&s.Pending.Step==50&&s.Pending.MaxAmount==1000,"public 20-bag commercial quote");
+         Do(new CommercialInvest(1000));Drain();
+         Check(s.Pending.Screen==ScreenId.TradeMenu,"commercial settlement returned to trade options");
+         Do(new SelectTradeMenu(3));Drain();
+         var gained=PublicInfluence();
+         Check(w.WorldTick==689&&cash-pf.TreasuryGold==1000&&Share(w,67)==40&&gained.area==84&&gained.total==84,
+              "one payment must produce expected exact shares, 48 ticks, and +13 regional/world points");
+         Check(s.PlayedEvents.Contains(115)&&!s.PlayedEvents.Contains(32)&&!s.PlayedEvents.Contains(116)&&w.Persons[36].ForceId!=w.PlayerForceId,
+              "tested growth is not a #36 recruitment or E32/E116");
+         Console.WriteLine($"PASS one actual Portobelo commercial payment 1000: t{tick}->{w.WorldTick}, treasury {cash}->{pf.TreasuryGold}, shares 20->40%, region/world {found.area}/{found.total}->{gained.area}/{gained.total}; E32 false, #36 absent.");
+      }
    }
 }
 bool Leg(int dest,string name,(int X,int Y)[] path)

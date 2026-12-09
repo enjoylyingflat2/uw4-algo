@@ -49,9 +49,58 @@ if(s.Pending.Screen==ScreenId.OceanSceneView)
 Check(s.Pending.Screen==ScreenId.TownSceneView&&w.WorldTick==77&&f.CurrentTownId==49&&(f.NavigationFlags&8)==0&&ship.SailorCount==14&&
       ship.Water==0&&ship.Food==0&&f.Fatigue==36&&force.TreasuryGold==30000&&s.PlayedEvents.Contains(43)&&(w.Items[188].Flags&4)!=0,"Actual first Manila dock from the authentic opening");
 Console.WriteLine($"PASS TitleFlow->actual Manila dock; no procurement, no crew recruitment, no actions beyond docking. Played {string.Join(',',s.PlayedEvents)}.");
+if(args.Skip(1).Contains("gia-dinh"))
+{
+  uint baseCash=force.TreasuryGold, baseTick=w.WorldTick;
+  Send(new EnterFacility(4)); Dialogs();
+  Console.WriteLine($"Tavern prompt {string.Join(" | ",s.Pending.MenuOptions?.Select(x=>x.Index+":"+x.Text)??[])}; {string.Join(" | ",s.DialogLog.TakeLast(8).Select(x=>x.Text))}");
+  if(s.Pending.Screen==ScreenId.EventChoiceMenu)
+  {
+    var choice=s.Pending.MenuOptions!.Single(x=>x.Text.Trim()=="可以吧。");
+    Send(new ChooseMenuItem(choice.Index)); Dialogs();
+  }
+  Console.WriteLine($"After tavern choice: {s.Pending.Screen} {s.Pending.Kind} {s.Pending.Text}; crew {ship.SailorCount}");
+  if(s.Pending.Screen==ScreenId.TavernMenu){Send(new SelectTavernMenu(2));Dialogs();}
+  if(s.Pending.Kind==PendingKind.YesNo)Yes();
+  if(s.Pending.MsgId==1211){Console.WriteLine($"After recruiting: {s.Pending.Text}"); Check(s.AnswerYesNo(false).Accepted,"No extra recruitment"); Dialogs();}
+  Check(s.Pending.Kind==PendingKind.CrewAlloc && s.Pending.CrewTarget>=20,"Public crew available");
+  Send(new AdjustCrewAlloc(0,20)); Send(new ConfirmCrewAlloc()); Dialogs();
+  if(s.Pending.Kind==PendingKind.YesNo)Yes();
+  Check(ship.SailorCount==20&&s.Pending.Screen==ScreenId.TavernMenu,"Publicly assigned 20 sailors");
+  Send(new SelectTavernMenu(4)); Dialogs();
+  Console.WriteLine($"Manila crew 14->20, outlay {baseCash-force.TreasuryGold}, t{baseTick}->{w.WorldTick}, fatigue {f.Fatigue}, cash {force.TreasuryGold}, hull {ship.Durability}/{ship.MaxDurability}; {s.Pending.Screen}");
+  Send(new EnterFacility(7)); Dialogs();
+  if(s.Pending.Screen==ScreenId.TownSceneView) {Send(new EnterFacility(7)); Dialogs();}
+  Console.WriteLine($"Contract entry {s.Pending.Screen} {string.Join(" | ",s.Pending.MenuOptions?.Select(x=>x.Index+":"+x.Text)??[])}");
+  Send(new ChooseMenuItem(0)); Dialogs();
+  Check(s.Pending.Kind==PendingKind.Amount && s.Pending.Step>0,"Public contract minimum");
+  int contract=s.Pending.Step;
+  Send(new CommercialInvest(contract)); Dialogs();
+  if(s.Pending.MsgId==99){Check(s.AnswerYesNo(false).Accepted,"Month-end report"); Dialogs();}
+  if(s.Pending.Screen!=ScreenId.TownSceneView){Send(new ChooseMenuItem(7)); Dialogs();}
+  Console.WriteLine($"Manila contracted for {contract}, t{w.WorldTick}, cash {force.TreasuryGold}; SEA influence {force.SeaAreaInfluence[4]}; {s.Pending.Screen}");
+  Check(Hop(81,"吉阿丁",new[]{(33208,8488),(32728,8752),(32120,8840),(31944,8840)}),"Public Gia Dinh docking");
+  int old=s.PlayedEvents.Count;
+  Console.WriteLine($"Gia Dinh before trade: Person 21 is force {w.Persons[21].ForceId}; regional and world influence {force.SeaAreaInfluence[4]}/{force.SeaAreaInfluence.Sum(x=>(long)x)}.");
+  Check(w.Persons[21].ForceId!=w.PlayerForceId,"Charlie not already part of opening");
+  Send(new EnterFacility(1));Dialogs();
+  if(s.Pending.Screen==ScreenId.EventChoiceMenu)
+  {
+    var skip=s.Pending.MenuOptions!.Single(x=>x.Text.Trim()=="沒關係，我同意");
+    Send(new ChooseMenuItem(skip.Index));Dialogs();
+    if(s.Pending.Screen==ScreenId.TradeMenu){Send(new SelectTradeMenu(3));Dialogs();}
+    if(s.Pending.Screen==ScreenId.TownSceneView){Send(new EnterFacility(1));Dialogs();}
+
+  }
+  Console.WriteLine($"Gia Dinh trade: Person 21 force {w.Persons[21].ForceId}, our force {w.PlayerForceId}, events {string.Join(',',s.PlayedEvents.Skip(old))}, {s.Pending.Screen}; {string.Join(" | ",s.DialogLog.TakeLast(12).Select(x=>x.Text))}");
+  Check(w.Persons[21].ForceId==w.PlayerForceId && (w.Items[188].Flags&4)!=0 && s.PlayedEvents.Contains(183) && !s.PlayedEvents.Contains(161) && w.WorldTick==531 && force.TreasuryGold==28935 && ship.Water==184 && ship.Food==184 && ship.SailorCount==20 && f.Fatigue==25,"Actual Charlie joins while #188 retained");
+  Console.WriteLine($"PASS publicly recruited Charlie in Gia Dinh at {w.WorldTick}, spent {baseCash-force.TreasuryGold} since Manila, funds {force.TreasuryGold}, water/food/crew {ship.Water}/{ship.Food}/{ship.SailorCount}, fatigue {f.Fatigue}; E161 not assumed.");
+}
 bool Hop(int id,string name,(int X,int Y)[] via,bool openingLanding=false){
  if(s.Pending.Screen!=ScreenId.OceanSceneView){
  Send(new EnterFacility(3));Dialogs();
+ if(s.Pending.Screen==ScreenId.TownSceneView){Console.WriteLine($"Pier first-entry story: {string.Join(" | ",s.DialogLog.TakeLast(8).Select(x=>x.Text))}"); Send(new EnterFacility(3));Dialogs();}
+ if(s.Pending.Screen==ScreenId.EventChoiceMenu) Console.WriteLine($"Pier options: {string.Join(" | ",s.Pending.MenuOptions?.Select(x=>x.Index+":"+x.Text)??[])}");
  if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==54)Yes();
  if(s.Pending.Screen!=ScreenId.PierMenu){Console.WriteLine($"STOP before sailing: {s.Pending.Screen}, {s.Pending.Text}; stock {ship.Water}/{ship.Food}, sailors {ship.SailorCount}");return false;}
  Console.WriteLine($"Dep {name} tick {w.WorldTick}, {ship.Water}/{ship.Food}/{ship.SailorCount}, fatigue {f.Fatigue}, gold {force.TreasuryGold}");
@@ -85,7 +134,7 @@ bool Hop(int id,string name,(int X,int Y)[] via,bool openingLanding=false){
    if(s.Pending.Text?.Contains(name)==true){
      int beforeDialogs=s.DialogLog.Count, beforeEvents=s.PlayedEvents.Count, beforeScans=s.EventScans.Count;
      Console.WriteLine($"BEFORE ACCEPT DOCK {name} t{w.WorldTick}, water/food {ship.Water}/{ship.Food}, registered crew {ship.SailorCount}, effective sea crew {LiveCrew()}, fatigue {f.Fatigue}, cash {force.TreasuryGold}; {s.Pending.Text}; events {string.Join(',',s.PlayedEvents)}");
-     Check(w.WorldTick==77&&ship.SailorCount==31&&LiveCrew()==14,"Record/effective crew match verified before docking");
+     if(openingLanding)Check(w.WorldTick==77&&ship.SailorCount==31&&LiveCrew()==14,"Record/effective crew match verified before docking");
      Yes();
      Console.WriteLine($"ON DOCK {name}: new events {string.Join(',',s.PlayedEvents.Skip(beforeEvents))}; scans {string.Join(';',s.EventScans.Skip(beforeScans).Select(k=>$"{k.Kind}/{k.W1}/{k.W2}"))}; dialogues {string.Join(" | ",s.DialogLog.Skip(beforeDialogs).Select(x=>x.Text))}.");
      if(f.CurrentTownId!=id||(f.NavigationFlags&8)!=0)throw new Exception("Not docked");
