@@ -17,6 +17,8 @@
 
 **別把往返當進度。** 杏太郎同局重播有兩次綠角／希拉雷奧湟空航，693 個動作只兩次開交易後取消，無成交、事件旗標或物品變動；同局真正賣貨則清 20 格、入帳 27,382。路線若再次回到同港，應分開記成交、必要前置、可達性改變與合法補給；發現空轉才重估，不能光因經過同一補給港就判失敗。案例源自 [Core 既有重播，第二百五十二批](https://github.com/enjoylyingflat2/uw4-game/blob/df589d12e05e0310e9b1ba2cd5129d680f414112/docs/reviews/core-audit/CORE_TRIAGE.md)，未另跑種子，未驗替代路徑。
 
+**手動的定點對照（既有考卷，未重跑）：** [倫敦零持股、無主計長](https://github.com/enjoylyingflat2/uw4-game/blob/dd96b81408e8e2dd0a79388c8728e685b42c9844/exams/trade/flow/flow_trade_0014.exam.json#L1303-L1339) 試買一份 #99，扣 825，庫存 42→41、本月購入 0→1、品類價格指數 100→101、前進一日，結算不擲骰。未覆蓋再買或跨月。
+
 **可重用的對照（未重跑）：** [漢堡地方艦隊既有測例](https://github.com/enjoylyingflat2/uw4-game/blob/dd96b81408e8e2dd0a79388c8728e685b42c9844/src/Uw4.Core.Tests/Rules/W64SiegeTradeAndLoadTests.TradeAndLoad.cs#L131-L179) 賣一格三級南瓜得 2,160。買入量 q、售後買前單價 p：貨艙記原價 p，購入量加 q、庫存減 q；地方艦隊費用另記折扣，投資只看營收扣買貨所剩。這不是玩家手動交易或跨月補貨的證據。手動兩港對照仍須沿同一局 A 買 → B 賣／買 → A，逐筆核對金庫、日曆、庫存、購入量、剩餘配額與貨艙，不能借用地方艦隊折扣。
 
 **證據：** [交易報價與補貨的固定讀碼記錄](https://github.com/enjoylyingflat2/uw4-algo/blob/6954acf939ca90c0601d21ed0559312f93483bf4/docs/systems/trade.md)、[成交與議價的固定讀碼記錄](https://github.com/enjoylyingflat2/uw4-algo/blob/290dfb5627b67b96f9e8629e608a9ce03f7636a7/docs/systems/trade.md)。同版跨月清零、零配額、本金門檻待對拍。
