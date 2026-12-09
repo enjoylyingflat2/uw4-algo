@@ -79,7 +79,8 @@ bool asiaReturnRefit=asiaRefittedIndia||modeArg=="legal-east-return-refit";
 bool asiaReturnIndia=modeArg=="legal-east-return-14holds-stop";
 bool asiaMacau=asiaReturnRefit||asiaReturnIndia||modeArg=="legal-east-return-macau";
 bool asiaSeoulGate=modeArg=="legal-east-seoul-hangzhou-ruin";
-bool asiaSeoul=asiaSeoulGate||asiaMacau||asiaReturn||modeArg=="legal-east-seoul";
+bool asiaSaekiMap=modeArg=="legal-east-seoul-saeki-map";
+bool asiaSeoul=asiaSaekiMap||asiaSeoulGate||asiaMacau||asiaReturn||modeArg=="legal-east-seoul";
 bool asia=asiaSeoul||modeArg is "legal-east-aceh" or "legal-east-brunei";
 bool asiaBrunei=asiaSeoul||modeArg=="legal-east-brunei";
 bool earlyE225Rest=modeArg=="legal-east-e225-alexandria-rest";
@@ -342,7 +343,7 @@ foreach(bool buy in new[]{false,true})
         }
     }
     if(asia) ReachAceh(s,asiaBrunei);
-    if(asiaSeoul) ReachSeoul(s,asiaSeoulGate);
+    if(asiaSeoul) ReachSeoul(s,asiaSeoulGate,asiaSaekiMap);
     if(asiaReturn) ProbeSeoulReturn(s,asiaReturnRest);
     if(asiaMacau) ProbeMacauReturn(s,asiaReturnRefit);
     if(asiaReturnRefit) ProbeRefittedMalacca(s);
@@ -684,14 +685,35 @@ static void ReachAceh(GameSession s,bool brunei)
         throw new InvalidOperationException("Expected E154 on actual Brunei arrival/pier and no #188: "+Info(s));
     Console.WriteLine($"PASS first real E154 at Brunei {arrived}->{w.WorldTick}; elapsed from Indian pre-gate {w.WorldTick-start} ticks; Indian materials still held, no #188.");
 }
-static void ReachSeoul(GameSession s,bool hangzhouRuin)
+static void ObserveSaekiMap(GameSession s,int port,uint tick)
+{
+    var w=s.World;
+    var own=w.Forces[w.PlayerForceId];
+    var relations=w.Forces.SelectMany(x=>x.DiplomaticStates).ToArray();
+    var gold=own.TreasuryGold;
+    var events=s.PlayedEvents.Count;
+    if(w.WorldTick!=tick||s.Screen.TownInfo?.TownId!=port||!s.PlayedEvents.Contains(154)||(w.Items[188].Flags&4)!=0)
+        throw new InvalidOperationException("Wrong first sea-area dock: "+Info(s));
+    Send(s,new OpenRouteMap());Drain(s);
+    if(s.Screen.RouteMap?.AreaId!=4){Send(s,new SwitchRouteMapArea(4));Drain(s);}
+    var count=s.Screen.RouteMap?.Frame?.LocalFleets.Count;
+    Console.WriteLine($"Public SEA port {port} at {tick}: {count} foreign fleet markers.");
+    if(count!=0)throw new InvalidOperationException("Visible markers changed; review public details rather than assume this negative result.");
+    Send(s,new CloseRouteMap());Drain(s);
+    if(w.WorldTick!=tick||own.TreasuryGold!=gold||s.Screen.TownInfo?.TownId!=port||s.PlayedEvents.Count!=events||
+       !s.PlayedEvents.Contains(154)||(w.Items[188].Flags&4)!=0||!relations.SequenceEqual(w.Forces.SelectMany(x=>x.DiplomaticStates)))
+        throw new InvalidOperationException("Public chart changed route cost or progress: "+Info(s));
+}
+static void ReachSeoul(GameSession s,bool hangzhouRuin,bool saekiMap)
 {
     var w=s.World; var f=w.Fleets[w.PlayerFleetId];
     uint start=w.WorldTick;
     if(s.Pending.Kind==PendingKind.YesNo && s.Pending.MsgId==54){Yes(s);}
     if(s.Pending.Screen==ScreenId.PierMenu){Send(s,new SelectPierMenu(3));Drain(s);}
     if(s.Pending.Screen!=ScreenId.TownSceneView)throw new InvalidOperationException("Brunei post E154 not at town: "+Info(s));
+    if(saekiMap)ObserveSaekiMap(s,48,8589);
     ManualLeg(s,49,"馬尼拉",new[]{(33208,8488),(33416,8392)},0,0,0,0,harborManeuver:true);
+    if(saekiMap)ObserveSaekiMap(s,49,8890);
     ManualLeg(s,55,"泉州",new[]{(33272,8392),(33288,7288),(33320,7176)},0,0,0,0,harborManeuver:true);
     if(s.Pending.Screen!=ScreenId.EventChoiceMenu&&!s.PlayedEvents.Contains(93)){
         Send(s,new EnterFacility(1));Drain(s); Send(s,new SelectTradeMenu(3));Drain(s);
