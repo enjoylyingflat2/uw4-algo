@@ -6,7 +6,9 @@ using Uw4.Core.Persistence;
 
 bool east=args.Skip(1).SequenceEqual(new[]{"e243-goa"});
 string? modeArg=args.Skip(1).SingleOrDefault();
-bool legalWest=modeArg=="legal-west";
+bool skipKarachi=modeArg=="legal-west-africa-skip";
+bool continueWest=skipKarachi||modeArg=="legal-west-africa";
+bool legalWest=continueWest||modeArg=="legal-west";
 bool lean=legalWest||modeArg is "legal-min" or "legal-min14";
 bool legal=lean||modeArg is "legal" or "legal14";
 bool refitOpening=modeArg is "legal14" or "legal-min14";
@@ -163,6 +165,7 @@ foreach(bool buy in new[]{false,true})
         Console.WriteLine($"Early chain at Hormuz: missing force={missingForce}, E143 tick={e143Tick}, E38 on docking={e38OnDock}, item189={has}; E243 not yet.");
     }
     if(legalWest) ReachLegalWest(s);
+    if(continueWest) ReachSocotra(s,skipKarachi);
     if(extend&&missingForce<0) ReachRequiredPier(s,east,early);
 }
 static void ReachLegalWest(GameSession s)
@@ -177,11 +180,37 @@ static void ReachLegalWest(GameSession s)
         throw new InvalidOperationException($"Expected original-start exact E243 with no surveyor: {Info(s)}");
     Console.WriteLine($"E243 at {s.World.WorldTick}, treasury {s.World.Forces[s.World.PlayerForceId].TreasuryGold}; no purchase, no refit, no surveyor.");
 }
-static void ManualLeg(GameSession s,int port,string name,(int X,int Y)[] path,uint tick,int water,int food,int fatigue)
+static void ReachSocotra(GameSession s,bool skipKarachi)
+{
+    ManualLeg(s,40,"馬斯喀特",new[]{(27816,7720),(26520,7368)},skipKarachi?0u:1891u,250,149,20,true,skipKarachi);
+    if(skipKarachi)return;
+    ManualLeg(s,76,"索哥德拉",new[]{(26744,7400),(26744,7816),(26024,8584)},2467,192,190,22);
+    var w=s.World;
+    var force=w.Forces[w.PlayerForceId];
+    var ships=w.Fleets[w.PlayerFleetId].ShipInstanceIds.Where(i=>i!=208).Select(i=>w.Ships[i]).ToArray();
+    uint before=force.TreasuryGold;
+    if(w.Towns[76].ForceShares.Any(a=>a.ForceId==w.PlayerForceId&&a.SharePercent>0))
+        throw new InvalidOperationException("Fixture unexpectedly has Socotra share");
+    Stock(s);
+    if(ships.Sum(h=>(int)h.Water)!=450||ships.Sum(h=>(int)h.Food)!=450)
+        throw new InvalidOperationException($"Socotra did not replenish: {Info(s)}");
+    Console.WriteLine($"Socotra 0% share, actual replenishment to 450/450, fee {before-force.TreasuryGold}, tick {w.WorldTick}.");
+}
+static void ManualLeg(GameSession s,int port,string name,(int X,int Y)[] path,uint tick,int water,int food,int fatigue,bool fromPier=false,bool skipSupply=false)
 {
     var fleet=s.World.Fleets[s.World.PlayerFleetId];
     var ships=fleet.ShipInstanceIds.Where(i=>i!=208).Select(i=>s.World.Ships[i]).ToArray();
-    Stock(s);
+    uint before=s.World.Forces[s.World.PlayerForceId].TreasuryGold;
+    if(!fromPier) Stock(s);
+    if(s.Pending.Kind==PendingKind.YesNo && s.Pending.MsgId==54)
+    {
+        if(!s.AnswerYesNo(!skipSupply).Accepted) throw new InvalidOperationException($"Supply answer rejected: {Info(s)}");
+        Drain(s);
+    }
+    else if(fromPier) throw new InvalidOperationException($"Expected Karachi supply prompt: {Info(s)}");
+    if(skipSupply && s.Pending.Kind==PendingKind.YesNo && s.Pending.MsgId==962){ if(!s.AnswerYesNo(false).Accepted) throw new InvalidOperationException($"Ratio answer rejected: {Info(s)}"); Drain(s); }
+    Console.WriteLine($"Departure stores for {name}, skip {skipSupply}: {ships.Sum(h=>(int)h.Water)}/{ships.Sum(h=>(int)h.Food)}; fee {before-s.World.Forces[s.World.PlayerForceId].TreasuryGold}.");
+    if(fromPier && before-s.World.Forces[s.World.PlayerForceId].TreasuryGold!=(skipSupply?0u:432u)) throw new InvalidOperationException("Unexpected Karachi departure charge");
     Send(s,new SelectPierMenu(0)); Drain(s);
     Send(s,new SelectDepartMenu(0)); Drain(s);
     uint depart=s.World.WorldTick;
@@ -194,7 +223,13 @@ static void ManualLeg(GameSession s,int port,string name,(int X,int Y)[] path,ui
         return new SailStep(1,Heading:heading);
     });
     Console.WriteLine($"{name}, arrived {arrived}, depart {depart}, tick {s.World.WorldTick}; phase {stage}; water {ships.Sum(h=>(int)h.Water)}, food {ships.Sum(h=>(int)h.Food)}, crew {ships.Sum(h=>(int)h.SailorCount)}, fatigue {fleet.Fatigue}; {Info(s)}");
-    if(!arrived || s.World.WorldTick!=tick || ships.Sum(h=>(int)h.Water)!=water || ships.Sum(h=>(int)h.Food)!=food || fleet.Fatigue!=fatigue || ships.Sum(h=>(int)h.SailorCount)!=215)
+    if(skipSupply)
+    {
+        if(arrived || s.World.WorldTick!=1728 || ships.Sum(h=>(int)h.Food)!=0 || ships.Sum(h=>(int)h.Water)!=153)
+            throw new InvalidOperationException($"No-purchase control did not match expected food safety stop: {Info(s)}");
+        return;
+    }
+    if(!arrived || ships.Sum(h=>(int)h.Water)<=0 || ships.Sum(h=>(int)h.Food)<=0 || (tick!=0 && (s.World.WorldTick!=tick || ships.Sum(h=>(int)h.Water)!=water || ships.Sum(h=>(int)h.Food)!=food || fleet.Fatigue!=fatigue)) || ships.Sum(h=>(int)h.SailorCount)!=215)
         throw new InvalidOperationException($"Stopped before confirmed safe landing: {Info(s)}");
 }
 static void Trim(GameSession s,OceanViewState view,int heading)
