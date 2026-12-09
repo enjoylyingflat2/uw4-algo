@@ -82,6 +82,22 @@ if(west)Check(w.WorldTick==913&&f.CurrentTownId==2&&s.PlayedEvents.Contains(46)&
               ship.Water==128&&ship.Food==127&&ship.SailorCount==19&&f.Fatigue==8&&force.TreasuryGold==44678,
               "Verified western public arrival: E46 without combat or false material");
 
+if(west&&args.Contains("london"))
+{
+ const int london=0, gate=11;
+ if(!Hop(london,"倫敦",new[]{(20712,4088),(20712,3992),(20472,3992),(20216,4280),(20136,4280)})) return;
+ bool gateOpen=s.Screen.TownInfo?.FacilityOpen.ElementAtOrDefault(gate)==true;
+ int seen=s.DialogLog.Count, londonScans=s.EventScans.Count;
+ Console.WriteLine($"London genuine arrival t{w.WorldTick}, cash {force.TreasuryGold}, water/food {ship.Water}/{ship.Food}, #174 {(w.Items[174].Flags&4)!=0}; gate {gateOpen}, name {s.Screen.TownInfo?.FacilityNames.ElementAtOrDefault(gate)}.");
+ if(!gateOpen||s.Pending.Screen!=ScreenId.TownSceneView)
+ {
+  Console.WriteLine($"No legal gate action attempted; visible {s.Pending.Screen}, options {string.Join('|',s.Pending.MenuOptions?.Select(q=>q.Text)??[])}.");
+  return;
+ }
+ Send(new EnterFacility(gate)); Dialogs();
+ Console.WriteLine($"After once visiting visible gate: {s.Pending.Screen}; ruin0 {(w.RuinStates[0]&1)!=0}; E117 {s.PlayedEvents.Contains(117)}, #174 {(w.Items[174].Flags&4)!=0}; events {string.Join(',',s.PlayedEvents)}; scans {string.Join(';',s.EventScans.Skip(londonScans).Select(q=>$"{q.Kind}/{q.W1}/{q.W2}"))}; dialogue {string.Join(" | ",s.DialogLog.Skip(seen).TakeLast(12).Select(d=>d.Text))}.");
+}
+
 bool Hop(int id,string name,(int X,int Y)[] via){
  if(s.Pending.Screen!=ScreenId.OceanSceneView){
  Send(new EnterFacility(3));Dialogs();
