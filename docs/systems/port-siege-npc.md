@@ -13,6 +13,10 @@
 
 **Core 定點** `3a19a31e281b6b4a2557df0dd759e88371f47f2e`：[9 項檢查全過](../../checks/core-leader-rebuild-gate/Program.cs)，其中伍丁開局快照的 3 個隔離戰後交接與實際 Core 結算一致。#18（瑪爾德納德）無現役捐船，最便宜 6,700：國庫 7,700 解散，7,701 重建；#19（埃斯康特）開局有現役捐船，把國庫設為 0 仍重建。兩家開局國庫各 45,000／100,000，因此「原樣只打一場總司令就滅國」不能作規劃前提，需重評資金和捐船。快照只供驗證，未跑海戰、新種子或整局。重現：`dotnet run --project checks/core-leader-rebuild-gate/Smoke.csproj -c Release -p:Uw4GameRoot=/path/to/core -- /path/to/core`。
 
+**只用遊戲可見情報。** [航線圖介面](https://github.com/enjoylyingflat2/uw4-game/blob/23704ba18a9058e594951e206c48c3dc8c8d4920/src/Uw4.Godot/Scripts/Layers/RouteMapLayer.cs#L624-L652) 在情報等級 2 才公開國庫數字。等級 1 顯示「？」；即使 Core 的畫面物件含原始值，規劃器也不得讀成已知。已發現的本據港[資訊窗](https://github.com/enjoylyingflat2/uw4-game/blob/23704ba18a9058e594951e206c48c3dc8c8d4920/src/Uw4.Core/Flow/Batch2ScreenBuilder.RouteMapTown.cs#L254-L257) 可看艦隊數，但總數不是捐船名單；捐船要排除總司令自身、停用及旗艦槽空的隊，沒有足夠情報就輸入未知。
+
+**本據地保底不是所有減股的下限。** 一般商投先填未佔股，再擠交戰者，擠到敵本據地還有現役艦隊保底。酒館[壞話、收買](https://github.com/enjoylyingflat2/uw4-game/blob/23704ba18a9058e594951e206c48c3dc8c8d4920/src/Uw4.Core/Rules/SchemeRules.Settle.cs#L481-L592) 成功後直接負調整，分別減 2–6／1–5 點，不走正增持的保底分支。需目標首領已照面、同區已發現目標港、港內目標有股；參謀謀略分別至少 150／200，計謀需空位、花 1,000、送出過一日，自送出 8–12 日到期，不保證成功。下一個區辨定點：敵最後港有 1% 且至少一支現役隊時，同狀態對照商投保留 1%、成功壞話使它歸零並走失港結算。此為現版讀碼，尚未跑定點。
+
 ## 半年補船不是每月重建，也不是戰後立即重建
 
 固定 Core `d380ba6b8a015df6ba54770207d4a96e0a6e9541`，`src/Uw4.Core/Rules/ForceMonthlyAiRules.cs:MonthStartAsync,SemiAnnualShipPurchase`。每月先老化旅館戰況，按編號更新非玩家且未滅勢力的主 AI／停戰，再處理進貢；只有 1/1 與 7/1，先 `Fleets.SemiAnnualRevival()`，再執行補船。半年補船只補非玩家、仍現役、非戰場參與、有空位的艦隊第一個空槽。海域優先按本據地、沒有才按現港；候選取地域可造船型 ID<39、普通範本100–193，而非玩家港口發展度或年份。抽中船價 P，必須現金嚴格 >20P，扣款只扣 P。預測 P=5000 時，100000 不買；100001 可買，剩 95001。另據 `reference/rules/npc_fleets.md` §六，待重建整隊使用另一個 >5×整隊成本門檻；戰敗當場重建首領也不能套用這兩條。這些為靜態筆記，需以固定選船條件對拍，不能嘗試主局亂數。策略上，跨半年多等一日可能面對不同船數，月初只是潛在事件，不假設必定補船。

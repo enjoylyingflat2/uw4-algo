@@ -84,7 +84,7 @@
 
 ## 下一批（工作清單未清完就接著做）
 
-- [ ] 伍丁整局基準：PPO 專案的既有 Core `74cc4ad811c44da8f1a50d8e64bea7d22b667535` 成績，[模仿學習 6,005 天（seed 12）](https://github.com/enjoylyingflat2/uw4-ppo/blob/6b220973fa6fe87c75215060e5e482b8ede226ed/data/eval_rl_v25_cfgB_bc_oos_32.json)，[PPO 6,051 天（seed 4，8/32 局通關）](https://github.com/enjoylyingflat2/uw4-ppo/blob/6b220973fa6fe87c75215060e5e482b8ede226ed/data/eval_rl_v25_cfgB_ppo32k_oos_32.json)。兩者皆七證及正式 E114；不是新版 Core 的成績。另據[老師策略剖析](https://github.com/enjoylyingflat2/uw4-ppo/blob/6b220973fa6fe87c75215060e5e482b8ede226ed/docs/plan/PROGRESS.md)（非上述兩局），不依賴權重、行動帶或已公布種子。新大陸已將硬性滅亡與攻城分開，重建門檻 3 個 Core 定點一致；接著比較削弱國庫／捐船與逐港失去持股的時間，港間導航另做定點。沒有逐段舊紀錄不另跑新種子、不把整局節省當成已測。
+- [ ] 伍丁整局基準：PPO 專案的既有 Core `74cc4ad811c44da8f1a50d8e64bea7d22b667535` 成績，[模仿學習 6,005 天（seed 12）](https://github.com/enjoylyingflat2/uw4-ppo/blob/6b220973fa6fe87c75215060e5e482b8ede226ed/data/eval_rl_v25_cfgB_bc_oos_32.json)，[PPO 6,051 天（seed 4，8/32 局通關）](https://github.com/enjoylyingflat2/uw4-ppo/blob/6b220973fa6fe87c75215060e5e482b8ede226ed/data/eval_rl_v25_cfgB_ppo32k_oos_32.json)。兩者皆七證及正式 E114；不是新版 Core 的成績。另據[老師策略剖析](https://github.com/enjoylyingflat2/uw4-ppo/blob/6b220973fa6fe87c75215060e5e482b8ede226ed/docs/plan/PROGRESS.md)（非上述兩局），不依賴權重、行動帶或已公布種子。新大陸已將硬性滅亡與攻城分開，重建門檻 3 個 Core 定點一致；接著比較削弱國庫／捐船與逐港失去持股的時間，港間導航另做定點。第一個可區分測例：末港 1%／一隊活艦時，普通商投受保底，改用成功計謀是否解散；同時確認敵國庫只能從情報等級 2 的畫面讀入。沒有逐段舊紀錄不另跑新種子、不把整局節省當成已測。
 
 - [ ] 前兩年滾雪球：已用拉斐爾初態比較地中海可交易與北海須先簽約；已核里斯本中型船模板、退款與複製報價（完整 Core 定點一項通過）；下一步做實際航程與同日淨現金；固定 5／10／25 格已可反推北上前置時間／費用上限（8 項檢查）；缺實際天數、費用及到港報價，不能用單格利差判優勝。
 
