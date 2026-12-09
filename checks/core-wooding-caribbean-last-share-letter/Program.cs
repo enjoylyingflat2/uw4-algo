@@ -3,11 +3,13 @@ using Uw4.Core;
 using Uw4.Core.Events;
 using Uw4.Core.Flow;
 using Uw4.Core.Persistence;
+using Uw4.Core.Rules;
 using Uw4.Data;
 var data=BotSession.GameData.Load(args[0]);
+bool rumorMode=args.Contains("last-share-rumor");
 bool mapMode=args.Contains("e88-to-161-map");
 bool materialMode=mapMode||args.Contains("e88-to-180");
-foreach(var (fleetPresent,preloaded187) in mapMode ? new[]{(false,false),(false,true)} : new[]{(true,false),(false,false)})
+foreach(var (fleetPresent,preloaded187) in rumorMode ? new[]{(true,false)} : mapMode ? new[]{(false,false),(false,true)} : new[]{(true,false),(false,false)})
 {
     const int town=67, enemy=19, alreadyGone=18, gov=7;
     var w=WorldStore.Load(Path.Combine(data.SavesDir,"newgame_5.json"));
@@ -24,12 +26,13 @@ foreach(var (fleetPresent,preloaded187) in mapMode ? new[]{(false,false),(false,
     w.Forces[enemy].CapitalTownId=town;
     w.Forces[alreadyGone].CapitalTownId=98;
     bool chosen=false;
+    int activeEnemy=0;
     foreach(var fl in w.Fleets)
     {
         int f=fl.CommanderPersonId<w.Persons.Length?w.Persons[fl.CommanderPersonId].ForceId:26;
         if(f==alreadyGone)fl.NavigationFlags|=1;
         if(f!=enemy)continue;
-        if(!chosen&&(fl.NavigationFlags&1)==0){chosen=true;if(fleetPresent)continue;}
+        if(!chosen&&(fl.NavigationFlags&1)==0){chosen=true;activeEnemy=Array.IndexOf(w.Fleets,fl);if(fleetPresent)continue;}
         fl.NavigationFlags|=1;
     }
     if(!chosen)throw new InvalidOperationException("Base fixture had no active #19 fleet to retain.");
@@ -40,6 +43,14 @@ foreach(var (fleetPresent,preloaded187) in mapMode ? new[]{(false,false),(false,
             throw new InvalidOperationException("Base scenario unexpectedly preholds material, map or proof.");
         if(preloaded187)w.Items[187].Flags|=4;
         Console.WriteLine($"Fixed scenario initial #187 ownership explicitly supplied: {preloaded187}; no Veracruz live state transferred.");
+    }
+    if(rumorMode)
+    {
+        // Controlled fixture only: a publicly known enemy and a trained, healthy staff officer.
+        w.Persons[w.Forces[enemy].LeaderPersonId].TalkMark=1;
+        w.FlagshipCabinPersonIds[29]=32;
+        w.Persons[32].Stats[3]=100; w.Persons[32].Stats[5]=100;
+        w.Persons[32].SeaExp=300000; w.Persons[32].TradeExp=300000;
     }
     var lockOthers=new EventStateSnapshot(Enumerable.Range(1,399).Where(i=>i!=88&&(!mapMode||i!=263)&&(!materialMode||i is not (89 or 159 or 161))).ToDictionary(i=>i,_=>new EventRecordState{Locked=true}));
     var s=GameSession.StartGame(w,data.Texts,GameOptions.Original,new MemorySaveSlotStore(),new FileWorldSource(data.SavesDir),data.Library,lockOthers,resumeFromSave:true);
@@ -77,6 +88,66 @@ foreach(var (fleetPresent,preloaded187) in mapMode ? new[]{(false,false),(false,
        s.PlayedEvents.Contains(88)==!fleetPresent&&((w.EventFlags[1]&(1u<<18))!=0)==!fleetPresent&&
        (w.Items[180].Flags&4)==0,"public last share, dissolution, and E88 flag");
     Console.WriteLine($"PASS isolated Porto Velho: #19 active-fleet {(fleetPresent?1:0)}, player/#19 {Share(player)}/{Share(enemy)}, recommendations kept {keeps}, +{w.WorldTick-tick} ticks, #19 capital {w.Forces[enemy].CapitalTownId}, E88 {s.PlayedEvents.Contains(88)}, public dissolution {announced}, #180 not obtained; {string.Join(" | ",lines)}");
+    if(rumorMode)
+    {
+        // Existing public recommendation attempt above is the negative control in the same world:
+        // no spend, no time, no shares, no role/intel/plot change.
+        Check(s.Screen.TownInfo?.FacilityOpen.ElementAtOrDefault(4)==true,"public tavern exists");
+        Send(new EnterFacility(4));Drain();
+        Check(s.Pending.Screen==ScreenId.TavernMenu,"public tavern opened");
+        Console.WriteLine($"Public tavern {string.Join('|',s.Pending.MenuOptions!.Select(m=>m.Text))}; fixture high experience/int/luck on #32, #19 intel=1 and retained fleet #{activeEnemy}, no RNG edits.");
+        Check(s.Pending.MenuOptions?.Any(m=>m.Index==3&&m.Enabled)==true,"single fixture must expose public plan");
+        Send(new SelectTavernMenu(3));Drain();
+        Check(s.Pending.Screen==ScreenId.PlanMenu,"public PlanMenu");
+        Console.WriteLine("Plan options "+string.Join('|',s.Pending.MenuOptions!.Select(x=>x.Text)));
+        Check(s.Pending.MenuOptions?.Any(x=>x.Index==8&&x.Enabled&&x.Text=="壞話")==true,"single fixture must expose public rumor");
+        var staff = w.Persons[32]; var targetLeader=w.Persons[w.Forces[enemy].LeaderPersonId];
+        static int SetupScheming(Person p)=>(AbilityRules.ModStat(p,3)+AbilityRules.ModStat(p,5))*(AbilityRules.CompositeLevel(p)+100)/150;
+        int staffValue=SetupScheming(staff), leaderValue=SetupScheming(targetLeader);
+        Check(staffValue==400&&leaderValue==137&&staffValue-leaderValue/2==332,"explicit fixture ability, healthy, no scheming equipment");
+        Console.WriteLine($"Fixture derived scheming at send: staff {staffValue}, target leader {leaderValue}, E-prime {staffValue-leaderValue/2}; no RNG edited.");
+        Send(new ChooseMenuItem(8));Drain();
+        var forces=s.Pending.Panel as SelectListPanel??throw new InvalidOperationException("No public force choices");
+        int ep=forces.Ids.ToList().IndexOf(enemy);Check(ep>=0,"#19 available");
+        Send(new ChooseMenuItem(ep));Drain();
+        var ports=s.Pending.Panel as SelectListPanel??throw new InvalidOperationException("No public port choices");
+        int tp=ports.Ids.ToList().IndexOf(town);Check(tp>=0,"last town available");
+        Send(new ChooseMenuItem(tp));Drain();
+        Check(s.Pending.Kind==PendingKind.YesNo&&s.Pending.Text?.Contains("埃斯康特軍")==true,"specific public confirmation");
+        Console.WriteLine("Public targeted confirmation: "+s.Pending.Text);
+        int fromCommit=s.DialogLog.Count;
+        Check(s.AnswerYesNo(true).Accepted,"submit one rumor");
+        Drain();
+        Check(s.Pending.Screen==ScreenId.TavernMenu&&w.WorldTick==48&&w.Forces[player].TreasuryGold==gold-1000,"one public submission, +48 tick and -1000");
+        Send(new SelectTavernMenu(4));Drain();
+        for(int d=0;d<12&&!s.DialogLog.Skip(fromCommit).Any(l=>l.MsgId is 399 or 400);d++)
+        {
+            Send(new EnterFacility(8));Drain(); Check(s.Pending.Screen==ScreenId.InnMenu,"public wait at inn");
+            Send(new SelectInnMenu(0));Drain();
+            Check(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==1387&&s.AnswerYesNo(true).Accepted,"explicit one-gold lodging fee");Drain();
+            Check(s.Pending.Screen==ScreenId.InnMenu,"public overnight complete");
+            Send(new SelectInnMenu(2));Drain();
+            if(w.WorldTick<=432) Check(Share(player)==99&&Share(enemy)==1&&s.Screen.TownInfo!.TopForces.Any(x=>x.ForceId==enemy&&x.ShowCapitalFlag&&x.FleetCount==1)&&(w.Fleets[activeEnemy].NavigationFlags&1)==0&&!s.PlayedEvents.Contains(88),"same actual fleet present through the last public pre-settlement observation");
+            Console.WriteLine($"Wait t{w.WorldTick}; public player/#19 shares {Share(player)}/{Share(enemy)}, gold {s.Screen.TownInfo?.TreasuryGold}; #19 public capital/fleets {string.Join(',',s.Screen.TownInfo!.TopForces.Where(x=>x.ForceId==enemy&&x.ShowCapitalFlag).Select(x=>x.FleetCount))}.");
+        }
+        var result=s.DialogLog.Skip(fromCommit).ToArray();
+        bool success=result.Any(x=>x.MsgId==399), failed=result.Any(x=>x.MsgId==400);
+        bool announcedAfter=result.Any(x=>x.MsgId==363&&x.Text.Contains("埃斯康特軍"));
+        Check(success&&!failed&&result.Count(x=>x.MsgId==398)==1&&result.Count(x=>x.MsgId==399)==1&&w.WorldTick==480&&w.Forces[player].TreasuryGold==gold-1009,"exactly one rumor, t480, minus thousand and nine one-gold stays");
+        Console.WriteLine($"Public outcome: {string.Join(" | ",result.Where(x=>x.MsgId is 398 or 399 or 400 or 363).Select(x=>x.Text))}");
+        if(success)
+        {
+            int forceAfter=w.Fleets[activeEnemy].CommanderPersonId<w.Persons.Length?w.Persons[w.Fleets[activeEnemy].CommanderPersonId].ForceId:26;
+            Console.WriteLine($"Retained fixture fleet {activeEnemy}, after public settlement diagnostic NavigationFlags={w.Fleets[activeEnemy].NavigationFlags}, commander force={forceAfter}.");
+            Check(Share(player)==99&&Share(enemy)==0&&announcedAfter&&(w.Fleets[activeEnemy].NavigationFlags&1)!=0&&
+                  activeEnemy==23&&forceAfter==26&&w.Forces[enemy].CapitalTownId==98&&s.PlayedEvents.Count(i=>i==88)==1&&s.EventRecordState(88).Completed&&(w.ProtagonistFlags&3)==2,
+                "rumor removed final share despite one active fleet, aired dissolution and E88");
+        }
+        Check(w.Forces[player].DiplomaticStates[enemy]!=2&&(w.Items[180].Flags&4)==0&&(w.Items[198].Flags&4)==0&&own.CurrentTownId==town,
+            "no combat, no separate material/proof, stayed in port");
+        Console.WriteLine($"PASS public last-share rumor settled at t{w.WorldTick}, successful {success}, E88 {s.PlayedEvents.Contains(88)}, #180 not held, only one plan.");
+        continue;
+    }
     if(!materialMode||fleetPresent)continue;
     Check(s.EventRecordState(88).Completed&&!s.PlayedEvents.Contains(159)&&!s.PlayedEvents.Contains(89)&&
           !s.PlayedEvents.Contains(161)&&(w.Items[180].Flags&4)==0&&(w.Items[198].Flags&4)==0,"no pre-completed continuation state");
