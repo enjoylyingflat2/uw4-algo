@@ -5,9 +5,12 @@ using Uw4.Core.Flow;
 using Uw4.Core.Persistence;
 
 var data=BotSession.GameData.Load(args[0]);
-bool village=args.Skip(1).Contains("brest-village");
+bool materialBrest=args.Skip(1).Contains("brest-veracruz");
+bool materialMadeira=args.Skip(1).Contains("madeira-veracruz");
+bool toMaterial=materialBrest||materialMadeira;
+bool village=materialBrest||args.Skip(1).Contains("brest-village");
 bool brest=village||args.Skip(1).Contains("brest-direct");
-bool southern=args.Skip(1).Contains("madeira-havana-south");
+bool southern=materialMadeira||args.Skip(1).Contains("madeira-havana-south");
 bool withRest=southern||args.Skip(1).Contains("madeira-havana-rest");
 bool continueMadeira=withRest||args.Skip(1).Contains("madeira-havana");
 foreach(int holds in (brest||continueMadeira?new[]{16}:new[]{9,16}))
@@ -27,7 +30,7 @@ foreach(int holds in (brest||continueMadeira?new[]{16}:new[]{9,16}))
         foreach(int slot in new[]{16,18})ships[1].RoomTypes[slot]=9;
     }
     if(ships.Sum(h=>h.RoomTypes.Count(r=>r==9))!=holds)throw new InvalidOperationException("Room fixture changed");
-    var st=new EventStateSnapshot(Enumerable.Range(1,400).ToDictionary(i=>i,_=>new EventRecordState{Locked=true}));
+    var st=new EventStateSnapshot(Enumerable.Range(1,400).Where(i=>!toMaterial||i!=121).ToDictionary(i=>i,_=>new EventRecordState{Locked=true}));
     var s=GameSession.StartGame(w,data.Texts,GameOptions.Original,new MemorySaveSlotStore(),new FileWorldSource(data.SavesDir),data.Library,st,resumeFromSave:true);
     Drain(s);
     Send(s,new EnterFacility(3));Drain(s);
@@ -126,8 +129,28 @@ foreach(int holds in (brest||continueMadeira?new[]{16}:new[]{9,16}))
             (southern?(!havana||w.WorldTick!=3602||ships.Sum(h=>(int)h.Water)!=196||ships.Sum(h=>(int)h.Food)!=203):
                 (havana||fleet.Fatigue!=100||w.WorldTick!=(withRest?3408u:2400u))))
             throw new InvalidOperationException($"Unexpected Madeira-Havana comparison outcome: {Info(s)}");
-        bool Hop((int X,int Y)[] north,string port,int portId)
-        {
+    }
+    if(toMaterial)
+    {
+        if(fleet.CurrentTownId!=61)throw new InvalidOperationException("Expected completed public docking at Havana");
+        uint t=w.WorldTick;
+        Send(s,new EnterFacility(8));Drain(s);
+        Send(s,new SelectInnMenu(1));Drain(s);
+        Send(s,new SelectInnDaysMenu(1));Drain(s);
+        for(int i=0;i<12&&s.Pending.Kind==PendingKind.YesNo;i++){if(!s.AnswerYesNo(s.Pending.MsgId!=99).Accepted)throw new InvalidOperationException(Info(s));Drain(s);}
+        Send(s,new SelectInnMenu(2));Drain(s);
+        if(w.WorldTick-t!=480)throw new InvalidOperationException("Expected ten-day Havana rest");
+        if(!Hop(new[]{(10536,7352),(10104,7368),(9304,7832)},"委拉克路斯",65))
+            throw new InvalidOperationException($"Did not reach Veracruz safely: {Info(s)}");
+        uint dock=w.WorldTick;
+        Send(s,new EnterFacility(11));Drain(s);
+        if(!s.PlayedEvents.Contains(121)||(w.Items[187].Flags&4)==0||w.WorldTick!=dock||
+            (w.Items[197].Flags&4)!=0||dock!=(brest?3021u:4953u)||w.Towns[65].ForceShares.Any(a=>a.ForceId==w.PlayerForceId&&a.SharePercent>0))
+            throw new InvalidOperationException($"E121 did not produce material #187 after the public crossing: {Info(s)}");
+        Console.WriteLine($"{(brest?"Brest via Azores":"Madeira via south")}, Veracruz E121/#187 at {dock}, treasury {w.Forces[w.PlayerForceId].TreasuryGold}; no contract and no proof.");
+    }
+    bool Hop((int X,int Y)[] north,string port,int portId)
+    {
         Send(s,new EnterFacility(3));Drain(s);
         uint before=w.Forces[w.PlayerForceId].TreasuryGold;
         Yes(s);
@@ -154,9 +177,8 @@ foreach(int holds in (brest||continueMadeira?new[]{16}:new[]{9,16}))
             Drain(s);
         }
         bool landed=fleet.CurrentTownId==portId&&s.Pending.Screen==ScreenId.TownSceneView;
-        Console.WriteLine($"From Madeira via Saint John, {port} reached {landed}; index {index}, water {ships.Sum(h=>(int)h.Water)}, food {ships.Sum(h=>(int)h.Food)}, crew {ships.Sum(h=>(int)h.SailorCount)}, fatigue {fleet.Fatigue}; {Info(s)}");
+        Console.WriteLine($"Caribbean {port} reached {landed}; index {index}, water {ships.Sum(h=>(int)h.Water)}, food {ships.Sum(h=>(int)h.Food)}, crew {ships.Sum(h=>(int)h.SailorCount)}, fatigue {fleet.Fatigue}; {Info(s)}");
         return landed;
-        }
     }
 }
 static int Signed(int x)=>((x+128)&255)-128;
