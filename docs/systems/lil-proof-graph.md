@@ -4,7 +4,7 @@
 
 | 海域 | 真證 | 材料的直接入口（兩件都要） | 合成入口／人員 |
 |---|---|---|---|
-| 北海 | #148 | E108 倫敦、遺跡 #0 已探→#174；E132 阿姆斯特丹酒館→#181。 | E133 北海碼頭，費南德在主隊或卡米爾加入→#155。 |
+| 北海 | #148 | 倫敦 E287→交易所 E290 交兩艙葡萄酒，開城門；帶阿姆斯特丹地圖 #162 探遺跡 #0→E108 給 #174。E132 阿姆斯特丹酒館→#181。 | E133 北海碼頭，費南德在主隊或卡米爾加入→#155。 |
 | 地中海 |  #149 | E47 海雷丁已滅或被威壓→#175；E301→伊斯坦堡公會／城門→探遺跡 #8→E110→#182。 | E147 地中海碼頭，費南德在主隊→#156。 |
 | 非洲 | #150 | E117 聖喬治、遺跡 #10 已探→#176；索法拉 E37/E38（埃斯皮諾沙滅亡或被威壓、非洲第一）→#183。 | E138 非洲碼頭，人物 #17 在主隊→#157。 |
 | 印度洋 | #151 | E140 首名＋納哥普爾滅亡或被威壓→#177；E306→E307→E308，巴斯拉公會驗九種香料各一→#184。 | E141 印度洋旅館，費南德在主隊→#158。 |
@@ -14,4 +14,6 @@
 
 規劃可重用 [劇情在隊判定](crew-proxy.md)；「已加入」可兼任有效地方提督，「在主隊」不能以已加入代替。北海、東亞、新大陸不需要兩位都收才能滿足合成 OR。提前估算跨區物件及港口權限；例如東南亞白金的已知途徑跨新大陸、非洲，鍊金術書只能開一港一格。
 
-**證據與範圍：** 固定 Core `0132cf31779b143fb459e90da81ffb80f49471c4` 的 [觸發表](https://github.com/enjoylyingflat2/uw4-game/blob/0132cf31779b143fb459e90da81ffb80f49471c4/data/event_all_triggers_2.json)、[腳本](https://github.com/enjoylyingflat2/uw4-game/blob/0132cf31779b143fb459e90da81ffb80f49471c4/data/event_all_scripts_2.json)。細節見[地中海](lil-mediterranean-proof.md)、[印度洋](lil-indian-ocean-proof.md)、[東南亞](lil-southeast-asia-proof.md)、[新大陸](lil-newworld-proof.md)、[結局](lil-ending-gate.md)。全七區的材料與合成入口已列，北海及東亞的完整上游、索法拉兩支腳本條件與拿證後的回收事件仍待細查；**未做同局通關或定點實測，不作速度成績**。
+北海上游以 [更新版觸發表](https://github.com/enjoylyingflat2/uw4-game/blob/dd96b81408e8e2dd0a79388c8728e685b42c9844/data/event_all_triggers_2.json) 複核：E290 直接要求 E287 與葡萄酒×2；倫敦公會 E288 **不是** E290 的完成位前置。是否仍為某條操作的必要入口須另對拍。攻略稱 E132 先收克利福德的信；事件有額外旗標欄，未解碼前不把整條攻略順序定為硬門檻。
+
+**證據與範圍：** 固定 Core `0132cf31779b143fb459e90da81ffb80f49471c4` 的 [觸發表](https://github.com/enjoylyingflat2/uw4-game/blob/0132cf31779b143fb459e90da81ffb80f49471c4/data/event_all_triggers_2.json)、[腳本](https://github.com/enjoylyingflat2/uw4-game/blob/0132cf31779b143fb459e90da81ffb80f49471c4/data/event_all_scripts_2.json)。細節見[地中海](lil-mediterranean-proof.md)、[印度洋](lil-indian-ocean-proof.md)、[東南亞](lil-southeast-asia-proof.md)、[新大陸](lil-newworld-proof.md)、[結局](lil-ending-gate.md)。全七區的材料與合成入口已列，北海染料及東亞的完整上游、索法拉兩支腳本條件與拿證後的回收事件仍待細查；**未做同局通關或定點實測，不作速度成績**。
