@@ -44,7 +44,9 @@ bool eastAfrica=eastGeorge||modeArg=="legal-east-africa";
 bool eastSocotra=eastAfrica||modeArg=="legal-east-socotra";
 bool asiaReturnRest=modeArg=="legal-east-return-rest";
 bool asiaReturn=asiaReturnRest||modeArg=="legal-east-return";
-bool asiaMacau=modeArg=="legal-east-return-macau";
+bool asiaReturnRefit=modeArg=="legal-east-return-refit";
+bool asiaReturnIndia=modeArg=="legal-east-return-14holds-stop";
+bool asiaMacau=asiaReturnRefit||asiaReturnIndia||modeArg=="legal-east-return-macau";
 bool asiaSeoul=asiaMacau||asiaReturn||modeArg=="legal-east-seoul";
 bool asia=asiaSeoul||modeArg is "legal-east-aceh" or "legal-east-brunei";
 bool asiaBrunei=asiaSeoul||modeArg=="legal-east-brunei";
@@ -223,7 +225,9 @@ foreach(bool buy in new[]{false,true})
     if(asia) ReachAceh(s,asiaBrunei);
     if(asiaSeoul) ReachSeoul(s);
     if(asiaReturn) ProbeSeoulReturn(s,asiaReturnRest);
-    if(asiaMacau) ProbeMacauReturn(s);
+    if(asiaMacau) ProbeMacauReturn(s,asiaReturnRefit);
+    if(asiaReturnRefit) ProbeRefittedMalacca(s);
+    if(asiaReturnIndia) ProbeMalaccaStop(s);
     if(eastAfrica) ReachEastAfrica(s,eastGeorge,eastAlex);
     if(continueWest) ReachSocotra(s,skipKarachi,mogadishu,sofala,george,georgeRefit,skipLuandaRest,north,fullNorth,tackNorth,toIberia,toLisbon,toMed,toAlex,cashProbe,london,atlantic);
     if(returning){
@@ -417,7 +421,7 @@ static void ProbeSeoulReturn(GameSession s,bool rest)
     }
     throw new InvalidOperationException("Fixed boundary no longer stops before Manila: "+Info(s));
 }
-static void ProbeMacauReturn(GameSession s)
+static void ProbeMacauReturn(GameSession s,bool refit)
 {
     var w=s.World; var fleet=w.Fleets[w.PlayerFleetId]; var force=w.Forces[w.PlayerForceId];
     if(fleet.CurrentTownId!=57||!s.PlayedEvents.Contains(162)||(w.Items[186].Flags&4)==0)
@@ -431,17 +435,73 @@ static void ProbeMacauReturn(GameSession s)
     Console.WriteLine($"Quanzhou rest ends with treasury {force.TreasuryGold}; net cash {((long)force.TreasuryGold-quanzhou)}.");
     ManualLeg(s,56,"澳門",new[]{(33288,7288),(32888,7576),(32680,7544)},0,0,0,0,harborManeuver:true);
     Console.WriteLine($"Macau actual dock {w.WorldTick}, treasury {force.TreasuryGold}.");
+    if(refit)
+    {
+        if(w.WorldTick!=12409||force.TreasuryGold!=74129)throw new InvalidOperationException("Macau comparison start changed");
+        var crew=fleet.ShipInstanceIds.Where(i=>i!=208).Select(i=>w.Ships[i].SailorCount).ToArray();
+        var staff=w.FlagshipCabinPersonIds.ToArray();
+        int old=s.DialogLog.Count;
+        RefitSupplies(s,escort:true);
+        if(w.WorldTick!=12505||!crew.SequenceEqual(fleet.ShipInstanceIds.Where(i=>i!=208).Select(i=>w.Ships[i].SailorCount))||
+           !staff.SequenceEqual(w.FlagshipCabinPersonIds))
+            throw new InvalidOperationException("Refit changed roster or did not take two days");
+        Console.WriteLine($"PASS real Macau 18 stores, same crew/cabins, treasury 74129->{force.TreasuryGold}; public messages {string.Join(',',s.DialogLog.Skip(old).Select(e=>e.MsgId))}.");
+    }
     if(fleet.Fatigue>=35)Rest(s);
     ManualLeg(s,81,"吉阿丁",new[]{(32120,8840),(31944,8840)},0,0,0,0,harborManeuver:true);
     int before=force.SeaAreaInfluence[4]; uint tick=w.WorldTick,gold=force.TreasuryGold;
     if((w.RuinStates[24]&1)!=0||before>=2000)throw new InvalidOperationException("Expected unvisited Southeast ruin below 2000");
     Send(s,new EnterFacility(11));Drain(s);
     Console.WriteLine($"Ruin observations: state {w.RuinStates[24]}, influence {before}->{force.SeaAreaInfluence[4]}, cash {cash} / {gold}->{force.TreasuryGold}; inventory 178/185/186/167/184 {string.Join(',',new[]{178,185,186,167,184}.Select(i=>w.Items[i].Flags&4))}; last dialogues {string.Join(',',s.DialogLog.TakeLast(6).Select(d=>d.MsgId))}.");
-    if((w.RuinStates[24]&1)==0 || tick!=13818 || force.SeaAreaInfluence[4]!=before+40 || w.WorldTick!=tick||force.TreasuryGold!=gold||
+    if((w.RuinStates[24]&1)==0 || (!refit && tick!=13818) || force.SeaAreaInfluence[4]!=before+40 || w.WorldTick!=tick||force.TreasuryGold!=gold||
        (w.Items[178].Flags&4)!=0||(w.Items[185].Flags&4)!=0||(w.Items[186].Flags&4)==0 ||
        (w.Items[167].Flags&4)==0||(w.Items[184].Flags&4)==0)
         throw new InvalidOperationException("Expected free, zero-time ruin #24 without SEA materials: "+Info(s));
     Console.WriteLine($"PASS Macau route with prerequisite #24: {start}->{tick} (+{tick-start}); influence {before}->{force.SeaAreaInfluence[4]}, ruin no fee/no time, treasury {cash}->{gold}; #186/#167/#184 retained and no #178/#185.");
+}
+static void ProbeRefittedMalacca(GameSession s)
+{
+    var w=s.World; var fleet=w.Fleets[w.PlayerFleetId]; var force=w.Forces[w.PlayerForceId];
+    var ships=fleet.ShipInstanceIds.Where(i=>i!=208).Select(i=>w.Ships[i]).ToArray();
+    if(fleet.CurrentTownId!=81||(w.RuinStates[24]&1)==0||ships.Sum(i=>i.RoomTypes.Count(r=>r==9))!=18)
+        throw new InvalidOperationException("Missing true refitted Gia Dinh state: "+Info(s));
+    uint inPort=w.WorldTick,gold=force.TreasuryGold;
+    Rest(s); // Same ten-day rest policy as the 14-room comparison.
+    uint depart=w.WorldTick;
+    Console.WriteLine($"Refitted Gia Dinh rest {inPort}->{depart}, treasury {gold}->{force.TreasuryGold}.");
+    ManualLeg(s,47,"麻六甲",new[]{(31880,9960),(31720,10024),(31400,9832),(31320,9736)},16036,142,147,77,harborManeuver:true);
+    if(depart!=14392||fleet.CurrentTownId!=47||force.TreasuryGold!=109082||ships.Sum(i=>(int)i.SailorCount)!=215||
+       (w.Items[167].Flags&4)==0||(w.Items[184].Flags&4)==0||(w.Items[186].Flags&4)==0)
+        throw new InvalidOperationException("Missing expected legal Malacca arrival or retained materials");
+    Console.WriteLine($"PASS refitted to Malacca: {depart}->{w.WorldTick}, treasury {force.TreasuryGold}; #24 and #167/#184/#186 retained.");
+}
+static void ProbeMalaccaStop(GameSession s)
+{
+    var w=s.World; var fleet=w.Fleets[w.PlayerFleetId]; var force=w.Forces[w.PlayerForceId];
+    var ships=fleet.ShipInstanceIds.Where(i=>i!=208).Select(i=>w.Ships[i]).ToArray();
+    uint start=w.WorldTick,cash=force.TreasuryGold;
+    if(start!=13818||fleet.CurrentTownId!=81||(w.RuinStates[24]&1)==0||(w.Items[186].Flags&4)==0||cash!=86090)
+        throw new InvalidOperationException("Missing the actual Gia Dinh state: "+Info(s));
+    Rest(s);
+    uint depart=w.WorldTick;
+    if(depart!=14298||force.TreasuryGold!=86080||fleet.Fatigue!=0)
+        throw new InvalidOperationException("Gia Dinh rest changed: "+Info(s));
+    try
+    {
+        ManualLeg(s,47,"麻六甲",new[]{(31880,9960),(31720,10024),(31400,9832),(31320,9736)},0,0,0,0,harborManeuver:true);
+    }
+    catch(InvalidOperationException ex) when(s.Pending.Screen==ScreenId.OceanSceneView && s.Screen.Ocean?.Water==0 && s.Screen.Ocean?.Food==0)
+    {
+        if(w.WorldTick!=15840||fleet.CurrentTownId==47||ships.Sum(i=>(int)i.Water)!=0||ships.Sum(i=>(int)i.Food)!=0||
+           ships.Sum(i=>(int)i.SailorCount)!=215||fleet.Fatigue!=82||
+           s.Screen.Ocean?.FleetX!=31806||s.Screen.Ocean?.FleetY!=9992||
+           (w.Items[167].Flags&4)==0 || (w.Items[184].Flags&4)==0 || (w.Items[186].Flags&4)==0 ||
+           (w.RuinStates[24]&1)==0 || s.PlayedEvents.Contains(229))
+            throw new InvalidOperationException("The fixed stop changed: "+Info(s),ex);
+        Console.WriteLine($"PASS guarded Gia Dinh westbound {start}->{depart}->{w.WorldTick}; zero water/food, 215 crew, fatigue82; cash {cash}->{force.TreasuryGold}; no Malacca/Calicut or E229; #24 and #167/#184/#186 retained.");
+        return;
+    }
+    throw new InvalidOperationException("Fixed departure unexpectedly reached Malacca: "+Info(s));
 }
 static void ReachEastAfrica(GameSession s,bool eastGeorge,bool eastAlex)
 {
