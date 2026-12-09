@@ -48,12 +48,31 @@ int scan=s.EventScans.Count;
 Send(new EnterFacility(0));Dialogs(true);
 Console.WriteLine($"Indochina E141 {s.PlayedEvents.Contains(141)}, flag4 {w.EventFlags[0]&16}, UI {s.Pending.Screen}, scans {string.Join(';',s.EventScans.Skip(scan).Select(q=>$"{q.Kind}/{q.W1}/{q.W2}"))}, {string.Join(" | ",s.DialogLog.TakeLast(5).Select(l=>l.Text))}");
 if(!s.PlayedEvents.Contains(141) && s.Pending.Screen==ScreenId.TownSceneView){Send(new EnterFacility(0));Dialogs(true);Console.WriteLine($"Second documented entry E141 {s.PlayedEvents.Contains(141)}, flag4 {w.EventFlags[0]&16}, events {string.Join(',',s.PlayedEvents)}, UI {s.Pending.Screen}; {string.Join(" | ",s.DialogLog.TakeLast(5).Select(l=>l.Text))}");}
-bool Hop(int id,string name,(int X,int Y)[] via){
+bool MainFleet(int person)=>w.Persons[person].ForceId==w.PlayerForceId&&!w.Fleets.Where((x,i)=>i!=w.PlayerFleetId).Any(x=>(x.NavigationFlags&1)==0&&x.CommanderPersonId==person);
+Check(w.WorldTick==1354&&f.CurrentTownId==49&&s.PlayedEvents.Contains(141)&&s.PlayedEvents.Contains(142)&&MainFleet(28),"same confirmed Manila E141");
+Check(MainFleet(14)&&!MainFleet(25)&&(w.Items[178].Flags&4)==0,"James present and no Sevi/material at start");
+if(args.Length==1){Console.WriteLine("PASS original Manila t1354 E141/E142, #28 retained, E134/#178 absent.");return;}
+Check(args.Length==2&&args[1]=="calicut-sevi","known continuation mode");
+if(s.Pending.Screen==ScreenId.PlazaMenu){Send(new LeaveFacility());Dialogs();}
+uint baseGold=force.TreasuryGold;
+Console.WriteLine($"Continuation starts t{w.WorldTick}, public gold {s.Screen.TownInfo?.TreasuryGold}; W/F/C {ship.Water}/{ship.Food}/{ship.SailorCount}; fatigue {f.Fatigue}.");
+if(!Hop(48,"汶萊",new[]{(33208,8488),(32440,9656)},true))return;
+if(!Hop(47,"麻六甲",new[]{(32152,9688),(31720,10024),(31400,9832),(31320,9736)},true))return;
+if(!Hop(80,"阿鎮",new[]{(31224,9720),(30856,9352),(30792,9400)},true))return;
+if(!Hop(44,"錫蘭",new[]{(30856,9352),(29160,9352),(28856,9384),(28856,9256)},true))return;
+if(!Hop(42,"卡利亥特",new[]{(28456,9144),(28440,8853)},true))return;
+uint t=w.WorldTick, before=force.TreasuryGold;
+Send(new EnterFacility(0));Dialogs();
+Check(t==4074&&w.WorldTick==t&&before==37748&&force.TreasuryGold==before&&baseGold==38974&&s.PlayedEvents.Contains(134)&&MainFleet(25)&&MainFleet(28)&&MainFleet(14)&&
+      s.PlayedEvents.Contains(141)&&s.PlayedEvents.Contains(142)&&(w.Items[178].Flags&4)==0,"actual E134 recruit Sevi, preserve opening; no #178");
+Console.WriteLine($"PASS E134 at t{t}->{w.WorldTick}: Sevi joined, entry gold {before}->{force.TreasuryGold}, route gold {baseGold}->{force.TreasuryGold}, E141/E142 retained, #178 absent; {string.Join(" | ",s.DialogLog.TakeLast(6).Select(l=>l.Text))}.");
+bool Hop(int id,string name,(int X,int Y)[] via,bool continuation=false){
  if(s.Pending.Screen!=ScreenId.OceanSceneView){
- Send(new EnterFacility(3));Dialogs(true);
+ Send(new EnterFacility(3));Dialogs(!continuation);
  if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==54)Yes();
  Console.WriteLine($"Dep {name} tick {w.WorldTick}, {ship.Water}/{ship.Food}/{ship.SailorCount}, fatigue {f.Fatigue}, gold {force.TreasuryGold}");
- Send(new SelectPierMenu(0));Dialogs();Send(new SelectDepartMenu(0));Dialogs(true); }
+ if (continuation && s.Pending.Screen!=ScreenId.PierMenu) {Console.WriteLine($"FIRST STOP in port for {name}: {s.Pending.Screen} {s.Pending.Text} at t{w.WorldTick}");return false;}
+ Send(new SelectPierMenu(0));Dialogs();Send(new SelectDepartMenu(0));Dialogs(!continuation); }
  int stage=0;
  int Signed(int n)=>((n+128)&255)-128;
  for(int i=0;i<2500;i++){
@@ -66,7 +85,7 @@ bool Hop(int id,string name,(int X,int Y)[] via){
   if(v.HalfSail!=slow)Send(new ToggleHalfSail(slow));
   int sail=Signed(v.SailAngle), target=slow?64:Math.Clamp(Signed(v.WindAngle-heading)/2,-40,40)/4*4;
   if(sail!=target)Send(new TurnSail(sail>target?-4:4));
-  Send(new SailStep(1,Heading:heading));Dialogs(true);
+  Send(new SailStep(1,Heading:heading));Dialogs(!continuation);
   if(s.Pending.Kind==PendingKind.YesNo){
    if(s.Pending.Text?.Contains(name)==true){Yes();
      if(f.CurrentTownId!=id)throw new Exception("Not docked");

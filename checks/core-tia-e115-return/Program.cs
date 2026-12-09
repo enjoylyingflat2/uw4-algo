@@ -99,8 +99,10 @@ if(s.Pending.Screen==ScreenId.PierMenu){Do(new SelectPierMenu(3));Drain();}
 var after=PublicInfluence();
 Check(after.total==41&&after.area==41,"observable regional and world total conserved");
 Console.WriteLine($"Portobelo final tick {w.WorldTick}, cash {pf.TreasuryGold}, regional/world {after.area}/{after.total}, player shares 64/67/68 = {Share(w,64)}/{Share(w,67)}/{Share(w,68)}.");
+bool viaHavana=args.Contains("veracruz-via-havana");
+bool veracruz=viaHavana||args.Contains("veracruz-first-gate");
 bool investHome=args.Contains("portobelo-commercial20");
-if(args.Contains("ruin21")||investHome)
+if(args.Contains("ruin21")||veracruz||investHome)
 {
    Check(w.WorldTick==641 && pf.TreasuryGold==48908 && (w.RuinStates[21]&1)==0&&s.Pending.Screen==ScreenId.TownSceneView,"untouched real homeport fixture");
    uint tick=w.WorldTick, cash=pf.TreasuryGold;
@@ -132,10 +134,104 @@ if(args.Contains("ruin21")||investHome)
       }
    }
 }
+if(veracruz)
+{
+    var atHome=PublicInfluence();
+    Check(w.WorldTick==641&&pf.TreasuryGold==48908&&Share(w,64)==2&&atHome==(71,71)&&
+        (w.RuinStates[21]&1)!=0&&!s.PlayedEvents.Contains(32),"same live Tia route anchor after Portobelo first discovery");
+    Do(new EnterFacility(3));Drain();
+    if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==54){Check(s.AnswerYesNo(true).Accepted,"public Portobelo refill");Drain();}
+    uint paid=48908-pf.TreasuryGold;
+    Do(new SelectPierMenu(0));Drain();Do(new SelectDepartMenu(0));Drain();
+    var depart=s.Screen.Ocean;
+    Console.WriteLine($"Veracruz departure t{w.WorldTick}, public refill paid {paid}, stores {depart?.Water}/{depart?.Food}, fatigue {depart?.Fatigue}");
+    if(viaHavana)
+    {
+        if(!Leg(61,"哈瓦那",new[]{(11432,8104),(10520,7704),(10536,7352),(10856,7416)}))
+        {
+            ReportStop("Havana voyage");
+            return;
+        }
+        var port=s.Screen.TownInfo;
+        Check(port?.TownId==61&&s.Pending.Screen==ScreenId.TownSceneView&&Share(w,64)==2,"actual Havana dock with Jamaica eligibility");
+        Console.WriteLine($"Havana dock t{w.WorldTick}, gold {pf.TreasuryGold}, guild shown {port!.FacilityOpen[5]}, own share {Share(w,61)}.");
+        if(!port.FacilityOpen[5]){ReportStop("Havana guild closed");return;}
+        Do(new EnterFacility(5));Drain();
+        Do(new SelectGuildMenu(0));Drain();
+        bool sells=s.Pending.ItemIds?.Contains(173)==true;
+        Console.WriteLine($"Havana shop #173 available {sells}; UI list {string.Join(',',s.Pending.ItemIds??Array.Empty<int>())}.");
+        if(!sells)
+        {
+           Check(w.WorldTick==2328&&pf.TreasuryGold==48396&&s.Pending.Screen==ScreenId.ItemSelectView&&s.Pending.ItemIds!.SequenceEqual(new[]{13})&&
+             Share(w,64)==2&&(w.Items[173].Flags&4)==0&&!s.PlayedEvents.Contains(32)&&w.Persons[36].ForceId!=w.PlayerForceId,
+             "actual Havana observed stock and no payment/movement at first stop");
+           Console.WriteLine("PASS Havana t2328: public shelf has only #13. No #173 quote or payment, no continued sailing to Veracruz; Jamaica remains 2%.");
+           return;
+        }
+        Do(new SelectItemSlot(173));Drain();
+        Do(new ConfirmItemInfo());Drain();
+        string quote=s.Pending.Text??"";
+        string normalized=quote.Normalize(System.Text.NormalizationForm.FormKC).Replace(",","");
+        Console.WriteLine($"Havana #173 public quote msg {s.Pending.MsgId}: {quote}");
+        if(s.Pending.Kind!=PendingKind.YesNo||s.Pending.MsgId!=1260||!System.Text.RegularExpressions.Regex.IsMatch(normalized,@"(?<!\d)2000(?!\d)")||pf.TreasuryGold<2000)
+        {
+            if(s.Pending.Kind==PendingKind.YesNo){Check(s.AnswerYesNo(false).Accepted,"decline changed public quote");Drain();}
+            ReportStop("Havana quote outside verified price");
+            return;
+        }
+        var purchase=(w.WorldTick,pf.TreasuryGold);
+        Check(s.AnswerYesNo(true).Accepted,"buy exact publicly quoted #173");Drain();
+        Check(w.WorldTick==purchase.WorldTick&&purchase.TreasuryGold-pf.TreasuryGold==2000&&(w.Items[173].Flags&4)!=0,"formal #173 in holdings at exact payment");
+        if(s.Pending.Screen==ScreenId.ItemSelectView){Do(new CancelItemSelect());Drain();}
+        Do(new SelectGuildMenu(5));Drain();
+        Console.WriteLine($"Bought actual #173 for 2000 at t{w.WorldTick}, treasury {pf.TreasuryGold}.");
+        uint departureCash=pf.TreasuryGold;
+        Do(new EnterFacility(3));Drain();
+        if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==54){Check(s.AnswerYesNo(true).Accepted,"public Havana refill");Drain();}
+        Console.WriteLine($"Havana pier public refill {departureCash-pf.TreasuryGold}, t{w.WorldTick}.");
+        Do(new SelectPierMenu(0));Drain();Do(new SelectDepartMenu(0));Drain();
+    }
+    var course=viaHavana
+      ?new[]{(10536,7352),(10104,7368),(9304,7832)}
+      :new[]{(11432,8104),(10520,7704),(10536,7352),(10104,7368),(9304,7832)};
+    if(Leg(65,"委拉克路斯",course))
+    {
+        Check(w.Fleets[w.PlayerFleetId].CurrentTownId==65&&s.Pending.Screen==ScreenId.TownSceneView,"true Veracruz dock");
+        uint dockedAt=w.WorldTick,cash=pf.TreasuryGold;
+        var beforeGate=PublicInfluence();
+        Console.WriteLine($"Veracruz Tia dock {dockedAt}, gold {cash}, shares Veracruz {Share(w,65)} Jamaica {Share(w,64)}, world {beforeGate.total}, public gate {s.Screen.TownInfo?.FacilityOpen[11]}.");
+        var gate=s.Submit(new EnterFacility(11));Drain();
+        Console.WriteLine($"Veracruz gate accepted {gate.Accepted}/{gate.Reason}; {string.Join("|",s.DialogLog.TakeLast(4).Select(x=>x.Text))}");
+        var postGate=PublicInfluence();
+        if(viaHavana)
+        {
+           Check(gate.Accepted&&s.Pending.Screen==ScreenId.TownSceneView&&
+             (w.RuinStates[20]&1)!=0&&beforeGate==(71,71)&&postGate==(101,101)&&
+             w.WorldTick==dockedAt&&pf.TreasuryGold==cash&&Share(w,64)==2&&
+             !s.PlayedEvents.Contains(32)&&w.Persons[36].ForceId!=w.PlayerForceId,
+             "actual #20 discovery from purchased map, still below E32");
+           Console.WriteLine($"PASS via Havana actual Veracruz #20 discovery at {dockedAt}, local/world 71->101, gold {cash}, gate zero fee/time, E160 {s.PlayedEvents.Contains(160)}, Jamaica 2%, #36 absent.");
+           return;
+        }
+        Check(gate.Accepted&&s.Pending.Screen==ScreenId.TownSceneView&&s.PlayedEvents.Contains(160)&&
+           s.DialogLog.Any(x=>x.Text?.Contains("沒有地圖就不能繼續前進")==true)&&
+           dockedAt==2640&&cash==48396&&paid==24&&w.WorldTick==dockedAt&&pf.TreasuryGold==cash&&
+           (w.Items[173].Flags&4)==0&&(w.RuinStates[20]&1)==0&&beforeGate==(71,71)&&postGate==beforeGate&&
+           Share(w,64)==2&&!s.PlayedEvents.Contains(32)&&w.Persons[36].ForceId!=w.PlayerForceId,
+           "expected exact legal Veracruz docking and true no-map E160 boundary.");
+        Console.WriteLine($"PASS actual Veracruz dock without map at {dockedAt}: name/sign visible yet E160 denied ruin #20. World {beforeGate.total}->{postGate.total}, gate fee/time zero, Jamaica 2%, #36 absent.");
+    }
+    else {ReportStop("Veracruz voyage"); return;}
+}
+void ReportStop(string label)
+{
+    var o=s.Screen.Ocean; var fleet=w.Fleets[w.PlayerFleetId];
+    Console.WriteLine($"{label}: first stop t{w.WorldTick}, screen {s.Pending.Screen}, x/y {o?.FleetX}/{o?.FleetY}, last dock {fleet.CurrentTownId}, navigation {fleet.NavigationFlags}; stores {o?.Water}/{o?.Food}, fatigue {o?.Fatigue}, gold {pf.TreasuryGold}, Jamaica {Share(w,64)}, E32 {s.PlayedEvents.Contains(32)}");
+}
 bool Leg(int dest,string name,(int X,int Y)[] path)
 {
  int i=0;
- for(int n=0;n<1900;n++)
+ for(int n=0;n<(dest is 61 or 65?3000:1900);n++)
  {
    if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.Text?.Contains(name)==true){Check(s.AnswerYesNo(true).Accepted,"formal dock");Drain();return true;}
    if(s.Pending.Kind==PendingKind.YesNo&&(s.Pending.MsgId is 99 or >=70 and <=76 || s.Pending.Text?.Contains("支援嗎")==true)){Check(s.AnswerYesNo(false).Accepted,"decline optional");Drain();continue;}
