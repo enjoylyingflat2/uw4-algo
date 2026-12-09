@@ -25,7 +25,7 @@ Send(s,new SelectGuildMenu(0));Drain(s);
 if(s.Pending.ItemIds?.Contains(162)!=true)throw new InvalidOperationException("Expected normal Amsterdam #162 listing.");
 Send(s,new SelectItemSlot(162));Drain(s);Send(s,new ConfirmItemInfo());Drain(s);uint gold=Gold();Yes(s,true);
 Console.WriteLine($"Map #162 at {w.WorldTick}, owned {(w.Items[162].Flags&4)!=0}, paid {gold-Gold()}, remaining {Gold()}");
-if(w.WorldTick!=1604 || (w.Items[162].Flags&4)==0 || gold-Gold()!=500 || s.PlayedEvents.Contains(297)) throw new Exception("Amsterdam milestone changed");
+if(w.WorldTick!=1604 || (w.Items[162].Flags&4)==0 || gold-Gold()!=500 || s.PlayedEvents.Contains(298)) throw new Exception("Amsterdam milestone changed");
 if(args.Contains("london")){
  if(s.Pending.Screen==ScreenId.ItemSelectView){Send(s,new CancelItemSelect());Drain(s);}
  Send(s,new SelectGuildMenu(5));Drain(s);
@@ -37,13 +37,13 @@ if(args.Contains("london")){
  {
    from=s.DialogLog.Count;
    Send(s,new EnterFacility(5));Drain(s);
-   Console.WriteLine($"London guild E298/index297 {s.PlayedEvents.Contains(297)}, precursor E297/index296 {s.PlayedEvents.Contains(296)}, #162 held {(w.Items[162].Flags&4)!=0}; {s.Pending.Screen}; {string.Join(" | ",s.DialogLog.Skip(from).Select(l=>l.Text))}");
+   Console.WriteLine($"London guild E298 {s.PlayedEvents.Contains(298)}, precursor E297 {s.PlayedEvents.Contains(297)}, #162 held {(w.Items[162].Flags&4)!=0}; {s.Pending.Screen}; {string.Join(" | ",s.DialogLog.Skip(from).Select(l=>l.Text))}");
    if(s.Pending.Screen==ScreenId.GuildMenu){Send(s,new SelectGuildMenu(5));Drain(s);}
    if(s.Pending.Screen!=ScreenId.TownSceneView)throw new InvalidOperationException("Expected return to London town");
    {
       gate=s.Submit(new EnterFacility(11));Drain(s);
       Console.WriteLine($"London gate after guild accepted {gate.Accepted}: {gate.Reason}, ruin0 {w.RuinStates[0]}, {s.Pending.Screen}");
-      if(w.WorldTick!=1833 || (w.Items[162].Flags&4)==0 || gate.Accepted || w.RuinStates[0]!=0 || s.PlayedEvents.Contains(296) || s.PlayedEvents.Contains(297)) throw new Exception("London milestone changed");
+      if(w.WorldTick!=1833 || (w.Items[162].Flags&4)==0 || gate.Accepted || w.RuinStates[0]!=0 || s.PlayedEvents.Contains(297) || s.PlayedEvents.Contains(298)) throw new Exception("London milestone changed");
    }
  }
 }
