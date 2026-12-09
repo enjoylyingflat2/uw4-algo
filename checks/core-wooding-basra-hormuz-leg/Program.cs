@@ -5,7 +5,10 @@ using Uw4.Core.Events;
 using Uw4.Core.Persistence;
 
 bool east=args.Skip(1).SequenceEqual(new[]{"e243-goa"});
-bool extend=east||args.Skip(1).SequenceEqual(new[]{"e243"});
+string? modeArg=args.Skip(1).SingleOrDefault();
+bool early=modeArg is "early" or "early-no-esp" or "early-no-nago";
+int missingForce=modeArg=="early-no-esp"?12:modeArg=="early-no-nago"?14:-1;
+bool extend=east||early||modeArg=="e243";
 var data=BotSession.GameData.Load(args[0]);
 foreach(bool prepared in new[]{false,true})
 foreach(bool buy in new[]{false,true})
@@ -13,6 +16,7 @@ foreach(bool buy in new[]{false,true})
     if(extend&&!(prepared&&buy))continue;
     var w=WorldStore.Load(Path.Combine(data.SavesDir,"newgame_5.json"));
     w.CurrentFacilityId=13;
+    if(missingForce>=0)w.Forces[missingForce].CapitalTownId=98; // Single-condition negative fixture, not an accomplished defeat.
     var fleet=w.Fleets[w.PlayerFleetId];
     if(fleet.CurrentTownId!=38) throw new InvalidOperationException("Expected a Basra starting state");
     var hull=w.Ships[fleet.ShipInstanceIds[0]];
@@ -26,7 +30,7 @@ foreach(bool buy in new[]{false,true})
     var gold=w.Forces[w.PlayerForceId];
     uint start=w.WorldTick, startGold=gold.TreasuryGold;
     var s=GameSession.StartGame(w,data.Texts,GameOptions.Original,new MemorySaveSlotStore(),
-        new FileWorldSource(data.SavesDir),data.Library,eventState:extend?new EventStateSnapshot(Enumerable.Range(1,400).Where(i=>i!=243).ToDictionary(i=>i,_=>new EventRecordState{Locked=true})):null,resumeFromSave:true);
+        new FileWorldSource(data.SavesDir),data.Library,eventState:extend?new EventStateSnapshot(Enumerable.Range(1,400).Where(i=>i!=243&&(!early||i is not (38 or 143))).ToDictionary(i=>i,_=>new EventRecordState{Locked=true})):null,resumeFromSave:true);
     Drain(s);
     uint purchase=0, revenue=0;
     if(buy)
@@ -58,6 +62,7 @@ foreach(bool buy in new[]{false,true})
     (int X,int Y)[] plotted={(25928,7112),(26200,7112),(26264,7000)};
     int leg=0;
     uint depart=w.WorldTick;
+    uint? e143Tick=s.PlayedEvents.Contains(143)?depart:null;
     uint? exhausted=null;
     int startingCrew=ships.Sum(h=>(int)h.SailorCount);
     for(int tick=0;tick<2000;tick++)
@@ -67,6 +72,7 @@ foreach(bool buy in new[]{false,true})
         if(leg<plotted.Length-1 && Math.Abs(p.X-v.FleetX)<=12 && Math.Abs(p.Y-v.FleetY)<=12) p=plotted[++leg];
         int heading=(int)Math.Round(Math.Atan2(p.X-v.FleetX,-(p.Y-v.FleetY))*128/Math.PI)&255;
         Send(s,prepared?new SailStep(1):new SailStep(1,Heading:heading)); Drain(s);
+        if(s.PlayedEvents.Contains(143)) e143Tick??=w.WorldTick;
         if(ships.Sum(h=>(int)h.Water)==0 || ships.Sum(h=>(int)h.Food)==0) exhausted??=w.WorldTick;
         if(s.Pending.Kind==PendingKind.YesNo)
         {
@@ -80,6 +86,7 @@ foreach(bool buy in new[]{false,true})
     }
     if(fleet.CurrentTownId!=41 || (w.Towns[41].TownFlags&2)==0 || (fleet.NavigationFlags&8)!=0)throw new InvalidOperationException($"No confirmed Hormuz docking: {Info(s)}");
     uint arrival=w.WorldTick, arrivalGold=gold.TreasuryGold;
+    bool e38OnDock=s.PlayedEvents.Contains(38);
     var arrivedWater=string.Join(",",ships.Select(h=>h.Water)); var arrivedFood=string.Join(",",ships.Select(h=>h.Food)); int arrivedFatigue=fleet.Fatigue;
     if(buy)
     {
@@ -98,13 +105,20 @@ foreach(bool buy in new[]{false,true})
         (true,false)=>(338u,338u,68650u,(uint?)null,457),
         _=>(386u,434u,69593u,(uint?)null,457)
     };
-    if(arrival!=expectedDock || w.WorldTick!=expectedDone || gold.TreasuryGold!=expectedGold ||
-        exhausted!=expectedExhausted || ships.Sum(h=>(int)h.SailorCount)!=expectedCrew)
+    if(!early && (arrival!=expectedDock || w.WorldTick!=expectedDone || gold.TreasuryGold!=expectedGold ||
+        exhausted!=expectedExhausted || ships.Sum(h=>(int)h.SailorCount)!=expectedCrew))
         throw new InvalidOperationException($"Fixed leg did not replay: {Info(s)}");
     Console.WriteLine($"Basra→Hormuz prepared={prepared} buy={buy}: start={start}, depart={depart}, dock={arrival}, done={w.WorldTick}; buy={purchase}, resupply={supply}, sell={revenue}, treasury={gold.TreasuryGold}; dock supplies={arrivedWater}/{arrivedFood}, fatigue={arrivedFatigue}; crew {startingCrew}->{ships.Sum(h=>(int)h.SailorCount)}; first exhaustion tick={exhausted}.");
-    if(extend) ReachRequiredPier(s,east);
+    if(early)
+    {
+        bool ran=s.PlayedEvents.Contains(38), has=(w.Items[189].Flags&4)!=0, expected=missingForce<0;
+        if((e143Tick!=null)!=expected||ran!=expected||e38OnDock!=expected||has!=expected||s.PlayedEvents.Contains(243))
+            throw new InvalidOperationException($"Early chain differs; missing force {missingForce}, e143 {e143Tick}, E38 {ran}, item {has}; {Info(s)}");
+        Console.WriteLine($"Early chain at Hormuz: missing force={missingForce}, E143 tick={e143Tick}, E38 on docking={e38OnDock}, item189={has}; E243 not yet.");
+    }
+    if(extend&&missingForce<0) ReachRequiredPier(s,east,early);
 }
-static void ReachRequiredPier(GameSession s,bool east)
+static void ReachRequiredPier(GameSession s,bool east,bool early)
 {
     ExitTrade(s);
     Stock(s);
@@ -165,7 +179,7 @@ static void ReachRequiredPier(GameSession s,bool east)
         throw new InvalidOperationException($"E243 did not close: {Info(s)}");
     var ships=f.ShipInstanceIds.Where(i=>i!=208).Select(i=>s.World.Ships[i]).ToArray();
     Console.WriteLine($"Muscat→{targetName} E243 on same world: depart {karachiDepart}, E243 tick {s.World.WorldTick}; treasury {gold.TreasuryGold}; water/food {ships.Sum(h=>(int)h.Water)}/{ships.Sum(h=>(int)h.Food)}, crew {ships.Sum(h=>(int)h.SailorCount)}, fatigue {f.Fatigue}; no contract.");
-    if(karachiDepart!=774 || s.World.WorldTick!=(east?1425u:1269u) || ships.Sum(h=>(int)h.Water)<=0 || ships.Sum(h=>(int)h.Food)<=0)
+    if(!early&&(karachiDepart!=774 || s.World.WorldTick!=(east?1425u:1269u)) || ships.Sum(h=>(int)h.Water)<=0 || ships.Sum(h=>(int)h.Food)<=0)
         throw new InvalidOperationException("E243 leg failed to replay with positive supplies");
 }
 static void ExitTrade(GameSession s)
