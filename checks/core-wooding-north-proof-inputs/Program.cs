@@ -1,0 +1,67 @@
+using Uw4.Bot.Harness;
+using Uw4.Core;
+using Uw4.Core.Events;
+using Uw4.Core.Flow;
+using Uw4.Core.Persistence;
+
+var data=BotSession.GameData.Load(args[0]);
+foreach(var (initial,flag,expected) in new[]{(1998,true,true),(1997,true,false),(1998,false,false)})
+{
+    var w=WorldStore.Load(Path.Combine(data.SavesDir,"newgame_5.json"));
+    w.Fleets[w.PlayerFleetId].CurrentTownId=7; // Fixed Stockholm town context; not a trip or a power-gain test.
+    w.Towns[7].TownFlags |= 2;
+    w.CurrentFacilityId=13;
+    w.Forces[w.PlayerForceId].SeaAreaInfluence[0]=(ushort)initial;
+    if(flag) w.EventFlags[0]|=16;
+    var s=Start(w,EventStateSnapshot.Fresh);
+    Enter(s,10);
+    var after=w.Forces[w.PlayerForceId].SeaAreaInfluence[0];
+    if(after!=initial+2 || (w.RuinStates[3]&1)==0 || s.PlayedEvents.Contains(123)!=expected || s.PlayedEvents.Contains(218) || s.Pending.Screen!=ScreenId.TownSceneView)
+        throw new InvalidOperationException($"Stockholm first visit initial={initial} flag4={flag}; influence={after}, events={string.Join(',',s.PlayedEvents)}, pending={s.Pending.Screen}");
+    Enter(s,10);
+    if(s.PlayedEvents.Contains(218)!=expected) throw new InvalidOperationException("Unexpected E218");
+    Console.WriteLine($"Stockholm {initial}->{after}, flag4 {flag}: E123 {expected}; E218 {expected} only on a second church entry.");
+}
+foreach(bool e218 in new[]{false,true})
+{
+    var w=WorldStore.Load(Path.Combine(data.SavesDir,"newgame_5.json"));
+    w.Fleets[w.PlayerFleetId].CurrentTownId=5; // Fixed Hamburg town context.
+    w.Towns[5].TownFlags |= 2;
+    w.CurrentFacilityId=13;
+    w.EventFlags[0]|=16;
+    var snapshot=e218?EventStateSnapshot.Fresh.With(218,new EventRecordState{Completed=true,Locked=true}):EventStateSnapshot.Fresh;
+    var s=Start(w,snapshot);
+    bool before=(w.Items[181].Flags&4)!=0;
+    Enter(s,10);
+    bool after=(w.Items[181].Flags&4)!=0;
+    if(before || after!=e218 || s.PlayedEvents.Contains(219)!=e218)
+        throw new InvalidOperationException($"Hamburg E218={e218}: changed {before}->{after}, events={string.Join(',',s.PlayedEvents)}; pending={s.Pending.Screen}");
+    Console.WriteLine($"Hamburg E218={e218}: E219/item181={after}; runtime's puzzle handling is not original parity.");
+}
+
+GameSession Start(Uw4.Data.World w,EventStateSnapshot snapshot)
+{
+    var s=GameSession.StartGame(w,data.Texts,GameOptions.Original,new MemorySaveSlotStore(),
+        new FileWorldSource(data.SavesDir),data.Library,snapshot,resumeFromSave:true);
+    Drain(s);
+    return s;
+}
+static void Enter(GameSession s,int facility)
+{
+    Send(s,new EnterFacility(facility));
+    Drain(s);
+}
+static void Send(GameSession s,PlayerAction a)
+{
+    var r=s.Submit(a);
+    if(!r.Accepted) throw new InvalidOperationException($"{a}: {r.Reason}; {s.Pending.Screen}");
+}
+static void Drain(GameSession s)
+{
+    for(int i=0;i<200;i++)
+    {
+        if(s.Pending.Kind==PendingKind.EventDialog) Send(s,new AdvanceDialog());
+        else return;
+    }
+    throw new InvalidOperationException("Dialogue limit reached");
+}
