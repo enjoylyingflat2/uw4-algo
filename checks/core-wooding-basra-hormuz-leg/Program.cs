@@ -8,7 +8,8 @@ bool east=args.Skip(1).SequenceEqual(new[]{"e243-goa"});
 string? modeArg=args.Skip(1).SingleOrDefault();
 bool skipKarachi=modeArg=="legal-west-africa-skip";
 bool continueWest=skipKarachi||modeArg=="legal-west-africa";
-bool legalWest=continueWest||modeArg=="legal-west";
+bool legalEast=modeArg=="legal-east";
+bool legalWest=continueWest||modeArg=="legal-west"||legalEast;
 bool lean=legalWest||modeArg is "legal-min" or "legal-min14";
 bool legal=lean||modeArg is "legal" or "legal14";
 bool refitOpening=modeArg is "legal14" or "legal-min14";
@@ -164,15 +165,16 @@ foreach(bool buy in new[]{false,true})
             throw new InvalidOperationException($"Early chain differs; missing force {missingForce}, e143 {e143Tick}, E38 {ran}, item {has}; {Info(s)}");
         Console.WriteLine($"Early chain at Hormuz: missing force={missingForce}, E143 tick={e143Tick}, E38 on docking={e38OnDock}, item189={has}; E243 not yet.");
     }
-    if(legalWest) ReachLegalWest(s);
+    if(legalWest) ReachLegalWest(s,legalEast);
     if(continueWest) ReachSocotra(s,skipKarachi);
     if(extend&&missingForce<0) ReachRequiredPier(s,east,early);
 }
-static void ReachLegalWest(GameSession s)
+static void ReachLegalWest(GameSession s,bool east)
 {
     ManualLeg(s,40,"馬斯喀特",new[]{(26344,7176),(26520,7368)},722,365,366,3);
     if(s.PlayedEvents.Contains(243))throw new InvalidOperationException("Unexpected E243 at Muscat");
-    ManualLeg(s,77,"喀拉蚩",new[]{(27816,7720),(27880,7704)},1216,321,234,14);
+    if(east) ManualLeg(s,43,"哥亞",new[]{(26744,7400),(28248,8424)},1377,278,170,17);
+    else ManualLeg(s,77,"喀拉蚩",new[]{(27816,7720),(27880,7704)},1216,321,234,14);
     if(s.PlayedEvents.Contains(243))throw new InvalidOperationException("Unexpected E243 before pier");
     int beforeForce=s.World.Persons[88].ForceId;
     Send(s,new EnterFacility(3)); Drain(s);
