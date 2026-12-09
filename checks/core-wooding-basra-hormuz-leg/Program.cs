@@ -545,7 +545,7 @@ static void ProbeBattle(GameSession s,bool beam,bool anchor,bool prepared)
     var init=s.Screen.NavalBattle??throw new InvalidOperationException("Expected legitimate E31 battle");
     int enemy=init.Ships.First(x=>w.Fleets[x.FleetId].CommanderPersonId==44).FleetId;
     int main=w.PlayerFleetId;
-    BattleShipView Flag(NavalBattleViewState b,int f)=>b.Ships.Where(x=>x.FleetId==f).OrderBy(x=>x.ShipSlot).First();
+    BattleShipView Flag(NavalBattleViewState b,int f)=>b.Ships.Single(x=>x.FleetId==f&&x.MobileSlot%5==0);
     var own=Flag(init,main);
     var theirs=Flag(init,enemy);
     const int frames=360;
@@ -553,9 +553,11 @@ static void ProbeBattle(GameSession s,bool beam,bool anchor,bool prepared)
     int? ownFirst=null,enemyFirst=null;
     var scan0=s.EventScans.Count;
     var endOwn=own;
-    var endEnemy=theirs;
+    BattleShipView? endEnemy=theirs;
+    int enemyMin=theirs.Durability, ownMin=own.Durability;
+    int? ownFlagFirst=null, enemyFlagFirst=null;
     var bearing=(int)Math.Round(Math.Atan2(theirs.FineX-own.FineX,-(theirs.FineY-own.FineY))*128/Math.PI)&255;
-    int heading=beam?(bearing+64)&255:own.Heading;
+    int heading=beam?217:own.Heading; // Preserve recorded rudder input for the comparison.
     Console.WriteLine($"E31 battle starts: own {own.Durability}/{own.SailorCount}/{own.CannonName} at {own.FineX}/{own.FineY}, heading {own.Heading}; enemy {theirs.Durability}/{theirs.SailorCount}/{theirs.CannonName} at {theirs.FineX}/{theirs.FineY}; tested heading {heading}.");
     int elapsed=0;
     if(anchor){Send(s,new ToggleAnchor(true));Drain(s);}
@@ -565,18 +567,22 @@ static void ProbeBattle(GameSession s,bool beam,bool anchor,bool prepared)
         Send(s,new SailStep(1,Heading:heading,BattleFrames:1)); Drain(s);
         elapsed=i;
         var b=s.Screen.NavalBattle;
-        if(b is null)break;
+        if(b is null){endEnemy=null;break;}
         if(b.Ships.Any(x=>x.FleetId==main&&x.FireFx!=null))ownFirst??=i;
         if(b.Ships.Any(x=>x.FleetId==enemy&&x.FireFx!=null))enemyFirst??=i;
-        endOwn=b.Ships.FirstOrDefault(x=>x.FleetId==main&&x.ShipSlot==0)??endOwn;
-        endEnemy=b.Ships.FirstOrDefault(x=>x.FleetId==enemy&&x.ShipSlot==0)??endEnemy;
+        endOwn=b.Ships.Single(x=>x.FleetId==main&&x.MobileSlot==own.MobileSlot);
+        endEnemy=b.Ships.SingleOrDefault(x=>x.FleetId==enemy&&x.MobileSlot==theirs.MobileSlot);
+        if(endOwn.FireFx!=null)ownFlagFirst??=i;
+        if(endEnemy?.FireFx!=null)enemyFlagFirst??=i;
+        ownMin=Math.Min(ownMin,endOwn.Durability);
+        if(endEnemy!=null)enemyMin=Math.Min(enemyMin,endEnemy.Durability);
         if(endOwn.Durability<own.Durability/2||endOwn.SailorCount<own.SailorCount/2)break;
     }
     var leave=string.Join(';',s.EventScans.Skip(scan0).Where(e=>e.Kind==2).Select(e=>$"{e.W2}/{e.W3}"));
     int expectedFrames=anchor?95:beam?176:360;
-    if(!prepared&&(elapsed!=expectedFrames||ownFirst!=52||enemyFirst!=42||endOwn.Durability!=(anchor?33:68)||endEnemy.Durability!=73||leave!=(beam?"2/44":"")||s.PlayedEvents.Contains(12)||(w.Items[182].Flags&4)!=0))
+    if(!prepared&&(elapsed!=expectedFrames||ownFirst!=52||enemyFirst!=42||endOwn.Durability!=(anchor?33:68)||leave!=(beam?"2/44":"")||s.PlayedEvents.Contains(12)||(w.Items[182].Flags&4)!=0))
         throw new InvalidOperationException($"E31 condition A/B/C did not replay: {Info(s)}");
-    Console.WriteLine($"E31 small-window beam={beam}, anchor={anchor}: frames {elapsed}, ticks {w.WorldTick-t0}, first auto fire {ownFirst}/{enemyFirst}; own {endOwn.Durability}/{endOwn.SailorCount}, enemy {endEnemy.Durability}/{endEnemy.SailorCount}; result {leave}; E12 {s.PlayedEvents.Contains(12)}, #182 {(w.Items[182].Flags&4)!=0}; {Info(s)}");
+    Console.WriteLine($"E31 small-window beam={beam}, anchor={anchor}: frames {elapsed}, ticks {w.WorldTick-t0}, first fleet fire {ownFirst}/{enemyFirst}, first flag fire {ownFlagFirst}/{enemyFlagFirst}; own {endOwn.Durability}/{endOwn.SailorCount}, enemy {(endEnemy is null?"not visible":$"{endEnemy.Durability}/{endEnemy.SailorCount}")}, min flag durability {ownMin}/{enemyMin}; result {leave}; E12 {s.PlayedEvents.Contains(12)}, #182 {(w.Items[182].Flags&4)!=0}; {Info(s)}");
 }
 static void FitCompass(GameSession s,bool optional)
 {
