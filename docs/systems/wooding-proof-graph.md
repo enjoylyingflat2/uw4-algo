@@ -16,7 +16,8 @@
 - **東亞不用走完三個合成事件。** 當局已收人不同就比較路線；有酒館或旅館的可行人選時，不必綁住京城機率入口。地中海燈的兩條授予事件也應逐一核門檻，不把二者寫成 AND。
 
 ## 通關帶的證據界線
-- 基線 `3a9d9d7` 的既有 503005 到 D7057 播完 E114（225,284 動作／5,008 點一致），不是十年內，也不是新版。見 [重播索引第99批](https://github.com/enjoylyingflat2/uw4-game/blob/dd96b81408e8e2dd0a79388c8728e685b42c9844/docs/reviews/core-audit/RUN_EVIDENCE_INDEX.md)。
+- 基線 `3a9d9d7` 的既有 503005 到 D7057 播完 E114（225,284 動作／5,008 點一致），不是十年內，也不是新版。見 [重播索引第99批](https://github.com/enjoylyingflat2/uw4-game/blob/dd96b81408e8e2dd0a79388c8728e685b42c9844/docs/reviews/core-audit/RUN_EVIDENCE_INDEX.md#L226-L232)。以 3,650 天為目標，相差 3,407 遊戲日，不能按電腦執行秒數分攤。
+- [第 177 批對照](https://github.com/enjoylyingflat2/uw4-game/blob/dd96b81408e8e2dd0a79388c8728e685b42c9844/docs/reviews/core-audit/RUN_EVIDENCE_INDEX.md#L346-L355) 只提供一個途中錨點：舊通關線與這次重跑最早觀測差異在 D1199 京城首次城門發現後（#28868）。這不是取證日，也不能接新版後段當成舊通關線。
 - `8a1d4c6` 原封同一條 b185 新局在 D12000 尚 5/7，缺 #193/#198；第254批只補核對吉阿丁 E259 合成後合法取得 #196（D1961，重播至 50,000 動作／1,137 點吻合），不是新增整局通關。見 [Core 第254批](https://github.com/enjoylyingflat2/uw4-game/blob/dd96b81408e8e2dd0a79388c8728e685b42c9844/docs/reviews/core-audit/CORE_TRIAGE.md)。
 - 將來拆帶以事件、首次取證和實際抵港時間定位，不拼接不同版本／新局；未取得全帶不能分攤全部天數。新材料上游和部分替代門檻仍待解碼。
 
