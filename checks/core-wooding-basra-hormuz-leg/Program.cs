@@ -78,7 +78,8 @@ bool asiaRefittedIndia=eastDetourWest||modeArg=="legal-east-return-refit-calicut
 bool asiaReturnRefit=asiaRefittedIndia||modeArg=="legal-east-return-refit";
 bool asiaReturnIndia=modeArg=="legal-east-return-14holds-stop";
 bool asiaMacau=asiaReturnRefit||asiaReturnIndia||modeArg=="legal-east-return-macau";
-bool asiaSeoul=asiaMacau||asiaReturn||modeArg=="legal-east-seoul";
+bool asiaSeoulGate=modeArg=="legal-east-seoul-hangzhou-ruin";
+bool asiaSeoul=asiaSeoulGate||asiaMacau||asiaReturn||modeArg=="legal-east-seoul";
 bool asia=asiaSeoul||modeArg is "legal-east-aceh" or "legal-east-brunei";
 bool asiaBrunei=asiaSeoul||modeArg=="legal-east-brunei";
 bool earlyE225Rest=modeArg=="legal-east-e225-alexandria-rest";
@@ -341,7 +342,7 @@ foreach(bool buy in new[]{false,true})
         }
     }
     if(asia) ReachAceh(s,asiaBrunei);
-    if(asiaSeoul) ReachSeoul(s);
+    if(asiaSeoul) ReachSeoul(s,asiaSeoulGate);
     if(asiaReturn) ProbeSeoulReturn(s,asiaReturnRest);
     if(asiaMacau) ProbeMacauReturn(s,asiaReturnRefit);
     if(asiaReturnRefit) ProbeRefittedMalacca(s);
@@ -683,7 +684,7 @@ static void ReachAceh(GameSession s,bool brunei)
         throw new InvalidOperationException("Expected E154 on actual Brunei arrival/pier and no #188: "+Info(s));
     Console.WriteLine($"PASS first real E154 at Brunei {arrived}->{w.WorldTick}; elapsed from Indian pre-gate {w.WorldTick-start} ticks; Indian materials still held, no #188.");
 }
-static void ReachSeoul(GameSession s)
+static void ReachSeoul(GameSession s,bool hangzhouRuin)
 {
     var w=s.World; var f=w.Fleets[w.PlayerFleetId];
     uint start=w.WorldTick;
@@ -705,6 +706,19 @@ static void ReachSeoul(GameSession s)
     Console.WriteLine($"PASS China Quanzhou E93 and true #170 at tick {w.WorldTick}, East influence {w.Forces[w.PlayerForceId].SeaAreaInfluence[5]}; no #188.");
     if(s.Pending.Screen==ScreenId.PlazaMenu){Send(s,new LeaveFacility());Drain(s);}
     ManualLeg(s,54,"杭州",new[]{(33656,6808),(33656,6600),(33560,6600),(33480,6632)},0,0,0,0,harborManeuver:true);
+    if(hangzhouRuin)
+    {
+        var own=w.Forces[w.PlayerForceId];
+        uint before=own.TreasuryGold;
+        int messages=s.DialogLog.Count;
+        if(w.WorldTick!=9410||before!=73851||w.RuinStates[16]!=0||s.Screen.TownInfo?.FacilityOpen[11]!=true)
+            throw new InvalidOperationException("Expected actual first Hangzhou gate with no ruin knowledge.");
+        Send(s,new EnterFacility(11));Drain(s);
+        var heard=s.DialogLog.Skip(messages).Select(x=>x.Text).ToArray();
+        if(w.WorldTick!=9410||before!=own.TreasuryGold||w.RuinStates[16]!=1||!heard.Any(x=>x.Contains("紫禁城")))
+            throw new InvalidOperationException("Public ruin was not discovered, or changed cost/time.");
+        Console.WriteLine($"PASS public Hangzhou discovery t9410, ruin16, cash {before}, {string.Join(" | ",heard)}.");
+    }
     ManualLeg(s,57,"京城",new[]{(33624,6552),(33944,6104),(34056,6008)},0,0,0,0,harborManeuver:true);
     Send(s,new EnterFacility(11));Drain(s);
     foreach(var (index,word) in new[]{(0,"戰"),(2,"人"),(1,"行"),(1,"靜")})
@@ -713,7 +727,7 @@ static void ReachSeoul(GameSession s)
             throw new InvalidOperationException($"Missing E162 public choice {word}: "+Info(s));
         Send(s,new ChooseMenuItem(index));Drain(s);
     }
-    if(w.WorldTick!=9570||w.Forces[w.PlayerForceId].TreasuryGold!=73593||w.Forces[w.PlayerForceId].SeaAreaInfluence[5]!=40||!s.PlayedEvents.Contains(162)||(w.Items[186].Flags&4)==0||(w.Items[188].Flags&4)!=0||(w.Items[179].Flags&4)!=0 ||
+    if(w.WorldTick!=(hangzhouRuin?9568u:9570u)||w.Forces[w.PlayerForceId].TreasuryGold!=73593||w.Forces[w.PlayerForceId].SeaAreaInfluence[5]!=(hangzhouRuin?80:40)||w.RuinStates[16]!=(hangzhouRuin?1:0)||!s.PlayedEvents.Contains(162)||(w.Items[186].Flags&4)==0||(w.Items[188].Flags&4)!=0||(w.Items[179].Flags&4)!=0 ||
        (w.Items[167].Flags&4)==0||(w.Items[184].Flags&4)==0 || w.Forces[w.PlayerForceId].SeaAreaInfluence[5]>=2000)
         throw new InvalidOperationException("Mismatch for true #186 without #188/#179: "+Info(s));
     Console.WriteLine($"PASS actual #186 at Seoul tick {w.WorldTick}, +{w.WorldTick-start} from Brunei, East influence {w.Forces[w.PlayerForceId].SeaAreaInfluence[5]}, treasury {w.Forces[w.PlayerForceId].TreasuryGold}, #167/#184 preserved, no #188/#179.");
