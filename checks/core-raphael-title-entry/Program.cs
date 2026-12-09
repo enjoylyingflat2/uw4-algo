@@ -154,17 +154,23 @@ Check(f.CurrentTownId==11 && s.Pending.Screen==ScreenId.TownSceneView,"public Li
 var arrival=w.WorldTick; uint arrivalCash=force.TreasuryGold;
 Check(arrival==3743&&arrivalCash==28026,"comparison same state");
 Console.WriteLine($"MERCHANT BASE: port {f.CurrentTownId}, tick {arrival}, available gold {arrivalCash}; crew {ship.SailorCount}; water {ship.Water}; food {ship.Food}.");
-if(args.Contains("africa-saint-george-safety"))
+if(args.Contains("africa-saint-george-safety")||args.Contains("africa-public-progress"))
 {
 // The public sail stops on the first unsafe leg. This check asserts a boundary, not a port or material award.
 Check(Hop(30,"馬德拉",new[]{(18888,5768),(18152,6376)})&&w.WorldTick==4022&&force.TreasuryGold==28012,"Real Madeira stop");
-Check(Hop(31,"拉斯帕馬斯",new[]{(18152,6824)})&&w.WorldTick==4138&&force.TreasuryGold==28004&&
+Check(Measure(31,"拉斯帕馬斯",(18152,6824),out var successfulGuard)&&w.WorldTick==4138&&force.TreasuryGold==28004&&
  ship.SailorCount==9&&ship.Water==47&&ship.Food==47&&f.Fatigue==8,"Real Las Palmas last safe dock");
-Check(!Hop(32,"綠角",new[]{(18056,8376)})&&w.WorldTick==6528&&force.TreasuryGold==27998&&
+Check(!Measure(32,"綠角",(18056,8376),out var failedGuard)&&w.WorldTick==6528&&force.TreasuryGold==27998&&
  ship.SailorCount==9&&ship.Water==4&&ship.Food==0&&f.Fatigue==69&&s.Pending.Screen==ScreenId.OceanSceneView&&
  !s.EventScans.Any(k=>k.Kind==4&&(k.W1==32||k.W1==29))&&(w.Items[165].Flags&4)==0&&(w.Items[176].Flags&4)==0&&
  (w.Items[182].Flags&4)==0&&(w.RuinStates[10]&1)==0&&!s.PlayedEvents.Contains(119)&&!s.PlayedEvents.Contains(125),
  "First safety stop at food zero: no Cape Verde or Saint George port scan, map, ruin, or material");
+if(args.Contains("africa-public-progress"))
+{
+ Check(successfulGuard is null&&failedGuard==4234&&w.WorldTick-failedGuard.Value==2294,
+   "Public-only progress guard recognizes the poor leg 2294 ticks before food zero without flagging the successful leg");
+ Console.WriteLine($"PROGRESS RESULT successFlag={successfulGuard?.ToString()??"none"} failureFlag={failedGuard?.ToString()??"none"} actualLossTick={w.WorldTick}.");
+}
 Console.WriteLine("PASS exact public safety boundary; no Saint George guild quote, no E125, and no #176 or #182.");
 
  return;
@@ -554,6 +560,46 @@ foreach(var offer in s.Screen.Trading!.Offers.Where(o=>!o.DoublePrice))
     Console.WriteLine($"Public normal-price offer: {offer.Name} grade {offer.Grade} quote {offer.Price} remaining {offer.Remaining}");
 Check(w.WorldTick==arrival&&force.TreasuryGold==arrivalCash,"no purchase, trade or elapsed time from probe");
 
+bool Measure(int port,string name,(int X,int Y) point,out uint? firstFlag)
+{
+ if(!args.Contains("africa-public-progress")){firstFlag=null;return Hop(port,name,new[]{point});}
+ uint start=w.WorldTick;
+ var rows=new List<(uint T,int X,int Y,int W,int F,int Fat,double Distance,double Best,double Credit,uint CreditAt)>();
+ double best=double.PositiveInfinity, credit=double.PositiveInfinity;
+ uint creditAt=start;
+ uint? flag=null;
+ // Credit the best distance after each full 16px cumulative gain; never reset for drift or jitter.
+ bool arrived=Hop(port,name,new[]{point},Capture);
+ if(!arrived)Capture(); // Hop stops before taking further action on zero supplies.
+ Check(rows.Count>=2&&rows[0].T==start&&rows[^1].T>=w.WorldTick-1,"Public trace sampled across the whole leg");
+ foreach(var r in rows.Where(r=>r.T==start||(r.T-start)%48==0||flag==r.T||r.T==rows[^1].T))
+ {
+   Console.WriteLine($"PROGRESS {name} t{r.T} (+{r.T-start}) pos={r.X}/{r.Y} legTarget={point.X}/{point.Y} water/food={r.W}/{r.F} fatigue={r.Fat} d={r.Distance:F2} best={r.Best:F2} credit={r.Credit:F2}@{r.CreditAt}");
+ }
+ Console.WriteLine($"PROGRESS {name} firstFlag={flag?.ToString()??"none"} terminal t{w.WorldTick} arrived={arrived}, lastSea={rows[^1].T}, W/F={ship.Water}/{ship.Food}.");
+ if(port==31)
+   Check(rows[0].X==18159&&rows[0].Y==6370&&rows.Any(r=>r.T==4118&&r.X==18155&&r.Y==6738),
+         "Successful control reflects position-based progress");
+ if(port==32)
+   Check(rows.Any(r=>r.T==4234&&r.X==18148&&r.Y==6826&&r.W==49&&r.F==48&&r.Fat==8),
+         "First flag still has measured reserves and low fatigue");
+ firstFlag=flag;
+ return arrived;
+
+ void Capture()
+ {
+   var v=s.Screen.Ocean;
+   if(v==null||s.Pending.Screen!=ScreenId.OceanSceneView||rows.Count>0&&rows[^1].T==w.WorldTick)return;
+   uint t=w.WorldTick;
+   int dx=Math.Abs(point.X-v.FleetX);dx=Math.Min(dx,40000-dx);
+   int dy=point.Y-v.FleetY;
+   double distance=Math.Sqrt((double)dx*dx+(double)dy*dy);
+   best=Math.Min(best,distance);
+   if(credit-best>=16){credit=best;creditAt=t;}
+   if(flag is null&&t-creditAt>=96)flag=t;
+   rows.Add((t,v.FleetX,v.FleetY,v.Water,v.Food,v.Fatigue,distance,best,credit,creditAt));
+ }
+}
 bool Hop(int id,string name,(int X,int Y)[] via,Action? observe=null){
  if(s.Pending.Screen!=ScreenId.OceanSceneView){
  Send(new EnterFacility(3));Dialogs(true);
