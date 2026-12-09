@@ -60,33 +60,21 @@
 ## 不手配權重：先可行，再比剩餘天數
 先用任務相依圖找必要資源／前置，排除水糧、補給、現金或事件條件不允許的安排。對剩餘路線做成對估算：當前路線與改走候選路線的「已花天數＋剩餘結局天數」相比，同時包含籌錢、跑港、等月初、戰後補船與重整的時間。同一港口可同時賺錢和推前置時只計一次；可並行的前置不把工期全加總。錢和船不是獨立分數：只看它們能否讓關鍵路徑提早。未知等待或損失先報區間；無法區分時保留多個候選，不用任意獎勵分硬選，也不讓「提早戰敗」因天數少而得高分。
 
-## 第一批研究快照
-以下已推送讀碼與定點手算，表格項目仍不勾（沒有 Core 實測）：[交易](systems/trade.md)、[航海補給](systems/navigation-supply.md)、[劇情前置](systems/story-prerequisites.md)、[投資持股](systems/investment-shares.md)、[外交](systems/diplomacy.md)、[海戰](systems/naval-battle.md)、[船體改造](systems/ship-refit.md)。下一批：攻港與 NPC 重建、甲板／地方艦隊、寶物情報及時間更新；先填一項再接下一項。固定版大型船追加艙與 PLAYBOOK 的差異記於改造文件，待查合規 UI 與 DK4PK，不依賴此差異。
+## 目前可用的規格
 
-## 第一批執行基線
-Windows `.NET 10.0.404`；固定版 Core 與測試均成功編譯。篩選既有 `MonthlyInvestmentLedgerTests`、`WartimeInvestmentAuditTests`、`HiddenPortTrendPriceDriftTests`、`NpcStockPriceWidthAuditTests`、`RemodelDoubleArmorTests`、`RemodelUniqueRoomTests`、`SupplyVillageTests`。這是環境與相關回歸基線，研究新增邊界要逐條配上可重現案例再打勾。無種子、無正式通關重播。
+- [交易](systems/trade.md)・[投資與港口工單](systems/investment-shares.md)・[時間](systems/time.md)
+- [船體改造](systems/ship-refit.md)・[航行與補給](systems/navigation-supply.md)・[甲板與地方艦隊](systems/crew-proxy.md)
+- [外交](systems/diplomacy.md)・[海戰](systems/naval-battle.md)・[攻港／NPC](systems/port-siege-npc.md)
+- [寶物與情報](systems/treasure-intel.md)・[結局前置](systems/story-prerequisites.md)・[麗璐印度洋證](systems/lil-indian-ocean-proof.md)・[麗璐 E72](systems/lil-ending-gate.md)
 
-## 當前分工與下一輪驗收
-- [ ] 交易與投資：查定點測試是否真的覆蓋跨月改價、槽庫存重置。沒有現成測例的部分分開寫，不把 31 項基線冒充成這兩條都過。
-- [x] [海上補給的借水邊界](systems/navigation-supply.md)：Core 5428524b 實跑三態，換槽改逐船餘量，面板均 1 日、不均配相對多 3 疲勞；只是這個定點，整套航行仍待驗。
-- [ ] [麗璐結局](systems/lil-ending-gate.md)：以固定七證／六證及指定港口做正反例，再由每一證反查兩軌材料、合成與海搜。本項未等於七角需求圖完成。
-- 整合與實測由 Dot B 負責，只改本分支的研究與測例證據；Core 原版不符的交 Dot A。任何定點測試都不是正式遊戲成績。
+**驗證現況：** Windows 獨立副本 Core `5428524b` 的既有回歸分兩批 31、80 項全過，不是兩批新增案例。新增逐船借水一個測試（涵蓋三態）通過。其餘以各頁標示的 Core SHA 和待驗狀態為準。[分批演進、完整證據及測試名稱](https://github.com/enjoylyingflat2/uw4-algo/blob/ab51e626e1599879da5379dcdcc37b5247f02199/docs/DOT_B_CHECKLIST.md)。
 
-## 第二批靜態查證
-以 `cc1e6f1a2a520d66cbf1de6ea75bda87bb6358da` 繼續：[攻港／NPC](systems/port-siege-npc.md)、[甲板／地方艦隊](systems/crew-proxy.md)、[寶物與情報](systems/treasure-intel.md)、[時間](systems/time.md)。四份均記入實際入口與正反例，未跑定點所以不勾完成。舊 31 項基線仍只屬 `5428524b`。半年入口、NPC 重建、在隊條件與報酬的跨系統細節保留待驗。不得把月末收入提早花、開城當滅亡，或把情報當拿到寶物。
+## 下一批（工作清單未清完就接著做）
 
-## 第二次本機測試
-固定使用先前 Windows 獨立副本 `5428524bb603e82517995bfc050d36f3369ab873`（不是第二批讀碼所引用的新 SHA）。補貨、投資級距與商投考卷、疲勞、海搜寶物、公會交付地圖、酒館補給村情報相關既有測試：80 過、0 敗、0 跳過（`research-focused.trx`）。此批不含新撰案例：跨月連投、三船調位借水、麗璐 E72 邊界仍待定點。未跑新局、未改 Core。
+- [ ] 航行：手動和自動估時分開；先補船帆、人員、風險具體對照。自動配額已整理；逐 tick 到達及中斷待驗。
+- [ ] 港口現金流：已有改艙／投資／跨月案例，接著補實際成交現金與週期淨利的輸出。跨月連投的定點測例仍待跑。
+- [ ] 麗璐：印度洋已整理；接著核對其他證的跨區依賴、E72 正反例。未完成不勾整張角色圖。
+- [ ] 其他角色：保留各自必要、替代、不可逆條件；有可並行項就派工，不重做同一支線。
+- [ ] 原版差異：大型船追加艙砲位待證，不採用為捷徑。
 
-## 第三批：按系統交界推，不等實測才發第一份
-
-固定 Core `d380ba6b8a015df6ba54770207d4a96e0a6e9541`。[出港許可與安全](systems/navigation-supply.md#出港遊戲允許不代表這條路應該走)、[交易現金門檻](systems/trade.md#成交要先算原報價現金再算主計長的期望值)、[NPC 半年窗口](systems/port-siege-npc.md#半年補船不是每月重建也不是戰後立即重建)、[麗璐印度洋兩材料](systems/lil-indian-ocean-proof.md)。前四項均已各自推，這輪只有讀碼／手算及引用 Core 審計資料，未新開測試。
-
-### 怎樣找目前權重最高的交界
-先把攻略變成需求、合法替代路徑與時間窗，未核對的留作假說。先判斷可不可行，再在同一狀態比較候選取得法的剩餘天數區間。對每個瓶頸，問「若只提早得到它，最早能少幾天」；由影響的天數而不是物件價格或人工分數排序。若可同一次進港解兩件事，不加兩次航行；海上或敵軍不確定就記區間，兩區間重疊不強排行。例：未湊齊九種香料、無九格運力、進不去公會屬不同障礙；已有現金但卡費南德在隊時，再多金錢的當前收益可能是零。不能宣稱有一個所有角色共用的最高權重。
-
-### 接續
-- [ ] 航行：標出正常與逆風的 ETA、自然補給點和偏航／疲勞依賴。
-- [ ] 港口現金流：把貿易、改艙、投資與跨月排進同一時間線，先完成一個可比較的定點手算。
-- [ ] 劇情需求：印度洋之後從麗璐其他證逐件回查，優先跨區依賴。
-- 子代理交件就整合，下一輪取仍未完成的獨立工作。讀碼可單獨推送、待實測不勾；沒有測試環境也照做靜態研究。
+**文件規則：** 系統或角色以單頁規格為準，按「可用規則 → 影響決策 → 最小能重算的例子 → 證據與待驗」整合。不要在正式頁追加工作日誌，長推導與測試全文連回固定提交。研究取得新證據就推；未實測則標明，不等全套、不以輪數宣告完成。
