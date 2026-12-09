@@ -12,7 +12,10 @@ bool toLisbon=modeArg=="legal-west-lisbon";
 bool battleKeep=modeArg=="legal-west-e31-keep";
 bool battleBeam=modeArg=="legal-west-e31-beam";
 bool battleAnchor=modeArg=="legal-west-e31-anchor";
-bool checkBattle=battleAnchor||battleKeep||battleBeam;
+bool battleUpgrade=modeArg=="legal-west-e31-upgrade";
+bool battleRepair=modeArg=="legal-west-e31-repair";
+bool prepBattle=battleUpgrade||battleRepair;
+bool checkBattle=prepBattle||battleAnchor||battleKeep||battleBeam;
 bool checkE31=checkBattle||modeArg=="legal-west-alexandria-e31";
 bool toAlex=checkE31||modeArg=="legal-west-alexandria";
 bool toMed=toAlex||modeArg=="legal-west-tunis";
@@ -204,8 +207,9 @@ foreach(bool buy in new[]{false,true})
     }
     if(eastAfrica) ReachEastAfrica(s,eastGeorge,eastAlex);
     if(continueWest) ReachSocotra(s,skipKarachi,mogadishu,sofala,george,georgeRefit,skipLuandaRest,north,fullNorth,tackNorth,toIberia,toLisbon,toMed,toAlex);
-    if(checkE31) ProbeAlexDeparture(s);
-    if(checkBattle) ProbeBattle(s,battleBeam,battleAnchor);
+    if(prepBattle) PrepareAlexBattle(s,battleUpgrade);
+    if(checkE31) ProbeAlexDeparture(s,prepBattle);
+    if(checkBattle&&s.PlayedEvents.Contains(31)) ProbeBattle(s,battleBeam,battleAnchor,prepBattle);
     if(extend&&missingForce<0) ReachRequiredPier(s,east,early);
 }
 static void ReachLegalWest(GameSession s,bool east,bool directIndia)
@@ -458,7 +462,42 @@ static void ReachTunis(GameSession s,bool toAlex,bool eastCase)
         throw new InvalidOperationException("East route lost a verified Indian prerequisite");
     Console.WriteLine($"Alexandria E254 at {w.WorldTick}, #37 and #175, E108 {s.PlayedEvents.Contains(108)}, treasury {w.Forces[w.PlayerForceId].TreasuryGold}, water/food {ships.Sum(h=>(int)h.Water)}/{ships.Sum(h=>(int)h.Food)}, fatigue {f.Fatigue}, no proof.");
 }
-static void ProbeAlexDeparture(GameSession s)
+static void PrepareAlexBattle(GameSession s,bool upgrade)
+{
+    var w=s.World;
+    var fleet=w.Fleets[w.PlayerFleetId];
+    var hull=w.Ships[fleet.ShipInstanceIds[0]];
+    var rooms=hull.RoomTypes.ToArray();
+    int crew=hull.SailorCount;
+    var f=w.Forces[w.PlayerForceId];
+    uint t=w.WorldTick,before=f.TreasuryGold;
+    Send(s,new EnterFacility(2));Drain(s);
+    string repair=s.Pending.Text??"";
+    if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==947) Yes(s);
+    uint repaired=f.TreasuryGold, repairedAt=w.WorldTick;
+    int condition=hull.Durability;
+    if(upgrade)
+    {
+        Send(s,new SelectShipyardMenu(3));Drain(s);
+        Send(s,new SelectShipSlot(0));Drain(s);
+        Send(s,new OpenCannonSelect());Drain(s);
+        Send(s,new SelectCannon(2));Drain(s);
+        Send(s,new ConfirmRemodel());Drain(s);
+        if(s.Pending.Kind!=PendingKind.YesNo||s.Pending.MsgId!=1467)throw new InvalidOperationException($"Missing cannon cost confirmation: {Info(s)}");
+        Yes(s);
+        if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)
+        {
+            if(!s.AnswerYesNo(false).Accepted)throw new InvalidOperationException($"Monthly report: {Info(s)}");
+            Drain(s);
+        }
+        Send(s,new SelectShipSlot(-1));Drain(s);
+    }
+    Send(s,new SelectShipyardMenu(5));Drain(s);
+    if(!rooms.SequenceEqual(hull.RoomTypes)||crew!=hull.SailorCount||hull.Durability!=condition)
+        throw new InvalidOperationException("Repair/cannon test changed room layout or crew");
+    Console.WriteLine($"Alexandria prepared, upgrade {upgrade}; repair {repair}, paid {before-repaired}, repair time {repairedAt-t}; remaining cash change {(long)f.TreasuryGold-repaired}, further time {w.WorldTick-repairedAt}, durability {condition}, crew {crew}.");
+}
+static void ProbeAlexDeparture(GameSession s,bool prepBattle)
 {
     var w=s.World;
     Stock(s);
@@ -467,7 +506,7 @@ static void ProbeAlexDeparture(GameSession s)
     uint depart=w.WorldTick;
     if(s.PlayedEvents.Contains(31))
     {
-        ReportE31(s,depart);
+        ReportE31(s,depart,prepBattle);
         return;
     }
     for(int i=0;i<320;i++)
@@ -485,21 +524,22 @@ static void ProbeAlexDeparture(GameSession s)
         Send(s,new SailStep(1,Heading:heading));Drain(s);
         if(s.PlayedEvents.Contains(31))
         {
-            ReportE31(s,depart);
+            ReportE31(s,depart,prepBattle);
             return;
         }
     }
-    throw new InvalidOperationException("Expected fixed E31 encounter was not observed.");
+    if(!prepBattle)throw new InvalidOperationException("Expected fixed E31 encounter was not observed.");
+    Console.WriteLine("Prepared branch did not reproduce E31 in 320 ticks; no battle outcome.");
 }
-static void ReportE31(GameSession s,uint depart)
+static void ReportE31(GameSession s,uint depart,bool prepared)
 {
     var w=s.World;
     var commanders=s.Screen.NavalBattle?.Ships.Select(v=>v.FleetId).Distinct().Select(i=>(int)w.Fleets[i].CommanderPersonId).ToArray();
-    if(w.WorldTick-depart!=160||s.Screen.InNavalBattle!=true||commanders?.Contains(44)!=true||(w.Items[182].Flags&4)!=0)
+    if((!prepared&&w.WorldTick-depart!=160)||s.Screen.InNavalBattle!=true||commanders?.Contains(44)!=true||(w.Items[182].Flags&4)!=0)
         throw new InvalidOperationException($"Expected E31 at +160 with battle commander #44, but no reward: {Info(s)}");
     Console.WriteLine($"E31 after legal departure at tick {w.WorldTick} (+{w.WorldTick-depart}), battle commanders {string.Join(',',commanders)}; no #182 or proof.");
 }
-static void ProbeBattle(GameSession s,bool beam,bool anchor)
+static void ProbeBattle(GameSession s,bool beam,bool anchor,bool prepared)
 {
     var w=s.World;
     var init=s.Screen.NavalBattle??throw new InvalidOperationException("Expected legitimate E31 battle");
@@ -534,7 +574,7 @@ static void ProbeBattle(GameSession s,bool beam,bool anchor)
     }
     var leave=string.Join(';',s.EventScans.Skip(scan0).Where(e=>e.Kind==2).Select(e=>$"{e.W2}/{e.W3}"));
     int expectedFrames=anchor?95:beam?176:360;
-    if(elapsed!=expectedFrames||ownFirst!=52||enemyFirst!=42||endOwn.Durability!=(anchor?33:68)||endEnemy.Durability!=73||leave!=(beam?"2/44":"")||s.PlayedEvents.Contains(12)||(w.Items[182].Flags&4)!=0)
+    if(!prepared&&(elapsed!=expectedFrames||ownFirst!=52||enemyFirst!=42||endOwn.Durability!=(anchor?33:68)||endEnemy.Durability!=73||leave!=(beam?"2/44":"")||s.PlayedEvents.Contains(12)||(w.Items[182].Flags&4)!=0))
         throw new InvalidOperationException($"E31 condition A/B/C did not replay: {Info(s)}");
     Console.WriteLine($"E31 small-window beam={beam}, anchor={anchor}: frames {elapsed}, ticks {w.WorldTick-t0}, first auto fire {ownFirst}/{enemyFirst}; own {endOwn.Durability}/{endOwn.SailorCount}, enemy {endEnemy.Durability}/{endEnemy.SailorCount}; result {leave}; E12 {s.PlayedEvents.Contains(12)}, #182 {(w.Items[182].Flags&4)!=0}; {Info(s)}");
 }
