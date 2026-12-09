@@ -25,4 +25,12 @@
 
 **角色差異不是全面禁用：** 伍丁 #5 的[改艙](https://github.com/enjoylyingflat2/uw4-game/blob/dd96b81408e8e2dd0a79388c8728e685b42c9844/src/Uw4.Core/Rules/RemodelSession.cs#L167-L185)跳過禮拜室 #18，不能預設靠「改禮拜室→派傳教士→免費試用」催流行；[免費試用](https://github.com/enjoylyingflat2/uw4-game/blob/dd96b81408e8e2dd0a79388c8728e685b42c9844/src/Uw4.Core/Rules/PlazaRules.cs#L351-L366)本身查有無傳教士與可用貨，不另查主角。固定[伍丁開局](https://github.com/enjoylyingflat2/uw4-game/blob/dd96b81408e8e2dd0a79388c8728e685b42c9844/saves/newgame_5.json)的 107 筆世界船與 [39 份標準藍圖](https://github.com/enjoylyingflat2/uw4-game/blob/dd96b81408e8e2dd0a79388c8728e685b42c9844/data/ship_build_specs.json)均無此房；特訂只複製現役或停泊樣船，不能從無到有。日後劇情或船轉移能否合法提供，尚無證據，不進預設候選。伍丁仍可賣已流行商品，也可在符合主計長／年度明星貨條件時走[另一廣場推銷入口](https://github.com/enjoylyingflat2/uw4-game/blob/dd96b81408e8e2dd0a79388c8728e685b42c9844/src/Uw4.Core/Rules/PlazaRules.cs#L248-L270)。[流行品成交的海域影響](https://github.com/enjoylyingflat2/uw4-game/blob/dd96b81408e8e2dd0a79388c8728e685b42c9844/src/Uw4.Core/Rules/SettlementRules.cs#L132-L172)一般每份 +1、麗璐 +2，和麗璐固定售價倍率分開結算。
 
+## 第一個可呼叫的單筆結算：固定報價、無議價
+
+- **輸入：** 已合法開交易所、由 Core 購物車驗過的船艙及掛單、已報買賣總額、國庫、是否確認、實際商品槽庫存／本月已買／配額資料。此版不預覽亂數；議價未關閉、有流行獎勵或要算跨日市場，回傳待對照，不報推算成交。
+- **判定順序：** 買賣皆空 → 空單；現金低於原報價的 `max(0,買−賣)` → 拒絕；不確認 → 取消。這三種不寫回船艙／國庫／庫存、不請求過日。現金剛好等於淨支出可成交。
+- **成交輸出：** 資金依原報價結算並限在 Core 上限，回寫已確認貨艙；按商品槽各自的剩餘可買量／試買例外更新庫存與本月已買，未出現在購物車的槽不變。回傳「請求過 1 日」及「須重新向 Core 報價」；不是自行跳過一日，也不能拿第一筆的報價算第二筆。見 [Core 拒絕和成交](https://github.com/enjoylyingflat2/uw4-game/blob/dd96b81408e8e2dd0a79388c8728e685b42c9844/src/Uw4.Core/Rules/SettlementRules.cs#L75-L123)、[商品槽寫回](https://github.com/enjoylyingflat2/uw4-game/blob/dd96b81408e8e2dd0a79388c8728e685b42c9844/src/Uw4.Core/Rules/SettlementRules.cs#L249-L279)。
+
+最小對照：用上文倫敦 825 的既有考卷驗正常成交；另做同單買 1,000 賣 400、現金 599／600、取消的相鄰反例。這是介面與定點設計，尚未實作或重跑。
+
 **證據：** [交易報價與補貨的固定讀碼記錄](https://github.com/enjoylyingflat2/uw4-algo/blob/6954acf939ca90c0601d21ed0559312f93483bf4/docs/systems/trade.md)、[成交與議價的固定讀碼記錄](https://github.com/enjoylyingflat2/uw4-algo/blob/290dfb5627b67b96f9e8629e608a9ce03f7636a7/docs/systems/trade.md)。同版跨月清零、零配額、本金門檻待對拍。
