@@ -15,8 +15,9 @@ bool battleAnchor=modeArg=="legal-west-e31-anchor";
 bool battleUpgrade=modeArg=="legal-west-e31-upgrade";
 bool battleRepair=modeArg=="legal-west-e31-repair";
 bool prepBattle=battleUpgrade||battleRepair;
+bool stagedArc=modeArg=="legal-west-e31-staged-arc";
 bool holdArc=modeArg=="legal-west-e31-hold-arc";
-bool gunnerTest=holdArc||modeArg=="legal-west-e31-gunner";
+bool gunnerTest=stagedArc||holdArc||modeArg=="legal-west-e31-gunner";
 bool checkBattle=gunnerTest||prepBattle||battleAnchor||battleKeep||battleBeam;
 bool checkE31=checkBattle||modeArg=="legal-west-alexandria-e31";
 bool toAlex=checkE31||modeArg=="legal-west-alexandria";
@@ -212,7 +213,7 @@ foreach(bool buy in new[]{false,true})
     if(prepBattle) PrepareAlexBattle(s,battleUpgrade);
     if(gunnerTest) TryGunner(s);
     if(checkE31) ProbeAlexDeparture(s,prepBattle||gunnerTest);
-    if(checkBattle&&s.PlayedEvents.Contains(31)) ProbeBattle(s,battleBeam,battleAnchor,prepBattle||gunnerTest,holdArc);
+    if(checkBattle&&s.PlayedEvents.Contains(31)) ProbeBattle(s,battleBeam,battleAnchor,prepBattle||gunnerTest,holdArc,stagedArc);
     if(extend&&missingForce<0) ReachRequiredPier(s,east,early);
 }
 static void ReachLegalWest(GameSession s,bool east,bool directIndia)
@@ -557,7 +558,7 @@ static void ReportE31(GameSession s,uint depart,bool prepared)
         throw new InvalidOperationException($"Expected E31 at +160 with battle commander #44, but no reward: {Info(s)}");
     Console.WriteLine($"E31 after legal departure at tick {w.WorldTick} (+{w.WorldTick-depart}), battle commanders {string.Join(',',commanders)}; no #182 or proof.");
 }
-static void ProbeBattle(GameSession s,bool beam,bool anchor,bool prepared,bool holdArc)
+static void ProbeBattle(GameSession s,bool beam,bool anchor,bool prepared,bool holdArc,bool stagedArc)
 {
     var w=s.World;
     var init=s.Screen.NavalBattle??throw new InvalidOperationException("Expected legitimate E31 battle");
@@ -585,6 +586,8 @@ static void ProbeBattle(GameSession s,bool beam,bool anchor,bool prepared,bool h
     for(int i=1;i<=frames;i++)
     {
         if(s.Pending.Screen!=ScreenId.NavalBattleView || s.Screen.InNavalBattle!=true)break;
+        if(stagedArc&&i==42){Send(s,new ToggleHalfSail(true));Drain(s);heading=193;}
+        if(stagedArc&&i==70){Send(s,new ToggleAnchor(true));Drain(s);}
         Send(s,new SailStep(1,Heading:heading,BattleFrames:1)); Drain(s);
         elapsed=i;
         var b=s.Screen.NavalBattle;
