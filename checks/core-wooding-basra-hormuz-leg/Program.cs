@@ -27,7 +27,8 @@ bool veracruzIntel=modeArg=="legal-west-e254-veracruz-intel";
 bool maldonadoObserve=modeArg=="legal-west-e254-veracruz-observe";
 bool veracruzCanary=modeArg=="legal-west-veracruz-return-canary";
 bool veracruzReturn=veracruzCanary||modeArg=="legal-west-veracruz-return-azores";
-bool veracruzCrewPrep=modeArg=="legal-west-veracruz-boarding-prepare";
+bool havanaSighting=modeArg=="legal-west-veracruz-havana-sighting";
+bool veracruzCrewPrep=havanaSighting||modeArg=="legal-west-veracruz-boarding-prepare";
 bool veracruzReadiness=veracruzCrewPrep||modeArg=="legal-west-veracruz-boarding-readiness";
 bool westE254BristolRest=veracruzReadiness||veracruzReturn||maldonadoObserve||veracruzIntel||modeArg=="legal-west-e254-london-veracruz-rest";
 bool westE254Veracruz=westE254BristolRest||modeArg=="legal-west-e254-london-veracruz";
@@ -388,6 +389,7 @@ foreach(bool buy in new[]{false,true})
     if(veracruzReturn) ReturnVeracruzToAzores(s,veracruzCanary);
     if(maldonadoObserve) ObserveCaribbeanFleetMarkers(s);
     if(veracruzReadiness) InspectVeracruzBoardingRoster(s,veracruzCrewPrep);
+    if(havanaSighting)ReturnVeracruzToAzores(s,false,havanaSighting:true);
     if(indiaE254London)
     {
         var materials = new[]{167,175,184,176};
@@ -1157,6 +1159,7 @@ static void InspectVeracruzBoardingRoster(GameSession s,bool prepare)
        w.WorldTick!=tick||own.TreasuryGold!=cash||s.PlayedEvents.Count!=plays||s.Screen.TownInfo?.TownId!=65||
        (w.Items[187].Flags&4)==0||(w.Items[180].Flags&4)!=0||(f.NavigationFlags&8)!=0)
         throw new InvalidOperationException("Viewing roster changed same live state");
+    if(afterCount!=(prepare?4:2))throw new InvalidOperationException("Exact published 2/4 or 4/4 roster failed.");
     Console.WriteLine($"PASS public readiness check, roster {afterCount}/4, no combat, plot, spend, sailors or clock change. Screen readiness only; no victory or dissolution test.");
 }
 static void InspectActualVeracruz(GameSession s)
@@ -1331,7 +1334,7 @@ static void ReachVeracruzFromLondon(GameSession s,bool restBristol)
         throw;
     }
 }
-static void ReturnVeracruzToAzores(GameSession s,bool canary)
+static void ReturnVeracruzToAzores(GameSession s,bool canary,bool havanaSighting=false)
 {
     var w=s.World;
     var fleet=w.Fleets[w.PlayerFleetId];
@@ -1346,6 +1349,10 @@ static void ReturnVeracruzToAzores(GameSession s,bool canary)
         ships.Sum(x=>x.RoomTypes.Count(y=>y==9))!=16||s.Pending.Screen!=ScreenId.TownSceneView)
         throw new InvalidOperationException("Not the genuine Veracruz fixed checkpoint: "+Evidence());
 
+    var publicHover=new HashSet<string>();
+    int encounterStart=s.EventScans.Count;
+    if(havanaSighting&&!(w.FlagshipCabinPersonIds[7]==35&&w.FlagshipCabinPersonIds[12]==37&&w.FlagshipCabinPersonIds[14]==5&&w.FlagshipCabinPersonIds[28]==33))
+        throw new InvalidOperationException("Exact four public appointments missing.");
     bool Sail((int X,int Y)[] via,string target, bool village,int targetTown=61,bool departVillage=false)
     {
         uint before=own.TreasuryGold;
@@ -1367,6 +1374,13 @@ static void ReturnVeracruzToAzores(GameSession s,bool canary)
         int Signed(int n)=>((n+128)&255)-128;
         for(int step=0;step<4500;step++)
         {
+            if(havanaSighting&&s.Pending.Screen is ScreenId.NavalBattleView or ScreenId.BoardingView or ScreenId.DuelView)
+            {Console.WriteLine("FIRST STOP mandatory encounter before any battle input: "+Evidence());return false;}
+            if(havanaSighting&&s.Pending.Screen==ScreenId.OceanSceneView&&s.Screen.Ocean?.Scene is {} visible)
+            {
+                foreach(var h in visible.HoverShips.Where(x=>x.MobileIndex>=5&&x.Size>0))
+                    if(publicHover.Add(h.Tooltip))Console.WriteLine($"Public offshore foreign ship hover t{w.WorldTick}: {h.Tooltip.Replace("\n"," / ")}.");
+            }
             if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.Text?.Contains(target,StringComparison.Ordinal)==true)
             {
                 Yes(s);
@@ -1409,7 +1423,44 @@ static void ReturnVeracruzToAzores(GameSession s,bool canary)
         Console.WriteLine($"FIRST STOP route bound after one attempt to {target} phase {stage} departed t{departure}: "+Evidence());
         return false;
     }
-    if(!Sail(new[]{(10104,7368),(10536,7352),(10856,7416)},"哈瓦那",false))return;
+    if(!Sail(new[]{(10104,7368),(10536,7352),(10856,7416)},"哈瓦那",false))
+    {
+        if(havanaSighting)throw new InvalidOperationException($"Expected known single-leg public Havana stop, not an earlier encounter or failure. Last {Evidence()}.");
+        return;
+    }
+    if(havanaSighting)
+    {
+        uint arrival=w.WorldTick, cash=own.TreasuryGold; int events=s.PlayedEvents.Count;
+        if(arrival!=22924||cash!=245387||Water()!=670||Food()!=667||Crew()!=215||fleet.Fatigue!=18||
+           fleet.CurrentTownId!=61||(fleet.NavigationFlags&8)!=0||publicHover.Count!=0||
+           s.EventScans.Skip(encounterStart).Any(x=>x.Kind is 1 or 2))
+            throw new InvalidOperationException("Single leg exact dock with no public foreign sighting or battle did not reproduce: "+Evidence());
+        Send(s,new OpenRouteMap());Drain(s);
+        if(s.Screen.RouteMap?.AreaId!=6){Send(s,new SwitchRouteMapArea(6));Drain(s);}
+        var m=s.Screen.RouteMap?.Frame??throw new InvalidOperationException("No visible New World public map.");
+        var markers=m.LocalFleets.ToArray();
+        foreach(var mark in markers)
+        {
+            Console.WriteLine($"Havana visible fleet tooltip: {mark.Tooltip}.");
+            Send(s,new OpenRouteMapFleetInfo(mark.FleetId));Drain(s);
+            var frame=s.Screen.RouteMap?.Frame??throw new InvalidOperationException("No fleet details");
+            if(frame.OverlapMenu is {} overlap)
+            {
+                int n=overlap.FleetIds?.ToList().IndexOf(mark.FleetId)??-1;
+                if(n<0)throw new InvalidOperationException("Public marker missing in overlap picker");
+                Send(s,new PickRouteMapOverlap(n));Drain(s);
+                frame=s.Screen.RouteMap?.Frame??throw new InvalidOperationException("Missing post-overlap map");
+            }
+            if(frame.FleetInfo is not {} row||row.FleetId!=mark.FleetId)throw new InvalidOperationException("Expected public fleet panel.");
+            Console.WriteLine($"Havana shown fleet {row.FleetName}; public admiral {row.AdmiralName}; place {row.Place}.");
+            Send(s,new CloseRouteMapFleetInfo());Drain(s);
+        }
+        Send(s,new CloseRouteMap());Drain(s);
+        if(markers.Length!=0||w.WorldTick!=arrival||own.TreasuryGold!=cash||s.PlayedEvents.Count!=events||fleet.CurrentTownId!=61||!Kept())
+            throw new InvalidOperationException("Public map altered true Havana stop.");
+        Console.WriteLine($"PASS one Havana leg with four boarding officers, +{arrival-22625u} ticks, public resupply fee {246209u-cash}, sea unique foreign tooltips {publicHover.Count}, harbor public foreign markers {markers.Length}; #187 retained, #180 absent; no battle action.");
+        return;
+    }
     Rest(s);
     if(fleet.Fatigue>10||!Kept())throw new InvalidOperationException("Havana not safe for normal ocean return: "+Evidence());
     if(!Sail(new[]{(11288,7160),(11560,7160),(16816,5680),(16880,5688)},"速亞群島",true))throw new InvalidOperationException("Verified Azores return did not reproduce.");
