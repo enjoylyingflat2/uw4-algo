@@ -31,6 +31,8 @@
 
 ## 補給
 
+**村落不是航線的隱含補給。** [停靠判定](https://github.com/enjoylyingflat2/uw4-game/blob/8a3b73fc8ac56d461442b240f7e14d581ec1b3dd/src/Uw4.Core/Rules/SupplyVillageRules.cs#L69-L100)要求已發現且距村中心 ≤32；本步初發現不是同一步的停靠候選。伍丁跨洋表 #161 的折線距最近村約 476，不能當作本線固定補給，必須另算偏航與停靠。詳見[五條跨洋候選](wooding-proof-graph.md#跨洋比到達同一作業區不比哪一段海最短)。
+
 - `PierRules:SailableDays` = `floor(min(全隊水,糧)×10/水手)`；每物資艙 100 空間。港口水價、饑荒糧價另計。
 - `FleetDailyRules:ConsumeDailySuppliesAsync,Deduct` 先扣本船，缺口先標記，再依槽序借。已實測：三艘各20水手，水／糧分別 [0,6,6] 時，換兩艘供應船的槽序令剩餘從 [0,2,4] 變 [0,4,2]；均配 [4,4,4] 則剩 [2,2,2]。三案面板都 1 日，不均配多 3 疲勞。
 - `SupplyVillageRules:Supply,MenuItems` 把每船水、糧各覆寫成 50×物資艙，不是相加。村莊補給、住宿、修理和招募是分開的，路線不能把它們視為同一服務。
