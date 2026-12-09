@@ -6,8 +6,9 @@ using Uw4.Core.Persistence;
 
 bool east=args.Skip(1).SequenceEqual(new[]{"e243-goa"});
 string? modeArg=args.Skip(1).SingleOrDefault();
-bool legal=modeArg is "legal" or "legal14";
-bool refitOpening=modeArg=="legal14";
+bool lean=modeArg is "legal-min" or "legal-min14";
+bool legal=lean||modeArg is "legal" or "legal14";
+bool refitOpening=modeArg is "legal14" or "legal-min14";
 bool early=modeArg is "early" or "early-no-esp" or "early-no-nago";
 int missingForce=modeArg=="early-no-esp"?12:modeArg=="early-no-nago"?14:-1;
 bool extend=east||early||modeArg=="e243";
@@ -39,6 +40,18 @@ foreach(bool buy in new[]{false,true})
     {
         if(!s.PlayedEvents.Contains(37)||gold.TreasuryGold!=170000||w.FlagshipCabinPersonIds[7]!=236)throw new InvalidOperationException($"Expected actual E37 with empty survey room; {Info(s)}");
         startGold=gold.TreasuryGold;
+        if(lean)
+        {
+            Send(s,new OpenCrewAlloc()); Drain(s);
+            int[] need={71,80,64};
+            for(int i=0;i<need.Length;i++) Send(s,new AdjustCrewAlloc(i,need[i]));
+            Send(s,new ConfirmCrewAlloc()); Drain(s);
+            if(s.Pending.Kind!=PendingKind.YesNo || s.Pending.MsgId is <77 or >82)
+                throw new InvalidOperationException($"Expected public confirmation for releasing spare sailors: {Info(s)}");
+            Yes(s);
+            if(!ships.Select(h=>(int)h.SailorCount).SequenceEqual(need)||w.WorldTick!=0||gold.TreasuryGold!=startGold)
+                throw new InvalidOperationException("Public crew release did not settle at the three necessary levels");
+        }
         if(refitOpening)
         {
             Send(s,new EnterFacility(2)); Drain(s);
@@ -96,7 +109,8 @@ foreach(bool buy in new[]{false,true})
         if(ships.Sum(h=>(int)h.Water)==0 || ships.Sum(h=>(int)h.Food)==0) exhausted??=w.WorldTick;
         if(legal&&exhausted!=null)
         {
-            Console.WriteLine($"Legal unprepared opening refit14={refitOpening}: safety stop at {w.WorldTick}, departed {depart}, crew {ships.Sum(h=>(int)h.SailorCount)}, pos {v.FleetX}/{v.FleetY}; got E143={s.PlayedEvents.Contains(143)}. Not docked.");
+            if(lean && (!refitOpening || w.WorldTick!=1680)) throw new InvalidOperationException("Unexpected lean start safety stop");
+            Console.WriteLine($"Legal unprepared opening lean={lean}, refit14={refitOpening}: safety stop at {w.WorldTick}, departed {depart}, crew {ships.Sum(h=>(int)h.SailorCount)}, pos {v.FleetX}/{v.FleetY}; got E143={s.PlayedEvents.Contains(143)}. Not docked.");
             return;
         }
         if(s.Pending.Kind==PendingKind.YesNo)
@@ -136,8 +150,9 @@ foreach(bool buy in new[]{false,true})
     Console.WriteLine($"Basra→Hormuz prepared={prepared} buy={buy}: start={start}, depart={depart}, dock={arrival}, done={w.WorldTick}; buy={purchase}, resupply={supply}, sell={revenue}, treasury={gold.TreasuryGold}; dock supplies={arrivedWater}/{arrivedFood}, fatigue={arrivedFatigue}; crew {startingCrew}->{ships.Sum(h=>(int)h.SailorCount)}; first exhaustion tick={exhausted}.");
     if(legal)
     {
+        if(lean && (refitOpening || arrival!=570 || ships.Sum(h=>(int)h.SailorCount)!=215)) throw new InvalidOperationException("Lean passage failed to match the fixed arrival");
         if(!e38OnDock || (w.Items[189].Flags&4)==0 || w.FlagshipCabinPersonIds[7]!=236)throw new InvalidOperationException("Legal opening failed to acquire instrument without surveyor");
-        Console.WriteLine($"Legal unprepared opening refit14={refitOpening}: E37→E143 tick {e143Tick}→Hormuz E38/item189 tick {arrival}; cost {supply}, water {arrivedWater}, food {arrivedFood}, fatigue {arrivedFatigue}.");
+        Console.WriteLine($"Legal unprepared opening lean={lean}, refit14={refitOpening}: E37→E143 tick {e143Tick}→Hormuz E38/item189 tick {arrival}; cost {supply}, water {arrivedWater}, food {arrivedFood}, fatigue {arrivedFatigue}.");
     }
     if(early)
     {
