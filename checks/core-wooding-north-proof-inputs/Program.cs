@@ -5,22 +5,26 @@ using Uw4.Core.Flow;
 using Uw4.Core.Persistence;
 
 var data=BotSession.GameData.Load(args[0]);
-foreach(var (initial,flag,expected) in new[]{(1998,true,true),(1997,true,false),(1998,false,false)})
+foreach(var (initial,other,flag,expected) in new[]{(1998,2001,true,true),(1997,1998,true,false),(1998,1999,false,false)})
 {
     var w=WorldStore.Load(Path.Combine(data.SavesDir,"newgame_5.json"));
     w.Fleets[w.PlayerFleetId].CurrentTownId=7; // Fixed Stockholm town context; not a trip or a power-gain test.
     w.Towns[7].TownFlags |= 2;
     w.CurrentFacilityId=13;
     w.Forces[w.PlayerForceId].SeaAreaInfluence[0]=(ushort)initial;
+    // Control the *ranking*, not the port state or any eventual campaign gain.
+    for(int i=0;i<24;i++)
+        if(i!=w.PlayerForceId) w.Forces[i].SeaAreaInfluence[0]=(ushort)(i==4?other:0);
+    if(w.Forces[4].CapitalTownId==98)throw new InvalidOperationException("Ranking rival must still exist.");
     if(flag) w.EventFlags[0]|=16;
     var s=Start(w,EventStateSnapshot.Fresh);
     Enter(s,10);
     var after=w.Forces[w.PlayerForceId].SeaAreaInfluence[0];
-    if(after!=initial+2 || (w.RuinStates[3]&1)==0 || s.PlayedEvents.Contains(123)!=expected || s.PlayedEvents.Contains(218) || s.Pending.Screen!=ScreenId.TownSceneView)
+    if(w.Forces[4].SeaAreaInfluence[0]!=other || after!=initial+2 || (w.RuinStates[3]&1)==0 || s.PlayedEvents.Contains(123)!=expected || s.PlayedEvents.Contains(218) || s.Pending.Screen!=ScreenId.TownSceneView)
         throw new InvalidOperationException($"Stockholm first visit initial={initial} flag4={flag}; influence={after}, events={string.Join(',',s.PlayedEvents)}, pending={s.Pending.Screen}");
     Enter(s,10);
     if(s.PlayedEvents.Contains(218)!=expected) throw new InvalidOperationException("Unexpected E218");
-    Console.WriteLine($"Stockholm {initial}->{after}, flag4 {flag}: E123 {expected}; E218 {expected} only on a second church entry.");
+    Console.WriteLine($"Stockholm {initial}->{after}, rival {other}, flag4 {flag}: E123 {expected}; E218 {expected} only on a second church entry.");
 }
 foreach(bool e218 in new[]{false,true})
 {
