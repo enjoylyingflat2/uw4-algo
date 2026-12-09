@@ -49,3 +49,30 @@ try
 catch(ArgumentException){ Console.WriteLine("PASS invalid observed cash draw"); }
 Eq(C.EvaluateObserved(10,99,20,6,0,0,new[]{new C.ObservedCycle(5,-3,3),new C.ObservedCycle(6,9,12)}),
    1,17,15,C.ObservedStop.CashFloor,6);
+
+// Current Core's true merchant replay from the same Lisbon port. Only the second
+// observed cargo loop is supplied. The inn delay is a modeled setup debit, not a loop.
+const int aprilSettled = 4610, aprilGold = 24333, mayReady = 6050, mayGold = 24303, mayFinished = 6767;
+const int verifiedMayCashFloor = 18673, mayEndGold = 32032;
+int mayDraw = mayGold - verifiedMayCashFloor;
+int mayNet = 17046 - 9275 - 42; // Actual proceeds, goods and pier charges.
+var may = new[]{new C.ObservedCycle(mayFinished-mayReady,mayNet,mayDraw)};
+C.ObservedResult May(int deadline,int reserve=0)
+    => C.EvaluateObserved(mayReady,deadline,mayGold,reserve,0,0,may);
+C.ObservedResult FromApril(int deadline,int reserve=0)
+    => C.EvaluateObserved(aprilSettled,deadline,aprilGold,reserve,mayReady-aprilSettled,aprilGold-mayGold,may);
+
+if(mayDraw!=5630||mayNet!=7729||mayFinished-aprilSettled!=2157||mayEndGold-aprilGold!=7699)
+    throw new Exception("Observed second loop or observed wait accounting did not reconcile");
+Eq(May(mayFinished,verifiedMayCashFloor),1,mayEndGold,mayFinished,C.ObservedStop.NoMoreObservations,verifiedMayCashFloor);
+Eq(May(mayFinished,verifiedMayCashFloor+1),0,mayGold,mayReady,C.ObservedStop.CashFloor,verifiedMayCashFloor+1);
+Eq(May(mayFinished-1),0,mayGold,mayReady,C.ObservedStop.Deadline);
+Eq(FromApril(mayFinished,verifiedMayCashFloor),1,mayEndGold,mayFinished,C.ObservedStop.NoMoreObservations,verifiedMayCashFloor);
+Eq(FromApril(mayFinished,verifiedMayCashFloor+1),0,aprilGold,aprilSettled,C.ObservedStop.CashFloor,verifiedMayCashFloor+1);
+Eq(FromApril(mayFinished-1),0,aprilGold,aprilSettled,C.ObservedStop.Deadline);
+Eq(FromApril(9000),1,mayEndGold,mayFinished,C.ObservedStop.NoMoreObservations);
+
+var firstObserved = B(aprilSettled);
+Eq(C.EvaluateObserved(firstObserved.CompletedTick,mayFinished,firstObserved.CashGold,0,
+   mayReady-aprilSettled,aprilGold-mayGold,may),1,mayEndGold,mayFinished,C.ObservedStop.NoMoreObservations);
+Console.WriteLine("PASS two observed Lisbon cycles via composed calls, no third observation; May only +7,729 gold/717 ticks; April wait plus May +7,699 gold/2,157 ticks; floor 18,673.");
