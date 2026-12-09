@@ -13,7 +13,11 @@ bool george=georgeRefit||modeArg=="legal-west-george";
 bool sofala=george||modeArg=="legal-west-sofala";
 bool mogadishu=sofala||modeArg=="legal-west-mogadishu";
 bool continueWest=skipKarachi||mogadishu||modeArg=="legal-west-africa";
-bool calicut=modeArg=="legal-east-calicut";
+bool indiaDirect=modeArg=="legal-east-india-direct";
+bool indiaMaterial=indiaDirect||modeArg=="legal-east-india-material";
+bool directIndia=indiaMaterial||modeArg=="legal-east-india-gate";
+bool calicutQuote=modeArg=="legal-east-calicut-quote";
+bool calicut=directIndia||calicutQuote||modeArg=="legal-east-calicut";
 bool legalEast=calicut||modeArg=="legal-east";
 bool legalWest=continueWest||modeArg=="legal-west"||legalEast;
 bool lean=legalWest||modeArg is "legal-min" or "legal-min14";
@@ -44,7 +48,7 @@ foreach(bool buy in new[]{false,true})
     var gold=w.Forces[w.PlayerForceId];
     uint start=w.WorldTick, startGold=gold.TreasuryGold;
     var s=GameSession.StartGame(w,data.Texts,GameOptions.Original,new MemorySaveSlotStore(),
-        new FileWorldSource(data.SavesDir),data.Library,eventState:legal?new EventStateSnapshot(Enumerable.Range(1,400).Where(i=>i is not (37 or 38 or 143) && !(legalWest && i==243) && !(mogadishu && i==156) && !(sofala && i==76) && !(george && i is (107 or 117)) && !(calicut && i==118)).ToDictionary(i=>i,_=>new EventRecordState{Locked=true})):extend?new EventStateSnapshot(Enumerable.Range(1,400).Where(i=>i!=243&&(!early||i is not (38 or 143))).ToDictionary(i=>i,_=>new EventRecordState{Locked=true})):null,resumeFromSave:!legal);
+        new FileWorldSource(data.SavesDir),data.Library,eventState:legal?new EventStateSnapshot(Enumerable.Range(1,400).Where(i=>i is not (37 or 38 or 143) && !(legalWest && i==243) && !(mogadishu && i==156) && !(sofala && i==76) && !(george && i is (107 or 117)) && !(calicut && i==118) && !(directIndia && i==100) && !(indiaMaterial && i is (101 or 102 or 197 or 103 or 198))).ToDictionary(i=>i,_=>new EventRecordState{Locked=true})):extend?new EventStateSnapshot(Enumerable.Range(1,400).Where(i=>i!=243&&(!early||i is not (38 or 143))).ToDictionary(i=>i,_=>new EventRecordState{Locked=true})):null,resumeFromSave:!legal);
     Drain(s);
     if(legal)
     {
@@ -171,27 +175,36 @@ foreach(bool buy in new[]{false,true})
             throw new InvalidOperationException($"Early chain differs; missing force {missingForce}, e143 {e143Tick}, E38 {ran}, item {has}; {Info(s)}");
         Console.WriteLine($"Early chain at Hormuz: missing force={missingForce}, E143 tick={e143Tick}, E38 on docking={e38OnDock}, item189={has}; E243 not yet.");
     }
-    if(legalWest) ReachLegalWest(s,legalEast);
-    if(calicut) ReachCalicut(s);
+    if(legalWest) ReachLegalWest(s,legalEast,directIndia);
+    if(calicut) ReachCalicut(s,calicutQuote,directIndia);
+    if(directIndia)
+    {
+        PalaceSpend(s,6,new[]{(0,20,1675),(1,10,1350)});
+        if(!s.PlayedEvents.Contains(100))throw new InvalidOperationException($"Expected public Calicut E100 after raising influence: {Info(s)}");
+        var f=s.World.Forces[s.World.PlayerForceId];
+        Console.WriteLine($"E100 opened in Calicut at {s.World.WorldTick}, India influence {f.SeaAreaInfluence[3]}, funds {f.TreasuryGold}; #167 not yet.");
+        if(indiaMaterial)ReachIndiaMaterial(s,indiaDirect);
+    }
     if(continueWest) ReachSocotra(s,skipKarachi,mogadishu,sofala,george,georgeRefit,skipLuandaRest);
     if(extend&&missingForce<0) ReachRequiredPier(s,east,early);
 }
-static void ReachLegalWest(GameSession s,bool east)
+static void ReachLegalWest(GameSession s,bool east,bool directIndia)
 {
     ManualLeg(s,40,"馬斯喀特",new[]{(26344,7176),(26520,7368)},722,365,366,3);
     if(s.PlayedEvents.Contains(243))throw new InvalidOperationException("Unexpected E243 at Muscat");
     if(east) ManualLeg(s,43,"哥亞",new[]{(26744,7400),(28248,8424)},1377,278,170,17);
     else ManualLeg(s,77,"喀拉蚩",new[]{(27816,7720),(27880,7704)},1216,321,234,14);
     if(s.PlayedEvents.Contains(243))throw new InvalidOperationException("Unexpected E243 before pier");
+    if(directIndia)PalaceSpend(s,7,new[]{(0,20,1500),(1,20,1400),(1,13,1400)});
     int beforeForce=s.World.Persons[88].ForceId;
     Send(s,new EnterFacility(3)); Drain(s);
-    if(!s.PlayedEvents.Contains(243)||(s.World.EventFlags[0]&16)==0||s.World.Persons[88].ForceId!=beforeForce||s.World.FlagshipCabinPersonIds[7]!=236 || s.World.Forces[s.World.PlayerForceId].TreasuryGold!=167374)
+    if(!s.PlayedEvents.Contains(243)||(s.World.EventFlags[0]&16)==0||s.World.Persons[88].ForceId!=beforeForce||s.World.FlagshipCabinPersonIds[7]!=236 || (!directIndia && s.World.Forces[s.World.PlayerForceId].TreasuryGold!=167374))
         throw new InvalidOperationException($"Expected original-start exact E243 with no surveyor: {Info(s)}");
-    Console.WriteLine($"E243 at {s.World.WorldTick}, treasury {s.World.Forces[s.World.PlayerForceId].TreasuryGold}; no purchase, no refit, no surveyor.");
+    Console.WriteLine($"E243 at {s.World.WorldTick}, treasury {s.World.Forces[s.World.PlayerForceId].TreasuryGold}; no commodity trade, no refit, no surveyor.");
 }
-static void ReachCalicut(GameSession s)
+static void ReachCalicut(GameSession s,bool quote,bool directIndia)
 {
-    ManualLeg(s,42,"卡利亥特",new[]{(28248,8728),(28440,8853)},0,0,0,0,true);
+    ManualLeg(s,42,"卡利亥特",new[]{(28248,8728),(28440,8853)},directIndia?0u:1584u,342,344,16,true);
     if(s.PlayedEvents.Contains(118))throw new InvalidOperationException("E118 should need the first ruin visit");
     Send(s,new EnterFacility(11)); Drain(s);
     var w=s.World;
@@ -199,6 +212,74 @@ static void ReachCalicut(GameSession s)
     if(!s.PlayedEvents.Contains(118)||(w.RuinStates[13]&1)==0||(w.Items[184].Flags&4)==0||w.Towns[42].ForceShares.Any(a=>a.ForceId==w.PlayerForceId&&a.SharePercent>0))
         throw new InvalidOperationException($"Expected E118 and material #184 without any new contract: {Info(s)}");
     Console.WriteLine($"Calicut explored ruin #13, E118 and material #184 at {w.WorldTick}; India influence {force.SeaAreaInfluence[3]}, treasury {force.TreasuryGold}; no new contract.");
+    if(!quote)return;
+    uint tick=w.WorldTick, treasury=force.TreasuryGold;
+    Send(s,new EnterFacility(6)); Drain(s);
+    Send(s,new ChooseMenuItem(0)); Drain(s);
+    if(s.Pending.Kind!=PendingKind.Amount)throw new InvalidOperationException($"Expected public Calicut contract quote: {Info(s)}");
+    Console.WriteLine($"Calicut public contract quote bags step={s.Pending.Step}, max={s.Pending.MaxAmount}; available shares {100-w.Towns[42].ForceShares.Sum(a=>a.SharePercent)}.");
+    Send(s,new CommercialInvest(0)); Drain(s);
+    Send(s,new ChooseMenuItem(7)); Drain(s);
+    if(w.WorldTick!=tick||force.TreasuryGold!=treasury)throw new InvalidOperationException("Quote changed time or paid out");
+}
+static void ReachIndiaMaterial(GameSession s,bool direct)
+{
+    if(direct)
+    {
+        ManualLeg(s,79,"馬斯利巴丹",new[]{(28456,9144),(28728,9144),(28968,8728),(29160,8136)},0,0,0,0,stopAtIndia:true);
+        return;
+    }
+    RefitSupplies(s);
+    ManualLeg(s,44,"錫蘭",new[]{(28456,9144),(28856,9256)},0,0,0,0);
+    ManualLeg(s,78,"馬德拉斯",new[]{(28728,9144),(28968,8728),(28936,8504)},0,0,0,0);
+    if(!s.PlayedEvents.Contains(101))throw new InvalidOperationException($"Expected E101 on first Madras landing after E100: {Info(s)}");
+    ManualLeg(s,79,"馬斯利巴丹",new[]{(29160,8200),(29160,8136)},0,0,0,0);
+    if(!s.PlayedEvents.Contains(102))throw new InvalidOperationException($"Expected E102 on landing: {Info(s)}");
+    if(s.Pending.Screen==ScreenId.PlazaMenu){Send(s,new LeaveFacility()); Drain(s);}
+    Rest(s);
+    ManualLeg(s,45,"加爾各答",new[]{(29672,7816),(29768,7592)},0,0,0,0);
+    Send(s,new EnterFacility(4)); Drain(s);
+    if(!s.PlayedEvents.Contains(197)||s.Pending.Kind!=PendingKind.Menu)throw new InvalidOperationException($"Expected E197's visible choice: {Info(s)}");
+    Send(s,new ChooseMenuItem(2)); Drain(s);
+    if((s.World.EventFlags[2]&256)==0 || (s.World.Items[167].Flags&4)!=0)
+        throw new InvalidOperationException($"E197 must select Madras, not award #167: {Info(s)}");
+    ManualLeg(s,79,"馬斯利巴丹",new[]{(29672,7816),(29160,8136)},0,0,0,0);
+    ManualLeg(s,78,"馬德拉斯",new[]{(29160,8200),(28936,8504)},0,0,0,0);
+    if(!s.PlayedEvents.Contains(103))throw new InvalidOperationException($"Expected Madras E103: {Info(s)}");
+    if(s.PlayedEvents.Contains(198))throw new InvalidOperationException("E198 requires inn");
+    uint tick=s.World.WorldTick;
+    Send(s,new EnterFacility(8)); Drain(s);
+    if(!s.PlayedEvents.Contains(198)||(s.World.Items[167].Flags&4)==0||s.World.WorldTick!=tick)
+        throw new InvalidOperationException($"Expected #167 on inn entry without overnight fee: {Info(s)}");
+    var f=s.World.Forces[s.World.PlayerForceId];
+    Console.WriteLine($"Madras E198, true #167 at {s.World.WorldTick}; funds {f.TreasuryGold}; did not have to pay for room; E197 branch chosen in Calcutta.");
+}
+static void PalaceSpend(GameSession s,int facility,(int menu,int bags,int expectedStep)[] moves)
+{
+    Send(s,new EnterFacility(facility)); Drain(s);
+    var player=s.World.Forces[s.World.PlayerForceId];
+    var town=s.World.Towns[s.World.Fleets[s.World.PlayerFleetId].CurrentTownId];
+    foreach(var (menu,bags,expectedStep) in moves)
+    {
+        int share=town.ForceShares.Where(a=>a.ForceId==s.World.PlayerForceId).Sum(a=>a.SharePercent);
+        int empty=100-town.ForceShares.Sum(a=>a.SharePercent);
+        int previousInfluence=player.SeaAreaInfluence[3];
+        Send(s,new ChooseMenuItem(menu)); Drain(s);
+        int step=s.Pending.Step;
+        int total=step*bags;
+        if(s.Pending.Kind!=PendingKind.Amount||step!=expectedStep||total>s.Pending.MaxAmount||player.TreasuryGold<total+50000||empty<bags)
+            throw new InvalidOperationException($"Stop on changed quote, shares, or reserve: {Info(s)}, menu {menu}, expected {expectedStep}, actual {step}, max {s.Pending.MaxAmount}, empty {empty}, treasury {player.TreasuryGold}");
+        Send(s,new CommercialInvest(total)); Drain(s);
+        if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)
+        {
+            if(!s.AnswerYesNo(false).Accepted)throw new InvalidOperationException($"Monthly report: {Info(s)}");
+            Drain(s);
+        }
+        int nextShare=town.ForceShares.Where(a=>a.ForceId==s.World.PlayerForceId).Sum(a=>a.SharePercent);
+        if(nextShare-share!=bags)throw new InvalidOperationException($"Expected true empty-share gain {bags}, got {nextShare-share}: {Info(s)}");
+        Console.WriteLine($"Paid {total} in menu {menu}: player share {share}->{nextShare}, India influence {previousInfluence}->{player.SeaAreaInfluence[3]}, tick {s.World.WorldTick}.");
+    }
+    Send(s,new ChooseMenuItem(7)); Drain(s);
 }
 static void ReachSocotra(GameSession s,bool skipKarachi,bool mogadishu,bool sofala,bool george,bool georgeRefit,bool skipLuandaRest)
 {
@@ -235,18 +316,7 @@ static void ReachSocotra(GameSession s,bool skipKarachi,bool mogadishu,bool sofa
             {
                 if(georgeRefit)
                 {
-                    Send(s,new EnterFacility(2)); Drain(s);
-                    if(s.Pending.Kind==PendingKind.YesNo && s.Pending.MsgId==947){ if(!s.AnswerYesNo(false).Accepted) throw new InvalidOperationException($"Expected repair decline: {Info(s)}"); Drain(s); }
-                    Send(s,new SelectShipyardMenu(3)); Drain(s);
-                    Send(s,new SelectShipSlot(0)); Drain(s);
-                    uint refitTick=w.WorldTick, refitGold=force.TreasuryGold;
-                    foreach(int room in new[]{9,10,11,16,17}) for(int i=0;i<3;i++)Send(s,new RemodelAction(room));
-                    Send(s,new ConfirmRemodel()); Drain(s);
-                    if(s.Pending.Kind==PendingKind.YesNo && s.Pending.MsgId==99){ if(!s.AnswerYesNo(false).Accepted) throw new InvalidOperationException($"Expected report decline: {Info(s)}"); Drain(s); }
-                    Send(s,new SelectShipSlot(-1)); Drain(s);
-                    Send(s,new LeaveFacility()); Drain(s);
-                    if(ships.Sum(h=>h.RoomTypes.Count(x=>x==9))!=14)throw new InvalidOperationException($"Expected 14 supply holds: {Info(s)}");
-                    Console.WriteLine($"Sofala public refit to 14 supply holds; time {w.WorldTick-refitTick}, treasury change including routine settlement {(long)force.TreasuryGold-refitGold}.");
+                    RefitSupplies(s);
                 }
                 if(!georgeRefit)
                 {
@@ -271,6 +341,24 @@ static void ReachSocotra(GameSession s,bool skipKarachi,bool mogadishu,bool sofa
         }
     }
 }
+static void RefitSupplies(GameSession s)
+{
+    var w=s.World;
+    var force=w.Forces[w.PlayerForceId];
+    var ships=w.Fleets[w.PlayerFleetId].ShipInstanceIds.Where(i=>i!=208).Select(i=>w.Ships[i]).ToArray();
+    Send(s,new EnterFacility(2)); Drain(s);
+    if(s.Pending.Kind==PendingKind.YesNo && s.Pending.MsgId==947){ if(!s.AnswerYesNo(false).Accepted) throw new InvalidOperationException($"Expected repair decline: {Info(s)}"); Drain(s); }
+    Send(s,new SelectShipyardMenu(3)); Drain(s);
+    Send(s,new SelectShipSlot(0)); Drain(s);
+    uint refitTick=w.WorldTick, refitGold=force.TreasuryGold;
+    foreach(int room in new[]{9,10,11,16,17}) for(int i=0;i<3;i++)Send(s,new RemodelAction(room));
+    Send(s,new ConfirmRemodel()); Drain(s);
+    if(s.Pending.Kind==PendingKind.YesNo && s.Pending.MsgId==99){ if(!s.AnswerYesNo(false).Accepted) throw new InvalidOperationException($"Expected report decline: {Info(s)}"); Drain(s); }
+    Send(s,new SelectShipSlot(-1)); Drain(s);
+    Send(s,new LeaveFacility()); Drain(s);
+    if(ships.Sum(h=>h.RoomTypes.Count(x=>x==9))!=14 || w.WorldTick-refitTick!=96)throw new InvalidOperationException($"Expected 14 supply holds and two days: {Info(s)}");
+    Console.WriteLine($"Public refit to 14 supply holds at port {w.Fleets[w.PlayerFleetId].CurrentTownId}; time {w.WorldTick-refitTick}, treasury change including routine settlement {(long)force.TreasuryGold-refitGold}.");
+}
 static void Rest(GameSession s)
 {
     var fleet=s.World.Fleets[s.World.PlayerFleetId];
@@ -289,7 +377,7 @@ static void Rest(GameSession s)
     Send(s,new SelectInnMenu(2)); Drain(s);
     Console.WriteLine($"Ten-day inn rest: {before}->{fleet.Fatigue} fatigue, tick {tick}->{s.World.WorldTick}.");
 }
-static void ManualLeg(GameSession s,int port,string name,(int X,int Y)[] path,uint tick,int water,int food,int fatigue,bool fromPier=false,bool skipSupply=false,bool ready=false,bool stopAtCape=false,bool stopAtGeorge=false)
+static void ManualLeg(GameSession s,int port,string name,(int X,int Y)[] path,uint tick,int water,int food,int fatigue,bool fromPier=false,bool skipSupply=false,bool ready=false,bool stopAtCape=false,bool stopAtGeorge=false,bool stopAtIndia=false)
 {
     var fleet=s.World.Fleets[s.World.PlayerFleetId];
     var ships=fleet.ShipInstanceIds.Where(i=>i!=208).Select(i=>s.World.Ships[i]).ToArray();
@@ -316,6 +404,12 @@ static void ManualLeg(GameSession s,int port,string name,(int X,int Y)[] path,ui
         return new SailStep(1,Heading:heading);
     });
     Console.WriteLine($"{name}, arrived {arrived}, depart {depart}, tick {s.World.WorldTick}; phase {stage}; water {ships.Sum(h=>(int)h.Water)}, food {ships.Sum(h=>(int)h.Food)}, crew {ships.Sum(h=>(int)h.SailorCount)}, fatigue {fleet.Fatigue}; {Info(s)}");
+    if(stopAtIndia)
+    {
+        if(arrived||s.World.WorldTick!=2832||ships.Sum(h=>(int)h.Food)!=0||ships.Sum(h=>(int)h.Water)!=0)
+            throw new InvalidOperationException($"Expected direct India nine-room food exhaustion: {Info(s)}");
+        return;
+    }
     if(stopAtGeorge)
     {
         if(arrived||s.World.WorldTick!=8688||ships.Sum(h=>(int)h.Food)!=0||ships.Sum(h=>(int)h.Water)!=23||fleet.Fatigue!=100)
