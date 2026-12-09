@@ -154,6 +154,21 @@ Check(f.CurrentTownId==11 && s.Pending.Screen==ScreenId.TownSceneView,"public Li
 var arrival=w.WorldTick; uint arrivalCash=force.TreasuryGold;
 Check(arrival==3743&&arrivalCash==28026,"comparison same state");
 Console.WriteLine($"MERCHANT BASE: port {f.CurrentTownId}, tick {arrival}, available gold {arrivalCash}; crew {ship.SailorCount}; water {ship.Water}; food {ship.Food}.");
+if(args.Contains("africa-saint-george-safety"))
+{
+// The public sail stops on the first unsafe leg. This check asserts a boundary, not a port or material award.
+Check(Hop(30,"馬德拉",new[]{(18888,5768),(18152,6376)})&&w.WorldTick==4022&&force.TreasuryGold==28012,"Real Madeira stop");
+Check(Hop(31,"拉斯帕馬斯",new[]{(18152,6824)})&&w.WorldTick==4138&&force.TreasuryGold==28004&&
+ ship.SailorCount==9&&ship.Water==47&&ship.Food==47&&f.Fatigue==8,"Real Las Palmas last safe dock");
+Check(!Hop(32,"綠角",new[]{(18056,8376)})&&w.WorldTick==6528&&force.TreasuryGold==27998&&
+ ship.SailorCount==9&&ship.Water==4&&ship.Food==0&&f.Fatigue==69&&s.Pending.Screen==ScreenId.OceanSceneView&&
+ !s.EventScans.Any(k=>k.Kind==4&&(k.W1==32||k.W1==29))&&(w.Items[165].Flags&4)==0&&(w.Items[176].Flags&4)==0&&
+ (w.Items[182].Flags&4)==0&&(w.RuinStates[10]&1)==0&&!s.PlayedEvents.Contains(119)&&!s.PlayedEvents.Contains(125),
+ "First safety stop at food zero: no Cape Verde or Saint George port scan, map, ruin, or material");
+Console.WriteLine("PASS exact public safety boundary; no Saint George guild quote, no E125, and no #176 or #182.");
+
+ return;
+}
 bool aprilOil=args.Contains("april-ceuta-oil");
 bool aprilEmpty=args.Contains("april-ceuta-empty");
 bool aprilAlternative=aprilOil||aprilEmpty||args.Contains("april-alternative");
