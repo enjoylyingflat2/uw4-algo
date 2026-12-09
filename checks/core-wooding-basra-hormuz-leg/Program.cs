@@ -44,7 +44,8 @@ bool eastAfrica=eastGeorge||modeArg=="legal-east-africa";
 bool eastSocotra=eastAfrica||modeArg=="legal-east-socotra";
 bool asiaReturnRest=modeArg=="legal-east-return-rest";
 bool asiaReturn=asiaReturnRest||modeArg=="legal-east-return";
-bool asiaReturnRefit=modeArg=="legal-east-return-refit";
+bool asiaRefittedIndia=modeArg=="legal-east-return-refit-calicut";
+bool asiaReturnRefit=asiaRefittedIndia||modeArg=="legal-east-return-refit";
 bool asiaReturnIndia=modeArg=="legal-east-return-14holds-stop";
 bool asiaMacau=asiaReturnRefit||asiaReturnIndia||modeArg=="legal-east-return-macau";
 bool asiaSeoul=asiaMacau||asiaReturn||modeArg=="legal-east-seoul";
@@ -85,7 +86,7 @@ foreach(bool buy in new[]{false,true})
     var gold=w.Forces[w.PlayerForceId];
     uint start=w.WorldTick, startGold=gold.TreasuryGold;
     var s=GameSession.StartGame(w,data.Texts,GameOptions.Original,new MemorySaveSlotStore(),
-        new FileWorldSource(data.SavesDir),data.Library,eventState:legal?new EventStateSnapshot(Enumerable.Range(1,400).Where(i=>i is not (37 or 38 or 143) && !(legalWest && i==243) && !(mogadishu && i==156) && !(sofala && i==76) && !(george && i is (107 or 117)) && !(calicut && i==118) && !(directIndia && i==100) && !(indiaMaterial && i is (101 or 102 or 197 or 103 or 198)) && !(indiaPreGate && i==224) && !(asia && i is (93 or 154 or 162 or 163)) && !((toMed||eastAlex) && i==253) && !(eastAfrica && i is (156 or 76)) && !(eastGeorge && i is (107 or 117)) && !((toAlex||eastAlex) && i is (254 or 108)) && !(london && i==115) && !(atlantic && i==121) && !((checkE31||returning||checkHeavy) && i==31) && !((checkBattle||returning||checkHeavy) && i==12)).ToDictionary(i=>i,_=>new EventRecordState{Locked=true})):extend?new EventStateSnapshot(Enumerable.Range(1,400).Where(i=>i!=243&&(!early||i is not (38 or 143))).ToDictionary(i=>i,_=>new EventRecordState{Locked=true})):null,resumeFromSave:!legal);
+        new FileWorldSource(data.SavesDir),data.Library,eventState:legal?new EventStateSnapshot(Enumerable.Range(1,400).Where(i=>i is not (37 or 38 or 143) && !(legalWest && i==243) && !(mogadishu && i==156) && !(sofala && i==76) && !(george && i is (107 or 117)) && !(calicut && i==118) && !(directIndia && i==100) && !(indiaMaterial && i is (101 or 102 or 197 or 103 or 198)) && !(indiaPreGate && i==224) && !(asia && i is (93 or 154 or 162 or 163)) && !(asiaRefittedIndia && i==229) && !((toMed||eastAlex) && i==253) && !(eastAfrica && i is (156 or 76)) && !(eastGeorge && i is (107 or 117)) && !((toAlex||eastAlex) && i is (254 or 108)) && !(london && i==115) && !(atlantic && i==121) && !((checkE31||returning||checkHeavy) && i==31) && !((checkBattle||returning||checkHeavy) && i==12)).ToDictionary(i=>i,_=>new EventRecordState{Locked=true})):extend?new EventStateSnapshot(Enumerable.Range(1,400).Where(i=>i!=243&&(!early||i is not (38 or 143))).ToDictionary(i=>i,_=>new EventRecordState{Locked=true})):null,resumeFromSave:!legal);
     Drain(s);
     if(legal)
     {
@@ -227,6 +228,7 @@ foreach(bool buy in new[]{false,true})
     if(asiaReturn) ProbeSeoulReturn(s,asiaReturnRest);
     if(asiaMacau) ProbeMacauReturn(s,asiaReturnRefit);
     if(asiaReturnRefit) ProbeRefittedMalacca(s);
+    if(asiaRefittedIndia) ContinueRefitIndia(s);
     if(asiaReturnIndia) ProbeMalaccaStop(s);
     if(eastAfrica) ReachEastAfrica(s,eastGeorge,eastAlex);
     if(continueWest) ReachSocotra(s,skipKarachi,mogadishu,sofala,george,georgeRefit,skipLuandaRest,north,fullNorth,tackNorth,toIberia,toLisbon,toMed,toAlex,cashProbe,london,atlantic);
@@ -474,6 +476,39 @@ static void ProbeRefittedMalacca(GameSession s)
        (w.Items[167].Flags&4)==0||(w.Items[184].Flags&4)==0||(w.Items[186].Flags&4)==0)
         throw new InvalidOperationException("Missing expected legal Malacca arrival or retained materials");
     Console.WriteLine($"PASS refitted to Malacca: {depart}->{w.WorldTick}, treasury {force.TreasuryGold}; #24 and #167/#184/#186 retained.");
+}
+static void ContinueRefitIndia(GameSession s)
+{
+    var w=s.World; var fleet=w.Fleets[w.PlayerFleetId]; var force=w.Forces[w.PlayerForceId];
+    uint start=w.WorldTick,gold=force.TreasuryGold;
+    if(fleet.CurrentTownId!=47||start!=16036||gold!=109082||fleet.Fatigue!=77||
+       (w.RuinStates[24]&1)==0||force.SeaAreaInfluence[4]!=40)
+        throw new InvalidOperationException("Missing the actual refitted Malacca state: "+Info(s));
+    int scans=s.EventScans.Count;
+    Send(s,new EnterFacility(4));Drain(s);
+    if(s.PlayedEvents.Contains(229)||!s.EventScans.Skip(scans).Any(k=>k.Kind==7&&k.W1==47&&k.W2==4)||
+       s.Pending.Screen!=ScreenId.TavernMenu||start!=w.WorldTick||gold!=force.TreasuryGold)
+        throw new InvalidOperationException("Expected negative E229 through the real Malacca tavern at 40: "+Info(s));
+    Send(s,new SelectTavernMenu(4));Drain(s);
+    Console.WriteLine($"PASS E229 negative at actual Malacca tavern {start}, SEA influence 40, #24 explored, no fee/wait.");
+    void RestIfHigh()
+    {
+        if(fleet.Fatigue<35)return;
+        uint rg=force.TreasuryGold;
+        Rest(s);
+        Console.WriteLine($"Rest at town {fleet.CurrentTownId}: treasury {rg}->{force.TreasuryGold}.");
+    }
+    RestIfHigh();
+    ManualLeg(s,80,"阿鎮",new[]{(31224,9720),(30856,9352),(30792,9400)},0,0,0,0,harborManeuver:true);
+    RestIfHigh();
+    ManualLeg(s,44,"錫蘭",new[]{(30856,9352),(29160,9352),(28856,9384),(28856,9256)},0,0,0,0,harborManeuver:true);
+    RestIfHigh();
+    ManualLeg(s,42,"卡利亥特",new[]{(28456,9144),(28440,8853)},17343,835,837,5,harborManeuver:true);
+    if(w.WorldTick!=17343||force.TreasuryGold!=106964||fleet.ShipInstanceIds.Where(i=>i!=208).Sum(i=>w.Ships[i].SailorCount)!=215||
+       (w.Items[167].Flags&4)==0||(w.Items[184].Flags&4)==0||(w.Items[186].Flags&4)==0||
+       !s.PlayedEvents.Contains(224)||s.PlayedEvents.Contains(225)||w.Persons[37].ForceId==w.PlayerForceId)
+        throw new InvalidOperationException("Wrong carried materials or Indian story/crew after return: "+Info(s));
+    Console.WriteLine($"PASS actual return to Calicut: Malacca {start}->{w.WorldTick}, treasury {gold}->{force.TreasuryGold}; retains #167/#184/#186, E224 was already complete, E225 Basra not played, #37 not in player force.");
 }
 static void ProbeMalaccaStop(GameSession s)
 {
