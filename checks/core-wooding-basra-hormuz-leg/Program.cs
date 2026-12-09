@@ -42,7 +42,10 @@ bool eastAlex=modeArg=="legal-east-india-return"||modeArg=="legal-east-alexandri
 bool eastGeorge=eastAlex||modeArg=="legal-east-george";
 bool eastAfrica=eastGeorge||modeArg=="legal-east-africa";
 bool eastSocotra=eastAfrica||modeArg=="legal-east-socotra";
-bool indiaPreGate=eastSocotra||modeArg=="legal-east-india-pregate";
+bool asiaSeoul=modeArg=="legal-east-seoul";
+bool asia=asiaSeoul||modeArg is "legal-east-aceh" or "legal-east-brunei";
+bool asiaBrunei=asiaSeoul||modeArg=="legal-east-brunei";
+bool indiaPreGate=asia||eastSocotra||modeArg=="legal-east-india-pregate";
 bool indiaMaterial=indiaPreGate||indiaDirect||modeArg=="legal-east-india-material";
 bool directIndia=indiaMaterial||modeArg=="legal-east-india-gate";
 bool calicutQuote=modeArg=="legal-east-calicut-quote";
@@ -77,7 +80,7 @@ foreach(bool buy in new[]{false,true})
     var gold=w.Forces[w.PlayerForceId];
     uint start=w.WorldTick, startGold=gold.TreasuryGold;
     var s=GameSession.StartGame(w,data.Texts,GameOptions.Original,new MemorySaveSlotStore(),
-        new FileWorldSource(data.SavesDir),data.Library,eventState:legal?new EventStateSnapshot(Enumerable.Range(1,400).Where(i=>i is not (37 or 38 or 143) && !(legalWest && i==243) && !(mogadishu && i==156) && !(sofala && i==76) && !(george && i is (107 or 117)) && !(calicut && i==118) && !(directIndia && i==100) && !(indiaMaterial && i is (101 or 102 or 197 or 103 or 198)) && !(indiaPreGate && i==224) && !((toMed||eastAlex) && i==253) && !(eastAfrica && i is (156 or 76)) && !(eastGeorge && i is (107 or 117)) && !((toAlex||eastAlex) && i is (254 or 108)) && !(london && i==115) && !(atlantic && i==121) && !((checkE31||returning||checkHeavy) && i==31) && !((checkBattle||returning||checkHeavy) && i==12)).ToDictionary(i=>i,_=>new EventRecordState{Locked=true})):extend?new EventStateSnapshot(Enumerable.Range(1,400).Where(i=>i!=243&&(!early||i is not (38 or 143))).ToDictionary(i=>i,_=>new EventRecordState{Locked=true})):null,resumeFromSave:!legal);
+        new FileWorldSource(data.SavesDir),data.Library,eventState:legal?new EventStateSnapshot(Enumerable.Range(1,400).Where(i=>i is not (37 or 38 or 143) && !(legalWest && i==243) && !(mogadishu && i==156) && !(sofala && i==76) && !(george && i is (107 or 117)) && !(calicut && i==118) && !(directIndia && i==100) && !(indiaMaterial && i is (101 or 102 or 197 or 103 or 198)) && !(indiaPreGate && i==224) && !(asia && i is (93 or 154 or 162 or 163)) && !((toMed||eastAlex) && i==253) && !(eastAfrica && i is (156 or 76)) && !(eastGeorge && i is (107 or 117)) && !((toAlex||eastAlex) && i is (254 or 108)) && !(london && i==115) && !(atlantic && i==121) && !((checkE31||returning||checkHeavy) && i==31) && !((checkBattle||returning||checkHeavy) && i==12)).ToDictionary(i=>i,_=>new EventRecordState{Locked=true})):extend?new EventStateSnapshot(Enumerable.Range(1,400).Where(i=>i!=243&&(!early||i is not (38 or 143))).ToDictionary(i=>i,_=>new EventRecordState{Locked=true})):null,resumeFromSave:!legal);
     Drain(s);
     if(legal)
     {
@@ -214,6 +217,8 @@ foreach(bool buy in new[]{false,true})
         Console.WriteLine($"E100 opened in Calicut at {s.World.WorldTick}, India influence {f.SeaAreaInfluence[3]}, funds {f.TreasuryGold}; #167 not yet.");
         if(indiaMaterial)ReachIndiaMaterial(s,indiaDirect,indiaPreGate,eastSocotra);
     }
+    if(asia) ReachAceh(s,asiaBrunei);
+    if(asiaSeoul) ReachSeoul(s);
     if(eastAfrica) ReachEastAfrica(s,eastGeorge,eastAlex);
     if(continueWest) ReachSocotra(s,skipKarachi,mogadishu,sofala,george,georgeRefit,skipLuandaRest,north,fullNorth,tackNorth,toIberia,toLisbon,toMed,toAlex,cashProbe,london,atlantic);
     if(returning){
@@ -320,6 +325,62 @@ static void ReachIndiaMaterial(GameSession s,bool direct,bool pregate,bool eastS
     Console.WriteLine($"Calicut E224 after actual #167 at {pass}; no passage of time or payment, treasury {before}, #167 still held.");
     if(eastSocotra)ManualLeg(s,76,"索哥德拉",new[]{(26024,8584)},7890,482,487,41,harborManeuver:true);
 
+}
+static void ReachAceh(GameSession s,bool brunei)
+{
+    var w=s.World;
+    var fleet=w.Fleets[w.PlayerFleetId];
+    if(fleet.CurrentTownId!=42 || !s.PlayedEvents.Contains(224) || (w.Items[167].Flags&4)==0 || (w.Items[184].Flags&4)==0)
+        throw new InvalidOperationException("Missing real Indian preconditions: "+Info(s));
+    if(s.Pending.Screen!=ScreenId.TownSceneView){Send(s,new LeaveFacility());Drain(s);}
+    uint start=w.WorldTick;
+    ManualLeg(s,44,"錫蘭",new[]{(28456,9144),(28856,9256)},0,0,0,0);
+    ManualLeg(s,80,"阿鎮",new[]{(28856,9384),(29160,9352),(30856,9352),(30792,9400)},0,0,0,0,harborManeuver:true);
+    Console.WriteLine($"PASS first NEW SEA harbor Aceh from Indian-material prefix: {start}->{w.WorldTick}; #167/#184 preserved {(w.Items[167].Flags&4)!=0}/{(w.Items[184].Flags&4)!=0}, E154 {s.PlayedEvents.Contains(154)}.");
+    if(!brunei)return;
+    ManualLeg(s,47,"麻六甲",new[]{(30856,9352),(31224,9720),(31320,9736)},0,0,0,0,harborManeuver:true);
+    ManualLeg(s,48,"汶萊",new[]{(31400,9832),(31720,10024),(32152,9688),(32440,9656)},0,0,0,0,harborManeuver:true);
+    if(s.PlayedEvents.Contains(154))throw new InvalidOperationException("E154 already opened before pier");
+    uint arrived=w.WorldTick;
+    Stock(s);
+    if(arrived!=8589 || w.WorldTick!=arrived || !s.PlayedEvents.Contains(154) || (w.Items[188].Flags&4)!=0 || (w.Items[167].Flags&4)==0 || (w.Items[184].Flags&4)==0)
+        throw new InvalidOperationException("Expected E154 on actual Brunei arrival/pier and no #188: "+Info(s));
+    Console.WriteLine($"PASS first real E154 at Brunei {arrived}->{w.WorldTick}; elapsed from Indian pre-gate {w.WorldTick-start} ticks; Indian materials still held, no #188.");
+}
+static void ReachSeoul(GameSession s)
+{
+    var w=s.World; var f=w.Fleets[w.PlayerFleetId];
+    uint start=w.WorldTick;
+    if(s.Pending.Kind==PendingKind.YesNo && s.Pending.MsgId==54){Yes(s);}
+    if(s.Pending.Screen==ScreenId.PierMenu){Send(s,new SelectPierMenu(3));Drain(s);}
+    if(s.Pending.Screen!=ScreenId.TownSceneView)throw new InvalidOperationException("Brunei post E154 not at town: "+Info(s));
+    ManualLeg(s,49,"馬尼拉",new[]{(33208,8488),(33416,8392)},0,0,0,0,harborManeuver:true);
+    ManualLeg(s,55,"泉州",new[]{(33272,8392),(33288,7288),(33320,7176)},0,0,0,0,harborManeuver:true);
+    if(s.Pending.Screen!=ScreenId.EventChoiceMenu&&!s.PlayedEvents.Contains(93)){
+        Send(s,new EnterFacility(1));Drain(s); Send(s,new SelectTradeMenu(3));Drain(s);
+    }
+    if(s.Pending.Screen==ScreenId.EventChoiceMenu)
+    {
+        var answer=s.Pending.MenuOptions?.SingleOrDefault(x=>x.Text.Contains("兩邊都不是"));
+        if(answer is null) throw new InvalidOperationException("Not the E93 public koan: "+Info(s));
+        Send(s,new ChooseMenuItem(answer.Index));Drain(s);
+    }
+    if(w.WorldTick!=9165||w.Forces[w.PlayerForceId].SeaAreaInfluence[5]!=0||!s.PlayedEvents.Contains(93)||(w.Items[170].Flags&4)==0)throw new InvalidOperationException("Normal first China approach did not obtain #170: "+Info(s));
+    Console.WriteLine($"PASS China Quanzhou E93 and true #170 at tick {w.WorldTick}, East influence {w.Forces[w.PlayerForceId].SeaAreaInfluence[5]}; no #188.");
+    if(s.Pending.Screen==ScreenId.PlazaMenu){Send(s,new LeaveFacility());Drain(s);}
+    ManualLeg(s,54,"杭州",new[]{(33656,6808),(33656,6600),(33560,6600),(33480,6632)},0,0,0,0,harborManeuver:true);
+    ManualLeg(s,57,"京城",new[]{(33624,6552),(33944,6104),(34056,6008)},0,0,0,0,harborManeuver:true);
+    Send(s,new EnterFacility(11));Drain(s);
+    foreach(var (index,word) in new[]{(0,"戰"),(2,"人"),(1,"行"),(1,"靜")})
+    {
+        if(s.Pending.Screen!=ScreenId.EventChoiceMenu || s.Pending.MenuOptions?.Any(x=>x.Index==index&&x.Enabled&&x.Text.Contains(word))!=true)
+            throw new InvalidOperationException($"Missing E162 public choice {word}: "+Info(s));
+        Send(s,new ChooseMenuItem(index));Drain(s);
+    }
+    if(w.WorldTick!=9570||w.Forces[w.PlayerForceId].TreasuryGold!=73593||w.Forces[w.PlayerForceId].SeaAreaInfluence[5]!=40||!s.PlayedEvents.Contains(162)||(w.Items[186].Flags&4)==0||(w.Items[188].Flags&4)!=0||(w.Items[179].Flags&4)!=0 ||
+       (w.Items[167].Flags&4)==0||(w.Items[184].Flags&4)==0 || w.Forces[w.PlayerForceId].SeaAreaInfluence[5]>=2000)
+        throw new InvalidOperationException("Mismatch for true #186 without #188/#179: "+Info(s));
+    Console.WriteLine($"PASS actual #186 at Seoul tick {w.WorldTick}, +{w.WorldTick-start} from Brunei, East influence {w.Forces[w.PlayerForceId].SeaAreaInfluence[5]}, treasury {w.Forces[w.PlayerForceId].TreasuryGold}, #167/#184 preserved, no #188/#179.");
 }
 static void ReachEastAfrica(GameSession s,bool eastGeorge,bool eastAlex)
 {
