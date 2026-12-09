@@ -28,7 +28,8 @@ bool maldonadoObserve=modeArg=="legal-west-e254-veracruz-observe";
 bool veracruzCanary=modeArg=="legal-west-veracruz-return-canary";
 bool veracruzReturn=veracruzCanary||modeArg=="legal-west-veracruz-return-azores";
 bool havanaDeclaration=modeArg=="legal-west-veracruz-havana-declaration";
-bool havanaSighting=havanaDeclaration||modeArg=="legal-west-veracruz-havana-sighting";
+bool havanaFirstIntel=modeArg=="legal-west-veracruz-havana-first-intel";
+bool havanaSighting=havanaFirstIntel||havanaDeclaration||modeArg=="legal-west-veracruz-havana-sighting";
 bool veracruzCrewPrep=havanaSighting||modeArg=="legal-west-veracruz-boarding-prepare";
 bool veracruzReadiness=veracruzCrewPrep||modeArg=="legal-west-veracruz-boarding-readiness";
 bool westE254BristolRest=veracruzReadiness||veracruzReturn||maldonadoObserve||veracruzIntel||modeArg=="legal-west-e254-london-veracruz-rest";
@@ -390,7 +391,7 @@ foreach(bool buy in new[]{false,true})
     if(veracruzReturn) ReturnVeracruzToAzores(s,veracruzCanary);
     if(maldonadoObserve) ObserveCaribbeanFleetMarkers(s);
     if(veracruzReadiness) InspectVeracruzBoardingRoster(s,veracruzCrewPrep);
-    if(havanaSighting)ReturnVeracruzToAzores(s,false,havanaSighting:true,havanaDeclaration:havanaDeclaration);
+    if(havanaSighting)ReturnVeracruzToAzores(s,false,havanaSighting:true,havanaDeclaration:havanaDeclaration,havanaFirstIntel:havanaFirstIntel);
     if(indiaE254London)
     {
         var materials = new[]{167,175,184,176};
@@ -1335,7 +1336,59 @@ static void ReachVeracruzFromLondon(GameSession s,bool restBristol)
         throw;
     }
 }
-static void ReturnVeracruzToAzores(GameSession s,bool canary,bool havanaSighting=false,bool havanaDeclaration=false)
+static void ObserveHavanaFirstIntel(GameSession s)
+{
+    var w=s.World; var fleet=w.Fleets[w.PlayerFleetId]; var force=w.Forces[w.PlayerForceId];
+    uint tick=w.WorldTick, gold=force.TreasuryGold;
+    int events=s.PlayedEvents.Count;
+    var relations=w.Forces.SelectMany(x=>x.DiplomaticStates).ToArray();
+    (int level,string name) PublicForce(int id, string home)
+    {
+        Send(s,new OpenRouteMap());Drain(s);
+        if(s.Screen.RouteMap?.AreaId!=6){Send(s,new SwitchRouteMapArea(6));Drain(s);}
+        while(s.Screen.RouteMap?.Frame is {} fr&&!fr.ForceBarIds.Contains(id)&&fr.CanScrollForceRight)
+        {Send(s,new ScrollRouteMapForces(1));Drain(s);}
+        if(s.Screen.RouteMap?.Frame?.ForceBarIds.Contains(id)!=true)throw new InvalidOperationException("No required public force entry.");
+        Send(s,new SelectRouteMapForce(id));Drain(s);
+        var info=s.Screen.RouteMap?.Frame?.ForceInfo??throw new InvalidOperationException("No public force panel.");
+        if(info.ForceId!=id||info.HomeTownName!=home)throw new InvalidOperationException("Unexpected public force panel.");
+        var result=(info.IntelLevel,info.ForceName);
+        Send(s,new CloseRouteMapForceInfo());Drain(s);Send(s,new CloseRouteMap());Drain(s);
+        return result;
+    }
+    var before=PublicForce(18,"哈瓦那");
+    var otherBefore=PublicForce(19,"委拉克路斯");
+    if(before!=(0,"？")||otherBefore!=(0,"？")||tick!=22924||gold!=245387)throw new InvalidOperationException("Wrong Havana baseline.");
+    Send(s,new EnterFacility(4));Drain(s);
+    if(s.Pending.Screen!=ScreenId.TavernMenu||s.Pending.MenuOptions?.Any(x=>x.Index==0&&x.Enabled&&x.Text=="喝一杯")!=true)
+        throw new InvalidOperationException("No public drink option.");
+    int dialogStart=s.DialogLog.Count;
+    Send(s,new SelectTavernMenu(0));
+    while(s.Pending.Kind==PendingKind.EventDialog)
+    {
+        Send(s,new AdvanceDialog());
+    }
+    if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==64)
+    {
+        if(!s.AnswerYesNo(false).Accepted)throw new InvalidOperationException("Unexpected second drink prompt.");
+        Drain(s);
+    }
+    if(s.Pending.Screen!=ScreenId.TavernMenu)throw new InvalidOperationException("Unexpected post-drink menu.");
+    Send(s,new SelectTavernMenu(4));Drain(s);
+    var after=PublicForce(18,"哈瓦那");
+    var otherAfter=PublicForce(19,"委拉克路斯");
+    var heard = s.DialogLog.Skip(dialogStart).ToArray();
+    Console.WriteLine($"Havana one public drink: {string.Join(" | ",heard.Select(x=>x.Text))}; #18 {before.name}/{before.level} -> {after.name}/{after.level}, gold {gold}->{force.TreasuryGold}, tick {tick}->{w.WorldTick}.");
+    if(after!=before||otherAfter.level!=1||!otherAfter.name.Contains("埃斯康特軍")||
+       !heard.Any(x=>x.Text.Contains("委拉克路斯")&&x.Text.Contains("埃斯康特軍")))
+        throw new InvalidOperationException("Expected exactly the observed public #19 rumor and an unchanged #18 panel.");
+    if(s.Pending.Screen!=ScreenId.TownSceneView||fleet.CurrentTownId!=61||tick!=w.WorldTick||force.TreasuryGold!=245382||
+       s.PlayedEvents.Count!=events||!relations.SequenceEqual(w.Forces.SelectMany(x=>x.DiplomaticStates))||
+       (w.Items[187].Flags&4)==0||(w.Items[180].Flags&4)!=0)
+        throw new InvalidOperationException("Unexpected cost, time, plot, diplomacy, or items on Havana intel probe.");
+    Console.WriteLine($"PASS Havana single drink: public #19 {otherBefore.name}/{otherBefore.level} -> {otherAfter.name}/{otherAfter.level}; #18 unchanged, not selected in Guild. No further drinks, letter, battle, or voyage.");
+}
+static void ReturnVeracruzToAzores(GameSession s,bool canary,bool havanaSighting=false,bool havanaDeclaration=false,bool havanaFirstIntel=false)
 {
     var w=s.World;
     var fleet=w.Fleets[w.PlayerFleetId];
@@ -1485,6 +1538,7 @@ static void ReturnVeracruzToAzores(GameSession s,bool canary,bool havanaSighting
         if(markers.Length!=0||w.WorldTick!=arrival||own.TreasuryGold!=cash||s.PlayedEvents.Count!=events||fleet.CurrentTownId!=61||!Kept())
             throw new InvalidOperationException("Public map altered true Havana stop.");
         Console.WriteLine($"PASS one Havana leg with four boarding officers, +{arrival-22625u} ticks, public resupply fee {246209u-cash}, sea unique foreign tooltips {publicHover.Count}, harbor public foreign markers {markers.Length}; #187 retained, #180 absent; no battle action.");
+        if(havanaFirstIntel)ObserveHavanaFirstIntel(s);
         return;
     }
     Rest(s);

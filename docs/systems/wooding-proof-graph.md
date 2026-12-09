@@ -242,3 +242,5 @@
 - 將來拆帶以事件、首次取證和實際抵港時間定位，不拼接不同版本／新局；未取得全帶不能分攤全部天數。新材料上游和部分替代門檻仍待解碼。
 
 **來源：** Core `dd96b81408e8e2dd0a79388c8728e685b42c9844` [事件條件](https://github.com/enjoylyingflat2/uw4-game/blob/dd96b81408e8e2dd0a79388c8728e685b42c9844/data/event_all_triggers_5.json)、[劇本](https://github.com/enjoylyingflat2/uw4-game/blob/dd96b81408e8e2dd0a79388c8728e685b42c9844/data/event_all_scripts_5.json)、`data/items.json`。Dot B 本輪只讀，未另開局、未跑測試。
+
+**哈瓦那真局：酒館能取得首點情報，但本次不是 #18。** 同一局 t22,924，在哈瓦那公開「喝一杯」花 5 金（245,387→245,382）、不耗遊戲時間；傳聞與勢力面板皆確認埃斯康特軍 #19 情報 0→1，對象 #18 仍為 0。首領傳聞由本區尚無情報的合格勢力抽選，不是指定 #18，也不需先看見艦隊。這只驗到一杯有用；未喝第二杯、未再開公會選 #18、未寄信／宣戰／出海。#187 仍在，沒有 #180。Core `64abc277`，重現模式 `legal-west-veracruz-havana-first-intel`，原 `legal-west-veracruz-havana-declaration` 仍通過。
