@@ -71,15 +71,16 @@
 - [交易](systems/trade.md)・[投資與港口工單](systems/investment-shares.md)・[時間](systems/time.md)
 - [船體改造](systems/ship-refit.md)・[航行與補給](systems/navigation-supply.md)・[甲板與地方艦隊](systems/crew-proxy.md)
 - [外交](systems/diplomacy.md)・[海戰](systems/naval-battle.md)・[攻港／NPC](systems/port-siege-npc.md)
-- [寶物與情報](systems/treasure-intel.md)・[七角結局前置](systems/story-prerequisites.md)・[麗璐七證到結局需求圖](systems/lil-proof-graph.md)
+- [寶物與情報](systems/treasure-intel.md)・[七角結局前置](systems/story-prerequisites.md)・[麗璐七證到結局需求圖](systems/lil-proof-graph.md)・[伍丁七證到結局需求圖](systems/wooding-proof-graph.md)
 
 **驗證現況：** Windows 獨立副本 Core `5428524b` 的既有回歸分兩批 31、80 項全過，不是兩批新增案例。新增逐船借水一個測試（涵蓋三態）通過。其餘以各頁標示的 Core SHA 和待驗狀態為準。[分批演進、完整證據及測試名稱](https://github.com/enjoylyingflat2/uw4-algo/blob/ab51e626e1599879da5379dcdcc37b5247f02199/docs/DOT_B_CHECKLIST.md)。
 
 ## 下一批（工作清單未清完就接著做）
 
 - [ ] 航行：手動／自動估時公式已分開；已推導恰耗完配額的中繼案例；到達與中斷仍須對拍。
-- [ ] 港口現金流：已有改艙／投資／跨月案例，已補兩港循環現金／天數及既有空轉紀錄；待對拍行情與庫存狀態。跨月連投的定點測例仍待跑。
+- [ ] 港口現金流：已有改艙／投資／跨月案例，已補兩港循環、第二圈市場狀態與空轉紀錄；行情與補貨仍待對拍。跨月連投的定點測例仍待跑。
 - [ ] 麗璐：七區材料／合成／真證皆已納入一張圖；補各區上游、不可逆分支與 E72 正反例後再勾完整驗收。
+- [ ] 伍丁：七區合成及結局圖已列，歷史通關與現版停點已分開；上游與逐段工期未拆完。
 - [ ] 其他角色：保留各自必要、替代、不可逆條件；有可並行項就派工，不重做同一支線。
 - [ ] 原版差異：大型船追加艙砲位待證，不採用為捷徑。
 
