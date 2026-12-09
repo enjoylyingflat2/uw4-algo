@@ -39,6 +39,27 @@ foreach(bool e218 in new[]{false,true})
     Console.WriteLine($"Hamburg E218={e218}: E219/item181={after}; runtime's puzzle handling is not original parity.");
 }
 
+foreach(var (angry,visit) in new[]{(false,false),(false,true),(true,true)})
+{
+    var w=WorldStore.Load(Path.Combine(data.SavesDir,"newgame_5.json"));
+    w.Fleets[w.PlayerFleetId].CurrentTownId=0; // Same post-docking London context, not a voyage.
+    w.Towns[0].TownFlags|=2;
+    if(angry)w.Towns[0].TownFlags|=4;
+    w.CurrentFacilityId=13;
+    var player=w.Forces[w.PlayerForceId];
+    uint gold=player.TreasuryGold, tick=w.WorldTick;
+    if(w.Towns[0].ForceShares.Any(a=>a.ForceId==w.PlayerForceId&&a.SharePercent>0)||player.SeaAreaInfluence[0]>=2000)
+        throw new InvalidOperationException("Fixture unexpectedly has player share or threshold");
+    var state=new EventStateSnapshot(Enumerable.Range(1,400).Where(e=>e!=115).ToDictionary(e=>e,_=>new EventRecordState{Locked=true}));
+    var s=Start(w,state);
+    if(visit)Enter(s,11);
+    bool expected=visit&&!angry;
+    if(s.PlayedEvents.Contains(115)!=expected||((w.Items[174].Flags&4)!=0)!=expected||((w.RuinStates[0]&1)!=0)!=expected||
+        (w.Items[155].Flags&4)!=0||(w.Items[192].Flags&4)!=0||gold!=player.TreasuryGold||tick!=w.WorldTick)
+        throw new InvalidOperationException($"London first gate: expected {expected}, E115={s.PlayedEvents.Contains(115)}, screen {s.Pending.Screen}");
+    Console.WriteLine($"London first gate: angry {angry}, visit {visit}, actually gained #174={expected}; no cost or days, no map and no proof.");
+}
+
 GameSession Start(Uw4.Data.World w,EventStateSnapshot snapshot)
 {
     var s=GameSession.StartGame(w,data.Texts,GameOptions.Original,new MemorySaveSlotStore(),
