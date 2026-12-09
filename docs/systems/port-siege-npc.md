@@ -15,7 +15,7 @@
 
 **只用遊戲可見情報。** [航線圖介面](https://github.com/enjoylyingflat2/uw4-game/blob/23704ba18a9058e594951e206c48c3dc8c8d4920/src/Uw4.Godot/Scripts/Layers/RouteMapLayer.cs#L624-L652) 在情報等級 2 才公開國庫數字。等級 1 顯示「？」；即使 Core 的畫面物件含原始值，規劃器也不得讀成已知。已發現的本據港[資訊窗](https://github.com/enjoylyingflat2/uw4-game/blob/23704ba18a9058e594951e206c48c3dc8c8d4920/src/Uw4.Core/Flow/Batch2ScreenBuilder.RouteMapTown.cs#L254-L257) 可看艦隊數，但總數不是捐船名單；捐船要排除總司令自身、停用及旗艦槽空的隊，沒有足夠情報就輸入未知。
 
-**本據地保底不是所有減股的下限。** 一般商投先填未佔股，再擠交戰者，擠到敵本據地還有現役艦隊保底。酒館[壞話、收買](https://github.com/enjoylyingflat2/uw4-game/blob/23704ba18a9058e594951e206c48c3dc8c8d4920/src/Uw4.Core/Rules/SchemeRules.Settle.cs#L481-L592) 成功後直接負調整，分別減 2–6／1–5 點，不走正增持的保底分支。需目標首領已照面、同區已發現目標港、港內目標有股；參謀謀略分別至少 150／200，計謀需空位、花 1,000、送出過一日，自送出 8–12 日到期，不保證成功。下一個區辨定點：敵最後港有 1% 且至少一支現役隊時，同狀態對照商投保留 1%、成功壞話使它歸零並走失港結算。此為現版讀碼，尚未跑定點。
+**本據地保底不是所有減股的下限。** 一般商投先填未佔股，再擠交戰者，擠到敵本據地還有現役艦隊保底。酒館[壞話、收買](https://github.com/enjoylyingflat2/uw4-game/blob/23704ba18a9058e594951e206c48c3dc8c8d4920/src/Uw4.Core/Rules/SchemeRules.Settle.cs#L481-L592) 成功後直接負調整，分別減 2–6／1–5 點，不走正增持的保底分支。需目標首領已照面、同區已發現目標港、港內目標有股；參謀謀略分別至少 150／200，計謀需空位、花 1,000、送出過一日，自送出 8–12 日到期，不保證成功。已在雲端 Core `e3b401d0ee8c4f87d8fe172e1a553ab82ace66f3` 做[同一末港固定場景](../../checks/core-last-port-share/Program.cs)：#18 在哈瓦那最後只剩 1%、國庫足且有現役艦隊；商投的正向加股結算留在 1%／未解散，已到期壞話成功變為 0%／確實解散，壞話失敗留在 1%／未解散。能力值僅在隔離測例取必成與必敗端，不預看亂數，也不代表一般開局能成功。對 NPC 的壞話成功率按 Core 擲法為 `clamp(E−40, 0, 100)%`，E 是施計者謀略減對方首領的一半（整除），不讀不可見能力來假裝精確。重現：`dotnet run --project checks/core-last-port-share/Smoke.csproj -c Release -p:Uw4GameRoot=/path/to/core -- /path/to/core`。
 
 ## 半年補船不是每月重建，也不是戰後立即重建
 
