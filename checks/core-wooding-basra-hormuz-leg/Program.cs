@@ -9,7 +9,9 @@ string? modeArg=args.Skip(1).SingleOrDefault();
 bool skipKarachi=modeArg=="legal-west-africa-skip";
 bool skipLuandaRest=modeArg=="legal-west-george-skip-rest";
 bool toLisbon=modeArg=="legal-west-lisbon";
-bool toIberia=toLisbon||modeArg=="legal-west-seville";
+bool toAlex=modeArg=="legal-west-alexandria";
+bool toMed=toAlex||modeArg=="legal-west-tunis";
+bool toIberia=toMed||toLisbon||modeArg=="legal-west-seville";
 bool tackNorth=toIberia||modeArg=="legal-west-canary-tack";
 bool fullNorth=tackNorth||modeArg=="legal-west-canary-full";
 bool north=fullNorth||modeArg=="legal-west-canary";
@@ -54,7 +56,7 @@ foreach(bool buy in new[]{false,true})
     var gold=w.Forces[w.PlayerForceId];
     uint start=w.WorldTick, startGold=gold.TreasuryGold;
     var s=GameSession.StartGame(w,data.Texts,GameOptions.Original,new MemorySaveSlotStore(),
-        new FileWorldSource(data.SavesDir),data.Library,eventState:legal?new EventStateSnapshot(Enumerable.Range(1,400).Where(i=>i is not (37 or 38 or 143) && !(legalWest && i==243) && !(mogadishu && i==156) && !(sofala && i==76) && !(george && i is (107 or 117)) && !(calicut && i==118) && !(directIndia && i==100) && !(indiaMaterial && i is (101 or 102 or 197 or 103 or 198)) && !(indiaPreGate && i==224)).ToDictionary(i=>i,_=>new EventRecordState{Locked=true})):extend?new EventStateSnapshot(Enumerable.Range(1,400).Where(i=>i!=243&&(!early||i is not (38 or 143))).ToDictionary(i=>i,_=>new EventRecordState{Locked=true})):null,resumeFromSave:!legal);
+        new FileWorldSource(data.SavesDir),data.Library,eventState:legal?new EventStateSnapshot(Enumerable.Range(1,400).Where(i=>i is not (37 or 38 or 143) && !(legalWest && i==243) && !(mogadishu && i==156) && !(sofala && i==76) && !(george && i is (107 or 117)) && !(calicut && i==118) && !(directIndia && i==100) && !(indiaMaterial && i is (101 or 102 or 197 or 103 or 198)) && !(indiaPreGate && i==224) && !(toMed && i==253) && !(toAlex && i is (254 or 108))).ToDictionary(i=>i,_=>new EventRecordState{Locked=true})):extend?new EventStateSnapshot(Enumerable.Range(1,400).Where(i=>i!=243&&(!early||i is not (38 or 143))).ToDictionary(i=>i,_=>new EventRecordState{Locked=true})):null,resumeFromSave:!legal);
     Drain(s);
     if(legal)
     {
@@ -191,7 +193,7 @@ foreach(bool buy in new[]{false,true})
         Console.WriteLine($"E100 opened in Calicut at {s.World.WorldTick}, India influence {f.SeaAreaInfluence[3]}, funds {f.TreasuryGold}; #167 not yet.");
         if(indiaMaterial)ReachIndiaMaterial(s,indiaDirect,indiaPreGate);
     }
-    if(continueWest) ReachSocotra(s,skipKarachi,mogadishu,sofala,george,georgeRefit,skipLuandaRest,north,fullNorth,tackNorth,toIberia,toLisbon);
+    if(continueWest) ReachSocotra(s,skipKarachi,mogadishu,sofala,george,georgeRefit,skipLuandaRest,north,fullNorth,tackNorth,toIberia,toLisbon,toMed,toAlex);
     if(extend&&missingForce<0) ReachRequiredPier(s,east,early);
 }
 static void ReachLegalWest(GameSession s,bool east,bool directIndia)
@@ -296,7 +298,7 @@ static void PalaceSpend(GameSession s,int facility,(int menu,int bags,int expect
     }
     Send(s,new ChooseMenuItem(7)); Drain(s);
 }
-static void ReachSocotra(GameSession s,bool skipKarachi,bool mogadishu,bool sofala,bool george,bool georgeRefit,bool skipLuandaRest,bool north,bool fullNorth,bool tackNorth,bool toIberia,bool toLisbon)
+static void ReachSocotra(GameSession s,bool skipKarachi,bool mogadishu,bool sofala,bool george,bool georgeRefit,bool skipLuandaRest,bool north,bool fullNorth,bool tackNorth,bool toIberia,bool toLisbon,bool toMed,bool toAlex)
 {
     ManualLeg(s,40,"馬斯喀特",new[]{(27816,7720),(26520,7368)},skipKarachi?0u:1891u,250,149,20,true,skipKarachi);
     if(skipKarachi)return;
@@ -352,12 +354,12 @@ static void ReachSocotra(GameSession s,bool skipKarachi,bool mogadishu,bool sofa
                 if(!s.PlayedEvents.Contains(107)||!s.PlayedEvents.Contains(117)||(w.Items[176].Flags&4)==0)
                     throw new InvalidOperationException($"Expected both events and material #176: {Info(s)}");
                 Console.WriteLine($"Saint George E107/E117 and #176 acquired at {w.WorldTick}; treasury {force.TreasuryGold}, Africa influence {force.SeaAreaInfluence[2]}; no proof award.");
-                if(north) ReachCanary(s,fullNorth,tackNorth,toIberia,toLisbon);
+                if(north) ReachCanary(s,fullNorth,tackNorth,toIberia,toLisbon,toMed,toAlex);
             }
         }
     }
 }
-static void ReachCanary(GameSession s,bool fullNorth,bool tackNorth,bool toIberia,bool toLisbon)
+static void ReachCanary(GameSession s,bool fullNorth,bool tackNorth,bool toIberia,bool toLisbon,bool toMed,bool toAlex)
 {
     Rest(s);
     ManualLeg(s,72,"希拉雷奧湟",new[]{(19864,9560),(19016,9560),(18488,9160),(18488,8968)},10377,416,337,15);
@@ -371,7 +373,45 @@ static void ReachCanary(GameSession s,bool fullNorth,bool tackNorth,bool toIberi
     {
         ManualLeg(s,13,"塞爾維亞",new[]{(19304,5976)},13469,548,550,22,fullSail:true);
         FitCompass(s);
+        if(toMed) ReachTunis(s,toAlex);
     }
+}
+static void ReachTunis(GameSession s,bool toAlex)
+{
+    ManualLeg(s,12,"休達",new[]{(19248,6016),(19336,6016),(19384,6040)},13578,656,657,17,harborManeuver:true);
+    ManualLeg(s,27,"阿爾及爾",new[]{(20328,5896)},13824,573,569,16,fullSail:true);
+    if(!s.PlayedEvents.Contains(253))
+    {
+        Send(s,new EnterFacility(4)); Drain(s);
+        if(s.Pending.Screen!=ScreenId.TownSceneView){ Send(s,new LeaveFacility()); Drain(s); }
+    }
+    ManualLeg(s,28,"突尼斯",new[]{(20456,5800),(21160,5784),(21144,5880)},14115,570,572,12,harborManeuver:true);
+    Console.WriteLine($"Tunis confirmed, Alexandria E253 prep={s.PlayedEvents.Contains(253)}.");
+    if(!toAlex)return;
+    ManualLeg(s,17,"西拉庫薩",new[]{(21320,5848),(21656,5976),(21736,5880),(21704,5880)},0,0,0,0,harborManeuver:true);
+    ManualLeg(s,20,"克里特",new[]{(22360,6008),(22648,5976),(22808,6056)},0,0,0,0,harborManeuver:true);
+    ManualLeg(s,25,"亞力山卓",new[]{(22872,6008),(23448,6472)},0,0,0,0,harborManeuver:true);
+    Stock(s);
+    Send(s,new SelectPierMenu(3)); Drain(s);
+    if(!s.PlayedEvents.Contains(253))
+    {
+        Send(s,new EnterFacility(4)); Drain(s);
+        if(s.Pending.Screen!=ScreenId.TownSceneView){ Send(s,new LeaveFacility()); Drain(s); }
+    }
+    Send(s,new EnterFacility(9)); Drain(s);
+    foreach(var word in new[]{"三個全都明白","2","8","34"})
+    {
+        var picks=s.Pending.MenuOptions?.Where(x=>x.Enabled&&x.Text.Normalize(System.Text.NormalizationForm.FormKC).Contains(word,StringComparison.Ordinal)).ToArray();
+        if(s.Pending.Screen!=ScreenId.EventChoiceMenu||picks?.Length!=1)
+            throw new InvalidOperationException($"Missing Alexandria answer {word}: {Info(s)}");
+        Send(s,new ChooseMenuItem(picks[0].Index)); Drain(s);
+    }
+    var w=s.World;
+    var f=w.Fleets[w.PlayerFleetId];
+    var ships=f.ShipInstanceIds.Where(i=>i!=208).Select(i=>w.Ships[i]).ToArray();
+    if(!s.PlayedEvents.Contains(254)||w.Persons[37].ForceId!=w.PlayerForceId||(w.Items[175].Flags&4)==0)
+        throw new InvalidOperationException($"Expected Alexandria #37 and #175: {Info(s)}");
+    Console.WriteLine($"Alexandria E254 at {w.WorldTick}, #37 and #175, E108 {s.PlayedEvents.Contains(108)}, treasury {w.Forces[w.PlayerForceId].TreasuryGold}, water/food {ships.Sum(h=>(int)h.Water)}/{ships.Sum(h=>(int)h.Food)}, fatigue {f.Fatigue}, no proof.");
 }
 static void FitCompass(GameSession s)
 {
@@ -450,7 +490,7 @@ static void Rest(GameSession s)
     Send(s,new SelectInnMenu(2)); Drain(s);
     Console.WriteLine($"Ten-day inn rest: {before}->{fleet.Fatigue} fatigue, tick {tick}->{s.World.WorldTick}.");
 }
-static void ManualLeg(GameSession s,int port,string name,(int X,int Y)[] path,uint tick,int water,int food,int fatigue,bool fromPier=false,bool skipSupply=false,bool ready=false,bool stopAtCape=false,bool stopAtGeorge=false,bool stopAtIndia=false,bool stopAtCanary=false,bool fullSail=false)
+static void ManualLeg(GameSession s,int port,string name,(int X,int Y)[] path,uint tick,int water,int food,int fatigue,bool fromPier=false,bool skipSupply=false,bool ready=false,bool stopAtCape=false,bool stopAtGeorge=false,bool stopAtIndia=false,bool stopAtCanary=false,bool fullSail=false,bool harborManeuver=false)
 {
     var fleet=s.World.Fleets[s.World.PlayerFleetId];
     var ships=fleet.ShipInstanceIds.Where(i=>i!=208).Select(i=>s.World.Ships[i]).ToArray();
@@ -476,7 +516,19 @@ static void ManualLeg(GameSession s,int port,string name,(int X,int Y)[] path,ui
         var p=path[stage];
         if(stage<path.Length-1 && Math.Abs(p.X-v.FleetX)<=8 && Math.Abs(p.Y-v.FleetY)<=8) p=path[++stage];
         int heading=(int)Math.Round(Math.Atan2(p.X-v.FleetX,-(p.Y-v.FleetY))*128/Math.PI)&255;
-        Trim(s,v,heading);
+        if(harborManeuver)
+        {
+            int angle=((heading-v.Heading+128)&255)-128;
+            bool turning=Math.Abs(angle)>=12;
+            if(v.HalfSail!=turning)Send(s,new ToggleHalfSail(turning));
+            if(turning)
+            {
+                int trim=(v.SailAngle+128)&255; trim-=128;
+                if(trim!=64)Send(s,new TurnSail(trim>64?-4:4));
+            }
+            else Trim(s,v,heading);
+        }
+        else Trim(s,v,heading);
         return new SailStep(1,Heading:heading);
     });
     Console.WriteLine($"{name}, arrived {arrived}, depart {depart}, tick {s.World.WorldTick}; phase {stage}; water {ships.Sum(h=>(int)h.Water)}, food {ships.Sum(h=>(int)h.Food)}, crew {ships.Sum(h=>(int)h.SailorCount)}, fatigue {fleet.Fatigue}; {Info(s)}");
