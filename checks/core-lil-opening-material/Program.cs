@@ -65,8 +65,23 @@ Check(w.WorldTick==574 && s.PlayedEvents.Contains(132) && (w.Items[181].Flags&4)
 bool genoa=args.Contains("genoa");
 if(!args.Contains("wine")&&!genoa)return;
 if(s.Pending.Screen==ScreenId.TavernMenu){Send(new SelectTavernMenu(4));Dialogs(true);}
+bool giftRoute=!genoa&&args.Contains("wine")&&args.Contains("mary");
+if(giftRoute){
+  Check(w.WorldTick==574&&!Gift()&&!Map(),"first Amsterdam opportunity");
+  uint g0=force.TreasuryGold;
+  Send(new EnterFacility(5));Dialogs();Send(new SelectGuildMenu(0));Dialogs();
+  Check(s.Pending.ItemIds?.Contains(128)==true,"public Amsterdam #128 stock");
+  Send(new SelectItemSlot(128));Dialogs();Send(new ConfirmItemInfo());Dialogs();Yes();
+  Check(Gift()&&!Map()&&w.WorldTick==574&&g0-force.TreasuryGold==1500,"only #128 purchased for 1500, no time or map");
+  Console.WriteLine($"Amsterdam bought Mary's glass beads t{w.WorldTick}, 1500 gold; no map acquired.");
+  if(s.Pending.Screen==ScreenId.ItemSelectView){Send(new CancelItemSelect());Dialogs();}
+  Check(s.Pending.Screen==ScreenId.GuildMenu,"guild after purchase");
+  var back=s.Pending.MenuOptions?.FirstOrDefault(x=>x.Text.Contains("離開"));
+  Check(back is not null,"leave guild option");
+  Send(new SelectGuildMenu(back!.Index));Dialogs();
+}
 Check(Hop(4,"南特",new[]{(20712,4088),(20712,3992),(20472,3992),(20216,4280),(20056,4408),(19768,4456),(19448,4488),(19448,4696),(19864,4936)}),"actually docked Nantes");
-Check(w.WorldTick==1700&&force.TreasuryGold==34868,"same Nantes starting state");
+Check(w.WorldTick==(giftRoute?1701u:1700u)&&force.TreasuryGold==(giftRoute?33368u:34868u),"same Nantes starting state");
 if(genoa){
 Check(Hop(11,"里斯本",new[]{(18888,5144),(18888,5768),(19016,5752)}),"real Genoa route port");
 if(s.Pending.Screen==ScreenId.EventChoiceMenu){
@@ -91,11 +106,40 @@ Send(new CommercialInvest(8400));Dialogs(true);Send(new ChooseMenuItem(7));Dialo
 Send(new EnterFacility(1));Dialogs(true);Send(new SelectTradeMenu(0));Dialogs(true);
 var offer=s.Screen.Trading?.Offers.FirstOrDefault(o=>o.CommodityId==35);
 Console.WriteLine($"Nantes now share {port.ForceShares.First(x=>x.ForceId==w.PlayerForceId).SharePercent}, influence {force.SeaAreaInfluence[0]}, wine quote {offer?.Price}/{offer?.Remaining} at {w.WorldTick}, cash {force.TreasuryGold}");
-Check(offer?.Price==465&&offer.Remaining==2&&force.SeaAreaInfluence[0]==85,"normal, two wine offers after contract");
+Check(offer?.Price==(giftRoute?460:465)&&offer.Remaining==2&&force.SeaAreaInfluence[0]==85,"normal, two wine offers after contract");
 for(int i=0;i<2;i++){Send(new BuySpecialty(offer!.OfferRow));Dialogs(true);}
 Send(new ConfirmTrade());Dialogs();Yes();
 Console.WriteLine($"Nantes bought wine: {ship.CargoSlots.Count(x=>x.CommodityId==35)} at {w.WorldTick}, cash {force.TreasuryGold}");
-Check(w.WorldTick==1796&&force.TreasuryGold==25538&&ship.CargoSlots.Count(c=>c.CommodityId==35)==2&&(w.Items[181].Flags&4)!=0&&(w.Items[174].Flags&4)==0,"same campaign bought wine; no second material");
+Check(w.WorldTick==(giftRoute?1797u:1796u)&&force.TreasuryGold==(giftRoute?24048u:25538u)&&ship.CargoSlots.Count(c=>c.CommodityId==35)==2&&(w.Items[181].Flags&4)!=0&&(w.Items[174].Flags&4)==0,"same campaign bought wine; no second material");
+if(!giftRoute)return;
+Check(ship.CargoSlots.Count(x=>x.CommodityId==35)==2&&Gift()&&!Map(),"actual two wine holds; beads still carried");
+if(s.Pending.Screen==ScreenId.TradeMenu){Send(new SelectTradeMenu(3));Dialogs();}
+Check(Hop(0,"倫敦",new[]{(19448,4696),(19448,4488),(19768,4456),(20056,4408),(20216,4280),(20136,4280)}),"actually docked London on return");
+Check(w.WorldTick==2292&&force.TreasuryGold==23968&&ship.Water==36&&ship.Food==33&&ship.SailorCount==16&&f.Fatigue==20&&force.SeaAreaInfluence[0]==85&&w.Persons[215].TalkMark==0&&!s.PlayedEvents.Contains(287)&&!s.PlayedEvents.Contains(290),"first real London gift opportunity, no 700");
+uint entryTick=w.WorldTick, entryGold=force.TreasuryGold;
+int giftDialogStart=s.DialogLog.Count;
+Send(new EnterFacility(4));Dialogs();
+bool gifted=false;
+for(int j=0;j<2&&!gifted;j++){
+  uint beforeRound=force.TreasuryGold;
+  Send(new SelectTavernMenu(0));Dialogs();
+  Check(beforeRound-force.TreasuryGold==5,"first cup cost five gold");
+  Check(s.Pending.MsgId==64,"public second cup prompt");Yes();
+  Check(beforeRound-force.TreasuryGold==15,"second cup adds ten gold");
+  Console.WriteLine($"Public visit drinks round {j+1}: 5 + 10 gold (one menu action, one accepted second drink).");
+  if(s.Pending.MsgId==991){gifted=true;Yes();}
+}
+var drinks=s.DialogLog.Skip(giftDialogStart).ToArray();
+Check(drinks.Count(x=>x.MsgId==58)==2&&drinks.Count(x=>x.MsgId==64&&x.Answer==true)==2&&
+      drinks.Count(x=>x.MsgId==66)==2&&drinks.Count(x=>x.MsgId==991&&x.Answer==true)==1&&entryGold-force.TreasuryGold==30,
+      "two rounds, four drinks and exactly one gift confirmation");
+Check(gifted&&!Gift()&&!Map()&&w.Persons[215].TalkMark==2&&w.WorldTick==entryTick&&
+      s.PlayedEvents.Contains(132)&&!s.PlayedEvents.Contains(287)&&!s.PlayedEvents.Contains(290)&&
+      (w.Items[181].Flags&4)!=0&&(w.Items[174].Flags&4)==0&&ship.CargoSlots.Count(x=>x.CommodityId==35)==2,
+      "gift completed without 700 or touching wine/maps");
+Console.WriteLine($"PASS Mary publicly accepted glass beads; London t{entryTick}->{w.WorldTick}, gold {entryGold}->{force.TreasuryGold}, North influence {force.SeaAreaInfluence[0]}, #181/two wines retained, no E287/E290 or #174. {string.Join(" | ",s.DialogLog.TakeLast(6).Select(x=>x.Text))}");
+bool Gift()=>(w.Items[128].Flags&4)!=0;
+bool Map()=>(w.Items[162].Flags&4)!=0;
 bool Hop(int id,string name,(int X,int Y)[] via){
  if(s.Pending.Screen!=ScreenId.OceanSceneView){
  Send(new EnterFacility(3));Dialogs(true);
