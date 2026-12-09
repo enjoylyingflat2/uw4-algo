@@ -7,7 +7,10 @@ using Uw4.Core.Persistence;
 bool east=args.Skip(1).SequenceEqual(new[]{"e243-goa"});
 string? modeArg=args.Skip(1).SingleOrDefault();
 bool skipKarachi=modeArg=="legal-west-africa-skip";
-bool sofala=modeArg=="legal-west-sofala";
+bool skipLuandaRest=modeArg=="legal-west-george-skip-rest";
+bool georgeRefit=skipLuandaRest||modeArg=="legal-west-george-refit";
+bool george=georgeRefit||modeArg=="legal-west-george";
+bool sofala=george||modeArg=="legal-west-sofala";
 bool mogadishu=sofala||modeArg=="legal-west-mogadishu";
 bool continueWest=skipKarachi||mogadishu||modeArg=="legal-west-africa";
 bool legalEast=modeArg=="legal-east";
@@ -40,7 +43,7 @@ foreach(bool buy in new[]{false,true})
     var gold=w.Forces[w.PlayerForceId];
     uint start=w.WorldTick, startGold=gold.TreasuryGold;
     var s=GameSession.StartGame(w,data.Texts,GameOptions.Original,new MemorySaveSlotStore(),
-        new FileWorldSource(data.SavesDir),data.Library,eventState:legal?new EventStateSnapshot(Enumerable.Range(1,400).Where(i=>i is not (37 or 38 or 143) && !(legalWest && i==243) && !(mogadishu && i==156) && !(sofala && i==76)).ToDictionary(i=>i,_=>new EventRecordState{Locked=true})):extend?new EventStateSnapshot(Enumerable.Range(1,400).Where(i=>i!=243&&(!early||i is not (38 or 143))).ToDictionary(i=>i,_=>new EventRecordState{Locked=true})):null,resumeFromSave:!legal);
+        new FileWorldSource(data.SavesDir),data.Library,eventState:legal?new EventStateSnapshot(Enumerable.Range(1,400).Where(i=>i is not (37 or 38 or 143) && !(legalWest && i==243) && !(mogadishu && i==156) && !(sofala && i==76) && !(george && i is (107 or 117))).ToDictionary(i=>i,_=>new EventRecordState{Locked=true})):extend?new EventStateSnapshot(Enumerable.Range(1,400).Where(i=>i!=243&&(!early||i is not (38 or 143))).ToDictionary(i=>i,_=>new EventRecordState{Locked=true})):null,resumeFromSave:!legal);
     Drain(s);
     if(legal)
     {
@@ -168,7 +171,7 @@ foreach(bool buy in new[]{false,true})
         Console.WriteLine($"Early chain at Hormuz: missing force={missingForce}, E143 tick={e143Tick}, E38 on docking={e38OnDock}, item189={has}; E243 not yet.");
     }
     if(legalWest) ReachLegalWest(s,legalEast);
-    if(continueWest) ReachSocotra(s,skipKarachi,mogadishu,sofala);
+    if(continueWest) ReachSocotra(s,skipKarachi,mogadishu,sofala,george,georgeRefit,skipLuandaRest);
     if(extend&&missingForce<0) ReachRequiredPier(s,east,early);
 }
 static void ReachLegalWest(GameSession s,bool east)
@@ -184,7 +187,7 @@ static void ReachLegalWest(GameSession s,bool east)
         throw new InvalidOperationException($"Expected original-start exact E243 with no surveyor: {Info(s)}");
     Console.WriteLine($"E243 at {s.World.WorldTick}, treasury {s.World.Forces[s.World.PlayerForceId].TreasuryGold}; no purchase, no refit, no surveyor.");
 }
-static void ReachSocotra(GameSession s,bool skipKarachi,bool mogadishu,bool sofala)
+static void ReachSocotra(GameSession s,bool skipKarachi,bool mogadishu,bool sofala,bool george,bool georgeRefit,bool skipLuandaRest)
 {
     ManualLeg(s,40,"馬斯喀特",new[]{(27816,7720),(26520,7368)},skipKarachi?0u:1891u,250,149,20,true,skipKarachi);
     if(skipKarachi)return;
@@ -215,10 +218,65 @@ static void ReachSocotra(GameSession s,bool skipKarachi,bool mogadishu,bool sofa
             if((w.RuinStates[11]&1)==0 || force.SeaAreaInfluence[2]-beforeInfluence!=10)
                 throw new InvalidOperationException($"Expected Sofala first ruin exploration: {Info(s)}");
             Console.WriteLine($"Sofala first ruin #11 at {w.WorldTick}; E76 {s.PlayedEvents.Contains(76)}, influence {beforeInfluence}->{force.SeaAreaInfluence[2]}; not a proof award.");
+            if(george)
+            {
+                if(georgeRefit)
+                {
+                    Send(s,new EnterFacility(2)); Drain(s);
+                    if(s.Pending.Kind==PendingKind.YesNo && s.Pending.MsgId==947){ if(!s.AnswerYesNo(false).Accepted) throw new InvalidOperationException($"Expected repair decline: {Info(s)}"); Drain(s); }
+                    Send(s,new SelectShipyardMenu(3)); Drain(s);
+                    Send(s,new SelectShipSlot(0)); Drain(s);
+                    uint refitTick=w.WorldTick, refitGold=force.TreasuryGold;
+                    foreach(int room in new[]{9,10,11,16,17}) for(int i=0;i<3;i++)Send(s,new RemodelAction(room));
+                    Send(s,new ConfirmRemodel()); Drain(s);
+                    if(s.Pending.Kind==PendingKind.YesNo && s.Pending.MsgId==99){ if(!s.AnswerYesNo(false).Accepted) throw new InvalidOperationException($"Expected report decline: {Info(s)}"); Drain(s); }
+                    Send(s,new SelectShipSlot(-1)); Drain(s);
+                    Send(s,new LeaveFacility()); Drain(s);
+                    if(ships.Sum(h=>h.RoomTypes.Count(x=>x==9))!=14)throw new InvalidOperationException($"Expected 14 supply holds: {Info(s)}");
+                    Console.WriteLine($"Sofala public refit to 14 supply holds; time {w.WorldTick-refitTick}, treasury change including routine settlement {(long)force.TreasuryGold-refitGold}.");
+                }
+                if(!georgeRefit)
+                {
+                    ManualLeg(s,35,"開普敦",new[]{(23768,13112),(23048,13816),(22168,13912),(22088,13832)},0,0,0,0,stopAtCape:true);
+                    return;
+                }
+                ManualLeg(s,35,"開普敦",new[]{(23768,13112),(23048,13816),(22168,13912),(22088,13832)},5485,208,205,55);
+                Rest(s);
+                ManualLeg(s,33,"盧安達",new[]{(21960,13832),(21160,11960),(21448,11064)},7091,207,206,37);
+                if(skipLuandaRest)
+                {
+                    ManualLeg(s,29,"聖喬治",new[]{(20440,9304)},0,0,0,0,stopAtGeorge:true);
+                    return;
+                }
+                Rest(s);
+                ManualLeg(s,29,"聖喬治",new[]{(20440,9304)},9117,76,8,65);
+                Send(s,new EnterFacility(11)); Drain(s);
+                if(!s.PlayedEvents.Contains(107)||!s.PlayedEvents.Contains(117)||(w.Items[176].Flags&4)==0)
+                    throw new InvalidOperationException($"Expected both events and material #176: {Info(s)}");
+                Console.WriteLine($"Saint George E107/E117 and #176 acquired at {w.WorldTick}; treasury {force.TreasuryGold}, Africa influence {force.SeaAreaInfluence[2]}; no proof award.");
+            }
         }
     }
 }
-static void ManualLeg(GameSession s,int port,string name,(int X,int Y)[] path,uint tick,int water,int food,int fatigue,bool fromPier=false,bool skipSupply=false,bool ready=false)
+static void Rest(GameSession s)
+{
+    var fleet=s.World.Fleets[s.World.PlayerFleetId];
+    byte before=fleet.Fatigue;
+    uint tick=s.World.WorldTick;
+    Send(s,new EnterFacility(8)); Drain(s);
+    Send(s,new SelectInnMenu(1)); Drain(s);
+    Send(s,new SelectInnDaysMenu(1)); Drain(s);
+    for(int i=0;i<12&&s.Pending.Kind==PendingKind.YesNo;i++)
+    {
+        if(!s.AnswerYesNo(s.Pending.MsgId!=99).Accepted)throw new InvalidOperationException($"Rest prompt: {Info(s)}");
+        Drain(s);
+    }
+    if(s.World.WorldTick-tick!=480||fleet.Fatigue>=before)
+        throw new InvalidOperationException($"Did not complete ten-day rest: {Info(s)}");
+    Send(s,new SelectInnMenu(2)); Drain(s);
+    Console.WriteLine($"Ten-day inn rest: {before}->{fleet.Fatigue} fatigue, tick {tick}->{s.World.WorldTick}.");
+}
+static void ManualLeg(GameSession s,int port,string name,(int X,int Y)[] path,uint tick,int water,int food,int fatigue,bool fromPier=false,bool skipSupply=false,bool ready=false,bool stopAtCape=false,bool stopAtGeorge=false)
 {
     var fleet=s.World.Fleets[s.World.PlayerFleetId];
     var ships=fleet.ShipInstanceIds.Where(i=>i!=208).Select(i=>s.World.Ships[i]).ToArray();
@@ -245,6 +303,18 @@ static void ManualLeg(GameSession s,int port,string name,(int X,int Y)[] path,ui
         return new SailStep(1,Heading:heading);
     });
     Console.WriteLine($"{name}, arrived {arrived}, depart {depart}, tick {s.World.WorldTick}; phase {stage}; water {ships.Sum(h=>(int)h.Water)}, food {ships.Sum(h=>(int)h.Food)}, crew {ships.Sum(h=>(int)h.SailorCount)}, fatigue {fleet.Fatigue}; {Info(s)}");
+    if(stopAtGeorge)
+    {
+        if(arrived||s.World.WorldTick!=8688||ships.Sum(h=>(int)h.Food)!=0||ships.Sum(h=>(int)h.Water)!=23||fleet.Fatigue!=100)
+            throw new InvalidOperationException($"Expected no-rest control food exhaustion: {Info(s)}");
+        return;
+    }
+    if(stopAtCape)
+    {
+        if(arrived||s.World.WorldTick!=5280||ships.Sum(h=>(int)h.Water)!=0||ships.Sum(h=>(int)h.Food)!=0)
+            throw new InvalidOperationException($"Expected nine-room control safety stop: {Info(s)}");
+        return;
+    }
     if(skipSupply)
     {
         if(arrived || s.World.WorldTick!=1728 || ships.Sum(h=>(int)h.Food)!=0 || ships.Sum(h=>(int)h.Water)!=153)
