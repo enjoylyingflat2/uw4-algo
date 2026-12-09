@@ -62,6 +62,25 @@ if(s.Pending.Screen==ScreenId.TavernMenu){Send(new SelectTavernMenu(4));Dialogs(
 if(s.Pending.Screen==ScreenId.TownSceneView){Send(new EnterFacility(4));Dialogs(true);}
 Console.WriteLine($"Amsterdam E132 {s.PlayedEvents.Contains(132)} #181 {(w.Items[181].Flags&4)!=0}, {w.WorldTick}, {force.TreasuryGold}");
 Check(w.WorldTick==574 && s.PlayedEvents.Contains(132) && (w.Items[181].Flags&4)!=0 && force.TreasuryGold==34890 && ship.SailorCount==16, "Public London-to-Amsterdam first material");
+if(!args.Contains("wine"))return;
+if(s.Pending.Screen==ScreenId.TavernMenu){Send(new SelectTavernMenu(4));Dialogs(true);}
+Check(Hop(4,"南特",new[]{(20712,4088),(20712,3992),(20472,3992),(20216,4280),(20056,4408),(19768,4456),(19448,4488),(19448,4696),(19864,4936)}),"actually docked Nantes");
+Check(w.WorldTick==1700&&force.TreasuryGold==34868,"same Nantes starting state");
+var port=w.Towns[4];
+Console.WriteLine($"Nantes before: share {string.Join(';',port.ForceShares.Select(q=>$"{q.ForceId}:{q.SharePercent}"))}, influence {force.SeaAreaInfluence[0]}, free active cargo {ship.RoomTypes.Count(x=>x==10)}");
+Send(new EnterFacility(7));Dialogs(true);
+Send(new ChooseMenuItem(0));Dialogs(true);
+Console.WriteLine($"Nantes contract: {s.Pending.Kind} step {s.Pending.Step} max {s.Pending.MaxAmount}");
+if(s.Pending.Kind!=PendingKind.Amount||s.Pending.Step!=1050)throw new Exception("Contract quote changed");
+Send(new CommercialInvest(8400));Dialogs(true);Send(new ChooseMenuItem(7));Dialogs(true);
+Send(new EnterFacility(1));Dialogs(true);Send(new SelectTradeMenu(0));Dialogs(true);
+var offer=s.Screen.Trading?.Offers.FirstOrDefault(o=>o.CommodityId==35);
+Console.WriteLine($"Nantes now share {port.ForceShares.First(x=>x.ForceId==w.PlayerForceId).SharePercent}, influence {force.SeaAreaInfluence[0]}, wine quote {offer?.Price}/{offer?.Remaining} at {w.WorldTick}, cash {force.TreasuryGold}");
+Check(offer?.Price==465&&offer.Remaining==2&&force.SeaAreaInfluence[0]==85,"normal, two wine offers after contract");
+for(int i=0;i<2;i++){Send(new BuySpecialty(offer!.OfferRow));Dialogs(true);}
+Send(new ConfirmTrade());Dialogs();Yes();
+Console.WriteLine($"Nantes bought wine: {ship.CargoSlots.Count(x=>x.CommodityId==35)} at {w.WorldTick}, cash {force.TreasuryGold}");
+Check(w.WorldTick==1796&&force.TreasuryGold==25538&&ship.CargoSlots.Count(c=>c.CommodityId==35)==2&&(w.Items[181].Flags&4)!=0&&(w.Items[174].Flags&4)==0,"same campaign bought wine; no second material");
 bool Hop(int id,string name,(int X,int Y)[] via){
  if(s.Pending.Screen!=ScreenId.OceanSceneView){
  Send(new EnterFacility(3));Dialogs(true);
