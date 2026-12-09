@@ -5,7 +5,9 @@
 ## 0．接手與環境
 - [x] 依序讀 README、任務書、PLAYBOOK、七份攻略；攻略是需求假說與候選路線，非策略硬規則。
 - [x] 開獨立 `dot-b/system-research` 分支，確認 GitHub Connector 可讀 `core-audit`。
-- [x] 定點驗證環境：使用者授權 Windows 本機獨立快照（不切主工作樹、不用 Actions）。`core-audit` `5428524bb603e82517995bfc050d36f3369ab873` 既有測試 31 過、0 失敗、0 略過；涵蓋投資月結、價格、船艙與補給村的回歸。未跑新局種子、未寫 Bot，也沒有把這批既有測試當成全部研究公式已對答案。雲端仍只能逐檔讀 Core；現階段不再需要另補 ZIP。
+- [x] 定點驗證環境：使用者授權 Windows 本機獨立快照（不切主工作樹、不用 Actions）。`core-audit` `5428524bb603e82517995bfc050d36f3369ab873` 既有測試 31 過、0 失敗、0 略過；涵蓋投資月結、價格、船艙與補給村的回歸。未跑新局種子、未寫 Bot，也沒有把這批既有測試當成全部研究公式已對答案。這是當時的 Windows 驗證基線。
+
+- [x] 雲端 headless 基線：從固定 Core `dd96b81408e8e2dd0a79388c8728e685b42c9844` 驗 Git 雜湊後組裝最小原始碼與資料。透過 Linux .NET 10 以 `dotnet build src/Uw4.Bot/Uw4.Bot.csproj -c Release -m:1 -nodeReuse:false` 建置 Core／既有 Bot，0 錯誤；文字、事件、海圖、200 條航線及七份既有快照均可載入，`deps 0 139` 無頭入口通過。未建立遊戲局、未跑 Bot 策略或新種子。之後優先用雲端做測試與長跑，不用 GitHub Actions；不要把這次建置當成最新版或通關驗收。
 
 ## 一套規劃器：共用機制、角色能力、角色劇情
 
