@@ -24,6 +24,8 @@
 
 **地中海上游：** #175 可由 E23 遭遇指揮官 #42 的勝利或敵旗艦逃跑分支取得；也可地中海第一且旗 #13 已設後進港走 E81，不必先 E23。可比較 E80 的政治分支（例如西班牙勢力已滅或從屬），但仍需符合 E80 自身的排名／事件條件。#182 要探過伊斯坦堡遺跡 #8，再正常進港 E119；已知城門入口是公會 E309（持 #23 直接開；未持先設旗 #20），或其後持物 #23 走 E311。開門和授物不是同一步。
 
+**非洲上游：** #176 在聖喬治 E125，直接驗遺跡 #10 已探，首次開門仍須另外處理。#183 在聖喬治 #29 或索法拉 #34 的 E58：玩家非洲影響第一，西魯韋拉 #11 與埃斯皮諾沙 #12 **各自**滅亡或從屬；主君不限玩家，一滅一從也可，只處理一方不夠。不要套用其他角色的索法拉條件，也不必硬預設兩場海戰。[觸發表](https://github.com/enjoylyingflat2/uw4-game/blob/dd96b81408e8e2dd0a79388c8728e685b42c9844/data/event_all_triggers_0.json#L60)・[從屬判定](https://github.com/enjoylyingflat2/uw4-game/blob/dd96b81408e8e2dd0a79388c8728e685b42c9844/src/Uw4.Core/Events/EventConditions.Fleet.cs#L231-L245)（靜態）。
+
 **正式結局：** 任一港進港 E82 同時驗七件真證；之後到里斯本 #11 王宮 E168（直接要求 E82，腳本 i365 結局）。不把返回里斯本列成 E82 的地點限制，也不把夏洛特／朋沙科拉建城支線列為 E168 前置。
 
 證據：Core `dd96b814` [觸發表](https://github.com/enjoylyingflat2/uw4-game/blob/dd96b81408e8e2dd0a79388c8728e685b42c9844/data/event_all_triggers_0.json) 與[腳本](https://github.com/enjoylyingflat2/uw4-game/blob/dd96b81408e8e2dd0a79388c8728e685b42c9844/data/event_all_scripts_0.json)。靜態核對，未實測；各區上游的完整門檻與時間窗尚未查完。
