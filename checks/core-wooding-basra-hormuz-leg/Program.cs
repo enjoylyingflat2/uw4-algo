@@ -23,8 +23,10 @@ bool gunnerTest=stagedArc||holdArc||modeArg=="legal-west-e31-gunner";
 bool checkBattle=gunnerTest||prepBattle||battleAnchor||battleKeep||battleBeam;
 bool checkE31=checkBattle||modeArg=="legal-west-alexandria-e31";
 bool indiaE254London=modeArg=="legal-india-london-south";
+bool westE254BristolRest=modeArg=="legal-west-e254-london-veracruz-rest";
+bool westE254Veracruz=westE254BristolRest||modeArg=="legal-west-e254-london-veracruz";
 bool quoteNorth=modeArg=="legal-west-e254-london-quote";
-bool westE254London=quoteNorth||modeArg=="legal-west-e254-london";
+bool westE254London=quoteNorth||westE254Veracruz||modeArg=="legal-west-e254-london";
 bool returning=modeArg is "legal-east-india-return" or "legal-west-india-return";
 bool heavyFlag=modeArg=="legal-west-heavy-flag";
 bool checkHeavy=heavyFlag||modeArg=="legal-west-heavy-control";
@@ -95,7 +97,7 @@ foreach(bool buy in new[]{false,true})
     var gold=w.Forces[w.PlayerForceId];
     uint start=w.WorldTick, startGold=gold.TreasuryGold;
     var s=GameSession.StartGame(w,data.Texts,GameOptions.Original,new MemorySaveSlotStore(),
-        new FileWorldSource(data.SavesDir),data.Library,eventState:legal?new EventStateSnapshot(Enumerable.Range(1,400).Where(i=>i is not (37 or 38 or 143) && !(legalWest && i==243) && !(mogadishu && i==156) && !(sofala && i==76) && !(george && i is (107 or 117)) && !(calicut && i==118) && !(directIndia && i==100) && !(indiaMaterial && i is (101 or 102 or 197 or 103 or 198)) && !(indiaPreGate && i==224) && !(asia && i is (93 or 154 or 162 or 163)) && !(asiaRefittedIndia && i==229) && !((toMed||eastAlex) && i==253) && !(eastAfrica && i is (156 or 76)) && !(eastGeorge && i is (107 or 117)) && !((toAlex||eastAlex) && i is (254 or 108)) && !((london||westE254London||indiaE254London) && i==115) && !(atlantic && i==121) && !((checkE31||returning||checkHeavy||westE254London||indiaE254London) && i==31) && !((checkBattle||returning||checkHeavy||westE254London||indiaE254London) && i==12)).ToDictionary(i=>i,_=>new EventRecordState{Locked=true})):extend?new EventStateSnapshot(Enumerable.Range(1,400).Where(i=>i!=243&&(!early||i is not (38 or 143))).ToDictionary(i=>i,_=>new EventRecordState{Locked=true})):null,resumeFromSave:!legal);
+        new FileWorldSource(data.SavesDir),data.Library,eventState:legal?new EventStateSnapshot(Enumerable.Range(1,400).Where(i=>i is not (37 or 38 or 143) && !(legalWest && i==243) && !(mogadishu && i==156) && !(sofala && i==76) && !(george && i is (107 or 117)) && !(calicut && i==118) && !(directIndia && i==100) && !(indiaMaterial && i is (101 or 102 or 197 or 103 or 198)) && !(indiaPreGate && i==224) && !(asia && i is (93 or 154 or 162 or 163)) && !(asiaRefittedIndia && i==229) && !((toMed||eastAlex) && i==253) && !(eastAfrica && i is (156 or 76)) && !(eastGeorge && i is (107 or 117)) && !((toAlex||eastAlex) && i is (254 or 108)) && !((london||westE254London||indiaE254London) && i==115) && !((atlantic||westE254Veracruz) && i==121) && !((checkE31||returning||checkHeavy||westE254London||indiaE254London) && i==31) && !((checkBattle||returning||checkHeavy||westE254London||indiaE254London) && i==12)).ToDictionary(i=>i,_=>new EventRecordState{Locked=true})):extend?new EventStateSnapshot(Enumerable.Range(1,400).Where(i=>i!=243&&(!early||i is not (38 or 143))).ToDictionary(i=>i,_=>new EventRecordState{Locked=true})):null,resumeFromSave:!legal);
     Drain(s);
     if(legal)
     {
@@ -340,6 +342,7 @@ foreach(bool buy in new[]{false,true})
         Console.WriteLine($"PASS west E254 to London E115 #174: t14871->{w.WorldTick}, treasury 187839->{gold.TreasuryGold}, 215 crew, water/food 487/482, fatigue 20; E31/E12 not played, #182 absent.");
         if(quoteNorth) InspectLondonQuotes(s);
     }
+    if(westE254Veracruz) ReachVeracruzFromLondon(s,westE254BristolRest);
     if(indiaE254London)
     {
         var materials = new[]{167,175,184,176};
@@ -995,7 +998,71 @@ static void ReachCanary(GameSession s,bool fullNorth,bool tackNorth,bool toIberi
         if(toMed) ReachTunis(s,toAlex,eastCase,eastDetour);
     }
 }
-static bool CrossAfterBristol(GameSession s) {
+static void ReachVeracruzFromLondon(GameSession s,bool restBristol)
+{
+    var w=s.World; var fleet=w.Fleets[w.PlayerFleetId]; var force=w.Forces[w.PlayerForceId];
+    var hulls=fleet.ShipInstanceIds.Where(j=>j!=208).Select(j=>w.Ships[j]).ToArray();
+    if(w.WorldTick!=17885||fleet.CurrentTownId!=0||!s.PlayedEvents.Contains(254)||!s.PlayedEvents.Contains(115)||
+       !new[]{174,175,176}.All(i=>(w.Items[i].Flags&4)!=0)||w.Persons[37].ForceId!=w.PlayerForceId)
+        throw new InvalidOperationException("The real west E254-to-London checkpoint was not reached: "+Info(s));
+    try
+    {
+        ManualLeg(s,1,"布利斯特",new[]{(20216,4280),(20056,4408),(19352,4472),(19352,4296),(19624,4312)},0,0,0,0,harborManeuver:true);
+        Console.WriteLine($"AFTER E254 London route uses actual Bristol {w.WorldTick}; cash {force.TreasuryGold}, stores {hulls.Sum(h=>h.Water)}/{hulls.Sum(h=>h.Food)}, fatigue {fleet.Fatigue}.");
+        RefitSupplies(s,escort:true,minimal:true);
+        if(restBristol)
+        {
+            uint t0=w.WorldTick, gold0=force.TreasuryGold;
+            Rest(s);
+            if(t0!=18655||w.WorldTick!=19135||fleet.Fatigue!=0||hulls.Sum(h=>h.RoomTypes.Count(i=>i==9))!=16)
+                throw new InvalidOperationException("Public Bristol rest or legal 16-room configuration changed.");
+            Console.WriteLine($"Public Bristol rest {t0}->{w.WorldTick}; cash {gold0}->{force.TreasuryGold}; fatigue {fleet.Fatigue}.");
+        }
+        if(!CrossAfterBristol(s,compareFixedTick:false))
+        {
+            if(!restBristol)
+            {
+                if(w.WorldTick!=20592||s.Pending.Screen!=ScreenId.OceanSceneView||
+                   s.Screen.Ocean?.FleetX!=11404||s.Screen.Ocean?.FleetY!=7160||
+                   fleet.CurrentTownId!=1||fleet.Fatigue!=100||hulls.Sum(h=>h.Water)!=156||hulls.Sum(h=>h.Food)!=154||
+                   hulls.Sum(h=>h.SailorCount)!=215||force.TreasuryGold!=224699||
+                   s.PlayedEvents.Contains(121)||(w.Items[187].Flags&4)!=0)
+                    throw new InvalidOperationException("Unrested route stopped somewhere other than the verified boundary.");
+                Console.WriteLine("PASS known unrepaired fatigue stop: t20592, 156/154, crew 215, no Havana/Veracruz or #187.");
+            }
+            else Console.WriteLine($"STOP rested E254 London follow-up: no public Havana after Azores; {Info(s)}");
+            return;
+        }
+        if(restBristol&&(w.WorldTick!=21255||fleet.CurrentTownId!=61||(fleet.NavigationFlags&8)!=0||
+           hulls.Sum(h=>h.Water)!=94||hulls.Sum(h=>h.Food)!=72||hulls.Sum(h=>h.SailorCount)!=215||fleet.Fatigue!=78))
+            throw new InvalidOperationException("Rested crossing did not reproduce genuine Havana arrival.");
+        Rest(s);
+        ManualLeg(s,65,"委拉克路斯",new[]{(10536,7352),(10104,7368),(9304,7832)},0,0,0,0,harborManeuver:true);
+        bool before=s.PlayedEvents.Contains(121);
+        Console.WriteLine($"ACTUAL Veracruz arrival {w.WorldTick}, gate publicly usable {s.Screen.TownInfo?.FacilityOpen.ElementAtOrDefault(11)}, E121 at docking {before}.");
+        if(!before&&s.Screen.TownInfo?.FacilityOpen.ElementAtOrDefault(11)==true)
+        { Send(s,new EnterFacility(11));Drain(s); }
+        if(!s.PlayedEvents.Contains(121)||(w.Items[187].Flags&4)==0)
+        {
+            Console.WriteLine($"STOP true Veracruz visit: E121/material not obtained, visible {Info(s)}.");
+            return;
+        }
+        if(fleet.CurrentTownId!=65||(fleet.NavigationFlags&8)!=0||w.Persons[37].ForceId!=w.PlayerForceId||
+           (restBristol&&(before||w.WorldTick!=22625||force.TreasuryGold!=246209||fleet.Fatigue!=26||
+             hulls.Sum(h=>h.Water)!=393||hulls.Sum(h=>h.Food)!=389||hulls.Sum(h=>h.SailorCount)!=215))||
+           (w.Items[182].Flags&4)!=0||
+           !new[]{174,175,176,187,189}.All(i=>(w.Items[i].Flags&4)!=0)||(w.Items[192].Flags&4)!=0||(w.Items[197].Flags&4)!=0||
+           s.PlayedEvents.Contains(31)||s.PlayedEvents.Contains(12))
+            throw new InvalidOperationException("Incorrect retained material, landing or unwanted sequence at E121");
+        Console.WriteLine($"PASS common west E254 + #174 + #187: London t17885 -> Veracruz E121 t{w.WorldTick} (+{w.WorldTick-17885}); true cash {force.TreasuryGold}; stores {hulls.Sum(h=>h.Water)}/{hulls.Sum(h=>h.Food)}, crew {hulls.Sum(h=>h.SailorCount)}, fatigue {fleet.Fatigue}; no New World proof.");
+    }
+    catch(InvalidOperationException ex)
+    {
+        Console.WriteLine($"FIRST STOP west E254 London to Veracruz: {Info(s)}; cash {force.TreasuryGold}, per ship water {string.Join('/',hulls.Select(h=>h.Water))}, food {string.Join('/',hulls.Select(h=>h.Food))}, crew {hulls.Sum(h=>h.SailorCount)}, fatigue {fleet.Fatigue}; {ex.Message}");
+        throw;
+    }
+}
+static bool CrossAfterBristol(GameSession s,bool compareFixedTick=true) {
     int Signed(int n)=>((n+128)&255)-128;
     var w=s.World;
     var fleet=w.Fleets[w.PlayerFleetId];
@@ -1003,6 +1070,7 @@ static bool CrossAfterBristol(GameSession s) {
     Stock(s); Send(s,new SelectPierMenu(0)); Drain(s);
     Send(s,new SelectDepartMenu(0)); Drain(s);
     const int loaded=800;
+    uint depart=w.WorldTick;
     var via=new (int X,int Y)[]{(19352,4296),(16880,5688),(16816,5680),(11560,7160),(11288,7160),(10856,7416)};
     const string end="哈瓦那";
     bool resupplied=false;
@@ -1011,6 +1079,7 @@ static bool CrossAfterBristol(GameSession s) {
     for(int steps=0;steps<7200;steps++)
     {
         var v=s.Screen.Ocean??throw new InvalidOperationException($"No public sailing screen: {Info(s)}");
+        if(!compareFixedTick&&steps%480==0)Console.WriteLine($"Atlantic observed t{w.WorldTick} (+{w.WorldTick-depart}), {v.FleetX}/{v.FleetY}, wind {v.WindAngle}/{v.WindSpeed}, water/food {v.Water}/{v.Food}, fatigue {v.Fatigue}.");
         if(v.Water==0||v.Food==0||v.Fatigue>=100)break;
         var p=via[stage];
         if(stage<via.Length-1&&Math.Abs(v.FleetX-p.X)<=8&&Math.Abs(v.FleetY-p.Y)<=8)p=via[++stage];
@@ -1033,6 +1102,12 @@ static bool CrossAfterBristol(GameSession s) {
         {
             Yes(s);
             if(s.Pending.Screen!=ScreenId.VillageMenu)throw new InvalidOperationException($"Expected legal village menu: {Info(s)}");
+            if(!compareFixedTick)
+            {
+                var labels=s.Pending.MenuOptions!.Select(x=>x.Text).ToArray();
+                if(!labels.SequenceEqual(new[]{"補給","出港"}))throw new InvalidOperationException("Azores public menu changed");
+                Console.WriteLine($"Azores public services: {string.Join('|',labels)}");
+            }
             var supply=s.Pending.MenuOptions!.Single(x=>x.Text=="補給");
             Send(s,new ChooseMenuItem(supply.Index));Drain(s);
             if(ships.Sum(h=>(int)h.Water)!=loaded || ships.Sum(h=>(int)h.Food)!=loaded)throw new InvalidOperationException("Village did not fill supplies");
@@ -1048,7 +1123,7 @@ static bool CrossAfterBristol(GameSession s) {
         Drain(s);
     }
     Console.WriteLine($"Atlantic continued: docked {arrived}, Azores {resupplied}, phase {stage}, time {w.WorldTick}, water/food {ships.Sum(h=>(int)h.Water)}/{ships.Sum(h=>(int)h.Food)}, fatigue {fleet.Fatigue}, crew {ships.Sum(h=>(int)h.SailorCount)}, cash {w.Forces[w.PlayerForceId].TreasuryGold}; {Info(s)}");
-    return arrived&&resupplied&&w.WorldTick==17479;
+    return arrived&&resupplied&&(!compareFixedTick||w.WorldTick==17479);
 }
 static void RecoverCanaryFleet(GameSession s)
 {
