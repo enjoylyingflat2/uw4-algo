@@ -15,10 +15,16 @@
 
 自動步進只用當前風向，不把晴／暴風直接乘進航速。800×800 海格、半年季節和風偏移可改逆風分類；每步先過世界時鐘再走船，所以午夜斷糧可在位移前取消自動航行。輸出分開記「無干擾估時」和「遇敵、風暴磨損、物資耗盡能否續跑」。見 `SailingRules.ConditionsAt`、`OceanFlow.cs`、`SeaHazardRules.cs`。
 
+### 手動另算，速度不可直接和自動數字比較
+
+手動用**旗艦**帆力和即時水手；算風速、帆角與潮流，自動不吃同一套。Core 的帆力裁減取航向與風向直接相減的絕對值，不是環形最短角。潮流改速率，不直接加橫向位移；先沿船頭移動／碰岸，才轉舵。手動為 128 細像素／世界像素，自動用世界像素，換成實際到達目標的 ticks 再比較。源碼見 [`SailingRules.cs:CalcShipRawSpeed`](https://github.com/enjoylyingflat2/uw4-game/blob/406c4401e01aede53cb5da37d3929aab1d857977/src/Uw4.Core/Sailing/SailingRules.cs#L494-L562)。
+
+定點手算：東向、同風向，旗艦前橫帆32、後縱帆16，風速8、帆角0、全帆且無划槳／缺員／特性修正；無潮368、潮流12同向374、反向362 細像素/tick，均不橫移。換帆角64、原同向潮時降至102。此例未實測。
+
 ## 補給
 
 - `PierRules:SailableDays` = `floor(min(全隊水,糧)×10/水手)`；每物資艙 100 空間。港口水價、饑荒糧價另計。
 - `FleetDailyRules:ConsumeDailySuppliesAsync,Deduct` 先扣本船，缺口先標記，再依槽序借。已實測：三艘各20水手，水／糧分別 [0,6,6] 時，換兩艘供應船的槽序令剩餘從 [0,2,4] 變 [0,4,2]；均配 [4,4,4] 則剩 [2,2,2]。三案面板都 1 日，不均配多 3 疲勞。
 - `SupplyVillageRules:Supply,MenuItems` 把每船水、糧各覆寫成 50×物資艙，不是相加。村莊補給、住宿、修理和招募是分開的，路線不能把它們視為同一服務。
 
-**證據：** [實測與可重跑測例](https://github.com/enjoylyingflat2/uw4-algo/blob/c6015f4edcf4ae6319f93bc567ea159110fc38d8/docs/systems/navigation-supply.md)（Core `5428524b`）；[新版出港讀碼與原版審計引用](https://github.com/enjoylyingflat2/uw4-algo/blob/c115f6553b54fb6b9b20c807bcaafd740bc2a907/docs/systems/navigation-supply.md)；[自動航行公式](https://github.com/enjoylyingflat2/uw4-game/blob/d380ba6b8a015df6ba54770207d4a96e0a6e9541/src/Uw4.Core/Sailing/SailingRules.AutoSail.cs)。風向估時案例、手動航法和干擾仍待對拍。
+**證據：** [實測與可重跑測例](https://github.com/enjoylyingflat2/uw4-algo/blob/c6015f4edcf4ae6319f93bc567ea159110fc38d8/docs/systems/navigation-supply.md)（Core `5428524b`）；[新版出港讀碼與原版審計引用](https://github.com/enjoylyingflat2/uw4-algo/blob/c115f6553b54fb6b9b20c807bcaafd740bc2a907/docs/systems/navigation-supply.md)；[自動航行公式](https://github.com/enjoylyingflat2/uw4-game/blob/d380ba6b8a015df6ba54770207d4a96e0a6e9541/src/Uw4.Core/Sailing/SailingRules.AutoSail.cs)。自動／手動估時案例與干擾仍待對拍。
