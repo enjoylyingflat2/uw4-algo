@@ -35,4 +35,8 @@
 
 **單步位移可呼叫：** [`AutoSailMovementProjection.Evaluate`](../../calculators/AutoSailMovementProjection.cs) 以已按航向排序的節點、目前位置、目標索引與單 tick 預算算出新座標、下一目標、是否到達本段終點（不是已停泊）。雲端 8 項獨立檢查全過；另抽取 `dd96b814` 的原 `AutoSailTick` 和 `OriginalMath`，替換世界、風與 UI 依賴，以 2 個邊界例和 6,000 個固定生成的座標例逐值對照，位置、到達和目標索引全符。這不是遊戲種子或完整 Core 海程；多港停泊、天候中斷與總天數尚未驗。
 
+**固定條件航段：** [海上流程](https://github.com/enjoylyingflat2/uw4-game/blob/dd96b81408e8e2dd0a79388c8728e685b42c9844/src/Uw4.Core/Flow/OceanFlow.cs#L505-L580) 先推世界 tick，跨午夜先扣水糧，再檢查任一全隊存量是否歸零；歸零會取消自航，實際流程可能改走手動移動，不能推成原地不動。到航段終點不等於停泊；[後續流程](https://github.com/enjoylyingflat2/uw4-game/blob/dd96b81408e8e2dd0a79388c8728e685b42c9844/src/Uw4.Core/Flow/OceanFlow.cs#L600-L685) 可能接下一段或先詢問、掃描劇情，再停港。
+
+[`FixedAutoSailLegProjection.Evaluate`](../../calculators/FixedAutoSailLegProjection.cs) 串接已知的逐 tick 移動配額及外部提供的午夜用量。例：從 tick 46 開始，終點距 8、兩步各 4、一艘水糧各 50，無耗量加減的 20 名船員每日各用 2（[每日用量](https://github.com/enjoylyingflat2/uw4-game/blob/dd96b81408e8e2dd0a79388c8728e685b42c9844/src/Uw4.Core/Rules/FleetDailyRules.cs#L119-L135)）；tick 47 走 4 不扣，tick 48 先扣成各 48，再走到終點。若起水只 2，tick 48 先耗盡，終點不算自航抵達。資料不足即停止估算，不猜後續。六項獨立檢查，未執行完整 Core 的港間場景；未估風、遇敵、疲勞、補給港或完整到港時間。
+
 **證據：** [實測與可重跑測例](https://github.com/enjoylyingflat2/uw4-algo/blob/c6015f4edcf4ae6319f93bc567ea159110fc38d8/docs/systems/navigation-supply.md)（Core `5428524b`）；[新版出港讀碼與原版審計引用](https://github.com/enjoylyingflat2/uw4-algo/blob/c115f6553b54fb6b9b20c807bcaafd740bc2a907/docs/systems/navigation-supply.md)；[自動航行公式](https://github.com/enjoylyingflat2/uw4-game/blob/d380ba6b8a015df6ba54770207d4a96e0a6e9541/src/Uw4.Core/Sailing/SailingRules.AutoSail.cs)。自動／手動估時案例與干擾仍待對拍。
