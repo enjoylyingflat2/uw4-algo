@@ -5,8 +5,9 @@ using Uw4.Core.Flow;
 using Uw4.Core.Persistence;
 using Uw4.Data;
 var data=BotSession.GameData.Load(args[0]);
-bool materialMode=args.Contains("e88-to-180");
-foreach(bool fleetPresent in new[]{true,false})
+bool mapMode=args.Contains("e88-to-161-map");
+bool materialMode=mapMode||args.Contains("e88-to-180");
+foreach(var (fleetPresent,preloaded187) in mapMode ? new[]{(false,false),(false,true)} : new[]{(true,false),(false,false)})
 {
     const int town=67, enemy=19, alreadyGone=18, gov=7;
     var w=WorldStore.Load(Path.Combine(data.SavesDir,"newgame_5.json"));
@@ -33,7 +34,14 @@ foreach(bool fleetPresent in new[]{true,false})
     }
     if(!chosen)throw new InvalidOperationException("Base fixture had no active #19 fleet to retain.");
     w.ProtagonistFlags=(w.ProtagonistFlags&~3u)|2u;
-    var lockOthers=new EventStateSnapshot(Enumerable.Range(1,399).Where(i=>i!=88&&(!materialMode||i is not (89 or 159 or 161))).ToDictionary(i=>i,_=>new EventRecordState{Locked=true}));
+    if(mapMode)
+    {
+        if((w.Items[187].Flags&4)!=0||(w.Items[161].Flags&4)!=0||(w.Items[180].Flags&4)!=0||(w.Items[198].Flags&4)!=0)
+            throw new InvalidOperationException("Base scenario unexpectedly preholds material, map or proof.");
+        if(preloaded187)w.Items[187].Flags|=4;
+        Console.WriteLine($"Fixed scenario initial #187 ownership explicitly supplied: {preloaded187}; no Veracruz live state transferred.");
+    }
+    var lockOthers=new EventStateSnapshot(Enumerable.Range(1,399).Where(i=>i!=88&&(!mapMode||i!=263)&&(!materialMode||i is not (89 or 159 or 161))).ToDictionary(i=>i,_=>new EventRecordState{Locked=true}));
     var s=GameSession.StartGame(w,data.Texts,GameOptions.Original,new MemorySaveSlotStore(),new FileWorldSource(data.SavesDir),data.Library,lockOthers,resumeFromSave:true);
     void Check(bool ok,string where){if(!ok)throw new InvalidOperationException($"{where} fleet={fleetPresent}, {s.Pending.Screen}: {s.Pending.Text}; caps {w.Forces[18].CapitalTownId}/{w.Forces[19].CapitalTownId}; t{w.WorldTick}");}
     void Send(PlayerAction a){var r=s.Submit(a);Check(r.Accepted,$"{a} rejected {r.Reason}");}
@@ -93,4 +101,20 @@ foreach(bool fleetPresent in new[]{true,false})
           (w.Items[198].Flags&4)==0&&s.Pending.Screen==ScreenId.TownSceneView&&s.Screen.TownInfo?.TreasuryGold==gold,
           "exact public gate award #180 and explored ruin21, no further time/cost or true proof");
     Console.WriteLine("PASS actual #180 awarded after public E161; Core's 6.1 altar minigame is stubbed success, not a retail puzzle solve or #198.");
+    if(!mapMode)continue;
+    Check(((w.Items[187].Flags&4)!=0)==preloaded187&&(w.Items[161].Flags&4)==0&&
+          !s.PlayedEvents.Contains(263)&&s.Screen.TownInfo?.FacilityOpen.ElementAtOrDefault(3)==true,
+          "one known material, second only in positive setup, no map yet, public pier");
+    int report=s.DialogLog.Count;
+    Send(new EnterFacility(3));Drain();
+    bool awarded=(w.Items[161].Flags&4)!=0;
+    bool kept180=(w.Items[180].Flags&4)!=0;
+    var scene=s.DialogLog.Skip(report).Select(x=>x.Text).ToArray();
+    Check(awarded==preloaded187&&kept180!=preloaded187&&(w.Items[187].Flags&4)==0&&
+          (w.Items[198].Flags&4)==0&&s.PlayedEvents.Contains(263)==preloaded187&&
+          s.EventRecordState(263).Completed==preloaded187&&w.WorldTick==t&&w.Forces[player].TreasuryGold==gold&&
+          own.CurrentTownId==town&&(own.NavigationFlags&8)==0,
+          "actual public E263 map, material consumption or omission, no proof, spend, departure or elapsed time");
+    Console.WriteLine($"PASS public E263 at t{t}: setup #187={preloaded187}, #180 now held {kept180}, #187 absent, map#161 held {awarded}, actual proof#198 absent; {string.Join(" | ",scene)}.");
+
 }
