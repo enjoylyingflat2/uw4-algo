@@ -63,3 +63,7 @@
 最小對照：用上文倫敦 825 的既有考卷驗正常成交；另做同單買 1,000 賣 400、現金 599／600、取消的相鄰反例。已實作 [`ManualTradeSettlement.Evaluate`](../../calculators/ManualTradeSettlement.cs)。雲端 .NET 10 執行 `dotnet run --project checks/manual-trade/Smoke.csproj -c Release`，8 個獨立檢查通過（含照既有倫敦考卷快照、差一金與剛好、空單、取消、配額和不模擬議價）。這只執行計算器，不是新跑 Core 考卷；市場副作用、航行與跨月尚未串。
 
 **證據：** [交易報價與補貨的固定讀碼記錄](https://github.com/enjoylyingflat2/uw4-algo/blob/6954acf939ca90c0601d21ed0559312f93483bf4/docs/systems/trade.md)、[成交與議價的固定讀碼記錄](https://github.com/enjoylyingflat2/uw4-algo/blob/290dfb5627b67b96f9e8629e608a9ce03f7636a7/docs/systems/trade.md)。同版跨月清零、零配額、本金門檻待對拍。
+
+### 同一公開交換流程：拉斐爾與伍丁
+
+[同一個重跑入口](../../checks/core-wooding-hormuz-trade/Program.cs)在 Core `40d76c3990688ce34a3e1948e72ff348b1965b36` 以兩角各四個固定場景通過；DLL 的預設參數是伍丁，附 `raphael` 走拉斐爾。每角各港都有「買／賣確認」對「取消」對照。伍丁巴斯拉／荷姆茲一份 5 級乳酪實扣／實收 440／1,383；拉斐爾里斯本／休達一份 5 級杏仁為 800／1,534。固定已持股場景、不預設新合約，取消皆不扣錢或變更存貨。里斯本正常配額 7 件，本例只有 1 件；不能把 734 和 943 各自直接乘裝滿的艙數。目的港是同規格貨物的獨立固定抵港複本，不含途中價變、補給、船員或航日。共用規劃以畫面所報港口、商品、品級、當月配額、持股與議價角色做輸入，不用角色專屬路線常數。

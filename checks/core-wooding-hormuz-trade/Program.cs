@@ -5,52 +5,57 @@ using Uw4.Core.Persistence;
 using Uw4.Data;
 
 var data=BotSession.GameData.Load(args[0]);
-const int cheese=8;
+var (hero, commodity, origin, destination, ask, bid) = args.Skip(1).SingleOrDefault() switch
+{
+    null => (5, 8, 38, 41, 440u, 1383u),
+    "raphael" => (0, 82, 11, 12, 800u, 1534u),
+    _ => throw new ArgumentException("Expected optional raphael"),
+};
 byte purchasedGrade=0; ushort recordedPrice=0;
 foreach(bool commit in new[]{false,true})
 {
-    var w=AtTown(38);
+    var w=AtTown(origin);
     var s=OpenTrade(w);
     var g=w.Forces[w.PlayerForceId]; var hull=Hull(w);
-    var offer=(s.Screen.Trading??throw new InvalidOperationException("Missing offers")).Offers.Single(o=>o.CommodityId==cheese);
-    var stock=w.Towns[38].SpecialtySlots[offer.SlotIndex];
+    var offer=(s.Screen.Trading??throw new InvalidOperationException("Missing offers")).Offers.Single(o=>o.CommodityId==commodity);
+    var stock=w.Towns[origin].SpecialtySlots[offer.SlotIndex];
     int startStock=stock.Stock, startBought=stock.MonthlyBought; uint gold=g.TreasuryGold;
-    if(offer.Price!=440 || offer.Grade!=5 || offer.DoublePrice || offer.Remaining<1)
+    if(offer.Price!=ask || offer.Grade!=5 || offer.DoublePrice || offer.Remaining<1)
         throw new InvalidOperationException($"Unexpected normal quote: {offer}");
     Send(s,new BuySpecialty(offer.OfferRow)); Drain(s);
-    if(s.Screen.Trading?.TotalExpense!=440) throw new InvalidOperationException("Unexpected cart expense");
+    if(s.Screen.Trading?.TotalExpense!=ask) throw new InvalidOperationException("Unexpected cart expense");
     Close(s,commit);
-    int qty=hull.CargoSlots.Count(x=>x.CommodityId==cheese);
+    int qty=hull.CargoSlots.Count(x=>x.CommodityId==commodity);
     if(qty!=(commit?1:0) || stock.Stock!=startStock-(commit?1:0) || stock.MonthlyBought!=startBought+(commit?1:0)
         || (commit?g.TreasuryGold>=gold:g.TreasuryGold!=gold))
-        throw new InvalidOperationException($"Basra commit {commit}: gold {gold}->{g.TreasuryGold}, qty {qty}, stock {stock.Stock}, bought {stock.MonthlyBought}");
+        throw new InvalidOperationException($"Town {origin} purchase commit {commit}: gold {gold}->{g.TreasuryGold}, qty {qty}, stock {stock.Stock}, bought {stock.MonthlyBought}");
     if(commit)
     {
-        var lot=hull.CargoSlots.Single(x=>x.CommodityId==cheese);
+        var lot=hull.CargoSlots.Single(x=>x.CommodityId==commodity);
         purchasedGrade=lot.Grade; recordedPrice=lot.BuyPrice;
     }
-    Console.WriteLine($"Basra commit={commit}: quote {offer.Price}, debit {gold-g.TreasuryGold}, cheese lots {qty}, stock {startStock}->{stock.Stock}.");
+    Console.WriteLine($"Town {origin} purchase commit={commit}: quote {offer.Price}, debit {gold-g.TreasuryGold}, bought lots {qty}, stock {startStock}->{stock.Stock}.");
 }
 foreach(bool commit in new[]{false,true})
 {
-    var w=AtTown(41); // Separately constructed fixed Hormuz arrival; no voyage or save splice.
+    var w=AtTown(destination); // Separately constructed fixed destination arrival; no voyage or save splice.
     var g=w.Forces[w.PlayerForceId]; var hull=Hull(w);
     var lot=hull.CargoSlots[0];
-    lot.CommodityId=cheese; lot.Grade=purchasedGrade; lot.BuyPrice=recordedPrice;
+    lot.CommodityId=(byte)commodity; lot.Grade=purchasedGrade; lot.BuyPrice=recordedPrice;
     var s=OpenTrade(w);
     uint gold=g.TreasuryGold;
     Send(s,new MoveCargoToSell(0,0)); Drain(s);
     var quote=s.Screen.Trading?.TotalIncome;
-    if(quote!=1383) throw new InvalidOperationException($"Unexpected public Hormuz quote {quote}");
+    if(quote!=bid) throw new InvalidOperationException($"Unexpected public sale quote {quote}");
     Close(s,commit);
-    bool stillLoaded=hull.CargoSlots.Any(x=>x.CommodityId==cheese);
+    bool stillLoaded=hull.CargoSlots.Any(x=>x.CommodityId==commodity);
     if(stillLoaded==commit || (commit?g.TreasuryGold<=gold:g.TreasuryGold!=gold))
-        throw new InvalidOperationException($"Hormuz commit {commit}: gold {gold}->{g.TreasuryGold}, cheese kept {stillLoaded}");
-    Console.WriteLine($"Hormuz commit={commit}: quote {quote}, credit {g.TreasuryGold-gold}, cheese kept {stillLoaded}.");
+        throw new InvalidOperationException($"Town {destination} sale commit {commit}: gold {gold}->{g.TreasuryGold}, goods kept {stillLoaded}");
+    Console.WriteLine($"Town {destination} sale commit={commit}: quote {quote}, credit {g.TreasuryGold-gold}, goods kept {stillLoaded}.");
 }
 World AtTown(int town)
 {
-    var w=WorldStore.Load(Path.Combine(data.SavesDir,"newgame_5.json"));
+    var w=WorldStore.Load(Path.Combine(data.SavesDir,$"newgame_{hero}.json"));
     w.Fleets[w.PlayerFleetId].CurrentTownId=(byte)town;
     w.Towns[town].TownFlags |= 2;
     w.CurrentFacilityId=13;
