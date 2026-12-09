@@ -50,3 +50,7 @@
 [跨洋最後一格公開入口](../../checks/core-transatlantic-midnight/Program.cs)在 Core `c17515f841bbe2a754c42de5437ee9ce473d0892` 雲端通過兩例：用赫德拉姆 81 人的固定單船，臨哈瓦那、剩 1 水，tick 46→47 時維持 1 水、走自航抵達 #61；只改開始相位，47→48 時水先扣為 0，航線取消、未標抵達。驗到共用的午夜順序，不是跑完整跨洋或驗伍丁原配艙可達。重現：只在固定 Core 的獨立副本中，將測例放入 `src/Uw4.Core.Tests/Unit/`，再跑 `dotnet test src/Uw4.Core.Tests/Uw4.Core.Tests.csproj -c Release --filter FullyQualifiedName~DotBPublicAutoSailMidnightTests`。
 
 **證據：** [實測與可重跑測例](https://github.com/enjoylyingflat2/uw4-algo/blob/c6015f4edcf4ae6319f93bc567ea159110fc38d8/docs/systems/navigation-supply.md)（Core `5428524b`）；[新版出港讀碼與原版審計引用](https://github.com/enjoylyingflat2/uw4-algo/blob/c115f6553b54fb6b9b20c807bcaafd740bc2a907/docs/systems/navigation-supply.md)；[自動航行公式](https://github.com/enjoylyingflat2/uw4-game/blob/d380ba6b8a015df6ba54770207d4a96e0a6e9541/src/Uw4.Core/Sailing/SailingRules.AutoSail.cs)。自動／手動估時案例與干擾仍待對拍。
+
+### 固定手動航程的船員對照
+
+[公開逐 tick 操作](../../checks/core-madeira-manual-crew/Program.cs)在 Core `40d76c3990688ce34a3e1948e72ff348b1965b36` 固定同一艘赫德拉姆單船由馬德拉手動到拉斯帕馬斯。起點、艙室、水糧各 150、起航天候與操作相同；兩案皆公開確認靠港。39 水手 **188 ticks**（3.92 日）、20 水手 **249 ticks**（5.19 日），多 61 ticks／約 32%；到港水糧分別 139／138、140／140。因時間不同，最後風速與疲勞也不同。結論是少員省用量不等於提高全程效率；這個航段的 32% 不應直接外推到伍丁、跨洋或其他天候。固定起點不含先前抵馬德拉，未跑新種子。
