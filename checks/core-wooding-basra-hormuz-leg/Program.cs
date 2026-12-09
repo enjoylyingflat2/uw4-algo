@@ -23,7 +23,8 @@ bool gunnerTest=stagedArc||holdArc||modeArg=="legal-west-e31-gunner";
 bool checkBattle=gunnerTest||prepBattle||battleAnchor||battleKeep||battleBeam;
 bool checkE31=checkBattle||modeArg=="legal-west-alexandria-e31";
 bool indiaE254London=modeArg=="legal-india-london-south";
-bool westE254BristolRest=modeArg=="legal-west-e254-london-veracruz-rest";
+bool veracruzIntel=modeArg=="legal-west-e254-veracruz-intel";
+bool westE254BristolRest=veracruzIntel||modeArg=="legal-west-e254-london-veracruz-rest";
 bool westE254Veracruz=westE254BristolRest||modeArg=="legal-west-e254-london-veracruz";
 bool quoteNorth=modeArg=="legal-west-e254-london-quote";
 bool westE254London=quoteNorth||westE254Veracruz||modeArg=="legal-west-e254-london";
@@ -343,6 +344,7 @@ foreach(bool buy in new[]{false,true})
         if(quoteNorth) InspectLondonQuotes(s);
     }
     if(westE254Veracruz) ReachVeracruzFromLondon(s,westE254BristolRest);
+    if(veracruzIntel) InspectActualVeracruz(s);
     if(indiaE254London)
     {
         var materials = new[]{167,175,184,176};
@@ -997,6 +999,78 @@ static void ReachCanary(GameSession s,bool fullNorth,bool tackNorth,bool toIberi
         }
         if(toMed) ReachTunis(s,toAlex,eastCase,eastDetour);
     }
+}
+static void InspectActualVeracruz(GameSession s)
+{
+    var w=s.World; var own=w.Forces[w.PlayerForceId];
+    const uint tick=22625;
+    uint cash=own.TreasuryGold;
+    int count=s.PlayedEvents.Count;
+    if(w.WorldTick!=tick||cash!=246209||w.Fleets[w.PlayerFleetId].CurrentTownId!=65||
+       s.Pending.Screen!=ScreenId.TownSceneView||!s.PlayedEvents.Contains(121)||
+       (w.Items[187].Flags&4)==0||(w.Items[180].Flags&4)!=0)
+        throw new InvalidOperationException("Expected true #187 checkpoint, no #180: "+Info(s));
+    var local=s.Screen.InfoPanel;
+    void PrintTown(TownInfoView view)
+    {
+        if(!view.IsDiscovered)throw new InvalidOperationException("Only print a traveled, discovered town");
+        (int force,int share,int fleets,int eco,int mil) expected=view.TownId switch
+        {
+            61=>(18,61,1,1380,1000),
+            65=>(19,73,3,2567,2500),
+            _=>throw new InvalidOperationException("Unexpected port")
+        };
+        if(view.EconomyDev!=expected.eco||view.MilitaryDev!=expected.mil||
+           !view.TopForces.Any(row=>row.ForceId==expected.force&&row.SharePercent==expected.share&&row.ShowCapitalFlag&&row.FleetCount==expected.fleets))
+            throw new InvalidOperationException("Rendered town figures or capital fleet row changed");
+        Console.WriteLine($"Public town {view.TownId}/{view.TownName}: trade/military {view.EconomyDev}/{view.MilitaryDev}; "+
+            string.Join(';',view.TopForces.Select(row=>$"{row.ForceId}({row.ForceName}) {row.SharePercent}%"+
+                 (row.ShowCapitalFlag?$", capital flag and {row.FleetCount} active fleets":"; no fleet count drawn"))));
+    }
+    if(local?.TownId!=65)throw new InvalidOperationException("Expected public Veracruz town panel");
+    PrintTown(local);
+    Send(s,new OpenRouteMap());Drain(s);
+    if(s.Screen.RouteMap?.AreaId!=6){Send(s,new SwitchRouteMapArea(6));Drain(s);}
+    foreach(int id in new[]{18,19})
+    {
+        while(s.Screen.RouteMap?.Frame is { } fr&&!fr.ForceBarIds.Contains(id)&&fr.CanScrollForceRight)
+        {Send(s,new ScrollRouteMapForces(1));Drain(s);}
+        if(s.Screen.RouteMap?.Frame?.ForceBarIds.Contains(id)!=true)
+        throw new InvalidOperationException($"Public force {id} button not visible.");
+        Send(s,new SelectRouteMapForce(id));Drain(s);
+        var info=s.Screen.RouteMap?.Frame?.ForceInfo;
+        if(info?.ForceId!=id||info.IntelLevel!=0||info.ForceName!="？"||info.HomeTownName!=(id==18?"哈瓦那":"委拉克路斯"))
+            throw new InvalidOperationException("Public force mask or capital name changed.");
+        // Rendered for all intel levels: mask name according to panel and read public 'base' text.
+        // Follow RouteMapLayer.DrawForceInfo's level checks; never read its unrendered fields.
+        Console.WriteLine($"Public force {id}: panel name {info.ForceName}, capital/base {info.HomeTownName??"not shown"}, intel {info.IntelLevel}.");
+        if(info.IntelLevel>=1)
+           Console.WriteLine($"  Rendered region/total influence {info.AreaInfluence}/{info.TotalInfluence}; relation {info.RelationText}; friendship {info.FriendlyValue?.ToString()??"—"}.");
+        else Console.WriteLine("  Influence, relation, friendship, treasury and leader not shown; public panel does not list fleet count.");
+        if(info.IntelLevel>=2)Console.WriteLine($"  Rendered leader={info.LeaderName}; treasury {info.Gold}.");
+        Send(s,new CloseRouteMapForceInfo());Drain(s);
+    }
+    // These two towns were already docked on the experimental route; do not click unrevealed ports.
+    foreach(int id in new[]{61,65})
+    {
+        if(s.Screen.RouteMap?.Frame?.PortSpots.Any(q=>q.TownId==id)!=true)
+        throw new InvalidOperationException($"Previously docked town {id} has no public map marker.");
+        Send(s,new OpenRouteMapTownInfo(id));Drain(s);
+        if(s.Screen.RouteMap?.Frame?.OverlapMenu!=null) {Send(s,new PickRouteMapOverlap(0));Drain(s);}
+        var port=s.Screen.RouteMap?.Frame?.TownPanel?.Info;
+        if(port?.TownId!=id)throw new InvalidOperationException("Expected known town map marker and panel.");
+        PrintTown(port);
+        Send(s,new CloseRouteMapTownInfo());Drain(s);
+    }
+    Send(s,new CloseRouteMap());Drain(s);
+    Send(s,new EnterFacility(4));Drain(s);
+    if(s.Pending.Screen!=ScreenId.TavernMenu)throw new InvalidOperationException("Unexpected Veracruz tavern state: "+Info(s));
+    Console.WriteLine($"Public tavern choices (not selected): {string.Join('|',s.Pending.MenuOptions!.Select(x=>x.Text))}.");
+    Send(s,new SelectTavernMenu(4));Drain(s);
+    if(w.WorldTick!=tick||own.TreasuryGold!=cash||s.PlayedEvents.Count!=count||
+       s.Pending.Screen!=ScreenId.TownSceneView||(w.Items[180].Flags&4)!=0||(w.Items[187].Flags&4)==0)
+        throw new InvalidOperationException("Intel-only actions changed tick/cash/events or materials");
+    Console.WriteLine("PASS only public panels from genuine west anchor, no spend/time/events, #187 held, #180 absent.");
 }
 static void ReachVeracruzFromLondon(GameSession s,bool restBristol)
 {
