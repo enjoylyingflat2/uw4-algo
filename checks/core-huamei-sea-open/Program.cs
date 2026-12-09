@@ -42,6 +42,29 @@ Send(new EnterFacility(0));Dialogs(true);
 Console.WriteLine($"Seoul E142 {s.PlayedEvents.Contains(142)}, #28 force {w.Persons[28].ForceId}, #15 force {w.Persons[15].ForceId}, tick {w.WorldTick}, gold {force.TreasuryGold}; {string.Join(';',s.EventScans.Skip(pre).Select(q=>$"{q.Kind}/{q.W1}/{q.W2}"))}, {s.Pending.Screen}");
 Check(w.WorldTick==442 && s.PlayedEvents.Contains(142) && w.Persons[28].ForceId==w.PlayerForceId && (w.Items[186].Flags&4)==0 && force.TreasuryGold==39400 && ship.SailorCount==57, "Seoul partner without proof material");
 if(!Hop(54,"杭州",new[]{(33944,6104),(33624,6552),(33480,6632)}))return;
+if(args.Length==2&&args[1]=="hangzhou-e108")
+{
+  Check(w.WorldTick==662&&f.CurrentTownId==54&&s.PlayedEvents.Contains(142),"true Hangzhou");
+  uint money=force.TreasuryGold;
+  Send(new OpenRouteMap());Dialogs();
+  if(s.Screen.RouteMap?.AreaId!=5){Send(new SwitchRouteMapArea(5));Dialogs();}
+  var ids=s.Screen.RouteMap!.Frame!.ForceBarIds.ToArray();
+  Console.WriteLine($"Public force-bar ids {string.Join(',',ids)}");
+  Check(ids.SequenceEqual(new[]{17,3}),"regional bar order must show rival ahead");
+  foreach(int id in ids.Distinct().Where(i=>i==3||i==17))
+  {
+    Send(new SelectRouteMapForce(id));Dialogs();var q=s.Screen.RouteMap!.Frame!.ForceInfo!;
+    Console.WriteLine($"Force {id}, intel {q.IntelLevel}; "+(id==3||q.IntelLevel>0?$"public region score {q.AreaInfluence}, relation {q.RelationText}":"score and diplomacy not rendered"));
+    Check(id==17?q.AreaInfluence==428&&q.IntelLevel==1&&q.RelationText=="交戰中":q.AreaInfluence==175,"unexpected public rival relationship or influence");
+    Send(new CloseRouteMapForceInfo());Dialogs();
+  }
+  Send(new CloseRouteMap());Dialogs();
+  int n=s.EventScans.Count;
+  Send(new EnterFacility(5));Dialogs();
+  Console.WriteLine($"Hangzhou t{w.WorldTick}, gold {money}->{force.TreasuryGold}; guild {s.Pending.Screen}, E108 played {s.PlayedEvents.Contains(108)}, #186 {(w.Items[186].Flags&4)!=0}; scans {string.Join(';',s.EventScans.Skip(n).Select(q=>$"{q.Kind}/{q.W1}/{q.W2}"))}");
+  Check(w.WorldTick==662&&money==39196&&money==force.TreasuryGold&&s.Pending.Screen==ScreenId.GuildMenu&&!s.PlayedEvents.Contains(108)&&(w.Items[186].Flags&4)==0,"same free public facility and no #186");
+  return;
+}
 if(!Hop(55,"泉州",new[]{(33560,6600),(33656,6600),(33656,6808),(33320,7176)}))return;
 if(!Hop(49,"馬尼拉",new[]{(33288,7288),(33272,8392),(33416,8392)}))return;
 int scan=s.EventScans.Count;
