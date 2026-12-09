@@ -472,6 +472,36 @@ static void ReachCanary(GameSession s,bool fullNorth,bool tackNorth,bool toIberi
               Send(s,new EnterFacility(11));Drain(s);
               if(w.WorldTick!=18608||w.Forces[w.PlayerForceId].TreasuryGold!=188550||hulls.Sum(h=>(int)h.SailorCount)!=215||!s.PlayedEvents.Contains(121)||(w.Items[174].Flags&4)==0||(w.Items[187].Flags&4)==0||(w.Items[192].Flags&4)!=0||(w.Items[197].Flags&4)!=0)throw new Exception("Missing material");
               Console.WriteLine($"PASS both #174 and #187 at {w.WorldTick}, gold {w.Forces[w.PlayerForceId].TreasuryGold}, water/food {hulls.Sum(h=>(int)h.Water)}/{hulls.Sum(h=>(int)h.Food)}, fatigue {w.Fleets[w.PlayerFleetId].Fatigue}");
+              var t=s.World.WorldTick;
+              var cash=s.World.Forces[s.World.PlayerForceId].TreasuryGold;
+              var town=s.Screen.InfoPanel;
+              if(town?.TownId!=65 || !town.TopForces.Any(row=>row.ForceId==19 && row.SharePercent==68 && row.ShowCapitalFlag && row.FleetCount==3))
+                 throw new Exception("Expected publicly drawn Veracruz force #19 capital row at 68% with 3 fleets");
+              Console.WriteLine($"Local visible town {town.TownName}");
+              foreach(var row in town?.TopForces??Array.Empty<TownForceShareView>())
+              {
+                 string fleets = row.ShowCapitalFlag ? row.FleetCountText : "unknown (capital fleet row not drawn)";
+                 Console.WriteLine($"town row id={row.ForceId} name={row.ForceName}; share={row.SharePercent}; fleet={fleets}");
+              }
+              Send(s,new OpenRouteMap());Drain(s);
+              Send(s,new SwitchRouteMapArea(6));Drain(s);
+              Console.WriteLine($"Map sea={s.Screen.RouteMap?.Frame?.BaseMapFrame}");
+              foreach(int id in new[]{18,19})
+              {
+                 var act=s.Submit(new SelectRouteMapForce(id));Drain(s);
+                 var f=s.Screen.RouteMap?.Frame?.ForceInfo;
+                 if(!act.Accepted||f?.ForceId!=id||f.IntelLevel!=0)
+                     throw new Exception($"Expected public unacquainted map panel for force {id}: {act.Reason}");
+                 Console.WriteLine($"Map force={id}, intel={f.IntelLevel}, name={f.ForceName}, capital={f.HomeTownName}, gold=UNKNOWN, leader=UNKNOWN");
+                 Send(s,new CloseRouteMapForceInfo());Drain(s);
+              }
+              Send(s,new CloseRouteMap());Drain(s);
+              Send(s,new EnterFacility(4));Drain(s);
+              var menu=s.Pending.MenuOptions;
+              Console.WriteLine($"Tavern public screen={s.Pending.Screen}; menu={string.Join('|',menu?.Select(x=>x.Text)??Array.Empty<string>())}.");
+              if(s.Pending.Screen==ScreenId.TavernMenu){Send(s,new SelectTavernMenu(4));Drain(s);}
+              if(s.World.WorldTick!=t||s.World.Forces[s.World.PlayerForceId].TreasuryGold!=cash)throw new Exception("Intel-only probe should not cost days or cash");
+
             }
           }
           return;
