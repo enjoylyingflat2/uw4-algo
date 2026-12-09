@@ -5,6 +5,7 @@ using Uw4.Core.Flow;
 using Uw4.Core.Persistence;
 using Uw4.Data;
 var data=BotSession.GameData.Load(args[0]);
+bool materialMode=args.Contains("e88-to-180");
 foreach(bool fleetPresent in new[]{true,false})
 {
     const int town=67, enemy=19, alreadyGone=18, gov=7;
@@ -32,7 +33,7 @@ foreach(bool fleetPresent in new[]{true,false})
     }
     if(!chosen)throw new InvalidOperationException("Base fixture had no active #19 fleet to retain.");
     w.ProtagonistFlags=(w.ProtagonistFlags&~3u)|2u;
-    var lockOthers=new EventStateSnapshot(Enumerable.Range(1,399).Where(i=>i!=88).ToDictionary(i=>i,_=>new EventRecordState{Locked=true}));
+    var lockOthers=new EventStateSnapshot(Enumerable.Range(1,399).Where(i=>i!=88&&(!materialMode||i is not (89 or 159 or 161))).ToDictionary(i=>i,_=>new EventRecordState{Locked=true}));
     var s=GameSession.StartGame(w,data.Texts,GameOptions.Original,new MemorySaveSlotStore(),new FileWorldSource(data.SavesDir),data.Library,lockOthers,resumeFromSave:true);
     void Check(bool ok,string where){if(!ok)throw new InvalidOperationException($"{where} fleet={fleetPresent}, {s.Pending.Screen}: {s.Pending.Text}; caps {w.Forces[18].CapitalTownId}/{w.Forces[19].CapitalTownId}; t{w.WorldTick}");}
     void Send(PlayerAction a){var r=s.Submit(a);Check(r.Accepted,$"{a} rejected {r.Reason}");}
@@ -68,4 +69,28 @@ foreach(bool fleetPresent in new[]{true,false})
        s.PlayedEvents.Contains(88)==!fleetPresent&&((w.EventFlags[1]&(1u<<18))!=0)==!fleetPresent&&
        (w.Items[180].Flags&4)==0,"public last share, dissolution, and E88 flag");
     Console.WriteLine($"PASS isolated Porto Velho: #19 active-fleet {(fleetPresent?1:0)}, player/#19 {Share(player)}/{Share(enemy)}, recommendations kept {keeps}, +{w.WorldTick-tick} ticks, #19 capital {w.Forces[enemy].CapitalTownId}, E88 {s.PlayedEvents.Contains(88)}, public dissolution {announced}, #180 not obtained; {string.Join(" | ",lines)}");
+    if(!materialMode||fleetPresent)continue;
+    Check(s.EventRecordState(88).Completed&&!s.PlayedEvents.Contains(159)&&!s.PlayedEvents.Contains(89)&&
+          !s.PlayedEvents.Contains(161)&&(w.Items[180].Flags&4)==0&&(w.Items[198].Flags&4)==0,"no pre-completed continuation state");
+    uint t=w.WorldTick;
+    Check(s.Screen.TownInfo?.FacilityOpen.ElementAtOrDefault(8)==true,"public Porto Velho inn");
+    Send(new EnterFacility(8));Drain();
+    Check(s.PlayedEvents.Contains(159)&&s.EventRecordState(159).Completed&&s.Pending.Screen==ScreenId.InnMenu&&w.WorldTick==t,
+          "E159 from public inn entrance without lodging");
+    Send(new SelectInnMenu(2));Drain();
+    Check(s.PlayedEvents.Contains(89)&&s.EventRecordState(89).Completed&&s.Pending.Screen==ScreenId.TownSceneView&&w.WorldTick==t,
+          "E89 upon inn exit with no elapsed ticks");
+    Check(s.Screen.TownInfo?.FacilityOpen.ElementAtOrDefault(11)==true,"public city gate open after ritual");
+    int prior=s.DialogLog.Count;
+    Send(new EnterFacility(11));Drain();
+    bool material=(w.Items[180].Flags&4)!=0;
+    Console.WriteLine($"E161 public gate after E88 then E159/E89: played {s.PlayedEvents.Contains(161)}, #180 held {material}, ruin21 explored {(w.RuinStates[21]&1)!=0}, elapsed {w.WorldTick-t}, {s.Pending.Screen}/{s.Pending.Text}, choices [{string.Join('|',s.Pending.MenuOptions?.Select(x=>x.Text)??[])}].");
+    Console.WriteLine("Public gate closing dialogue: "+string.Join(" | ",s.DialogLog.Skip(prior).TakeLast(10).Select(x=>x.Text)));
+    var last=s.DialogLog.Skip(prior).Select(x=>x.Text).ToArray();
+    Check(t==48&&w.WorldTick==t&&s.PlayedEvents.Contains(161)&&material&&(w.RuinStates[21]&1)!=0&&
+          last.Any(x=>x.Contains("得到了典禮用的小刀",StringComparison.Ordinal))&&
+          last.Any(x=>x.Contains("發現了馬丘比丘",StringComparison.Ordinal))&&
+          (w.Items[198].Flags&4)==0&&s.Pending.Screen==ScreenId.TownSceneView&&s.Screen.TownInfo?.TreasuryGold==gold,
+          "exact public gate award #180 and explored ruin21, no further time/cost or true proof");
+    Console.WriteLine("PASS actual #180 awarded after public E161; Core's 6.1 altar minigame is stubbed success, not a retail puzzle solve or #198.");
 }
