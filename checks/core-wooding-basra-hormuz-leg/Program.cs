@@ -1,3 +1,4 @@
+using Uw4.Algo.Calculators;
 using Uw4.Bot.Harness;
 using Uw4.Core;
 using Uw4.Core.Flow;
@@ -6,6 +7,7 @@ using Uw4.Core.Persistence;
 
 bool east=args.Skip(1).SequenceEqual(new[]{"e243-goa"});
 string? modeArg=args.Skip(1).SingleOrDefault();
+bool cargoAB=modeArg=="cargo-ab";
 bool skipKarachi=modeArg=="legal-west-africa-skip";
 bool skipLuandaRest=modeArg=="legal-west-george-skip-rest";
 bool toLisbon=modeArg=="legal-west-lisbon";
@@ -58,17 +60,18 @@ bool calicutQuote=modeArg=="legal-east-calicut-quote";
 bool calicut=directIndia||calicutQuote||modeArg=="legal-east-calicut";
 bool legalEast=calicut||modeArg=="legal-east";
 bool legalWest=continueWest||modeArg=="legal-west"||legalEast;
-bool lean=legalWest||modeArg is "legal-min" or "legal-min14";
+bool lean=cargoAB||legalWest||modeArg is "legal-min" or "legal-min14";
 bool legal=lean||modeArg is "legal" or "legal14";
 bool refitOpening=modeArg is "legal14" or "legal-min14";
 bool early=modeArg is "early" or "early-no-esp" or "early-no-nago";
 int missingForce=modeArg=="early-no-esp"?12:modeArg=="early-no-nago"?14:-1;
 bool extend=east||early||modeArg=="e243";
 var data=BotSession.GameData.Load(args[0]);
+var observedRoutes = new List<FixedHorizonTradeComparison.ObservedCycle>();
 foreach(bool prepared in new[]{false,true})
 foreach(bool buy in new[]{false,true})
 {
-    if(legal&&(prepared||buy))continue;
+    if(legal&&(prepared||(!cargoAB&&buy)))continue;
     if(extend&&!(prepared&&buy))continue;
     var w=WorldStore.Load(Path.Combine(data.SavesDir,"newgame_5.json"));
     w.CurrentFacilityId=13;
@@ -117,7 +120,32 @@ foreach(bool buy in new[]{false,true})
         }
     }
     uint purchase=0, revenue=0;
-    if(buy)
+    int amount=0, capacity=ships.Sum(h=>h.RoomTypes.Count(x=>x==10));
+    uint lowest=startGold;
+    if(cargoAB&&buy)
+    {
+        Trade(s);
+        var quote=s.Screen.Trading!.Offers.Single(o=>o.CommodityId==8&&!o.DoublePrice);
+        Console.WriteLine($"Cheese quote={quote.Price}; normal remaining={quote.Remaining}; cargo capacity={capacity}");
+        for(int i=0;i<ships.Length;i++)
+        {
+            Send(s,new SelectShip(i)); Drain(s);
+            for(int j=0;j<ships[i].RoomTypes.Count(x=>x==10);j++)
+            {
+                var offer=s.Screen.Trading!.Offers.FirstOrDefault(o=>o.CommodityId==8&&o.Remaining>0&&!o.DoublePrice);
+                if(offer==null)break;
+                Send(s,new BuySpecialty(offer.OfferRow)); Drain(s); amount++;
+            }
+        }
+        if(amount<2)throw new Exception("No meaningful normal-price stack");
+        uint before=gold.TreasuryGold;
+        Confirm(s);
+        purchase=before-gold.TreasuryGold;
+        lowest=Math.Min(lowest,gold.TreasuryGold);
+        if(ships.Sum(h=>h.CargoSlots.Count(c=>c.CommodityId==8))!=amount) throw new Exception("Stack not loaded");
+        Send(s,new SelectTradeMenu(3)); Drain(s);
+    }
+    else if(buy)
     {
         Trade(s);
         var offer=s.Screen.Trading!.Offers.Single(o=>o.CommodityId==8);
@@ -179,7 +207,18 @@ foreach(bool buy in new[]{false,true})
     uint arrival=w.WorldTick, arrivalGold=gold.TreasuryGold;
     bool e38OnDock=s.PlayedEvents.Contains(38);
     var arrivedWater=string.Join(",",ships.Select(h=>h.Water)); var arrivedFood=string.Join(",",ships.Select(h=>h.Food)); int arrivedFatigue=fleet.Fatigue;
-    if(buy)
+    if(cargoAB&&buy)
+    {
+        Trade(s);
+        for(int i=0;i<ships.Length;i++)
+          for(int j=ships[i].CargoSlots.Length-1;j>=0;j--)
+            if(ships[i].CargoSlots[j].CommodityId==8){Send(s,new MoveCargoToSell(i,j));Drain(s);}
+        Confirm(s);
+        revenue=gold.TreasuryGold-arrivalGold;
+        if(ships.Any(h=>h.CargoSlots.Any(c=>c.CommodityId==8)))throw new Exception("Stack not sold");
+        Send(s,new SelectTradeMenu(3)); Drain(s);
+    }
+    else if(buy)
     {
         Trade(s);
         int lot=Array.FindIndex(hull.CargoSlots,c=>c.CommodityId==8);
@@ -202,7 +241,7 @@ foreach(bool buy in new[]{false,true})
     Console.WriteLine($"Basra→Hormuz prepared={prepared} buy={buy}: start={start}, depart={depart}, dock={arrival}, done={w.WorldTick}; buy={purchase}, resupply={supply}, sell={revenue}, treasury={gold.TreasuryGold}; dock supplies={arrivedWater}/{arrivedFood}, fatigue={arrivedFatigue}; crew {startingCrew}->{ships.Sum(h=>(int)h.SailorCount)}; first exhaustion tick={exhausted}.");
     if(legal)
     {
-        if(lean && (refitOpening || arrival!=570 || ships.Sum(h=>(int)h.SailorCount)!=215)) throw new InvalidOperationException("Lean passage failed to match the fixed arrival");
+        if(lean && (refitOpening || (!buy && arrival!=570) || ships.Sum(h=>(int)h.SailorCount)!=215)) throw new InvalidOperationException("Lean passage failed to match the fixed arrival");
         if(!e38OnDock || (w.Items[189].Flags&4)==0 || w.FlagshipCabinPersonIds[7]!=236)throw new InvalidOperationException("Legal opening failed to acquire instrument without surveyor");
         Console.WriteLine($"Legal unprepared opening lean={lean}, refit14={refitOpening}: E37→E143 tick {e143Tick}→Hormuz E38/item189 tick {arrival}; cost {supply}, water {arrivedWater}, food {arrivedFood}, fatigue {arrivedFatigue}.");
     }
@@ -212,6 +251,21 @@ foreach(bool buy in new[]{false,true})
         if((e143Tick!=null)!=expected||ran!=expected||e38OnDock!=expected||has!=expected||s.PlayedEvents.Contains(243))
             throw new InvalidOperationException($"Early chain differs; missing force {missingForce}, e143 {e143Tick}, E38 {ran}, item {has}; {Info(s)}");
         Console.WriteLine($"Early chain at Hormuz: missing force={missingForce}, E143 tick={e143Tick}, E38 on docking={e38OnDock}, item189={has}; E243 not yet.");
+    }
+    if(cargoAB)
+    {
+        lowest=Math.Min(lowest,arrivalGold);
+        uint postSale=gold.TreasuryGold, saleDone=w.WorldTick;
+        ManualLeg(s,40,"馬斯喀特",new[]{(26344,7176),(26520,7368)},buy?0u:722,365,366,3);
+        if(!s.PlayedEvents.Contains(38)||(w.Items[189].Flags&4)==0||fleet.CurrentTownId!=40)
+           throw new Exception("No true common route endpoint with #189");
+        lowest=Math.Min(lowest,gold.TreasuryGold);
+        Console.WriteLine($"CargoAB trade={buy} amount={amount} cargo={capacity} pay={purchase} buySupplies={supply} sell={revenue} gross={(long)revenue-purchase}; tHormuz={arrival} afterSale={postSale} saleDone={saleDone}; Muscat={w.WorldTick} gold={gold.TreasuryGold} minimum={lowest}; E38=true #189=true");
+        if((arrival,w.WorldTick,gold.TreasuryGold,lowest,amount,purchase,revenue) !=
+            (buy?(654u,858u,177050u,164250u,10,4400u,13830u):(570u,722u,167712u,167712u,0,0u,0u)))
+            throw new Exception("Recorded cargo A/B result changed");
+        observedRoutes.Add(new((int)w.WorldTick,(int)gold.TreasuryGold-(int)startGold,(int)(startGold-lowest)));
+        continue;
     }
     if(legalWest) ReachLegalWest(s,legalEast,directIndia);
     if(calicut) ReachCalicut(s,calicutQuote,directIndia);
@@ -260,6 +314,19 @@ foreach(bool buy in new[]{false,true})
     if(checkE31) ProbeAlexDeparture(s,prepBattle||gunnerTest);
     if(checkBattle&&s.PlayedEvents.Contains(31)) ProbeBattle(s,battleBeam,battleAnchor,prepBattle||gunnerTest,holdArc,stagedArc);
     if(extend&&missingForce<0) ReachRequiredPier(s,east,early);
+}
+if(cargoAB)
+{
+    var a=observedRoutes[0]; var b=observedRoutes[1];
+    var earlyA=FixedHorizonTradeComparison.EvaluateObserved(0,722,170000,0,0,0,[a]);
+    var earlyB=FixedHorizonTradeComparison.EvaluateObserved(0,722,170000,0,0,0,[b]);
+    var lateA=FixedHorizonTradeComparison.EvaluateObserved(0,858,170000,0,0,0,[a]);
+    var lateB=FixedHorizonTradeComparison.EvaluateObserved(0,858,170000,0,0,0,[b]);
+    var floorB=FixedHorizonTradeComparison.EvaluateObserved(0,858,170000,164251,0,0,[b]);
+    if(earlyA.Loops!=1 || earlyB.Stop!=FixedHorizonTradeComparison.ObservedStop.Deadline ||
+       lateA.CashGold!=167712 || lateB.CashGold!=177050 || floorB.Stop!=FixedHorizonTradeComparison.ObservedStop.CashFloor)
+        throw new Exception("Observed route gate comparison failed");
+    Console.WriteLine("PASS observed comparison: deadline 722 only A finishes; cutoff 858 both finish, B +9338; B rejected with protected floor 164251. No second observation used.");
 }
 static void ReachLegalWest(GameSession s,bool east,bool directIndia)
 {
