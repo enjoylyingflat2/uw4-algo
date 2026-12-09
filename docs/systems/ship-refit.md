@@ -13,3 +13,5 @@
 比「到同一港、達到同一劇情狀態和最低現金／物資」的最早日。先沿兩條路分別扣買船或改裝、貨款、補給和必要投資的現金；塞不下補給、不能合法中停或途中現金不足，都不能拿預估日利潤補差。改裝丟掉的水糧按實際存量入帳，不只算改裝費。
 
 [Core `dd96b814` 改造後重分水糧](https://github.com/enjoylyingflat2/uw4-game/blob/dd96b81408e8e2dd0a79388c8728e685b42c9844/src/Uw4.Core/Rules/ShipyardRules.cs#L688-L759)：現役船的水、糧各自合池，再依船序及補給比例分裝（每物資艙總容量 100），溢出捨棄，不進船塢。手算：獨船 3 物資艙、水糧各 150；若槽位合法，改為 2 物資艙＋1 貨艙，比例 50:50 後水糧各剩 100。下一段若至少要水、糧各 120，原船可出發，改後即使有錢也補不到，必須另找合法中停或增加船。此例未跑 Core。
+
+**可呼叫：** [`RefitProvisionProjection.Evaluate`](../../calculators/RefitProvisionProjection.cs) 輸入合法改艙結果和逐船水糧，回傳改後逐船分配、丟棄量與是否達到呼叫端的補給底線。雲端 .NET 10 執行 `dotnet run --project checks/refit-provisions/Smoke.csproj -c Release`，6 項全過（溢出、兩種短缺、船槽順序、逐船底線、空隊）。不計改裝價格／天數或實際航程安全；本輪沒有重跑 Core 測例。
