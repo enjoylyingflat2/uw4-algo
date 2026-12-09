@@ -198,12 +198,17 @@ if(args.Contains("flagship-extra-supply-quote"))
  Console.WriteLine($"PASS staged-only cancellation t{w.WorldTick}, cash {force.TreasuryGold}, actual supply rooms {ship.RoomTypes.Count(r=>r==9)}, W/F/C {ship.Water}/{ship.Food}/{ship.SailorCount}. No departure or remodel.");
  return;
 }
-if(args.Contains("africa-saint-george-safety")||args.Contains("africa-public-progress"))
+if(args.Contains("africa-saint-george-safety")||args.Contains("africa-public-progress")||args.Contains("africa-public-route50"))
 {
 // The public sail stops on the first unsafe leg. This check asserts a boundary, not a port or material award.
 Check(Hop(30,"馬德拉",new[]{(18888,5768),(18152,6376)})&&w.WorldTick==4022&&force.TreasuryGold==28012,"Real Madeira stop");
 Check(Measure(31,"拉斯帕馬斯",(18152,6824),out var successfulGuard)&&w.WorldTick==4138&&force.TreasuryGold==28004&&
  ship.SailorCount==9&&ship.Water==47&&ship.Food==47&&f.Fatigue==8,"Real Las Palmas last safe dock");
+if(args.Contains("africa-public-route50"))
+{
+ MeasureVisibleRoute50();
+ return;
+}
 Check(!Measure(32,"綠角",(18056,8376),out var failedGuard)&&w.WorldTick==6528&&force.TreasuryGold==27998&&
  ship.SailorCount==9&&ship.Water==4&&ship.Food==0&&f.Fatigue==69&&s.Pending.Screen==ScreenId.OceanSceneView&&
  !s.EventScans.Any(k=>k.Kind==4&&(k.W1==32||k.W1==29))&&(w.Items[165].Flags&4)==0&&(w.Items[176].Flags&4)==0&&
@@ -604,6 +609,61 @@ foreach(var offer in s.Screen.Trading!.Offers.Where(o=>!o.DoublePrice))
     Console.WriteLine($"Public normal-price offer: {offer.Name} grade {offer.Grade} quote {offer.Price} remaining {offer.Remaining}");
 Check(w.WorldTick==arrival&&force.TreasuryGold==arrivalCash,"no purchase, trade or elapsed time from probe");
 
+void MeasureVisibleRoute50()
+{
+ uint t0=w.WorldTick,gold=force.TreasuryGold;
+ Send(new OpenRouteMap());Dialogs();
+ Send(new SwitchRouteMapArea(1));Dialogs();
+ var chart=s.Screen.RouteMap!;
+ var frame=chart.Frame!;
+ var line=frame.Routes.SingleOrDefault(r=>r.RouteId==50);
+ string Print(IEnumerable<(int X,int Y)> points)=>string.Join(';',points.Select(q=>$"{q.X}/{q.Y}"));
+ Console.WriteLine($"ROUTE50 chart region{chart.AreaId} {chart.AreaName}, visible frame rows {frame.Routes.Count}, mastered={line?.Mastered}, points {Print(line?.Points??[])}; fog {string.Join(';',frame.Fog)}; t{w.WorldTick} gold{force.TreasuryGold}.");
+ // Two turn points must both be inside the displayed screen and unobscured by fog; Cape Verde is outside this area's screen.
+ bool Visible((int X,int Y) p)=>p.X is >=16 and <624&&p.Y is >=64 and <464&&
+   !frame.Fog.Any(r=>p.X>=r.X&&p.X<r.X+r.W&&p.Y>=r.Y&&p.Y<r.Y+r.H);
+ if(line is null||line.Points.Count!=4||!line.Points.Skip(1).Take(2).All(Visible))
+ {
+  Send(new CloseRouteMap());Dialogs();Check(w.WorldTick==t0&&force.TreasuryGold==gold,"Read-only map");
+  Console.WriteLine("STOP no public turn points; did not use internal route data or sail.");
+  return;
+ }
+ // Central estimate of each rounded display pixel's world cell; not the raw route table or hidden coordinates.
+ var via=line.Points.Skip(1).Take(2).Select(p=>
+  (X:chart.Left+(int)Math.Round((p.X-16+0.5)*chart.Width/608),
+   Y:chart.Top+(int)Math.Round((p.Y-64+0.5)*chart.Height/400))).ToArray();
+ Console.WriteLine($"ROUTE50 public turn estimates {Print(via)} from chart bounds {chart.Left}/{chart.Top}/{chart.Width}/{chart.Height}.");
+ Send(new CloseRouteMap());Dialogs();Check(w.WorldTick==t0&&force.TreasuryGold==gold,"Map left unchanged");
+ int waypoint=0;
+ double credit=double.PositiveInfinity;
+ uint creditAt=t0;
+ string? stop=null;
+ Hop(32,"綠角",via,stopBeforeStep:ShouldStop);
+ Console.WriteLine($"ROUTE50 final t{w.WorldTick}, stop {stop}, screen {s.Pending.Screen}, port {f.CurrentTownId}, cash {force.TreasuryGold}, W/F/C {ship.Water}/{ship.Food}/{ship.SailorCount}, fatigue {f.Fatigue}.");
+ Check(w.WorldTick<=t0+144&&s.Pending.Screen==ScreenId.OceanSceneView&&stop is not null&&
+   (w.Items[176].Flags&4)==0&&!s.PlayedEvents.Contains(125),"Bounded public observation only");
+
+ bool ShouldStop()
+ {
+   if(s.Screen.Ocean is not { } v)return true;
+   uint t=w.WorldTick;
+   var p=via[waypoint];
+   if(Math.Abs(p.X-v.FleetX)<=8&&Math.Abs(p.Y-v.FleetY)<=8)
+   {
+      if(waypoint==via.Length-1){stop="reached second visible waypoint";return true;}
+      waypoint++;p=via[waypoint];credit=double.PositiveInfinity;creditAt=t;
+      Console.WriteLine($"ROUTE50 reached first public waypoint t{t}; pos {v.FleetX}/{v.FleetY}.");
+   }
+   var dx=p.X-v.FleetX;var dy=p.Y-v.FleetY;
+   double d=Math.Sqrt(dx*dx+dy*dy);
+   if(credit-d>=16){credit=d;creditAt=t;}
+   if(t-creditAt>=96)stop="96-tick stall";
+   else if(t-t0>=144)stop="144-tick cap";
+   if((t-t0)%48==0||stop is not null)
+    Console.WriteLine($"ROUTE50 t{t} +{t-t0} leg {waypoint+1} pos {v.FleetX}/{v.FleetY}; d={d:F2}, credit={credit:F2}@{creditAt}; {v.Water}/{v.Food} fatigue{v.Fatigue}.");
+   return stop is not null;
+ }
+}
 bool Measure(int port,string name,(int X,int Y) point,out uint? firstFlag)
 {
  if(!args.Contains("africa-public-progress")){firstFlag=null;return Hop(port,name,new[]{point});}
@@ -644,7 +704,7 @@ bool Measure(int port,string name,(int X,int Y) point,out uint? firstFlag)
    rows.Add((t,v.FleetX,v.FleetY,v.Water,v.Food,v.Fatigue,distance,best,credit,creditAt));
  }
 }
-bool Hop(int id,string name,(int X,int Y)[] via,Action? observe=null){
+bool Hop(int id,string name,(int X,int Y)[] via,Action? observe=null,Func<bool>? stopBeforeStep=null){
  if(s.Pending.Screen!=ScreenId.OceanSceneView){
  Send(new EnterFacility(3));Dialogs(true);
  if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==54)Yes();
@@ -654,6 +714,7 @@ bool Hop(int id,string name,(int X,int Y)[] via,Action? observe=null){
  int Signed(int n)=>((n+128)&255)-128;
  for(int i=0;i<2500;i++){
   observe?.Invoke();
+  if(stopBeforeStep?.Invoke()==true)return false;
   var v=s.Screen.Ocean;
   if(v==null||v.Water==0||v.Food==0||v.Fatigue>=100)break;
   var p=via[stage];
