@@ -26,6 +26,8 @@
 
 **非洲上游：** #176 在聖喬治 E125，直接驗遺跡 #10 已探，首次開門仍須另外處理。#183 在聖喬治 #29 或索法拉 #34 的 E58：玩家非洲影響第一，西魯韋拉 #11 與埃斯皮諾沙 #12 **各自**滅亡或從屬；主君不限玩家，一滅一從也可，只處理一方不夠。不要套用其他角色的索法拉條件，也不必硬預設兩場海戰。[觸發表](https://github.com/enjoylyingflat2/uw4-game/blob/dd96b81408e8e2dd0a79388c8728e685b42c9844/data/event_all_triggers_0.json#L60)・[從屬判定](https://github.com/enjoylyingflat2/uw4-game/blob/dd96b81408e8e2dd0a79388c8728e685b42c9844/src/Uw4.Core/Events/EventConditions.Fleet.cs#L231-L245)（靜態）。
 
+**首日決策對照（開場考卷，不是通關記錄）：** [里斯本→休達→里斯本操作紀錄](https://github.com/enjoylyingflat2/uw4-game/blob/dd96b81408e8e2dd0a79388c8728e685b42c9844/exams/m1/raphael_loop.json) 第 12 步回到城鎮，30,000、無水手、水糧皆 0。第 28 步交易快照：杏仁 #3 槽每格 800、庫存 37、正常配額 7；兩格成交後 28,400、庫存 35、本月已買 2，收完對話才到隔日，第 33 步。這條已記錄路線之後募員與補給支出 1,800，1/3 才首次出港（#98）；不是不買貨的反事實，也不是最早出航下界。第一趟在 #174 回里斯本售完、現金 30,232，含開局募員補給，不能當穩定跑商日利；#235 重開杏仁報價 792、該月已買 0，已有月份、等待等變動，不能只歸因於第一趟。[行情快照](https://github.com/enjoylyingflat2/uw4-game/blob/dd96b81408e8e2dd0a79388c8728e685b42c9844/exams/m1/raphael_loop_market.json) 只用該時點可取得的報價做候選輸入，後面的紀錄只拿來對答案，不拿來預知行情。[`raphael-first-day`](../../checks/raphael-first-day/) 以同一 30,000 起點重算保留現金／買一格／買兩格，結果分別 30,000／29,200／28,400；兩格符合成交實錄，一格只有當時的報價、未成交。使用 `dotnet run --project checks/raphael-first-day/Smoke.csproj -c Release`；雲端核對通過。現金與貨物尚不能換算成同一到達天數，不選出「最佳」。未重跑這局。
+
 **正式結局：** 任一港進港 E82 同時驗七件真證；之後到里斯本 #11 王宮 E168（直接要求 E82，腳本 i365 結局）。不把返回里斯本列成 E82 的地點限制，也不把夏洛特／朋沙科拉建城支線列為 E168 前置。
 
 證據：Core `dd96b814` [觸發表](https://github.com/enjoylyingflat2/uw4-game/blob/dd96b81408e8e2dd0a79388c8728e685b42c9844/data/event_all_triggers_0.json) 與[腳本](https://github.com/enjoylyingflat2/uw4-game/blob/dd96b81408e8e2dd0a79388c8728e685b42c9844/data/event_all_scripts_0.json)。靜態核對，未實測；各區上游的完整門檻與時間窗尚未查完。
