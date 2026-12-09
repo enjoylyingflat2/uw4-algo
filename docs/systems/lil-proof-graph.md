@@ -9,7 +9,7 @@
 | 非洲 | #150 | E117 聖喬治、遺跡 #10 已探→#176；索法拉 E37/E38（埃斯皮諾沙滅亡或被威壓、非洲第一）→#183。 | E138 非洲碼頭，人物 #17 在主隊→#157。 |
 | 印度洋 | #151 | E140 首名＋納哥普爾滅亡或被威壓→#177；E306→E307→E308，巴斯拉公會驗九種香料各一→#184。 | E141 印度洋旅館，費南德在主隊→#158。 |
 | 東南亞 | #152 | E66/E67/E68 按局勢取 #185；E109 後持有白金 #41，麻六甲城門 E295→#178。 | E154 地區酒館後 E155 地區碼頭，卡米爾已加入→#159。 |
-| 東亞 | #153 | 村 #22 的 E338→#179；E59 或 E123→#186，兩路的勢力及事件條件不同。 | E151 東亞碼頭，費南德在主隊或卡米爾加入→#160。 |
+| 東亞 | #153 | 科爾夫村 #22 的 E338→#179；E59 或 E123→#186，兩路的勢力及事件條件不同。 | E151 東亞碼頭，費南德在主隊或卡米爾加入→#160。 |
 | 新大陸 | #154 | E120 哈瓦那＋遺跡 #19 已探→#180；E64 首名＋埃斯康特處理→#187。 | E65 新大陸進港，費南德在主隊或卡米爾加入→#161。 |
 
 規劃可重用 [劇情在隊判定](crew-proxy.md)；「已加入」可兼任有效地方提督，「在主隊」不能以已加入代替。北海、東亞、新大陸不需要兩位都收才能滿足合成 OR。提前估算跨區物件及港口權限；例如東南亞白金的已知途徑跨新大陸、非洲，鍊金術書只能開一港一格。
@@ -24,6 +24,6 @@
 
 E63 本身要求 E28 已完成、克利福德仍存在，所以自然流程的 E70 **歸還支線不會重新設染料旗**。E63 驗的是每區「真證 OR 地圖」，E72 驗的才是七件真證均在手；歸還地圖不等於歸還真證。例：東南亞 E63 走地圖支線時收走 #159 並設旗 #21；E70 照旗 #21 還 #159，不會因此給真證 #152（後者對應旗 #22）。[Core 收回](https://github.com/enjoylyingflat2/uw4-game/blob/dd96b81408e8e2dd0a79388c8728e685b42c9844/src/Uw4.Core/Events/EventWorldEffects.cs#L254) 清掉取得位並解除持物；[事件物件條件](https://github.com/enjoylyingflat2/uw4-game/blob/dd96b81408e8e2dd0a79388c8728e685b42c9844/src/Uw4.Core/Events/EventConditions.World.cs#L17-L34) 看取得位或符合規則的裝備持有人，不看圖鑑紀錄。規劃時分開追蹤事件完成、世界旗、目前持有物，不用「曾拿到」代替。此段按 [觸發表](https://github.com/enjoylyingflat2/uw4-game/blob/dd96b81408e8e2dd0a79388c8728e685b42c9844/data/event_all_triggers_2.json)、[腳本](https://github.com/enjoylyingflat2/uw4-game/blob/dd96b81408e8e2dd0a79388c8728e685b42c9844/data/event_all_scripts_2.json) 與 [opcode 4.1](https://github.com/enjoylyingflat2/uw4-game/blob/dd96b81408e8e2dd0a79388c8728e685b42c9844/src/Uw4.Core/Events/EventEngine.cs#L532-L540) 靜態核對；JSON `flag_test` 在 4.1 是測事件記錄，27→E28、62→E63，不是測世界旗。
 
-東亞 #179 不能直接繞去村 #22：E338 要世界旗 #34。先在港 #59 探遺跡 #18 並進港觸發 E113，再到設施 #11：E312 收商品 #1 一艙（缺貨時 E311 攔下），重進觸發 E313，同時交商品 #32、#11 各一艙，才得 20,000 並設旗 #34。缺任一商品可補貨重入，不會先設旗。E314 只是提示，非 E338 前置；之後到村 #22 才由 E338 給 #179。規劃時先備齊三貨，再比較順路取料；未驗最速路線。[觸發表](https://github.com/enjoylyingflat2/uw4-game/blob/dd96b81408e8e2dd0a79388c8728e685b42c9844/data/event_all_triggers_2.json)・[腳本](https://github.com/enjoylyingflat2/uw4-game/blob/dd96b81408e8e2dd0a79388c8728e685b42c9844/data/event_all_scripts_2.json)（`dd96b814` 靜態）。
+東亞 #179 不能直接繞去科爾夫村 #22：E338 要世界旗 #34。先在大阪 #59 探遺跡 #18 並進港觸發 E113，再到設施 #11：E312 收米 #1 一格（缺貨時 E311 攔下），重進觸發 E313，同時交茶 #32、砂糖 #11 各一格，才得 20,000 並設旗 #34。缺任一商品可補貨重入，不會先設旗。E314 只是提示，非 E338 前置；之後到村 #22 才由 E338 給 #179。規劃時先備齊三貨，再比較順路取料；未驗最速路線。[觸發表](https://github.com/enjoylyingflat2/uw4-game/blob/dd96b81408e8e2dd0a79388c8728e685b42c9844/data/event_all_triggers_2.json)・[腳本](https://github.com/enjoylyingflat2/uw4-game/blob/dd96b81408e8e2dd0a79388c8728e685b42c9844/data/event_all_scripts_2.json)（`dd96b814` 靜態）。
 
 **證據與範圍：** 固定 Core `0132cf31779b143fb459e90da81ffb80f49471c4` 的 [觸發表](https://github.com/enjoylyingflat2/uw4-game/blob/0132cf31779b143fb459e90da81ffb80f49471c4/data/event_all_triggers_2.json)、[腳本](https://github.com/enjoylyingflat2/uw4-game/blob/0132cf31779b143fb459e90da81ffb80f49471c4/data/event_all_scripts_2.json)。細節見[地中海](lil-mediterranean-proof.md)、[印度洋](lil-indian-ocean-proof.md)、[東南亞](lil-southeast-asia-proof.md)、[新大陸](lil-newworld-proof.md)、[結局](lil-ending-gate.md)。全七區的材料與合成入口已列，北海各路實際成本、東亞 #186 的替代上游、索法拉兩支腳本條件與 E63 後物件去向仍待對照；**未做同局通關或定點實測，不作速度成績**。
