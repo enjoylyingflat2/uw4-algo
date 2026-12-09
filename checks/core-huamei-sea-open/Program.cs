@@ -52,7 +52,7 @@ bool MainFleet(int person)=>w.Persons[person].ForceId==w.PlayerForceId&&!w.Fleet
 Check(w.WorldTick==1354&&f.CurrentTownId==49&&s.PlayedEvents.Contains(141)&&s.PlayedEvents.Contains(142)&&MainFleet(28),"same confirmed Manila E141");
 Check(MainFleet(14)&&!MainFleet(25)&&(w.Items[178].Flags&4)==0,"James present and no Sevi/material at start");
 if(args.Length==1){Console.WriteLine("PASS original Manila t1354 E141/E142, #28 retained, E134/#178 absent.");return;}
-Check(args.Length==2&&args[1] is "calicut-sevi" or "basra-al" or "basra-al-e40-accept" or "osaka-sakura" or "basra-al-muscat-refit","known continuation mode");
+Check(args.Length==2&&args[1] is "calicut-sevi" or "basra-al" or "basra-al-e40-accept" or "osaka-sakura" or "basra-al-muscat-refit" or "hormuz-public-ui","known continuation mode");
 if(s.Pending.Screen==ScreenId.PlazaMenu){Send(new LeaveFacility());Dialogs();}
 if(args[1]=="osaka-sakura")
 {
@@ -103,7 +103,50 @@ if(s.Pending.Screen==ScreenId.EventChoiceMenu)
        "accepted E40 alliance; same port/date, no resource charge, no Al yet");
  Console.WriteLine($"E40 accepted explicitly once at t{w.WorldTick}; Wooding diplomacy now allied (1), gold remains {force.TreasuryGold}; not a mandatory policy claim.");
 }
-Check(args[1] is "basra-al-e40-accept" or "basra-al-muscat-refit"&&s.PlayedEvents.Contains(40),"unique accept continuation");
+Check(args[1] is "basra-al-e40-accept" or "basra-al-muscat-refit" or "hormuz-public-ui"&&s.PlayedEvents.Contains(40),"unique accept continuation");
+if(args[1]=="hormuz-public-ui")
+{
+    Check(RefitMuscat(),"existing Muscat refit");
+    Send(new EnterFacility(3));Dialogs();
+    if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==54)Yes();
+    Check(s.Pending.Screen==ScreenId.PierMenu,"public pier predeparture");
+    Send(new SelectPierMenu(0));Dialogs();Send(new SelectDepartMenu(0));Dialogs();
+    int Sign(int h)=>((h+128)&255)-128;
+    for(int i=0;i<1500;i++)
+    {
+        var v=s.Screen.Ocean;
+        if(v==null||s.Pending.Screen!=ScreenId.OceanSceneView||v.Water<=3||v.Food<=3||v.Fatigue>=90)break;
+        var sc=v.Scene;
+        var icon=sc?.GroundIcons.FirstOrDefault(x=>x.TownId==41);
+        int heading=228; // NW sea chart approach; no hard-coded target coordinate.
+        if(sc!=null&&icon!=null){
+          var p=sc.TexelToWorld(icon.Left+16,icon.Top+16);
+          heading=(int)Math.Round(Math.Atan2(p.X-v.FleetX,-(p.Y-v.FleetY))*128/Math.PI)&255;
+        }
+        bool slow=Math.Abs(Sign(heading-v.Heading))>=12;
+        if(v.HalfSail!=slow)Send(new ToggleHalfSail(slow));
+        int sail=Sign(v.SailAngle), target=slow?64:Math.Clamp(Sign(v.WindAngle-heading)/2,-40,40)/4*4;
+        if(sail!=target)Send(new TurnSail(sail>target?-4:4));
+        if(i%96==0)Console.WriteLine($"PUBLIC approach {i} t{w.WorldTick} {v.FleetX}/{v.FleetY} heading {heading}, icon {(icon!=null)}, W/F {v.Water}/{v.Food}.");
+        Send(new SailStep(1,Heading:heading));Dialogs();
+        if(s.Pending.Kind==PendingKind.YesNo){
+            Console.WriteLine($"PUBLIC prompt at t{w.WorldTick}: {s.Pending.MsgId} {s.Pending.Text}");
+            if(s.Pending.MsgId is >=70 and <=76 && s.Pending.Text?.Contains("荷姆玆",StringComparison.Ordinal)==true)
+            {
+                Yes(); Check(f.CurrentTownId==41&&(f.NavigationFlags&8)==0,"real #41 arrival");
+                Console.WriteLine($"PASS #41 real berth t{w.WorldTick}, W/F {ship.Water}/{ship.Food}, fatigue {f.Fatigue}, cash {force.TreasuryGold}");
+                Send(new EnterFacility(3));Dialogs();
+                Console.WriteLine($"PUBLIC #41 pier refuel at t{w.WorldTick}: {s.Pending.Screen}/{s.Pending.MsgId}/{s.Pending.Text}");
+                if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==54){var cost=force.TreasuryGold;Yes(); Console.WriteLine($"PUBLIC #41 replenished {ship.Water}/{ship.Food}, paid {cost-force.TreasuryGold}");}
+                return;
+            }
+            if(s.Pending.MsgId is 99 or >=70 and <=76){Check(s.AnswerYesNo(false).Accepted,"decline non-target offer");Dialogs();continue;}
+            break;
+        }
+    }
+    Console.WriteLine($"SAFE STOP no #41, t{w.WorldTick}, W/F {ship.Water}/{ship.Food}; {s.Pending.Screen}, {s.Pending.Text}");
+    return;
+}
 if(args[1]=="basra-al-muscat-refit")
 {
  Check(RefitMuscat(),"public single-room refit executed");
