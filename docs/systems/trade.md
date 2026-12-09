@@ -31,6 +31,6 @@
 - **判定順序：** 買賣皆空 → 空單；現金低於原報價的 `max(0,買−賣)` → 拒絕；不確認 → 取消。這三種不寫回船艙／國庫／庫存、不請求過日。現金剛好等於淨支出可成交。
 - **成交輸出：** 資金依原報價結算並限在 Core 上限，回寫已確認貨艙；按商品槽各自的剩餘可買量／試買例外更新庫存與本月已買，未出現在購物車的槽不變。回傳「請求過 1 日」及「須重新向 Core 報價」；不是自行跳過一日，也不能拿第一筆的報價算第二筆。見 [Core 拒絕和成交](https://github.com/enjoylyingflat2/uw4-game/blob/dd96b81408e8e2dd0a79388c8728e685b42c9844/src/Uw4.Core/Rules/SettlementRules.cs#L75-L123)、[商品槽寫回](https://github.com/enjoylyingflat2/uw4-game/blob/dd96b81408e8e2dd0a79388c8728e685b42c9844/src/Uw4.Core/Rules/SettlementRules.cs#L249-L279)。
 
-最小對照：用上文倫敦 825 的既有考卷驗正常成交；另做同單買 1,000 賣 400、現金 599／600、取消的相鄰反例。這是介面與定點設計，尚未實作或重跑。
+最小對照：用上文倫敦 825 的既有考卷驗正常成交；另做同單買 1,000 賣 400、現金 599／600、取消的相鄰反例。已實作 [`ManualTradeSettlement.Evaluate`](../../calculators/ManualTradeSettlement.cs)。雲端 .NET 10 執行 `dotnet run --project checks/manual-trade/Smoke.csproj -c Release`，8 個獨立檢查通過（含照既有倫敦考卷快照、差一金與剛好、空單、取消、配額和不模擬議價）。這只執行計算器，不是新跑 Core 考卷；市場副作用、航行與跨月尚未串。
 
 **證據：** [交易報價與補貨的固定讀碼記錄](https://github.com/enjoylyingflat2/uw4-algo/blob/6954acf939ca90c0601d21ed0559312f93483bf4/docs/systems/trade.md)、[成交與議價的固定讀碼記錄](https://github.com/enjoylyingflat2/uw4-algo/blob/290dfb5627b67b96f9e8629e608a9ce03f7636a7/docs/systems/trade.md)。同版跨月清零、零配額、本金門檻待對拍。
