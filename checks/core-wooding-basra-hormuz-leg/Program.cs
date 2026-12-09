@@ -8,7 +8,9 @@ bool east=args.Skip(1).SequenceEqual(new[]{"e243-goa"});
 string? modeArg=args.Skip(1).SingleOrDefault();
 bool skipKarachi=modeArg=="legal-west-africa-skip";
 bool skipLuandaRest=modeArg=="legal-west-george-skip-rest";
-bool tackNorth=modeArg=="legal-west-canary-tack";
+bool toLisbon=modeArg=="legal-west-lisbon";
+bool toIberia=toLisbon||modeArg=="legal-west-seville";
+bool tackNorth=toIberia||modeArg=="legal-west-canary-tack";
 bool fullNorth=tackNorth||modeArg=="legal-west-canary-full";
 bool north=fullNorth||modeArg=="legal-west-canary";
 bool georgeRefit=north||skipLuandaRest||modeArg=="legal-west-george-refit";
@@ -189,7 +191,7 @@ foreach(bool buy in new[]{false,true})
         Console.WriteLine($"E100 opened in Calicut at {s.World.WorldTick}, India influence {f.SeaAreaInfluence[3]}, funds {f.TreasuryGold}; #167 not yet.");
         if(indiaMaterial)ReachIndiaMaterial(s,indiaDirect,indiaPreGate);
     }
-    if(continueWest) ReachSocotra(s,skipKarachi,mogadishu,sofala,george,georgeRefit,skipLuandaRest,north,fullNorth,tackNorth);
+    if(continueWest) ReachSocotra(s,skipKarachi,mogadishu,sofala,george,georgeRefit,skipLuandaRest,north,fullNorth,tackNorth,toIberia,toLisbon);
     if(extend&&missingForce<0) ReachRequiredPier(s,east,early);
 }
 static void ReachLegalWest(GameSession s,bool east,bool directIndia)
@@ -294,7 +296,7 @@ static void PalaceSpend(GameSession s,int facility,(int menu,int bags,int expect
     }
     Send(s,new ChooseMenuItem(7)); Drain(s);
 }
-static void ReachSocotra(GameSession s,bool skipKarachi,bool mogadishu,bool sofala,bool george,bool georgeRefit,bool skipLuandaRest,bool north,bool fullNorth,bool tackNorth)
+static void ReachSocotra(GameSession s,bool skipKarachi,bool mogadishu,bool sofala,bool george,bool georgeRefit,bool skipLuandaRest,bool north,bool fullNorth,bool tackNorth,bool toIberia,bool toLisbon)
 {
     ManualLeg(s,40,"馬斯喀特",new[]{(27816,7720),(26520,7368)},skipKarachi?0u:1891u,250,149,20,true,skipKarachi);
     if(skipKarachi)return;
@@ -350,12 +352,12 @@ static void ReachSocotra(GameSession s,bool skipKarachi,bool mogadishu,bool sofa
                 if(!s.PlayedEvents.Contains(107)||!s.PlayedEvents.Contains(117)||(w.Items[176].Flags&4)==0)
                     throw new InvalidOperationException($"Expected both events and material #176: {Info(s)}");
                 Console.WriteLine($"Saint George E107/E117 and #176 acquired at {w.WorldTick}; treasury {force.TreasuryGold}, Africa influence {force.SeaAreaInfluence[2]}; no proof award.");
-                if(north) ReachCanary(s,fullNorth,tackNorth);
+                if(north) ReachCanary(s,fullNorth,tackNorth,toIberia,toLisbon);
             }
         }
     }
 }
-static void ReachCanary(GameSession s,bool fullNorth,bool tackNorth)
+static void ReachCanary(GameSession s,bool fullNorth,bool tackNorth,bool toIberia,bool toLisbon)
 {
     Rest(s);
     ManualLeg(s,72,"希拉雷奧湟",new[]{(19864,9560),(19016,9560),(18488,9160),(18488,8968)},10377,416,337,15);
@@ -363,6 +365,54 @@ static void ReachCanary(GameSession s,bool fullNorth,bool tackNorth)
     if(s.World.Fleets[s.World.PlayerFleetId].Fatigue>=40)Rest(s);
     var way=tackNorth?new[]{(18056,7824),(17792,7560),(18056,7288),(17792,7024),(18056,6824),(18152,6824)}:new[]{(18056,6824),(18152,6824)};
     ManualLeg(s,31,"拉斯帕馬斯",way,tackNorth?13118u:0u,268,271,28,stopAtCanary:!tackNorth,fullSail:fullNorth);
+    if(!toIberia)return;
+    if(toLisbon)ManualLeg(s,11,"里斯本",new[]{(19016,5752)},13529,528,530,24,fullSail:true);
+    else
+    {
+        ManualLeg(s,13,"塞爾維亞",new[]{(19304,5976)},13469,548,550,22,fullSail:true);
+        FitCompass(s);
+    }
+}
+static void FitCompass(GameSession s)
+{
+    var w=s.World;
+    var force=w.Forces[w.PlayerForceId];
+    var fleet=w.Fleets[w.PlayerFleetId];
+    uint tick=w.WorldTick, before=force.TreasuryGold;
+    if(w.Towns[13].ForceShares.Any(a=>a.ForceId==w.PlayerForceId&&a.SharePercent>0)||w.FlagshipCabinPersonIds[7]!=236)
+        throw new InvalidOperationException("Expected no contract or qualified assignment yet");
+    Send(s,new EnterFacility(5)); Drain(s);
+    Send(s,new SelectGuildMenu(0)); Drain(s);
+    if(s.Pending.ItemIds?.Contains(124)!=true)throw new InvalidOperationException($"Compass absent from public stock: {Info(s)}");
+    Send(s,new SelectItemSlot(124)); Drain(s);
+    Send(s,new ConfirmItemInfo()); Drain(s);
+    if(s.Pending.Kind!=PendingKind.YesNo||s.Pending.MsgId!=1260)throw new InvalidOperationException($"Missing compass quote: {Info(s)}");
+    string quote=s.Pending.Text??"";
+    Yes(s);
+    if(s.Pending.Screen==ScreenId.ItemSelectView){ Send(s,new CancelItemSelect()); Drain(s); }
+    Send(s,new SelectGuildMenu(5)); Drain(s);
+    if((w.Items[124].Flags&4)==0)throw new InvalidOperationException("Compass was not purchased");
+    Send(s,new OpenDeck()); Drain(s);
+    Send(s,new DeckOp(DeckOpKind.ToggleMode)); Drain(s);
+    Send(s,new DeckOp(DeckOpKind.Roster)); Drain(s);
+    Send(s,new PanelOp(PanelOpKind.Pick,35)); Drain(s);
+    Send(s,new PanelOp(PanelOpKind.EquipSlot,2)); Drain(s);
+    Send(s,new PanelOp(PanelOpKind.Pick,124)); Drain(s);
+    Send(s,new PanelOp(PanelOpKind.Close)); Drain(s);
+    if(s.Pending.Kind!=PendingKind.YesNo||s.Pending.MsgId!=351)throw new InvalidOperationException($"Missing equip confirmation: {Info(s)}");
+    Yes(s);
+    Send(s,new PanelOp(PanelOpKind.Close)); Drain(s);
+    Send(s,new DeckOp(DeckOpKind.ToggleMode)); Drain(s);
+    Send(s,new DeckOp(DeckOpKind.Slot,7)); Drain(s);
+    if(s.Screen.Panel is not RecommendPanel p || p.Threshold!=120)throw new InvalidOperationException($"No survey room recommendation: {Info(s)}");
+    int idx=Array.FindIndex(p.Candidates.ToArray(), c=>c.PersonId==35);
+    if(idx<0)throw new InvalidOperationException("Hashim did not qualify with equipment");
+    int ability=p.Candidates[idx].Value;
+    Send(s,new PanelOp(PanelOpKind.Pick,idx)); Drain(s);
+    Send(s,new DeckOp(DeckOpKind.Leave)); Drain(s);
+    if(w.FlagshipCabinPersonIds[7]!=35||w.FlagshipCabinPersonIds[14]!=5||w.WorldTick!=tick)
+        throw new InvalidOperationException($"Wrong crew or time after GUILD and deck assignment: {Info(s)}");
+    Console.WriteLine($"Seville compass bought without shares at {tick}, public quote {quote}; paid {before-force.TreasuryGold}; Hashim survey {ability}/{p.Threshold}, captain retained; not yet proof of automatic sailing.");
 }
 static void RefitSupplies(GameSession s)
 {
