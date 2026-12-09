@@ -52,8 +52,22 @@ bool MainFleet(int person)=>w.Persons[person].ForceId==w.PlayerForceId&&!w.Fleet
 Check(w.WorldTick==1354&&f.CurrentTownId==49&&s.PlayedEvents.Contains(141)&&s.PlayedEvents.Contains(142)&&MainFleet(28),"same confirmed Manila E141");
 Check(MainFleet(14)&&!MainFleet(25)&&(w.Items[178].Flags&4)==0,"James present and no Sevi/material at start");
 if(args.Length==1){Console.WriteLine("PASS original Manila t1354 E141/E142, #28 retained, E134/#178 absent.");return;}
-Check(args.Length==2&&args[1] is "calicut-sevi" or "basra-al" or "basra-al-e40-accept","known continuation mode");
+Check(args.Length==2&&args[1] is "calicut-sevi" or "basra-al" or "basra-al-e40-accept" or "osaka-sakura","known continuation mode");
 if(s.Pending.Screen==ScreenId.PlazaMenu){Send(new LeaveFacility());Dialogs();}
+if(args[1]=="osaka-sakura")
+{
+ Check(w.WorldTick==1354&&force.TreasuryGold==38974&&w.Persons[231].TalkMark==0&&
+       !s.PlayedEvents.Contains(278)&&(w.Items[179].Flags&4)==0,"fixed real Manila anchor before the failed Osaka approach");
+ bool arrived=Hop(55,"泉州",new[]{(33272,8392),(33288,7288),(33320,7176)},true);
+ var sea=s.Screen.Ocean;
+ Check(!arrived&&s.Pending.Screen==ScreenId.OceanSceneView&&sea?.FleetX==33286&&sea.FleetY==7459&&
+       w.WorldTick==2640&&f.CurrentTownId==49&&(f.NavigationFlags&8)!=0&&
+       ship.Water==9&&ship.Food==0&&ship.SailorCount==57&&f.Fatigue==35&&force.TreasuryGold==38772&&
+       s.PlayedEvents.Contains(141)&&MainFleet(28)&&w.Persons[231].TalkMark==0&&!s.PlayedEvents.Contains(278)&&
+       (w.Items[179].Flags&4)==0,"first verified halt offshore before Quanzhou, no Sakura, E278 or #179");
+ Console.WriteLine("PASS fixed Osaka-approach negative: t2640 still offshore, no Quanzhou, Sakura, E278 or #179; not a verified Osaka route.");
+ return;
+}
 uint baseGold=force.TreasuryGold;
 Console.WriteLine($"Continuation starts t{w.WorldTick}, public gold {s.Screen.TownInfo?.TreasuryGold}; W/F/C {ship.Water}/{ship.Food}/{ship.SailorCount}; fatigue {f.Fatigue}.");
 if(!Hop(48,"汶萊",new[]{(33208,8488),(32440,9656)},true))return;
