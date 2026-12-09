@@ -33,7 +33,8 @@ bool veracruzReturn=veracruzCanary||modeArg=="legal-west-veracruz-return-azores"
 bool havanaDeclaration=modeArg=="legal-west-veracruz-havana-declaration";
 bool havanaBounded=modeArg=="legal-west-veracruz-havana-bounded";
 bool havanaArena=havanaBounded||modeArg=="legal-west-veracruz-havana-arena";
-bool havanaTarget=havanaArena||modeArg=="legal-west-veracruz-havana-target";
+bool havanaFit=modeArg=="legal-west-veracruz-havana-fit";
+bool havanaTarget=havanaFit||havanaArena||modeArg=="legal-west-veracruz-havana-target";
 bool havanaSecondIntel=havanaTarget||modeArg=="legal-west-veracruz-havana-second-intel";
 bool havanaFirstIntel=havanaSecondIntel||modeArg=="legal-west-veracruz-havana-first-intel";
 bool havanaOutports=modeArg=="legal-west-veracruz-havana-known-outports";
@@ -401,7 +402,7 @@ foreach(bool buy in new[]{false,true})
     if(veracruzReturn) ReturnVeracruzToAzores(s,veracruzCanary);
     if(maldonadoObserve) ObserveCaribbeanFleetMarkers(s);
     if(veracruzReadiness) InspectVeracruzBoardingRoster(s,veracruzCrewPrep);
-    if(havanaSighting)ReturnVeracruzToAzores(s,false,havanaSighting:true,havanaDeclaration:havanaDeclaration,havanaFirstIntel:havanaFirstIntel,havanaSecondIntel:havanaSecondIntel,havanaTarget:havanaTarget,havanaArena:havanaArena,havanaBounded:havanaBounded,havanaStaff:havanaStaff,havanaOutports:havanaOutports);
+    if(havanaSighting)ReturnVeracruzToAzores(s,false,havanaSighting:true,havanaDeclaration:havanaDeclaration,havanaFirstIntel:havanaFirstIntel,havanaSecondIntel:havanaSecondIntel,havanaTarget:havanaTarget,havanaArena:havanaArena,havanaBounded:havanaBounded,havanaFit:havanaFit,havanaStaff:havanaStaff,havanaOutports:havanaOutports);
     if(indiaE254London)
     {
         var materials = new[]{167,175,184,176};
@@ -1563,7 +1564,7 @@ static void ObserveHavanaFirstIntel(GameSession s,bool secondDrink)
     }
     Console.WriteLine($"PASS Havana single drink: public #19 {otherBefore.name}/{otherBefore.level} -> {otherAfter.name}/{otherAfter.level}; #18 unchanged, not selected in Guild. No further drinks, letter, battle, or voyage.");
 }
-static void ReturnVeracruzToAzores(GameSession s,bool canary,bool havanaSighting=false,bool havanaDeclaration=false,bool havanaFirstIntel=false,bool havanaSecondIntel=false,bool havanaTarget=false,bool havanaArena=false,bool havanaBounded=false,bool havanaStaff=false,bool havanaOutports=false)
+static void ReturnVeracruzToAzores(GameSession s,bool canary,bool havanaSighting=false,bool havanaDeclaration=false,bool havanaFirstIntel=false,bool havanaSecondIntel=false,bool havanaTarget=false,bool havanaArena=false,bool havanaBounded=false,bool havanaFit=false,bool havanaStaff=false,bool havanaOutports=false)
 {
     var w=s.World;
     var fleet=w.Fleets[w.PlayerFleetId];
@@ -1717,6 +1718,28 @@ static void ReturnVeracruzToAzores(GameSession s,bool canary,bool havanaSighting
         if(havanaTarget){
             if(w.WorldTick!=22924||own.TreasuryGold!=245377||ships.Sum(x=>x.Water)!=670||ships.Sum(x=>x.Food)!=667||fleet.Fatigue!=18||ships.Sum(x=>x.SailorCount)!=215||w.Towns[61].ForceShares.Any(x=>x.ForceId==w.PlayerForceId&&x.SharePercent>0)) throw new InvalidOperationException("Wrong Havana ownership/readiness anchor.");
             Console.WriteLine($"READINESS player Havana share {w.Towns[61].ForceShares.Where(x=>x.ForceId==w.PlayerForceId).Sum(x=>x.SharePercent)}; deck by active ship {string.Join(" | ",ships.Select(x=>$"{x.SailorCount} crew, {x.Durability} durability, cannon {x.CannonId}, rooms {string.Join(",",x.RoomTypes)}"))}");
+            if(havanaFit){
+                int h=fleet.ShipInstanceIds[2]; var original=ships[2]; uint t0=w.WorldTick,g0=own.TreasuryGold;
+                var originalRooms=original.RoomTypes.ToArray(); var originalCannon=original.CannonId; var hull=original.EquipmentFlags; var sail=original.SailConfig.ToArray();
+                var originalFleet=fleet.ShipInstanceIds.ToArray(); var durability=ships.Select(q=>q.Durability).ToArray();
+                Send(s,new EnterFacility(2));Drain(s);
+                if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==947){Console.WriteLine("DECLINE auto repair: "+s.Pending.Text);if(!s.AnswerYesNo(false).Accepted)throw new InvalidOperationException("Auto repair refusal");Drain(s);}
+                Send(s,new SelectShipyardMenu(3));Drain(s); Send(s,new SelectShipSlot(2));Drain(s);
+                if(s.Screen.Remodel?.ShipId!=h||originalRooms[10]!=7)throw new InvalidOperationException("Unexpected remodel hull/room: "+Info(s));
+                Send(s,new RemodelAction(10));Drain(s);
+                var v=s.Screen.Remodel??throw new InvalidOperationException("No public remodel view");
+                if(v.Cost!=18000||v.Days!=2||v.Rooms[10]!=8||v.CannonId!=originalCannon||v.Hull!=hull||!v.Sail.SequenceEqual(sail.Select(z=>(int)z))||Enumerable.Range(0,originalRooms.Length).Any(i=>i!=10&&originalRooms[i]!=v.Rooms[i]))
+                    throw new InvalidOperationException("Draft does not protect fleet, supply, and navigation: "+Info(s));
+                Console.WriteLine($"PUBLIC FIT quote ship {h}, slot10 7→8, cannon {v.CannonId}, gold {v.Cost}, days {v.Days}, t{t0}, cash{g0}");
+                Send(s,new ConfirmRemodel());Drain(s);
+                if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==1467){if(!s.AnswerYesNo(true).Accepted)throw new InvalidOperationException("Cannot approve refit");Drain(s);}
+                if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99){if(!s.AnswerYesNo(false).Accepted)throw new InvalidOperationException("Cannot decline room assignment");Drain(s);}
+                if(!fleet.ShipInstanceIds.SequenceEqual(originalFleet)||ships[2].CannonId!=originalCannon||ships[2].EquipmentFlags!=hull||!ships[2].SailConfig.SequenceEqual(sail)||
+                   Enumerable.Range(0,originalRooms.Length).Any(i=>ships[2].RoomTypes[i]!=(i==10?8:originalRooms[i]))||!durability.SequenceEqual(ships.Select(q=>q.Durability))||w.WorldTick!=23020||own.TreasuryGold!=227377||Water()!=670||Food()!=667||Crew()!=215||fleet.Fatigue!=13||!Kept())
+                    throw new InvalidOperationException("Settled public fit differs: "+Info(s));
+                Console.WriteLine($"PUBLIC FIT settled {t0}->{w.WorldTick}, {g0}->{own.TreasuryGold}, supplies {Water()}/{Food()}, crew {Crew()} fatigue {fleet.Fatigue}; slot10 changed from boarding room to gun room; later battle not run");
+                return;
+            }
             var rel=w.Forces.SelectMany(x=>x.DiplomaticStates).ToArray();
             Send(s,new EnterFacility(3));Drain(s); for(int guard=0;guard<8 && s.Pending.Kind==PendingKind.YesNo;guard++){if(!s.AnswerYesNo(false).Accepted)throw new InvalidOperationException("Decline provisioning rejected");Drain(s);} Send(s,new SelectPierMenu(0));Drain(s); Send(s,new SelectDepartMenu(0));Drain(s);
             if(s.Pending.Screen!=ScreenId.OceanSceneView) throw new InvalidOperationException("Normal Havana departure did not reach ocean: "+Evidence());
