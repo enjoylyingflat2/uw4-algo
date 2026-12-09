@@ -1,0 +1,99 @@
+using Uw4.Core;
+using Uw4.Data;
+using Uw4.Bot.Harness;
+using Uw4.Core.Flow;
+using Uw4.Core.Persistence;
+using Uw4.Core.Rules;
+var data = BotSession.GameData.Load(args[0]);
+var s = GameSession.StartAtTitle(data.Texts, GameOptions.Original, new MemorySaveSlotStore(), new FileWorldSource(data.SavesDir), data.Library);
+void Check(bool yes, string label)
+{
+    if(!yes) throw new InvalidOperationException($"{label}; pending={s.Pending.Kind}/{s.Pending.Screen}, msg={s.Pending.MsgId}, tick={s.World.WorldTick}");
+}
+void Send(PlayerAction action)
+{
+    var result=s.Submit(action);
+    Check(result.Accepted,$"{action}: {result.Reason}");
+}
+void Dialogs(bool opening = false)
+{
+    for(int i=0;i<500;i++)
+    {
+        if(s.Pending.Kind==PendingKind.EventDialog) Send(new AdvanceDialog());
+        else if(opening && s.Pending.Screen==ScreenId.EventChoiceMenu) Send(new ChooseMenuItem(0));
+        else return;
+    }
+    throw new InvalidOperationException("Dialogue bound");
+}
+void Yes()
+{
+    Check(s.Pending.Kind==PendingKind.YesNo,"Yes/no");
+    Check(s.AnswerYesNo(true).Accepted,"Answer yes");
+    Dialogs();
+}
+
+
+Send(new ChooseMenuItem(1));Send(new ChooseMenuItem(4));Send(new ChooseMenuItem(0)); Dialogs();
+var w=s.World; var f=w.Fleets[w.PlayerFleetId]; var ship=w.Ships[f.ShipInstanceIds[0]]; var force=w.Forces[w.PlayerForceId];
+Console.WriteLine($"Title hero {w.ProtagonistId}, port {f.CurrentTownId}, tick {w.WorldTick}, treasury {force.TreasuryGold}, water/food/crew {ship.Water}/{ship.Food}/{ship.SailorCount}, fatigue {f.Fatigue}, events {string.Join(',',s.PlayedEvents)}; {s.Pending.Screen}; visible {string.Join(" | ",s.DialogLog.TakeLast(5).Select(q=>q.Text))}");
+Check(w.ProtagonistId==4 && f.CurrentTownId==49,"Kyotaro normal Manila opening");
+int LiveCrew()=>f.MobileShipIds[0]<w.MobileShips.Length&&w.MobileShips[f.MobileShipIds[0]].ShipSlot==f.ShipInstanceIds[0]
+  ? w.MobileShips[f.MobileShipIds[0]].SailorCount : ship.SailorCount;
+if(s.Pending.Screen==ScreenId.OceanSceneView)
+{
+ var start=s.Screen.Ocean!;
+ Console.WriteLine($"Title genuinely at sea ({start.FleetX}/{start.FleetY}), anchored {start.Anchored}, heading {start.Heading}, effective crew {LiveCrew()}, wind {start.WindAngle}/{start.WindSpeed}, publicly marked ports {string.Join(',',start.Ports.Where(x=>x.TownId==49).Select(x=>$"{x.TownId}:{x.Name}"))}.");
+ if(start.Anchored){Send(new ToggleAnchor(false));Dialogs();}
+ if(!Hop(49,"馬尼拉",new[]{(33416,8392)},openingLanding:true)) return;
+}
+Check(s.Pending.Screen==ScreenId.TownSceneView&&w.WorldTick==77&&f.CurrentTownId==49&&(f.NavigationFlags&8)==0&&ship.SailorCount==14&&
+      ship.Water==0&&ship.Food==0&&f.Fatigue==36&&force.TreasuryGold==30000&&s.PlayedEvents.Contains(43)&&(w.Items[188].Flags&4)!=0,"Actual first Manila dock from the authentic opening");
+Console.WriteLine($"PASS TitleFlow->actual Manila dock; no procurement, no crew recruitment, no actions beyond docking. Played {string.Join(',',s.PlayedEvents)}.");
+bool Hop(int id,string name,(int X,int Y)[] via,bool openingLanding=false){
+ if(s.Pending.Screen!=ScreenId.OceanSceneView){
+ Send(new EnterFacility(3));Dialogs();
+ if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==54)Yes();
+ if(s.Pending.Screen!=ScreenId.PierMenu){Console.WriteLine($"STOP before sailing: {s.Pending.Screen}, {s.Pending.Text}; stock {ship.Water}/{ship.Food}, sailors {ship.SailorCount}");return false;}
+ Console.WriteLine($"Dep {name} tick {w.WorldTick}, {ship.Water}/{ship.Food}/{ship.SailorCount}, fatigue {f.Fatigue}, gold {force.TreasuryGold}");
+ Send(new SelectPierMenu(0));Dialogs();
+ if(s.Pending.Screen!=ScreenId.DepartMenu){Console.WriteLine($"STOP departure mode {s.Pending.Screen}, text {s.Pending.Text}; {string.Join(" | ",s.DialogLog.TakeLast(8).Select(d=>d.Text))}");return false;}
+ Send(new SelectDepartMenu(0));Dialogs(); }
+ int stage=0, scan0=s.EventScans.Count, dialog0=s.DialogLog.Count;
+ var played0=s.PlayedEvents.Count;
+ int previousLive=LiveCrew();
+ int Signed(int n)=>((n+128)&255)-128;
+ for(int i=0;i<2500;i++){
+  var v=s.Screen.Ocean;
+  if(openingLanding&&v!=null&&previousLive!=LiveCrew()){
+   Console.WriteLine($"EFFECTIVE SEA CREW change tick {w.WorldTick}: {previousLive}->{LiveCrew()}, ship register still {ship.SailorCount}, fatigue {f.Fatigue}");
+   previousLive=LiveCrew();
+  }
+  if(s.Pending.Screen is ScreenId.NavalBattleView or ScreenId.BoardingView or ScreenId.DuelView) {
+   Console.WriteLine($"STOP on first public fight screen {s.Pending.Screen} while heading to {name}, tick {w.WorldTick}, resources W/F/C {ship.Water}/{ship.Food}/{ship.SailorCount}, fatigue {f.Fatigue}, treasury {force.TreasuryGold}; {s.Screen.Duel}; events since depart {string.Join(',',s.PlayedEvents.Skip(played0))}; scans {string.Join(';',s.EventScans.Skip(scan0).Where(x=>x.Kind is 1 or 2 or 3).TakeLast(12).Select(x=>$"{x.Kind}/{x.W1}/{x.W2}/{x.W3}/{x.W4}"))}; latest visible {string.Join(" | ",s.DialogLog.Skip(dialog0).TakeLast(12).Select(d=>d.Text))}");
+   return false;
+  }
+  if(v==null||v.Fatigue>=100||(openingLanding?(w.WorldTick>=144||ship.SailorCount<31):v.Water==0||v.Food==0))break;
+  var p=via[stage];
+  if(stage<via.Length-1&&Math.Abs(p.X-v.FleetX)<=8&&Math.Abs(p.Y-v.FleetY)<=8)p=via[++stage];
+  int heading=(int)Math.Round(Math.Atan2(p.X-v.FleetX,-(p.Y-v.FleetY))*128/Math.PI)&255;
+  bool slow=Math.Abs(Signed(heading-v.Heading))>=12;
+  if(v.HalfSail!=slow)Send(new ToggleHalfSail(slow));
+  int sail=Signed(v.SailAngle), target=slow?64:Math.Clamp(Signed(v.WindAngle-heading)/2,-40,40)/4*4;
+  if(sail!=target)Send(new TurnSail(sail>target?-4:4));
+  Send(new SailStep(1,Heading:heading));Dialogs();
+  if(s.Pending.Kind==PendingKind.YesNo){
+   if(s.Pending.Text?.Contains(name)==true){
+     int beforeDialogs=s.DialogLog.Count, beforeEvents=s.PlayedEvents.Count, beforeScans=s.EventScans.Count;
+     Console.WriteLine($"BEFORE ACCEPT DOCK {name} t{w.WorldTick}, water/food {ship.Water}/{ship.Food}, registered crew {ship.SailorCount}, effective sea crew {LiveCrew()}, fatigue {f.Fatigue}, cash {force.TreasuryGold}; {s.Pending.Text}; events {string.Join(',',s.PlayedEvents)}");
+     Check(w.WorldTick==77&&ship.SailorCount==31&&LiveCrew()==14,"Record/effective crew match verified before docking");
+     Yes();
+     Console.WriteLine($"ON DOCK {name}: new events {string.Join(',',s.PlayedEvents.Skip(beforeEvents))}; scans {string.Join(';',s.EventScans.Skip(beforeScans).Select(k=>$"{k.Kind}/{k.W1}/{k.W2}"))}; dialogues {string.Join(" | ",s.DialogLog.Skip(beforeDialogs).Select(x=>x.Text))}.");
+     if(f.CurrentTownId!=id||(f.NavigationFlags&8)!=0)throw new Exception("Not docked");
+     Console.WriteLine($"Dock {name} tick {w.WorldTick}, {ship.Water}/{ship.Food}/{ship.SailorCount}, fatigue {f.Fatigue}, gold {force.TreasuryGold}");return true;}
+   if(s.Pending.MsgId is 99 or >=70 and <=76){Check(s.AnswerYesNo(false).Accepted,"Decline");Dialogs();continue;}
+   break;
+  }
+ }
+ Console.WriteLine($"STOP going {name}, phase {stage}, {w.WorldTick}, {ship.Water}/{ship.Food}/{ship.SailorCount}, fatigue {f.Fatigue}, gold {force.TreasuryGold}; {s.Pending.Screen} {s.Pending.Text}, {s.Screen.Ocean?.FleetX}/{s.Screen.Ocean?.FleetY}");
+ return false;
+}
