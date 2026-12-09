@@ -13,7 +13,8 @@ bool george=georgeRefit||modeArg=="legal-west-george";
 bool sofala=george||modeArg=="legal-west-sofala";
 bool mogadishu=sofala||modeArg=="legal-west-mogadishu";
 bool continueWest=skipKarachi||mogadishu||modeArg=="legal-west-africa";
-bool legalEast=modeArg=="legal-east";
+bool calicut=modeArg=="legal-east-calicut";
+bool legalEast=calicut||modeArg=="legal-east";
 bool legalWest=continueWest||modeArg=="legal-west"||legalEast;
 bool lean=legalWest||modeArg is "legal-min" or "legal-min14";
 bool legal=lean||modeArg is "legal" or "legal14";
@@ -43,7 +44,7 @@ foreach(bool buy in new[]{false,true})
     var gold=w.Forces[w.PlayerForceId];
     uint start=w.WorldTick, startGold=gold.TreasuryGold;
     var s=GameSession.StartGame(w,data.Texts,GameOptions.Original,new MemorySaveSlotStore(),
-        new FileWorldSource(data.SavesDir),data.Library,eventState:legal?new EventStateSnapshot(Enumerable.Range(1,400).Where(i=>i is not (37 or 38 or 143) && !(legalWest && i==243) && !(mogadishu && i==156) && !(sofala && i==76) && !(george && i is (107 or 117))).ToDictionary(i=>i,_=>new EventRecordState{Locked=true})):extend?new EventStateSnapshot(Enumerable.Range(1,400).Where(i=>i!=243&&(!early||i is not (38 or 143))).ToDictionary(i=>i,_=>new EventRecordState{Locked=true})):null,resumeFromSave:!legal);
+        new FileWorldSource(data.SavesDir),data.Library,eventState:legal?new EventStateSnapshot(Enumerable.Range(1,400).Where(i=>i is not (37 or 38 or 143) && !(legalWest && i==243) && !(mogadishu && i==156) && !(sofala && i==76) && !(george && i is (107 or 117)) && !(calicut && i==118)).ToDictionary(i=>i,_=>new EventRecordState{Locked=true})):extend?new EventStateSnapshot(Enumerable.Range(1,400).Where(i=>i!=243&&(!early||i is not (38 or 143))).ToDictionary(i=>i,_=>new EventRecordState{Locked=true})):null,resumeFromSave:!legal);
     Drain(s);
     if(legal)
     {
@@ -171,6 +172,7 @@ foreach(bool buy in new[]{false,true})
         Console.WriteLine($"Early chain at Hormuz: missing force={missingForce}, E143 tick={e143Tick}, E38 on docking={e38OnDock}, item189={has}; E243 not yet.");
     }
     if(legalWest) ReachLegalWest(s,legalEast);
+    if(calicut) ReachCalicut(s);
     if(continueWest) ReachSocotra(s,skipKarachi,mogadishu,sofala,george,georgeRefit,skipLuandaRest);
     if(extend&&missingForce<0) ReachRequiredPier(s,east,early);
 }
@@ -186,6 +188,17 @@ static void ReachLegalWest(GameSession s,bool east)
     if(!s.PlayedEvents.Contains(243)||(s.World.EventFlags[0]&16)==0||s.World.Persons[88].ForceId!=beforeForce||s.World.FlagshipCabinPersonIds[7]!=236 || s.World.Forces[s.World.PlayerForceId].TreasuryGold!=167374)
         throw new InvalidOperationException($"Expected original-start exact E243 with no surveyor: {Info(s)}");
     Console.WriteLine($"E243 at {s.World.WorldTick}, treasury {s.World.Forces[s.World.PlayerForceId].TreasuryGold}; no purchase, no refit, no surveyor.");
+}
+static void ReachCalicut(GameSession s)
+{
+    ManualLeg(s,42,"卡利亥特",new[]{(28248,8728),(28440,8853)},0,0,0,0,true);
+    if(s.PlayedEvents.Contains(118))throw new InvalidOperationException("E118 should need the first ruin visit");
+    Send(s,new EnterFacility(11)); Drain(s);
+    var w=s.World;
+    var force=w.Forces[w.PlayerForceId];
+    if(!s.PlayedEvents.Contains(118)||(w.RuinStates[13]&1)==0||(w.Items[184].Flags&4)==0||w.Towns[42].ForceShares.Any(a=>a.ForceId==w.PlayerForceId&&a.SharePercent>0))
+        throw new InvalidOperationException($"Expected E118 and material #184 without any new contract: {Info(s)}");
+    Console.WriteLine($"Calicut explored ruin #13, E118 and material #184 at {w.WorldTick}; India influence {force.SeaAreaInfluence[3]}, treasury {force.TreasuryGold}; no new contract.");
 }
 static void ReachSocotra(GameSession s,bool skipKarachi,bool mogadishu,bool sofala,bool george,bool georgeRefit,bool skipLuandaRest)
 {
@@ -290,7 +303,7 @@ static void ManualLeg(GameSession s,int port,string name,(int X,int Y)[] path,ui
     else if(fromPier && !ready) throw new InvalidOperationException($"Expected Karachi supply prompt: {Info(s)}");
     if(skipSupply && s.Pending.Kind==PendingKind.YesNo && s.Pending.MsgId==962){ if(!s.AnswerYesNo(false).Accepted) throw new InvalidOperationException($"Ratio answer rejected: {Info(s)}"); Drain(s); }
     Console.WriteLine($"Departure stores for {name}, skip {skipSupply}: {ships.Sum(h=>(int)h.Water)}/{ships.Sum(h=>(int)h.Food)}; fee {before-s.World.Forces[s.World.PlayerForceId].TreasuryGold}.");
-    if(fromPier && !ready && before-s.World.Forces[s.World.PlayerForceId].TreasuryGold!=(skipSupply?0u:432u)) throw new InvalidOperationException("Unexpected Karachi departure charge");
+    if(fromPier && port==40 && !ready && before-s.World.Forces[s.World.PlayerForceId].TreasuryGold!=(skipSupply?0u:432u)) throw new InvalidOperationException("Unexpected Karachi departure charge");
     Send(s,new SelectPierMenu(0)); Drain(s);
     Send(s,new SelectDepartMenu(0)); Drain(s);
     uint depart=s.World.WorldTick;
