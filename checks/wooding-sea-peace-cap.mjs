@@ -37,5 +37,5 @@ if (!path) throw new Error('Usage: node checks/wooding-sea-peace-cap.mjs /path/t
 const fixed = JSON.parse(readFileSync(path,'utf8'));
 if (fixed.protagonist_id!==5) throw new Error('Require fixed Woodin opening');
 const region=Number(process.argv[3] ?? 4);
-if(![0,4].includes(region)) throw new Error('Supported regions: 0 (North Sea), 4 (Southeast Asia)');
+if(![0,4,5].includes(region)) throw new Error('Supported regions: 0 (North Sea), 4 (Southeast Asia), 5 (East Asia)');
 console.log(JSON.stringify(projection(fixed,region,[70000,120000,170000]),null,2));
