@@ -52,7 +52,7 @@ bool MainFleet(int person)=>w.Persons[person].ForceId==w.PlayerForceId&&!w.Fleet
 Check(w.WorldTick==1354&&f.CurrentTownId==49&&s.PlayedEvents.Contains(141)&&s.PlayedEvents.Contains(142)&&MainFleet(28),"same confirmed Manila E141");
 Check(MainFleet(14)&&!MainFleet(25)&&(w.Items[178].Flags&4)==0,"James present and no Sevi/material at start");
 if(args.Length==1){Console.WriteLine("PASS original Manila t1354 E141/E142, #28 retained, E134/#178 absent.");return;}
-Check(args.Length==2&&args[1] is "calicut-sevi" or "basra-al" or "basra-al-e40-accept" or "osaka-sakura" or "basra-al-muscat-refit" or "hormuz-public-ui" or "basra-public-ui" or "basra-return56" or "basra-return-shares" or "malacca-control" or "malacca-contract" or "jakarta69" or "calicut-map-buy" or "calicut-map-cancel" or "calicut-socotra","known continuation mode");
+Check(args.Length==2&&args[1] is "calicut-sevi" or "basra-al" or "basra-al-e40-accept" or "osaka-sakura" or "basra-al-muscat-refit" or "hormuz-public-ui" or "basra-public-ui" or "basra-return56" or "basra-return-shares" or "malacca-control" or "malacca-contract" or "jakarta69" or "calicut-map-buy" or "calicut-map-cancel" or "calicut-socotra" or "socotra-accept" or "socotra-reject","known continuation mode");
 if(s.Pending.Screen==ScreenId.PlazaMenu){Send(new LeaveFacility());Dialogs();}
 if(args[1]=="osaka-sakura")
 {
@@ -130,7 +130,7 @@ Send(new EnterFacility(0));Dialogs();
 Check(t==4074&&w.WorldTick==t&&before==37748&&force.TreasuryGold==before&&baseGold==38974&&s.PlayedEvents.Contains(134)&&MainFleet(25)&&MainFleet(28)&&MainFleet(14)&&
       s.PlayedEvents.Contains(141)&&s.PlayedEvents.Contains(142)&&(w.Items[178].Flags&4)==0,"actual E134 recruit Sevi, preserve opening; no #178");
 Console.WriteLine($"PASS E134 at t{t}->{w.WorldTick}: Sevi joined, entry gold {before}->{force.TreasuryGold}, route gold {baseGold}->{force.TreasuryGold}, E141/E142 retained, #178 absent; {string.Join(" | ",s.DialogLog.TakeLast(6).Select(l=>l.Text))}.");
-if(args[1] is "calicut-map-buy" or "calicut-map-cancel" or "calicut-socotra")
+if(args[1] is "calicut-map-buy" or "calicut-map-cancel" or "calicut-socotra" or "socotra-accept" or "socotra-reject")
 {
  bool buy=args[1]!="calicut-map-cancel";
  Check(w.WorldTick==4074&&force.TreasuryGold==37748&&f.CurrentTownId==42&&(w.Items[171].Flags&4)==0&&MainFleet(25),"same live Calicut");
@@ -150,7 +150,7 @@ if(args[1] is "calicut-map-buy" or "calicut-map-cancel" or "calicut-socotra")
  Check(s.AnswerYesNo(buy).Accepted,"public answer");Dialogs();
  Console.WriteLine($"Calicut {(buy?"bought":"declined")}: tick {w.WorldTick}, gold {force.TreasuryGold}, owned {(w.Items[171].Flags&4)!=0}, home {w.Items[171].HomeTownId}; {string.Join(" | ",s.DialogLog.TakeLast(6).Select(x=>x.Text))}");
  Check(w.WorldTick==4074&&((w.Items[171].Flags&4)!=0)==buy&&force.TreasuryGold==(buy?34748u:37748u)&&MainFleet(25)&&(w.Items[179].Flags&4)==0,"receipt only, not material");
- if(args[1]=="calicut-socotra")
+ if(args[1] is "calicut-socotra" or "socotra-accept" or "socotra-reject")
  {
    if(s.Pending.Kind==PendingKind.Item){Send(new CancelItemSelect());Dialogs();}
    if(s.Pending.Screen==ScreenId.GuildMenu){Send(new LeaveFacility());Dialogs();}
@@ -181,7 +181,23 @@ if(args[1] is "calicut-map-buy" or "calicut-map-cancel" or "calicut-socotra")
        "same-world Socotra arrival and map retained, without East Asia material");
    Check(s.Pending.Screen==ScreenId.EventChoiceMenu&&s.Pending.MenuOptions?.Select(x=>x.Text).SequenceEqual(new[]{"好啊！","我不能同意！"})==true,
        "public Wooding alliance offer before local refill");
-   Console.WriteLine($"SOCOTRA93 menu {string.Join(" | ",s.Pending.MenuOptions!.Select(o=>$"{o.Index}:{o.Text}"))}; no choice answered or local refill attempted.");
+   int dip()=>force.DiplomaticStates[13];
+   int friend()=>force.DiplomaticFriendship[13];
+   Check(s.Pending.Screen==ScreenId.EventChoiceMenu&&f.CurrentTownId==76&&w.WorldTick==4855&&force.TreasuryGold==34488,"same real before E40 choice");
+   Check(dip()==0&&friend()==50,"same neutral public E40 anchor");
+   Console.WriteLine($"Before E40 dip {dip()} friend {friend()} extra {force.AllianceExtra}");
+   if(args[1]=="calicut-socotra")return;
+   Send(new ChooseMenuItem(args[1]=="socotra-accept"?0:1)); Dialogs();
+   Console.WriteLine($"After E40 dip {dip()} friend {friend()} extra {force.AllianceExtra}, Wooding extra {w.Forces[13].AllianceExtra}, Mark5 {w.Persons[5].TalkMark}, pending {s.Pending.Screen}.");
+   Check(s.PlayedEvents.Contains(40)&&w.WorldTick==4855&&force.TreasuryGold==34488,"actual E40, no passage or payment");
+   bool accepted=args[1]=="socotra-accept";
+   Check(dip()==(accepted?1:2)&&friend()==(accepted?70:30)&&s.Pending.Screen==ScreenId.TownSceneView,"same E40 alliance or war choice");
+   Send(new EnterFacility(3));Dialogs();
+   Console.WriteLine($"Refill quote {s.Pending.MsgId} {s.Pending.Text}.");
+   Check(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==54,"same public refill prompt");
+   Yes();
+   Check(w.WorldTick==4855&&ship.Water==150&&ship.Food==150&&force.TreasuryGold==33708&&f.CurrentTownId==76&&(w.Items[171].Flags&4)!=0,"actual refill, still alongside");
+   Console.WriteLine($"SOCOTRA93 local after public pier: t{w.WorldTick} {s.Pending.Screen}, W/F {ship.Water}/{ship.Food}, cash {force.TreasuryGold}.");
  }
  return;
 }
