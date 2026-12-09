@@ -25,7 +25,9 @@ bool checkE31=checkBattle||modeArg=="legal-west-alexandria-e31";
 bool indiaE254London=modeArg=="legal-india-london-south";
 bool veracruzIntel=modeArg=="legal-west-e254-veracruz-intel";
 bool maldonadoObserve=modeArg=="legal-west-e254-veracruz-observe";
-bool westE254BristolRest=maldonadoObserve||veracruzIntel||modeArg=="legal-west-e254-london-veracruz-rest";
+bool veracruzCanary=modeArg=="legal-west-veracruz-return-canary";
+bool veracruzReturn=veracruzCanary||modeArg=="legal-west-veracruz-return-azores";
+bool westE254BristolRest=veracruzReturn||maldonadoObserve||veracruzIntel||modeArg=="legal-west-e254-london-veracruz-rest";
 bool westE254Veracruz=westE254BristolRest||modeArg=="legal-west-e254-london-veracruz";
 bool quoteNorth=modeArg=="legal-west-e254-london-quote";
 bool westE254London=quoteNorth||westE254Veracruz||modeArg=="legal-west-e254-london";
@@ -381,6 +383,7 @@ foreach(bool buy in new[]{false,true})
     }
     if(westE254Veracruz) ReachVeracruzFromLondon(s,westE254BristolRest);
     if(veracruzIntel) InspectActualVeracruz(s);
+    if(veracruzReturn) ReturnVeracruzToAzores(s,veracruzCanary);
     if(maldonadoObserve) ObserveCaribbeanFleetMarkers(s);
     if(indiaE254London)
     {
@@ -1259,6 +1262,103 @@ static void ReachVeracruzFromLondon(GameSession s,bool restBristol)
         Console.WriteLine($"FIRST STOP west E254 London to Veracruz: {Info(s)}; cash {force.TreasuryGold}, per ship water {string.Join('/',hulls.Select(h=>h.Water))}, food {string.Join('/',hulls.Select(h=>h.Food))}, crew {hulls.Sum(h=>h.SailorCount)}, fatigue {fleet.Fatigue}; {ex.Message}");
         throw;
     }
+}
+static void ReturnVeracruzToAzores(GameSession s,bool canary)
+{
+    var w=s.World;
+    var fleet=w.Fleets[w.PlayerFleetId];
+    var own=w.Forces[w.PlayerForceId];
+    var ships=fleet.ShipInstanceIds.Where(x=>x!=208).Select(x=>w.Ships[x]).ToArray();
+    int Water()=>ships.Sum(x=>(int)x.Water);
+    int Food()=>ships.Sum(x=>(int)x.Food);
+    int Crew()=>ships.Sum(x=>(int)x.SailorCount);
+    bool Kept()=>s.PlayedEvents.Contains(121)&&new[]{174,175,176,187,189}.All(i=>(w.Items[i].Flags&4)!=0)&&(w.Items[180].Flags&4)==0;
+    string Evidence()=>$"t{w.WorldTick}, actual W/F {Water()}/{Food()}, crew {Crew()}, fatigue {fleet.Fatigue}, gold {own.TreasuryGold}, observed {s.Pending.Screen}/{s.Pending.Text} at {s.Screen.Ocean?.FleetX}/{s.Screen.Ocean?.FleetY}";
+    if(w.WorldTick!=22625||fleet.CurrentTownId!=65||own.TreasuryGold!=246209||!Kept()||
+        ships.Sum(x=>x.RoomTypes.Count(y=>y==9))!=16||s.Pending.Screen!=ScreenId.TownSceneView)
+        throw new InvalidOperationException("Not the genuine Veracruz fixed checkpoint: "+Evidence());
+
+    bool Sail((int X,int Y)[] via,string target, bool village,int targetTown=61,bool departVillage=false)
+    {
+        uint before=own.TreasuryGold;
+        if(departVillage)
+        {
+            if(s.Pending.Screen!=ScreenId.VillageMenu||Water()!=800||Food()!=800)throw new InvalidOperationException("Public village departure is not full: "+Evidence());
+            Send(s,new ChooseMenuItem(s.Pending.MenuOptions!.Single(x=>x.Text=="出港").Index));Drain(s);
+        }
+        else
+        {
+            Stock(s);
+            if(Water()!=800||Food()!=800)throw new InvalidOperationException("Public pier full resupply not obtained: "+Evidence());
+            Send(s,new SelectPierMenu(0));Drain(s);
+            Send(s,new SelectDepartMenu(0));Drain(s);
+        }
+        uint departure=w.WorldTick;
+        Console.WriteLine($"RETURN depart to {target} full 800/800, treasury {before}->{own.TreasuryGold}; "+Evidence());
+        int stage=0;
+        int Signed(int n)=>((n+128)&255)-128;
+        for(int step=0;step<4500;step++)
+        {
+            if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.Text?.Contains(target,StringComparison.Ordinal)==true)
+            {
+                Yes(s);
+                if(village)
+                {
+                    if(s.Pending.Screen!=ScreenId.VillageMenu||s.Pending.MenuOptions?.Any(x=>x.Text=="補給")!=true)
+                        throw new InvalidOperationException("Target did not provide public village supply: "+Evidence());
+                    Console.WriteLine("RETURN arrived publicly at Azores before refill: "+Evidence());
+                    uint g0=own.TreasuryGold,t0=w.WorldTick;
+                    var refill=s.Pending.MenuOptions!.Single(x=>x.Text=="補給");
+                    Send(s,new ChooseMenuItem(refill.Index));Drain(s);
+                    if(!Kept()||Water()!=800||Food()!=800||t0!=24691||w.WorldTick!=t0||g0!=252784||own.TreasuryGold!=g0||fleet.Fatigue!=54||Crew()!=215||s.Pending.Screen!=ScreenId.VillageMenu)throw new InvalidOperationException("Exact refilled Azores anchor not reached: "+Evidence());
+                    Console.WriteLine($"PASS genuine return to resupply anchor Azores; fill cost {g0-own.TreasuryGold}, elapsed {w.WorldTick-t0}: "+Evidence());
+                    return true;
+                }
+                if(fleet.CurrentTownId!=targetTown||(fleet.NavigationFlags&8)!=0||s.Pending.Screen!=ScreenId.TownSceneView||!Kept())
+                    throw new InvalidOperationException("No genuine Havana stop: "+Evidence());
+                Console.WriteLine($"RETURN real {target} stop: "+Evidence());
+                return true;
+            }
+            if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId is 99 or >=70 and <=76)
+            { if(!s.AnswerYesNo(false).Accepted)throw new InvalidOperationException("Optional sea prompt could not be declined."); Drain(s);continue;}
+            var v=s.Screen.Ocean;
+            if(departVillage&&v!=null&&(step==0||v.Fatigue>=100))
+                Console.WriteLine($"Public return sailing t{w.WorldTick}, anchored {v.Anchored}, heading {v.Heading}, wind {v.WindAngle}/{v.WindSpeed}, speedBar {v.SpeedBar}.");
+            if(s.Pending.Screen!=ScreenId.OceanSceneView||v==null||v.Water<=0||v.Food<=0||v.Fatigue>=100)
+            {
+                Console.WriteLine($"FIRST STOP on return to {target} phase {stage} departed t{departure}: "+Evidence());
+                return false;
+            }
+            var p=via[stage];
+            if(stage<via.Length-1&&Math.Abs(v.FleetX-p.X)<=8&&Math.Abs(v.FleetY-p.Y)<=8)p=via[++stage];
+            int heading=(int)Math.Round(Math.Atan2(p.X-v.FleetX,-(p.Y-v.FleetY))*128/Math.PI)&255;
+            bool slow=Math.Abs(Signed(heading-v.Heading))>=12;
+            if(v.HalfSail!=slow)Send(s,new ToggleHalfSail(slow));
+            int sail=Signed(v.SailAngle),trim=slow?64:Math.Clamp(Signed(v.WindAngle-heading)/2,-40,40)/4*4;
+            if(sail!=trim)Send(s,new TurnSail(sail>trim?-4:4));
+            Send(s,new SailStep(1,Heading:heading));Drain(s);
+        }
+        Console.WriteLine($"FIRST STOP route bound after one attempt to {target} phase {stage} departed t{departure}: "+Evidence());
+        return false;
+    }
+    if(!Sail(new[]{(10104,7368),(10536,7352),(10856,7416)},"哈瓦那",false))return;
+    Rest(s);
+    if(fleet.Fatigue>10||!Kept())throw new InvalidOperationException("Havana not safe for normal ocean return: "+Evidence());
+    if(!Sail(new[]{(11288,7160),(11560,7160),(16816,5680),(16880,5688)},"速亞群島",true))throw new InvalidOperationException("Verified Azores return did not reproduce.");
+    if(!canary)return;
+    if(!Sail(new[]{(18152,6824)},"拉斯帕馬斯",false,targetTown:31,departVillage:true))
+    {
+        if(w.WorldTick!=25728||s.Pending.Screen!=ScreenId.OceanSceneView||s.Screen.Ocean?.FleetX!=16870||s.Screen.Ocean?.FleetY!=5690||
+           Water()!=328||Food()!=325||Crew()!=215||fleet.Fatigue!=100||own.TreasuryGold!=257339||!Kept())
+            throw new InvalidOperationException("Canary direct trial stopped at a different boundary: "+Evidence());
+        Console.WriteLine("PASS known Canary direct no-arrival boundary; not a completed return to Africa.");
+        return;
+    }
+    uint dockTick=w.WorldTick,dockGold=own.TreasuryGold;
+    Stock(s);
+    if(s.Pending.Screen!=ScreenId.PierMenu||Water()!=800||Food()!=800||!Kept()||Crew()!=215||w.WorldTick!=dockTick)
+        throw new InvalidOperationException("Canary public replenishment could not be verified: "+Evidence());
+    Console.WriteLine($"PASS Canary public pier filled both stores, fee {dockGold-own.TreasuryGold}: "+Evidence());
 }
 static bool CrossAfterBristol(GameSession s,bool compareFixedTick=true) {
     int Signed(int n)=>((n+128)&255)-128;
