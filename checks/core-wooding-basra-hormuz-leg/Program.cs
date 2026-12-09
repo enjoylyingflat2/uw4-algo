@@ -22,7 +22,8 @@ bool checkBattle=gunnerTest||prepBattle||battleAnchor||battleKeep||battleBeam;
 bool checkE31=checkBattle||modeArg=="legal-west-alexandria-e31";
 bool returning=modeArg is "legal-east-india-return" or "legal-west-india-return";
 bool toAlex=modeArg=="legal-west-india-return"||checkE31||modeArg=="legal-west-alexandria";
-bool toMed=toAlex||modeArg=="legal-west-tunis";
+bool cashProbe=modeArg=="cash-iberia-gate";
+bool toMed=cashProbe||toAlex||modeArg=="legal-west-tunis";
 bool toIberia=toMed||toLisbon||modeArg=="legal-west-seville";
 bool tackNorth=toIberia||modeArg=="legal-west-canary-tack";
 bool fullNorth=tackNorth||modeArg=="legal-west-canary-full";
@@ -210,7 +211,7 @@ foreach(bool buy in new[]{false,true})
         if(indiaMaterial)ReachIndiaMaterial(s,indiaDirect,indiaPreGate,eastSocotra);
     }
     if(eastAfrica) ReachEastAfrica(s,eastGeorge,eastAlex);
-    if(continueWest) ReachSocotra(s,skipKarachi,mogadishu,sofala,george,georgeRefit,skipLuandaRest,north,fullNorth,tackNorth,toIberia,toLisbon,toMed,toAlex);
+    if(continueWest) ReachSocotra(s,skipKarachi,mogadishu,sofala,george,georgeRefit,skipLuandaRest,north,fullNorth,tackNorth,toIberia,toLisbon,toMed,toAlex,cashProbe);
     if(returning){
         int beforeReturn=s.EventScans.Count;
         void Back(int id,string name,params (int,int)[] path)=>ManualLeg(s,id,name,path,0,0,0,0,harborManeuver:true,returnEncounter:true);
@@ -370,7 +371,7 @@ static void PalaceSpend(GameSession s,int facility,(int menu,int bags,int expect
     }
     Send(s,new ChooseMenuItem(7)); Drain(s);
 }
-static void ReachSocotra(GameSession s,bool skipKarachi,bool mogadishu,bool sofala,bool george,bool georgeRefit,bool skipLuandaRest,bool north,bool fullNorth,bool tackNorth,bool toIberia,bool toLisbon,bool toMed,bool toAlex)
+static void ReachSocotra(GameSession s,bool skipKarachi,bool mogadishu,bool sofala,bool george,bool georgeRefit,bool skipLuandaRest,bool north,bool fullNorth,bool tackNorth,bool toIberia,bool toLisbon,bool toMed,bool toAlex,bool cashProbe=false)
 {
     ManualLeg(s,40,"馬斯喀特",new[]{(27816,7720),(26520,7368)},skipKarachi?0u:1891u,250,149,20,true,skipKarachi);
     if(skipKarachi)return;
@@ -426,12 +427,12 @@ static void ReachSocotra(GameSession s,bool skipKarachi,bool mogadishu,bool sofa
                 if(!s.PlayedEvents.Contains(107)||!s.PlayedEvents.Contains(117)||(w.Items[176].Flags&4)==0)
                     throw new InvalidOperationException($"Expected both events and material #176: {Info(s)}");
                 Console.WriteLine($"Saint George E107/E117 and #176 acquired at {w.WorldTick}; treasury {force.TreasuryGold}, Africa influence {force.SeaAreaInfluence[2]}; no proof award.");
-                if(north) ReachCanary(s,fullNorth,tackNorth,toIberia,toLisbon,toMed,toAlex);
+                if(north) ReachCanary(s,fullNorth,tackNorth,toIberia,toLisbon,toMed,toAlex,cashProbe:cashProbe);
             }
         }
     }
 }
-static void ReachCanary(GameSession s,bool fullNorth,bool tackNorth,bool toIberia,bool toLisbon,bool toMed,bool toAlex,bool eastCase=false)
+static void ReachCanary(GameSession s,bool fullNorth,bool tackNorth,bool toIberia,bool toLisbon,bool toMed,bool toAlex,bool eastCase=false,bool cashProbe=false)
 {
     if(!eastCase||s.World.Fleets[s.World.PlayerFleetId].Fatigue>=32)Rest(s);
     ManualLeg(s,72,"希拉雷奧湟",new[]{(19864,9560),(19016,9560),(18488,9160),(18488,8968)},eastCase?0u:10377u,416,337,15,harborManeuver:eastCase);
@@ -445,6 +446,40 @@ static void ReachCanary(GameSession s,bool fullNorth,bool tackNorth,bool toIberi
     {
         ManualLeg(s,13,"塞爾維亞",new[]{(19304,5976)},eastCase?0u:13469u,548,550,22,fullSail:true);
         FitCompass(s,eastCase);
+        if(cashProbe){
+          var w=s.World;
+          var force=w.Forces[w.PlayerForceId];
+          var town=w.Towns[13];
+          int Share()=>town.ForceShares.Where(x=>x.ForceId==w.PlayerForceId).Sum(x=>x.SharePercent);
+          if(Share()!=0) throw new Exception("Expected zero share");
+          Send(s,new EnterFacility(1)); Drain(s);
+          Send(s,new SelectTradeMenu(0)); Drain(s);
+          if(s.Pending.Screen!=ScreenId.TradeMenu)throw new Exception("Expected no access");
+          Console.WriteLine($"Zero-share Seville rejects trade {Info(s)}, cash {force.TreasuryGold}");
+          Send(s,new SelectTradeMenu(1)); Drain(s);
+          if(s.Pending.Kind!=PendingKind.Amount)throw new Exception("No investment prompt "+Info(s));
+          int step=s.Pending.Step;
+          uint tick=w.WorldTick, cash=force.TreasuryGold;
+          Send(s,new CommercialInvest(step)); Drain(s);
+          if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99){s.AnswerYesNo(false);Drain(s);}
+          Console.WriteLine($"Trade investment step={step}, actual paid={cash-force.TreasuryGold}, share={Share()}, ticks={w.WorldTick-tick}; {Info(s)}");
+          Send(s,new SelectTradeMenu(0));Drain(s);
+          if(s.Pending.Screen!=ScreenId.TradeMenu)throw new Exception("Expected cached trade rejection");
+          Send(s,new SelectTradeMenu(3));Drain(s);
+          Send(s,new EnterFacility(1));Drain(s);
+          Send(s,new SelectTradeMenu(0));Drain(s);
+          if(s.Pending.Screen!=ScreenId.TradeMenu||Share()!=0||step!=2980)throw new Exception("Expected still ineligible");
+          Send(s,new SelectTradeMenu(3));Drain(s);
+          Send(s,new EnterFacility(6));Drain(s);
+          Send(s,new ChooseMenuItem(0));Drain(s);
+          Console.WriteLine($"Palace contract pending {Info(s)}, shares {string.Join(';',town.ForceShares.Select(x=>$"{x.ForceId}:{x.SharePercent}"))}");
+          if(step!=2980||cash-force.TreasuryGold!=2980||Share()!=0||w.WorldTick-tick!=48||
+             s.Pending.Screen!=ScreenId.PalaceMenu||s.Pending.Kind==PendingKind.Amount||
+             !town.ForceShares.Any(x=>x.ForceId==7&&x.SharePercent==100))
+            throw new Exception("Unexpected Seville investment or contract result");
+          Console.WriteLine("PASS Seville public trade access control.");
+          return;
+        }
         if(toMed) ReachTunis(s,toAlex,eastCase);
     }
 }
@@ -949,3 +984,4 @@ static void Drain(GameSession s)
     throw new InvalidOperationException("Dialogue limit reached");
 }
 
+sealed class ReturnEncounterStop(uint tick,int frames,int encounters): Exception {public uint Tick=>tick; public int Frames=>frames; public int Encounters=>encounters;}
