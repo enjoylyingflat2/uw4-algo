@@ -2,6 +2,7 @@ using Uw4.Core;
 using Uw4.Data;
 using Uw4.Bot.Harness;
 using Uw4.Core.Flow;
+using Uw4.Core.Events;
 using Uw4.Core.Persistence;
 using Uw4.Core.Rules;
 var data = BotSession.GameData.Load(args[0]);
@@ -68,13 +69,36 @@ var ship=w.Ships[f.ShipInstanceIds[0]];
 Send(new CancelTrade());Dialogs();
 Send(new SelectTradeMenu(3));Dialogs();
 if(!Hop(9,"哥本哈根",new[]{(21784,3928),(21400,3880)}))return;
+bool north=west&&args.Contains("north-material"), first=args.Contains("fixture-first"), finishFixture=west&&args.Contains("north-material-conditional");
+bool Has(int i)=>(w.Items[i].Flags&4)!=0;
+if(north)
+{
+ Check(w.WorldTick==341&&f.CurrentTownId==9&&!Has(174)&&!Has(181)&&!s.PlayedEvents.Contains(47),"Real same Copenhagen t341 anchor before fixture");
+ uint tick=w.WorldTick, cash=force.TreasuryGold;
+ var best=w.Forces.Where(p=>p.CapitalTownId!=98).Max(p=>p.SeaAreaInfluence[0]);
+ w.Items[174].Flags|=4; // fixed material; not a verified London acquisition
+ if(first)force.SeaAreaInfluence[0]=(ushort)(best+1); // the only difference between two cases
+ Send(new EnterFacility(1));Dialogs();
+ Check(s.Pending.Screen==ScreenId.TradeMenu,"Public Copenhagen market");
+ Send(new SelectTradeMenu(3));Dialogs();
+ Console.WriteLine($"Fixed same Copenhagen market-to-street t{w.WorldTick} cash{force.TreasuryGold} North {force.SeaAreaInfluence[0]} vs {best}; E47={s.PlayedEvents.Contains(47)} #181={Has(181)}.");
+ Check(s.PlayedEvents.Contains(47)==first&&!s.PlayedEvents.Contains(48)&&!Has(181)&&w.WorldTick==tick&&force.TreasuryGold==cash&&s.Pending.Screen==ScreenId.TownSceneView,
+   "Copenhagen real street action E47 reminder only with North Sea first, no material granted.");
+}
 if(west)
 {
  var member=w.Persons[21].ForceId==w.PlayerForceId &&
      !w.Fleets.Where((fl,id)=>id!=w.PlayerFleetId).Any(fl=>fl.CommanderPersonId==21&&(fl.NavigationFlags&1)==0);
  Check(member&&w.FlagshipCabinPersonIds.Contains((byte)21),"E44 recruit #21 genuinely aboard with cabin assignment, before trying alternative");
  Console.WriteLine($"Alternate preflight: genuine #21 crew, flagship position {Array.IndexOf(w.FlagshipCabinPersonIds,(byte)21)}, E138 already complete, no Oslo dock.");
- if(!Hop(2,"阿姆斯特丹",new[]{(21400,3768),(21288,3640),(21192,3560),(21080,3560),(20904,3640),(20824,3736),(20712,3992),(20712,4088),(20680,4120)}))return;
+ if(!Hop(2,"阿姆斯特丹",new[]{(21400,3768),(21288,3640),(21192,3560),(21080,3560),(20904,3640),(20824,3736),(20712,3992),(20712,4088),(20680,4120)}))
+ {
+   if(north)Check(w.WorldTick==602&&s.Pending.Screen==ScreenId.NavalBattleView&&s.PlayedEvents.Contains(31)&&!s.PlayedEvents.Contains(46)&&
+       !s.PlayedEvents.Contains(139)&&!s.PlayedEvents.Contains(48)&&!Has(181),
+       "Both Copenhagen fixture approaches stop at first actual battle, no material/Amsterdam claim");
+   return;
+ }
+ Check(!north,"Copenhagen paired fixture did not stop at its recorded first battle point");
 }
 else
 {
@@ -82,10 +106,54 @@ else
  if(!Hop(2,"阿姆斯特丹",new[]{(20824,3736),(20712,3992),(20712,4088),(20680,4120)}))return;
 }
 Console.WriteLine($"Amsterdam genuine arrival, E46 {s.PlayedEvents.Contains(46)}, E48 {s.PlayedEvents.Contains(48)}, #181 {(w.Items[181].Flags&4)!=0}; public dialog {string.Join(" | ",s.DialogLog.TakeLast(16).Select(d=>d.Text))}; {s.Pending.Screen}, options {string.Join('|',s.Pending.MenuOptions?.Select(e=>$"{e.Index}:{e.Text}")??[])}.");
-if(west)Check(w.WorldTick==913&&f.CurrentTownId==2&&s.PlayedEvents.Contains(46)&&!s.PlayedEvents.Contains(31)&&
+if(west&&!north)Check(w.WorldTick==913&&f.CurrentTownId==2&&s.PlayedEvents.Contains(46)&&!s.PlayedEvents.Contains(31)&&
               !s.PlayedEvents.Contains(48)&&(w.Items[181].Flags&4)==0&&Cargo()=="94,94"&&
               ship.Water==128&&ship.Food==127&&ship.SailorCount==19&&f.Fatigue==8&&force.TreasuryGold==44678,
               "Verified western public arrival: E46 without combat or false material");
+if(finishFixture||west&&args.Contains("north-natural"))
+{
+ uint tick=w.WorldTick,cash=force.TreasuryGold;
+ Check(f.CurrentTownId==2&&s.PlayedEvents.Contains(46)&&!s.PlayedEvents.Contains(48)&&!Has(181)&&
+     s.PlayedEvents.Contains(47)==(north&&first),"Amsterdam actual leg reached before first pier visit, #181 not awarded on dock");
+ Send(new EnterFacility(3)); Dialogs();
+ Check(s.PlayedEvents.Contains(139)&&s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==54&&
+       w.WorldTick==tick&&force.TreasuryGold==cash&&!Has(181),"Amsterdam public pier E139 before supply, not #181");
+ Console.WriteLine($"Amsterdam first pier: t{tick} cash{cash}, E139={s.PlayedEvents.Contains(139)}, North {force.SeaAreaInfluence[0]} vs #4 {w.Forces[4].SeaAreaInfluence[0]}, #181={Has(181)}.");
+ Check(s.AnswerYesNo(false).Accepted,"Decline pier refill"); Dialogs();
+ if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==962){Check(s.AnswerYesNo(false).Accepted,"Decline second pier refill");Dialogs();}
+ Check(s.Pending.Screen==ScreenId.PierMenu,"At Amsterdam pier ready to return");
+ Send(new SelectPierMenu(3)); Dialogs();
+ Console.WriteLine($"Amsterdam pier to street: E47={s.PlayedEvents.Contains(47)}, E48={s.PlayedEvents.Contains(48)}, #181={Has(181)}, t{w.WorldTick} cash{force.TreasuryGold}, {s.Pending.Screen}, scans={string.Join(';',s.EventScans.TakeLast(5).Select(k=>$"{k.Kind}/{k.W1}/{k.W2}"))}");
+ Check(s.PlayedEvents.Contains(48)==(north&&first)&&Has(181)==(north&&first)&&!Has(155)&&!Has(148)&&s.Pending.Screen==ScreenId.TownSceneView&&
+       w.WorldTick==tick&&force.TreasuryGold==cash,"Only first with real E47 and E139 can claim material #181 at Amsterdam");
+ if(!finishFixture)return;
+ // Isolated conditional check: copy the immediate Amsterdam scene, assume #174 and the E47 reminder
+ // already obtained elsewhere in January, and vary only North Sea first. This is not a legal run.
+ w.Items[174].Flags|=4;
+ if(first)force.SeaAreaInfluence[0]=816;
+ var records=Enumerable.Range(1,400).Where(e=>e is not(48 or 140)).ToDictionary(e=>e,_=>new EventRecordState{Locked=true});
+ foreach(int e in new[]{44,46,47,129,137,138,139}) records[e]=new EventRecordState{Locked=true,Completed=true};
+ s=GameSession.StartGame(w,data.Texts,GameOptions.Original,new MemorySaveSlotStore(),new FileWorldSource(data.SavesDir),data.Library,new EventStateSnapshot(records),resumeFromSave:true);
+ Dialogs();
+ if(s.Pending.Screen==ScreenId.TownSceneView&&!Has(181))
+ {
+   Send(new EnterFacility(1)); Dialogs();
+   Check(s.Pending.Screen==ScreenId.TradeMenu,"Use public market to return to street");
+   Send(new SelectTradeMenu(3)); Dialogs();
+ }
+ Console.WriteLine($"Isolated E47/E139 completed, player North {force.SeaAreaInfluence[0]}, first={first}: E48={s.PlayedEvents.Contains(48)}, #181={Has(181)}, t{w.WorldTick} cash{force.TreasuryGold}, {s.Pending.Screen}, scans={string.Join(';',s.EventScans.TakeLast(5).Select(k=>$"{k.Kind}/{k.W1}/{k.W2}"))}");
+ Check(s.PlayedEvents.Contains(48)==first&&Has(181)==first&&!Has(155)&&!Has(148)&&s.Pending.Screen==ScreenId.TownSceneView&&
+       w.WorldTick==tick&&force.TreasuryGold==cash,"Only first can claim material #181 at Amsterdam once E47 and E139 have completed");
+ if(first)
+ {
+   Send(new EnterFacility(3)); Dialogs();
+   Console.WriteLine($"Isolated next pier: E140={s.PlayedEvents.Contains(140)}, #174={Has(174)}, #181={Has(181)}, #155={Has(155)}, #148={Has(148)}, {s.Pending.Screen}.");
+   Check(s.PlayedEvents.Contains(140)&&!Has(174)&&!Has(181)&&Has(155)&&!Has(148)&&w.WorldTick==tick&&force.TreasuryGold==cash,
+      "North Sea public pier E140 consumes both materials and grants map, not proof.");
+ }
+ return;
+}
+
 
 if(fleetProbe)
 {
