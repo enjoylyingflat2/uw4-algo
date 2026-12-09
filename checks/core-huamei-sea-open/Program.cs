@@ -52,7 +52,7 @@ bool MainFleet(int person)=>w.Persons[person].ForceId==w.PlayerForceId&&!w.Fleet
 Check(w.WorldTick==1354&&f.CurrentTownId==49&&s.PlayedEvents.Contains(141)&&s.PlayedEvents.Contains(142)&&MainFleet(28),"same confirmed Manila E141");
 Check(MainFleet(14)&&!MainFleet(25)&&(w.Items[178].Flags&4)==0,"James present and no Sevi/material at start");
 if(args.Length==1){Console.WriteLine("PASS original Manila t1354 E141/E142, #28 retained, E134/#178 absent.");return;}
-Check(args.Length==2&&args[1] is "calicut-sevi" or "basra-al" or "basra-al-e40-accept" or "osaka-sakura","known continuation mode");
+Check(args.Length==2&&args[1] is "calicut-sevi" or "basra-al" or "basra-al-e40-accept" or "osaka-sakura" or "basra-al-muscat-refit","known continuation mode");
 if(s.Pending.Screen==ScreenId.PlazaMenu){Send(new LeaveFacility());Dialogs();}
 if(args[1]=="osaka-sakura")
 {
@@ -103,7 +103,19 @@ if(s.Pending.Screen==ScreenId.EventChoiceMenu)
        "accepted E40 alliance; same port/date, no resource charge, no Al yet");
  Console.WriteLine($"E40 accepted explicitly once at t{w.WorldTick}; Wooding diplomacy now allied (1), gold remains {force.TreasuryGold}; not a mandatory policy claim.");
 }
-Check(args[1]=="basra-al-e40-accept"&&s.PlayedEvents.Contains(40),"unique accept continuation");
+Check(args[1] is "basra-al-e40-accept" or "basra-al-muscat-refit"&&s.PlayedEvents.Contains(40),"unique accept continuation");
+if(args[1]=="basra-al-muscat-refit")
+{
+ Check(RefitMuscat(),"public single-room refit executed");
+ bool arrived=Hop(41,"荷姆茲",new[]{(26344,7176),(26264,7000)},true);
+ var sea=s.Screen.Ocean;
+ Check(!arrived&&w.WorldTick==7056&&f.CurrentTownId==40&&(f.NavigationFlags&8)!=0&&s.Pending.Screen==ScreenId.OceanSceneView&&
+       sea?.FleetX==26264&&sea.FleetY==6999&&ship.Water==0&&ship.Food==0&&ship.SailorCount==57&&f.Fatigue==79&&
+       force.TreasuryGold==36170&&MainFleet(25)&&MainFleet(28)&&!MainFleet(20)&&!s.PlayedEvents.Contains(129)&&
+       (w.Items[178].Flags&4)==0,"exact true offshore stop after one-room refit");
+ Console.WriteLine("PASS known refit negative: t7056 offshore, never docked Hormuz, no Al or #178; departure +96 ticks, not a capacity-only comparison.");
+ return;
+}
 if(!Hop(41,"荷姆茲",new[]{(26344,7176),(26264,7000)},true))return;
 if(!Hop(38,"巴斯拉",new[]{(26200,7112),(25928,7112),(25368,6712)},true))return;
 uint basraTick=w.WorldTick, basraGold=force.TreasuryGold;
@@ -112,12 +124,47 @@ Send(new EnterFacility(4));Dialogs();
 Check(s.PlayedEvents.Contains(129)&&MainFleet(20)&&MainFleet(25)&&MainFleet(28)&&s.PlayedEvents.Contains(141)&&
       s.PlayedEvents.Contains(134)&&w.WorldTick==basraTick&&force.TreasuryGold==basraGold&&(w.Items[178].Flags&4)==0,"E129 accepted Al to main fleet, prior prerequisites preserved, no material");
 Console.WriteLine($"PASS Basra tavern E129 t{basraTick}, route gold {startCash}->{force.TreasuryGold}, recruitment free/same tick, #20/#25/#28 main fleet, #178 absent; {string.Join(" | ",s.DialogLog.TakeLast(8).Select(l=>l.Text))}");
+bool RefitMuscat()
+{
+ Check(w.WorldTick==5484&&f.CurrentTownId==40&&s.Pending.Screen==ScreenId.TownSceneView&&MainFleet(25)&&MainFleet(28),"exact allied Muscat checkpoint");
+ if(s.Screen.TownInfo?.FacilityOpen.ElementAtOrDefault(2)!=true)
+ {Console.WriteLine("FIRST STOP Muscat has no public shipyard in current world.");return false;}
+ var rooms=ship.RoomTypes.ToArray(); var seats=w.FlagshipCabinPersonIds.ToArray();
+ int crew=ship.SailorCount; uint tick=w.WorldTick,gold=force.TreasuryGold;
+ Send(new EnterFacility(2));Dialogs();
+ if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==947){Check(s.AnswerYesNo(false).Accepted,"decline unrelated repair");Dialogs();}
+ if(s.Pending.Screen!=ScreenId.ShipyardMenu||s.Pending.MenuOptions?.Any(x=>x.Index==3&&x.Enabled)!=true)
+ {Console.WriteLine($"FIRST STOP no legal remodel choice at Muscat: {s.Pending.Screen} {s.Pending.Text}");return false;}
+ Send(new SelectShipyardMenu(3));Dialogs();
+ Send(new SelectShipSlot(0));Dialogs();
+ var before=s.Screen.Remodel;
+ if(before?.ShipId!=f.ShipInstanceIds[0]||before.Rooms[24]!=21)
+ {Console.WriteLine("FIRST STOP flagship original public extra room unavailable; no other room tested.");return false;}
+ for(int action=0;action<3&&s.Screen.Remodel?.Rooms[24]!=9;action++){Send(new RemodelAction(24));Dialogs();}
+ var quote=s.Screen.Remodel;
+ if(quote==null||quote.Rooms[24]!=9||quote.Rooms.Where((q,k)=>q!=before.Rooms[k]).Count()!=1||quote.Cost!=0||quote.Days!=2)
+ {Console.WriteLine("FIRST STOP no safe quoted one-storage-room change; changed nothing.");return false;}
+ Console.WriteLine($"Public Muscat quote for slot24 extra→supply: cost {quote.Cost}, work {quote.Days} days, date tick {tick}; no sail, turret, cargo, or role change requested.");
+ Send(new ConfirmRemodel());Dialogs();
+ if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==1467)Yes();
+ if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99){Check(s.AnswerYesNo(false).Accepted,"decline monthly report");Dialogs();}
+ Check(tick==5484&&w.WorldTick==5580&&w.WorldTick==tick+48*quote.Days&&gold==37240&&force.TreasuryGold==gold&&w.FlagshipCabinPersonIds.SequenceEqual(seats)&&ship.SailorCount==crew&&
+       MainFleet(25)&&MainFleet(28)&&w.Fleets[w.PlayerFleetId].CurrentTownId==40&&ship.RoomTypes[24]==9&&
+       ship.RoomTypes.Where((x,k)=>x!=rooms[k]).Count()==1,"honored quoted change, seats and ship crew unchanged");
+ Send(new SelectShipSlot(-1));Dialogs();Send(new LeaveFacility());Dialogs();
+ Check(s.Pending.Screen==ScreenId.TownSceneView,"returned safely to city");
+ Console.WriteLine($"PASS legal Muscat refit tick {tick}->{w.WorldTick}, gold {gold}->{force.TreasuryGold}, crew {crew}, supply holds {rooms.Count(x=>x==9)}->{ship.RoomTypes.Count(x=>x==9)}; #25/#28 still main fleet.");
+ return true;
+}
 bool Hop(int id,string name,(int X,int Y)[] via,bool continuation=false){
  if(s.Pending.Screen!=ScreenId.OceanSceneView){
  if(continuation&&s.Pending.Screen!=ScreenId.TownSceneView)
  {Console.WriteLine($"FIRST STOP before departing towards {name}: actual {f.CurrentTownId} t{w.WorldTick}; W/F/C {ship.Water}/{ship.Food}/{ship.SailorCount}; fatigue {f.Fatigue}, gold {force.TreasuryGold}; {s.Pending.Screen} {s.Pending.Text}.");return false;}
  Send(new EnterFacility(3));Dialogs(!continuation);
  if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==54)Yes();
+ if (args.Contains("basra-al-muscat-refit")&&id==41)
+    Check(w.WorldTick==5580&&ship.Water==200&&ship.Food==200&&ship.SailorCount==57&&f.Fatigue==26&&
+          force.TreasuryGold==36170,"actual public full resupply 200/200 cost 1070");
  Console.WriteLine($"Dep {name} tick {w.WorldTick}, {ship.Water}/{ship.Food}/{ship.SailorCount}, fatigue {f.Fatigue}, gold {force.TreasuryGold}");
  if (continuation && s.Pending.Screen!=ScreenId.PierMenu) {Console.WriteLine($"FIRST STOP in port for {name}: {s.Pending.Screen} {s.Pending.Text} at t{w.WorldTick}");return false;}
  Send(new SelectPierMenu(0));Dialogs();Send(new SelectDepartMenu(0));Dialogs(!continuation); }
