@@ -7,7 +7,10 @@ using Uw4.Core.Persistence;
 var data=BotSession.GameData.Load(args[0]);
 bool village=args.Skip(1).Contains("brest-village");
 bool brest=village||args.Skip(1).Contains("brest-direct");
-foreach(int holds in (brest?new[]{16}:new[]{9,16}))
+bool southern=args.Skip(1).Contains("madeira-havana-south");
+bool withRest=southern||args.Skip(1).Contains("madeira-havana-rest");
+bool continueMadeira=withRest||args.Skip(1).Contains("madeira-havana");
+foreach(int holds in (brest||continueMadeira?new[]{16}:new[]{9,16}))
 {
     var w=WorldStore.Load(Path.Combine(data.SavesDir,"newgame_5.json"));
     var fleet=w.Fleets[w.PlayerFleetId];
@@ -98,6 +101,63 @@ foreach(int holds in (brest?new[]{16}:new[]{9,16}))
           (!arrived||w.WorldTick-depart!=1198||ships.Sum(h=>(int)h.Water)!=282||ships.Sum(h=>(int)h.Food)!=286))))
         throw new InvalidOperationException($"Atlantic pair no longer matches expected stops: {Info(s)}");
     Console.WriteLine($"{(brest?"Brest":"Madeira")} {holds} holds, village {resupplied}: arrived {arrived}, elapsed {w.WorldTick-depart}, phase {stage}, per-hull water {string.Join('/',ships.Select(h=>h.Water))}, food {string.Join('/',ships.Select(h=>h.Food))}, crew {ships.Sum(h=>(int)h.SailorCount)}, fatigue {fleet.Fatigue}; {Info(s)}");
+    if(continueMadeira)
+    {
+        if(withRest)
+        {
+            int f=fleet.Fatigue; uint t=w.WorldTick;
+            Send(s,new EnterFacility(8));Drain(s);
+            Send(s,new SelectInnMenu(1));Drain(s);
+            Send(s,new SelectInnDaysMenu(1));Drain(s);
+            for(int i=0;i<12&&s.Pending.Kind==PendingKind.YesNo;i++){if(!s.AnswerYesNo(s.Pending.MsgId!=99).Accepted)throw new InvalidOperationException(Info(s));Drain(s);}
+            Send(s,new SelectInnMenu(2));Drain(s);
+            if(w.WorldTick-t!=480||fleet.Fatigue!=0)throw new InvalidOperationException("Expected ten-day rest");
+            Console.WriteLine($"Saint John rest {f}->{fleet.Fatigue}, tick {t}->{w.WorldTick}.");
+        }
+        if(southern)
+        {
+            if(Hop(new[]{(12584,7896),(12504,7912),(12376,8024),(12296,7976)},"聖多明尼加",62)&&
+               Hop(new[]{(12120,8088),(11560,8088),(11480,8024)},"牙買加",64))
+               Hop(new[]{(11432,8104),(10520,7704),(10536,7352),(10856,7416)},"哈瓦那",61);
+        }
+        else Hop(new[]{(12584,7896),(12472,7664),(11560,7160),(11288,7160),(10856,7416)},"哈瓦那",61);
+        bool havana=fleet.CurrentTownId==61;
+        if(ships.Sum(h=>(int)h.SailorCount)!=215||
+            (southern?(!havana||w.WorldTick!=3602||ships.Sum(h=>(int)h.Water)!=196||ships.Sum(h=>(int)h.Food)!=203):
+                (havana||fleet.Fatigue!=100||w.WorldTick!=(withRest?3408u:2400u))))
+            throw new InvalidOperationException($"Unexpected Madeira-Havana comparison outcome: {Info(s)}");
+        bool Hop((int X,int Y)[] north,string port,int portId)
+        {
+        Send(s,new EnterFacility(3));Drain(s);
+        uint before=w.Forces[w.PlayerForceId].TreasuryGold;
+        Yes(s);
+        Send(s,new SelectPierMenu(0));Drain(s);
+        Send(s,new SelectDepartMenu(0));Drain(s);
+        Console.WriteLine($"Caribbean port publicly replenished: {before-w.Forces[w.PlayerForceId].TreasuryGold}, depart {w.WorldTick}.");
+        int index=0;
+        for(int steps=0;steps<3600;steps++)
+        {
+            var v=s.Screen.Ocean??throw new InvalidOperationException($"No public ocean: {Info(s)}");
+            if(v.Water==0||v.Food==0||v.Fatigue>=100)break;
+            var q=north[index];
+            if(index<north.Length-1&&Math.Abs(v.FleetX-q.X)<=8&&Math.Abs(v.FleetY-q.Y)<=8)q=north[++index];
+            int h=(int)Math.Round(Math.Atan2(q.X-v.FleetX,-(q.Y-v.FleetY))*128/Math.PI)&255;
+            bool turning=Math.Abs(Signed(h-v.Heading))>=12;
+            if(v.HalfSail!=turning)Send(s,new ToggleHalfSail(turning));
+            int a=Signed(v.SailAngle), desired=turning?64:Math.Clamp(Signed(v.WindAngle-h)/2,-40,40)/4*4;
+            if(a!=desired)Send(s,new TurnSail(a>desired?-4:4));
+            Send(s,new SailStep(1,Heading:h));Drain(s);
+            if(s.Pending.Kind!=PendingKind.YesNo)continue;
+            if(s.Pending.Text?.Contains(port,StringComparison.Ordinal)==true){Yes(s);break;}
+            if(s.Pending.MsgId!=99&&s.Pending.MsgId is not (>=70 and <=76))throw new InvalidOperationException($"Unexpected Caribbean prompt: {Info(s)}");
+            if(!s.AnswerYesNo(false).Accepted)throw new InvalidOperationException($"Could not decline: {Info(s)}");
+            Drain(s);
+        }
+        bool landed=fleet.CurrentTownId==portId&&s.Pending.Screen==ScreenId.TownSceneView;
+        Console.WriteLine($"From Madeira via Saint John, {port} reached {landed}; index {index}, water {ships.Sum(h=>(int)h.Water)}, food {ships.Sum(h=>(int)h.Food)}, crew {ships.Sum(h=>(int)h.SailorCount)}, fatigue {fleet.Fatigue}; {Info(s)}");
+        return landed;
+        }
+    }
 }
 static int Signed(int x)=>((x+128)&255)-128;
 static string Info(GameSession s)=>$"tick {s.World.WorldTick}, {s.Pending.Screen}/{s.Pending.Kind} {s.Pending.MsgId} {s.Pending.Text}, {s.Screen.Ocean?.FleetX}/{s.Screen.Ocean?.FleetY}";
