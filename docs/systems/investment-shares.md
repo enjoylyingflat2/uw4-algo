@@ -28,3 +28,13 @@
 - 待加 D1：月底進交易，核對舊級距、扣款和過一天；由遊戲日期入口跑到月結，再打開下一筆看新單價。只跑一個隔離定點 fixture，不開種子新局。
 
 既有入口：`dotnet test src/Uw4.Core.Tests/Uw4.Core.Tests.csproj -c Release --filter 'FullyQualifiedName~MonthlyInvestmentLedgerTests|DisplayName~RestockTownSpecialties_|DisplayName~CalcInvestRange_|DisplayName~ExecuteCommercialInvest_'`，保留 Core 快照的 `exams/` 和 `data/`。
+
+## 港口工單排序：同日完成也不一定同配額
+Core `d380ba6b8a015df6ba54770207d4a96e0a6e9541` 手算。2/25 中午國庫4600、非獨佔港商業發展2049、我方70%，池0；1點投資1024、過1日。假設合法改艙含房型與一項帆種更換，費2000、過4日；沒有其他國庫/股份變動。商品每月補貨、基礎補量100。
+
+| 3/2 同樣現金1576、股份71%、改艙完 | 商業發展 | 庫存 | 買入正常配額 |
+|---|---:|---:|---:|
+| 先投資→改艙，池趕上3/1 | 2067 | 141 | 100 |
+| 先改艙→投資，池未趕上 | 2049 | 140 | 99 |
+
+`ShipyardRules.RemodelSettle` 確認後立即扣款並套改造、再過工期；跨 3/1 時 `TownEconomyRules.ConvertTownInvestAccum` 先於補貨。此例 A 不是保證賺更多：還要依當日報價、現金和空艙再截一次。這是可重算的抽象例，非歷史港口或實測。
