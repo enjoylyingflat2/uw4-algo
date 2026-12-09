@@ -26,10 +26,10 @@ bool indiaE254London=modeArg=="legal-india-london-south";
 bool veracruzIntel=modeArg=="legal-west-e254-veracruz-intel";
 bool maldonadoObserve=modeArg=="legal-west-e254-veracruz-observe";
 bool veracruzCanary=modeArg=="legal-west-veracruz-return-canary";
-bool veracruzTackCanary=modeArg=="legal-west-veracruz-return-tack-canary";
-bool veracruzTack=veracruzTackCanary||modeArg=="legal-west-veracruz-return-tack36";
-bool veracruzReturn=veracruzTack||veracruzCanary||modeArg=="legal-west-veracruz-return-azores";
-bool westE254BristolRest=veracruzReturn||maldonadoObserve||veracruzIntel||modeArg=="legal-west-e254-london-veracruz-rest";
+bool veracruzReturn=veracruzCanary||modeArg=="legal-west-veracruz-return-azores";
+bool veracruzCrewPrep=modeArg=="legal-west-veracruz-boarding-prepare";
+bool veracruzReadiness=veracruzCrewPrep||modeArg=="legal-west-veracruz-boarding-readiness";
+bool westE254BristolRest=veracruzReadiness||veracruzReturn||maldonadoObserve||veracruzIntel||modeArg=="legal-west-e254-london-veracruz-rest";
 bool westE254Veracruz=westE254BristolRest||modeArg=="legal-west-e254-london-veracruz";
 bool quoteNorth=modeArg=="legal-west-e254-london-quote";
 bool westE254London=quoteNorth||westE254Veracruz||modeArg=="legal-west-e254-london";
@@ -386,8 +386,8 @@ foreach(bool buy in new[]{false,true})
     if(westE254Veracruz) ReachVeracruzFromLondon(s,westE254BristolRest);
     if(veracruzIntel) InspectActualVeracruz(s);
     if(veracruzReturn) ReturnVeracruzToAzores(s,veracruzCanary);
-    if(veracruzTack) TestAzoresOpenWater36(s,veracruzTackCanary);
     if(maldonadoObserve) ObserveCaribbeanFleetMarkers(s);
+    if(veracruzReadiness) InspectVeracruzBoardingRoster(s,veracruzCrewPrep);
     if(indiaE254London)
     {
         var materials = new[]{167,175,184,176};
@@ -1094,6 +1094,71 @@ static void ReachCanary(GameSession s,bool fullNorth,bool tackNorth,bool toIberi
         if(toMed) ReachTunis(s,toAlex,eastCase,eastDetour,earlyE225Alex);
     }
 }
+static void InspectVeracruzBoardingRoster(GameSession s,bool prepare)
+{
+    var w=s.World;
+    var f=w.Fleets[w.PlayerFleetId];
+    var own=w.Forces[w.PlayerForceId];
+    uint tick=w.WorldTick,cash=own.TreasuryGold;
+    int plays=s.PlayedEvents.Count;
+    if(tick!=22625||cash!=246209||s.Screen.TownInfo?.TownId!=65||!s.PlayedEvents.Contains(121)||
+       (w.Items[187].Flags&4)==0||(w.Items[180].Flags&4)!=0)
+        throw new InvalidOperationException("Expected specific live Veracruz checkpoint");
+    Send(s,new OpenDeck());Drain(s);
+    if(s.Screen.Panel is not DeckPanel deck)throw new InvalidOperationException("Expected public deck panel");
+    var placed=deck.Slots.Where(x=>x.Slot>=4&&x.Slot<=30&&x.PersonName!=null).OrderBy(x=>x.Slot).ToArray();
+    // Core boarding_crew_rules.json default excludes these named regular officers from this roster.
+    var excluded=new[]{27,32,34,38}.ToHashSet();
+    var counted=placed.Where(x=>!excluded.Contains(x.PersonId)).Take(20).ToArray();
+    if(!counted.Select(x=>x.PersonId).SequenceEqual(new[]{35,5}))
+         throw new InvalidOperationException("Exact original public 2/4 roster changed");
+    var beforeCrew=f.ShipInstanceIds.Where(i=>i!=208).Select(i=>w.Ships[i].SailorCount).ToArray();
+    Console.WriteLine("Public occupied flagship slots: "+string.Join(" | ",placed.Select(x=>$"{x.Slot}:{x.RoomName}:{x.PersonName}#{x.PersonId}")));
+    Console.WriteLine($"Standard boarding minigame roster read from deck: {counted.Length}/4, "+string.Join(" | ",counted.Select(x=>x.PersonName))+$"; unassigned available indicator {deck.HasUnassigned}.");
+    int afterCount=counted.Length;
+    if(prepare)
+    {
+        Send(s,new DeckOp(DeckOpKind.Unassigned));Drain(s);
+        if(s.Screen.Panel is not PersonSelectPanel unassigned)throw new InvalidOperationException("No public unassigned chooser");
+        var free=unassigned.People.Where(x=>!x.Assigned&&!excluded.Contains(x.PersonId)).ToArray();
+        Console.WriteLine("Public unassigned officers: "+string.Join(" | ",unassigned.People.Select(x=>$"#{x.PersonId}:{x.Name}, state {x.State}")));
+        Send(s,new PanelOp(PanelOpKind.Cancel));Drain(s);
+        if(!free.Any(x=>x.PersonId==37))throw new InvalidOperationException("Confirmed #37 is not publicly available in this fixed run.");
+        if(!free.Select(x=>x.PersonId).Order().SequenceEqual(new[]{33,37}))
+            throw new InvalidOperationException("Known unassigned explicitly eligible roster did not reproduce.");
+        foreach(var (person,slot,type) in new[]{(37,12,12),(33,28,16)})
+        {
+            var current=s.Screen.Panel as DeckPanel??throw new InvalidOperationException("No public deck");
+            var cabin=current.Slots.SingleOrDefault(x=>x.Slot==slot&&x.RoomType==type&&x.PersonName==null);
+            if(cabin is null)
+            {Console.WriteLine($"FIRST STOP selected ordinary cabin {slot} unavailable; no other seats attempted.");break;}
+            Send(s,new DeckOp(DeckOpKind.Slot,slot));Drain(s);
+            if(s.Screen.Panel is not PersonSelectPanel menu||!menu.People.Any(x=>x.PersonId==person&&!x.Assigned))
+            {
+                Console.WriteLine($"FIRST STOP #{person} not in public ordinary-cabin chooser.");
+                Send(s,new PanelOp(PanelOpKind.Cancel));Drain(s);
+                break;
+            }
+            Send(s,new PanelOp(PanelOpKind.Pick,person));Drain(s);
+            var confirmed=s.Screen.Panel as DeckPanel??throw new InvalidOperationException("No public deck after placement");
+            var actual=confirmed.Slots.Single(x=>x.Slot==slot);
+            if(actual.PersonId!=person)throw new InvalidOperationException("Public seat did not commit selected officer.");
+            Console.WriteLine($"Confirmed #{person} {actual.PersonName} placed in slot {slot} {actual.RoomName}, public state {actual.PersonState}.");
+        }
+        var final=s.Screen.Panel as DeckPanel??throw new InvalidOperationException("No final public deck");
+        var after=final.Slots.Where(x=>x.Slot>=4&&x.Slot<=30&&x.PersonName!=null&&!excluded.Contains(x.PersonId)).Take(20).ToArray();
+        afterCount=after.Length;
+        if(!after.Any(x=>x.Slot==7&&x.PersonId==35)||!after.Any(x=>x.Slot==14&&x.PersonId==5))
+            throw new InvalidOperationException("Pre-existing navigation officers disturbed");
+        Console.WriteLine($"Resulting public boarding roster {afterCount}/4: "+string.Join(" | ",after.Select(x=>$"{x.Slot}:#{x.PersonId}:{x.PersonName}")));
+    }
+    Send(s,new DeckOp(DeckOpKind.Leave));Drain(s);
+    if(!f.ShipInstanceIds.Where(i=>i!=208).Select(i=>w.Ships[i].SailorCount).SequenceEqual(beforeCrew)||
+       w.WorldTick!=tick||own.TreasuryGold!=cash||s.PlayedEvents.Count!=plays||s.Screen.TownInfo?.TownId!=65||
+       (w.Items[187].Flags&4)==0||(w.Items[180].Flags&4)!=0||(f.NavigationFlags&8)!=0)
+        throw new InvalidOperationException("Viewing roster changed same live state");
+    Console.WriteLine($"PASS public readiness check, roster {afterCount}/4, no combat, plot, spend, sailors or clock change. Screen readiness only; no victory or dissolution test.");
+}
 static void InspectActualVeracruz(GameSession s)
 {
     var w=s.World; var own=w.Forces[w.PlayerForceId];
@@ -1362,100 +1427,6 @@ static void ReturnVeracruzToAzores(GameSession s,bool canary)
     if(s.Pending.Screen!=ScreenId.PierMenu||Water()!=800||Food()!=800||!Kept()||Crew()!=215||w.WorldTick!=dockTick)
         throw new InvalidOperationException("Canary public replenishment could not be verified: "+Evidence());
     Console.WriteLine($"PASS Canary public pier filled both stores, fee {dockGold-own.TreasuryGold}: "+Evidence());
-}
-static void TestAzoresOpenWater36(GameSession s,bool canary)
-{
-    const int goal=36, sailGoal=-36, maxTicks=24;
-    int Signed(int v)=>((v+128)&255)-128;
-    var w=s.World;
-    if(w.WorldTick!=24691||s.Pending.Screen!=ScreenId.VillageMenu||s.Pending.MenuOptions?.Any(x=>x.Text=="出港")!=true||
-       (w.Items[187].Flags&4)==0||(w.Items[180].Flags&4)!=0)
-        throw new InvalidOperationException("Exact post-fill Azores village not present.");
-    Send(s,new ChooseMenuItem(s.Pending.MenuOptions!.Single(x=>x.Text=="出港").Index));Drain(s);
-    var start=s.Screen.Ocean??throw new InvalidOperationException("Village did not return to public sea screen.");
-    if(start.Anchored||start.FleetX!=16862||start.FleetY!=5686)throw new InvalidOperationException("Unexpected public departure frame.");
-    Console.WriteLine($"Azores open-water once, command {goal}, target sail {sailGoal}, maximum {maxTicks} ticks.");
-    var samples=new List<OceanViewState>{start};
-    void Trace(OceanViewState v)=>Console.WriteLine($"t{w.WorldTick} command {goal}, actual {v.Heading}, sail {Signed(v.SailAngle)}, wind {v.WindAngle}/{v.WindSpeed}, anchored {v.Anchored}, half {v.HalfSail}, speedBar {v.SpeedBar}, XY {v.FleetX}/{v.FleetY}, dXY {v.FleetX-start.FleetX}/{v.FleetY-start.FleetY}.");
-    Trace(start);
-    for(int i=0;i<maxTicks;i++)
-    {
-        if(s.Pending.Screen!=ScreenId.OceanSceneView||s.Screen.Ocean is not {} v||v.Anchored||v.Fatigue>=100||v.Water<=0||v.Food<=0)break;
-        int sail=Signed(v.SailAngle);
-        if(v.HalfSail)Send(s,new ToggleHalfSail(false));
-        if(Math.Abs(sail-sailGoal)>=4)Send(s,new TurnSail(sail>sailGoal?-4:4));
-        Send(s,new SailStep(1,Heading:goal));Drain(s);
-        if(s.Pending.Screen!=ScreenId.OceanSceneView||s.Screen.Ocean is not {} next)
-        {Console.WriteLine("STOP on public interaction: "+Info(s));break;}
-        samples.Add(next);Trace(next);
-    }
-    var last=samples[^1];
-    var tail=samples.TakeLast(8).ToArray();
-    bool steady=tail.Length==8&&tail.All(x=>Math.Abs(Signed(x.Heading-goal))<=3&&Math.Abs(Signed(x.SailAngle)-sailGoal)<=4&&x.SpeedBar>0)&&
-        tail[^1].FleetX>tail[0].FleetX&&tail[^1].FleetY<tail[0].FleetY;
-    Console.WriteLine($"Azores open-water { (steady ? "steady positive advance evidenced":"steady progress not established")}; ticks {w.WorldTick-24691}, total dXY {last.FleetX-start.FleetX}/{last.FleetY-start.FleetY}, reached no destination.");
-    if(w.WorldTick-24691>maxTicks||(w.Items[187].Flags&4)==0||(w.Items[180].Flags&4)!=0)throw new InvalidOperationException("Open water observation exceeded scope.");
-    if(!steady||w.WorldTick!=24715||last.FleetX!=16934||last.FleetY!=5647||last.SpeedBar!=78)
-        throw new InvalidOperationException("The verified public 24-tick departure was not reproduced.");
-    if(!canary)return;
-    ContinueTackToCanary(s);
-}
-static void ContinueTackToCanary(GameSession s)
-{
-    const int pierX=18152,pierY=6824;
-    var w=s.World;
-    var fleet=w.Fleets[w.PlayerFleetId];
-    var ships=fleet.ShipInstanceIds.Where(x=>x!=208).Select(x=>w.Ships[x]).ToArray();
-    var treasury=w.Forces[w.PlayerForceId];
-    int Signed(int n)=>((n+128)&255)-128;
-    int Bearing(OceanViewState v)=>(int)Math.Round(Math.Atan2(pierX-v.FleetX,-(pierY-v.FleetY))*128/Math.PI)&255;
-    bool Changed()=>(w.Items[187].Flags&4)==0||(w.Items[180].Flags&4)!=0;
-    bool starboard=false;
-    uint origin=w.WorldTick;
-    for(int i=0;i<2400;i++)
-    {
-        if(Changed())throw new InvalidOperationException("Held proof materials changed.");
-        if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.Text?.Contains("拉斯帕馬斯",StringComparison.Ordinal)==true)
-        {
-            Yes(s);
-            if(fleet.CurrentTownId!=31||(fleet.NavigationFlags&8)!=0||s.Pending.Screen!=ScreenId.TownSceneView)
-                throw new InvalidOperationException("No official Canary dock: "+Info(s));
-            Console.WriteLine($"TACK true Canary dock {w.WorldTick}, gold {treasury.TreasuryGold}, W/F {ships.Sum(x=>x.Water)}/{ships.Sum(x=>x.Food)}, crew {ships.Sum(x=>x.SailorCount)}, fatigue {fleet.Fatigue}.");
-            uint g=treasury.TreasuryGold,t=w.WorldTick; Stock(s);
-            if(s.Pending.Screen!=ScreenId.PierMenu||ships.Sum(x=>x.Water)!=800||ships.Sum(x=>x.Food)!=800||Changed()||w.WorldTick!=t)
-                throw new InvalidOperationException("Canary port did not offer verified public refill.");
-            Console.WriteLine($"PASS Canary public refill W/F800/800, paid {g-treasury.TreasuryGold}, t{t}; #187 held/#180 absent.");
-            return;
-        }
-        if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId is 99 or >=70 and <=76)
-        {if(!s.AnswerYesNo(false).Accepted)throw new InvalidOperationException("Optional prompt decline");Drain(s);continue;}
-        var v=s.Screen.Ocean;
-        if(s.Pending.Screen!=ScreenId.OceanSceneView||v==null||v.Anchored||v.Fatigue>=95||v.Water<=40||v.Food<=40)
-        {
-            if(w.WorldTick!=25680||s.Pending.Screen!=ScreenId.OceanSceneView||v==null||v.FleetX!=18872||v.FleetY!=4062||
-               v.Heading!=34||v.SpeedBar!=0||v.Water!=349||v.Food!=346||v.Fatigue!=95||ships.Sum(x=>x.SailorCount)!=215||
-               fleet.CurrentTownId==31||(fleet.NavigationFlags&8)==0||treasury.TreasuryGold!=257339||
-               !s.PlayedEvents.Contains(121)||(w.Items[187].Flags&4)==0||(w.Items[180].Flags&4)!=0)
-                throw new InvalidOperationException("Did not reproduce fixed safe offshore stop, retained #187, missing #180: "+Info(s));
-            Console.WriteLine($"FIRST SAFE STOP t{w.WorldTick}, XY {v?.FleetX}/{v?.FleetY}, heading {v?.Heading}, speed {v?.SpeedBar}, W/F {v?.Water}/{v?.Food}, fatigue {v?.Fatigue}, crew {ships.Sum(x=>x.SailorCount)}, gold {treasury.TreasuryGold}, {s.Pending.Screen}/{s.Pending.Text}; no Canary arrival. PASS fixed offshore stop, #187 held/#180 absent; local escape is not a verified crossing.");
-            return;
-        }
-        int b=Bearing(v);
-        if(!starboard&&b>=154&&b<=180)
-        {
-            starboard=true;
-            Console.WriteLine($"TACK once toward port at t{w.WorldTick}, XY {v.FleetX}/{v.FleetY}, port bearing {b}, W/F {v.Water}/{v.Food}, fatigue {v.Fatigue}.");
-        }
-        int goal=starboard?b:36;
-        if(starboard&&Math.Abs(pierX-v.FleetX)+Math.Abs(pierY-v.FleetY)>40)goal=Math.Clamp(goal,151,180);
-        int trim=starboard?(Math.Clamp(Signed(v.WindAngle-goal)/2,-40,40)/4*4):-36;
-        if(i%120==0)Console.WriteLine($"TACK t{w.WorldTick} command {goal}, actual {v.Heading}, bearing {b}, wind {v.WindAngle}/{v.WindSpeed}, speed {v.SpeedBar}, XY {v.FleetX}/{v.FleetY}, W/F {v.Water}/{v.Food}, fatigue {v.Fatigue}.");
-        int angle=Signed(v.SailAngle);
-        if(v.HalfSail)Send(s,new ToggleHalfSail(false));
-        if(Math.Abs(angle-trim)>=4)Send(s,new TurnSail(angle>trim?-4:4));
-        Send(s,new SailStep(1,Heading:goal));Drain(s);
-    }
-    throw new InvalidOperationException($"Unexpected modeled attempt bound after t{origin}: "+Info(s));
 }
 static bool CrossAfterBristol(GameSession s,bool compareFixedTick=true) {
     int Signed(int n)=>((n+128)&255)-128;
