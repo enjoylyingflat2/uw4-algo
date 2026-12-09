@@ -15,7 +15,7 @@
 
 自動步進只用當前風向，不把晴／暴風直接乘進航速。800×800 海格、半年季節和風偏移可改逆風分類；每步先過世界時鐘再走船，所以午夜斷糧可在位移前取消自動航行。輸出分開記「無干擾估時」和「遇敵、風暴磨損、物資耗盡能否續跑」。見 `SailingRules.ConditionsAt`、`OceanFlow.cs`、`SeaHazardRules.cs`。
 
-**自動抵達邊界：** [`AutoSailTick`](https://github.com/enjoylyingflat2/uw4-game/blob/df589d12e05e0310e9b1ba2cd5129d680f414112/src/Uw4.Core/Sailing/SailingRules.AutoSail.cs#L164-L225) 到達終點和中繼點不同。給定 A=0、中繼 B=10、終港 C=30，每 tick 固定配額10：第1 tick 配額恰好扣完，目標換 C、位置仍0；第2 tick 按對 B 的距離算已走10，立刻對齊 C 並寫到港。用普通插值會錯算3 ticks。這是讀碼定點，不是實港測速。
+**自動抵達邊界：** [`AutoSailTick`](https://github.com/enjoylyingflat2/uw4-game/blob/df589d12e05e0310e9b1ba2cd5129d680f414112/src/Uw4.Core/Sailing/SailingRules.AutoSail.cs#L164-L225) 到達終點和中繼點不同。給定 A=0、中繼 B=10、終港 C=30，每 tick 固定配額10：第1 tick 配額恰好扣完，目標換 C、位置仍0；第2 tick 按對 B 的距離算已走10，立刻對齊 C 並寫到港。用普通插值會錯算3 ticks。這是定點例，不是實港測速。
 
 **可呼叫：** [`AutoSailBudgetProjection.Evaluate`](../../calculators/AutoSailBudgetProjection.cs) 算單 tick 的自航預算。雲端 `dotnet run --project checks/auto-sail-budget/Smoke.csproj -c Release` 7 項全過，涵蓋逆風 96／160 邊界、人力減半、疲勞 49／50、划槳與逐帆取整。程式對照的 Core 檔在 `dd96b814` 與 `ca9c21d2` blob 相同。這不是到港時間；沒有執行 Core 航行或新種子。
 
@@ -32,5 +32,7 @@
 - `SupplyVillageRules:Supply,MenuItems` 把每船水、糧各覆寫成 50×物資艙，不是相加。村莊補給、住宿、修理和招募是分開的，路線不能把它們視為同一服務。
 
 **可呼叫的逐日補給：** [`DailyProvisionProjection.Evaluate`](../../calculators/DailyProvisionProjection.cs) 以各船當日需求量為情境輸入，模擬逐船扣水糧、向同隊借、鼠患扣糧，分開回傳「本船用前不足」與「借完仍有缺口」。前者影響疲勞的加項，不等於完整疲勞預測。`dotnet run --project checks/daily-provisions/Smoke.csproj -c Release` 在雲端 6 項全過，含對照既有不均配狀態、鼠患先後和在港不扣。未重跑 Core；消耗需求的合法分布、實際航時和天候另算，不讀正式局 RNG。
+
+**單步位移可呼叫：** [`AutoSailMovementProjection.Evaluate`](../../calculators/AutoSailMovementProjection.cs) 以已按航向排序的節點、目前位置、目標索引與單 tick 預算算出新座標、下一目標、是否到達本段終點（不是已停泊）。雲端 8 項獨立檢查全過；另抽取 `dd96b814` 的原 `AutoSailTick` 和 `OriginalMath`，替換世界、風與 UI 依賴，以 2 個邊界例和 6,000 個固定生成的座標例逐值對照，位置、到達和目標索引全符。這不是遊戲種子或完整 Core 海程；多港停泊、天候中斷與總天數尚未驗。
 
 **證據：** [實測與可重跑測例](https://github.com/enjoylyingflat2/uw4-algo/blob/c6015f4edcf4ae6319f93bc567ea159110fc38d8/docs/systems/navigation-supply.md)（Core `5428524b`）；[新版出港讀碼與原版審計引用](https://github.com/enjoylyingflat2/uw4-algo/blob/c115f6553b54fb6b9b20c807bcaafd740bc2a907/docs/systems/navigation-supply.md)；[自動航行公式](https://github.com/enjoylyingflat2/uw4-game/blob/d380ba6b8a015df6ba54770207d4a96e0a6e9541/src/Uw4.Core/Sailing/SailingRules.AutoSail.cs)。自動／手動估時案例與干擾仍待對拍。
