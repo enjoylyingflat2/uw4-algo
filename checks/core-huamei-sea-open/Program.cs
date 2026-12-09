@@ -52,7 +52,7 @@ bool MainFleet(int person)=>w.Persons[person].ForceId==w.PlayerForceId&&!w.Fleet
 Check(w.WorldTick==1354&&f.CurrentTownId==49&&s.PlayedEvents.Contains(141)&&s.PlayedEvents.Contains(142)&&MainFleet(28),"same confirmed Manila E141");
 Check(MainFleet(14)&&!MainFleet(25)&&(w.Items[178].Flags&4)==0,"James present and no Sevi/material at start");
 if(args.Length==1){Console.WriteLine("PASS original Manila t1354 E141/E142, #28 retained, E134/#178 absent.");return;}
-Check(args.Length==2&&args[1] is "calicut-sevi" or "basra-al" or "basra-al-e40-accept" or "osaka-sakura" or "basra-al-muscat-refit" or "hormuz-public-ui" or "basra-public-ui" or "basra-return56" or "basra-return-shares","known continuation mode");
+Check(args.Length==2&&args[1] is "calicut-sevi" or "basra-al" or "basra-al-e40-accept" or "osaka-sakura" or "basra-al-muscat-refit" or "hormuz-public-ui" or "basra-public-ui" or "basra-return56" or "basra-return-shares" or "malacca-control" or "malacca-contract","known continuation mode");
 if(s.Pending.Screen==ScreenId.PlazaMenu){Send(new LeaveFacility());Dialogs();}
 if(args[1]=="osaka-sakura")
 {
@@ -72,6 +72,28 @@ uint baseGold=force.TreasuryGold;
 Console.WriteLine($"Continuation starts t{w.WorldTick}, public gold {s.Screen.TownInfo?.TreasuryGold}; W/F/C {ship.Water}/{ship.Food}/{ship.SailorCount}; fatigue {f.Fatigue}.");
 if(!Hop(48,"汶萊",new[]{(33208,8488),(32440,9656)},true))return;
 if(!Hop(47,"麻六甲",new[]{(32152,9688),(31720,10024),(31400,9832),(31320,9736)},true))return;
+if(args[1] is "malacca-control" or "malacca-contract")
+{
+ bool buy=args[1]=="malacca-contract";
+ int shares()=>w.Towns[47].ForceShares.Where(x=>x.ForceId==w.PlayerForceId).Sum(x=>x.SharePercent);
+ Check(w.WorldTick==2329&&force.TreasuryGold==38594&&f.CurrentTownId==47&&(w.Items[178].Flags&4)==0,"same live Malacca anchor");
+ Console.WriteLine($"Initial {s.Pending.Screen}, facilities {string.Join(",",s.Screen.TownInfo!.FacilityOpen.Select((x,i)=>x?i:-1).Where(i=>i>=0))}, own {shares()}, regional {force.SeaAreaInfluence[4]}");
+ int facility=s.Screen.TownInfo!.FacilityOpen[7]?7:6;
+ Send(new EnterFacility(facility)); Dialogs();
+ Console.WriteLine($"Contract facility {facility}: {s.Pending.Screen} {s.Pending.Text}");
+ Check(s.Pending.Screen==ScreenId.PalaceMenu,"public palace menu");
+ Send(new ChooseMenuItem(0)); Dialogs();
+ var pad=s.Screen.InvestmentPad;
+ Console.WriteLine($"Contract quote: {s.Pending.Screen}, minimum {pad?.MinAmount}, step {pad?.Step}, max {pad?.MaxAmount}; {string.Join(" | ",s.DialogLog.TakeLast(3).Select(x=>x.Text))}");
+ if(pad!=null) { Send(new CommercialInvest(buy?pad.MinAmount:0)); Dialogs(); }
+ if(s.Pending.Screen==ScreenId.PalaceMenu){Send(new ChooseMenuItem(7));Dialogs();}
+ for(int j=0;j<2 && s.Pending.Screen==ScreenId.TownSceneView;j++) { Send(new EnterFacility(1)); Dialogs(); Console.WriteLine($"Market entry {j+1}: {s.Pending.Screen} {s.Pending.Text}"); if(s.Pending.Screen==ScreenId.TradeMenu){Send(new SelectTradeMenu(0));Dialogs();Console.WriteLine($"Market buy list: {s.Pending.Screen} {s.Pending.Text}");} }
+ Check(pad is {MinAmount:1450,Step:1450,MaxAmount:29000}&&w.WorldTick==(buy?2377:2329)&&force.TreasuryGold==(buy?37144:38594)&&shares()==(buy?1:0)&&force.SeaAreaInfluence[4]==(buy?3:0),"contract branch exact public cost and benefit");
+ Console.WriteLine($"Result t{w.WorldTick}, cash {force.TreasuryGold}, own {shares()}, regional {force.SeaAreaInfluence[4]}, {s.Pending.Screen}: {s.Pending.Text}, offers {s.Screen.Trading?.Offers.Count}; {string.Join(" | ",s.DialogLog.TakeLast(4).Select(x=>x.Text))}");
+ if(s.Screen.Trading!=null) foreach(var o in s.Screen.Trading.Offers) Console.WriteLine(o);
+ Check(!s.PlayedEvents.Contains(263)&&(w.Items[178].Flags&4)==0,"not a proof or E263");
+ return;
+}
 if(!Hop(80,"阿鎮",new[]{(31224,9720),(30856,9352),(30792,9400)},true))return;
 if(!Hop(44,"錫蘭",new[]{(30856,9352),(29160,9352),(28856,9384),(28856,9256)},true))return;
 if(!Hop(42,"卡利亥特",new[]{(28456,9144),(28440,8853)},true))return;
