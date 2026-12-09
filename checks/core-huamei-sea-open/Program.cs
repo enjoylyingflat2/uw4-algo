@@ -52,7 +52,7 @@ bool MainFleet(int person)=>w.Persons[person].ForceId==w.PlayerForceId&&!w.Fleet
 Check(w.WorldTick==1354&&f.CurrentTownId==49&&s.PlayedEvents.Contains(141)&&s.PlayedEvents.Contains(142)&&MainFleet(28),"same confirmed Manila E141");
 Check(MainFleet(14)&&!MainFleet(25)&&(w.Items[178].Flags&4)==0,"James present and no Sevi/material at start");
 if(args.Length==1){Console.WriteLine("PASS original Manila t1354 E141/E142, #28 retained, E134/#178 absent.");return;}
-Check(args.Length==2&&args[1] is "calicut-sevi" or "basra-al" or "basra-al-e40-accept" or "osaka-sakura" or "basra-al-muscat-refit" or "hormuz-public-ui" or "basra-public-ui" or "basra-return56" or "basra-return-shares" or "malacca-control" or "malacca-contract","known continuation mode");
+Check(args.Length==2&&args[1] is "calicut-sevi" or "basra-al" or "basra-al-e40-accept" or "osaka-sakura" or "basra-al-muscat-refit" or "hormuz-public-ui" or "basra-public-ui" or "basra-return56" or "basra-return-shares" or "malacca-control" or "malacca-contract" or "jakarta69","known continuation mode");
 if(s.Pending.Screen==ScreenId.PlazaMenu){Send(new LeaveFacility());Dialogs();}
 if(args[1]=="osaka-sakura")
 {
@@ -71,6 +71,34 @@ if(args[1]=="osaka-sakura")
 uint baseGold=force.TreasuryGold;
 Console.WriteLine($"Continuation starts t{w.WorldTick}, public gold {s.Screen.TownInfo?.TreasuryGold}; W/F/C {ship.Water}/{ship.Food}/{ship.SailorCount}; fatigue {f.Fatigue}.");
 if(!Hop(48,"汶萊",new[]{(33208,8488),(32440,9656)},true))return;
+if(args[1]=="jakarta69")
+{
+ Check(w.WorldTick==1766&&f.CurrentTownId==48&&force.TreasuryGold==38772&&(w.Items[168].Flags&4)==0,"real Brunei anchor");
+ Send(new OpenRouteMap());Dialogs();Send(new SwitchRouteMapArea(4));Dialogs();
+ var chart=s.Screen.RouteMap!;
+ var frame=chart.Frame!;
+ var r=frame.Routes.SingleOrDefault(l=>l.RouteId==69);
+ bool Visible((int X,int Y) p)=>p.X is >=16 and <624&&p.Y is >=64 and <464&&
+     !frame.Fog.Any(a=>p.X>=a.X&&p.X<a.X+a.W&&p.Y>=a.Y&&p.Y<a.Y+a.H);
+ bool seen=r is {Points.Count:4}&&r.Points.All(Visible);
+ Console.WriteLine($"JAKARTA69 public visible={seen}, chart {chart.AreaName}, points={string.Join(";",r?.Points??Array.Empty<(int,int)>())}; branches={string.Join(",",frame.Routes.Select(r=>r.RouteId))}.");
+ Send(new CloseRouteMap());Dialogs();
+ Check(w.WorldTick==1766&&force.TreasuryGold==38772,"read-only map check");
+ Check(seen,"route 69 and all chart points are public");
+ var via=r!.Points.Skip(1).Select(p=>
+        (X:chart.Left+(int)Math.Round((p.X-16+0.5)*chart.Width/608),
+         Y:chart.Top+(int)Math.Round((p.Y-64+0.5)*chart.Height/400))).ToArray();
+ int leg=0;uint bestAt=1766;double best=double.MaxValue;
+ bool arrived=Hop(50,"雅加達",via,continuation:true,stop:v=>{
+     var p=via[leg];if(leg<via.Length-1&&Math.Abs(p.X-v.FleetX)<=8&&Math.Abs(p.Y-v.FleetY)<=8){p=via[++leg];best=double.MaxValue;}
+     double d=Math.Sqrt(Math.Pow(p.X-v.FleetX,2)+Math.Pow(p.Y-v.FleetY,2));
+     if(d+16<best){best=d;bestAt=w.WorldTick;}
+     return w.WorldTick-bestAt>=96||w.WorldTick-1766>960||v.Water<25||v.Food<25;
+ });
+ Check(!arrived&&w.WorldTick==2351&&ship.Water==81&&ship.Food==83&&ship.SailorCount==57&&f.Fatigue==16&&force.TreasuryGold==38594&&(w.Items[168].Flags&4)==0, "fixed public Jakarta attempt safely stopped offshore; no map obtained");
+ Console.WriteLine("PASS known Jakarta route-69 stop, not a port closure or proof.");
+ return;
+}
 if(!Hop(47,"麻六甲",new[]{(32152,9688),(31720,10024),(31400,9832),(31320,9736)},true))return;
 if(args[1] is "malacca-control" or "malacca-contract")
 {
