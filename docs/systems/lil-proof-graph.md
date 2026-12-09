@@ -18,10 +18,10 @@
 
 | 北海染料上游 | 能否新設旗 #28 |
 |---|---|
-| E28 | 玩家與克利福德的外交狀態須為 2；勢力 #4、#7 均存在，且均從屬玩家。腳本 i260 設旗。 |
+| E28 | 玩家與克利福德的外交狀態**不等於 2**；勢力 #4、#7 均存在，且均**未**從屬玩家（前三個條件屬 c0，要求結果 0）。腳本 i260 設旗。 |
 | E69 | 北海進港、克利福德滅亡、玩家北海影響力第一；**E63 已完成就不觸發**。E28 未完成才在 i30 設旗。 |
 | E70 | 北海進港、克利福德從屬玩家、玩家北海影響力第一。E28 未完成才在 i118 設旗；若 E63 已完成，先依旗走歸還真證／地圖流程（i19–108）。 |
 
-E63 本身要求 E28 已完成，所以自然流程的 E70 **歸還支線不會重新設染料旗**。E63 驗的是每區「真證 OR 地圖」，E72 驗的才是七件真證均在手；歸還地圖不等於歸還真證。規劃時分開追蹤事件完成、世界旗、目前持有物，不用「曾拿到」代替。此段按 [觸發表](https://github.com/enjoylyingflat2/uw4-game/blob/dd96b81408e8e2dd0a79388c8728e685b42c9844/data/event_all_triggers_2.json)、[腳本](https://github.com/enjoylyingflat2/uw4-game/blob/dd96b81408e8e2dd0a79388c8728e685b42c9844/data/event_all_scripts_2.json) 與 [opcode 4.1](https://github.com/enjoylyingflat2/uw4-game/blob/dd96b81408e8e2dd0a79388c8728e685b42c9844/src/Uw4.Core/Events/EventEngine.cs#L532-L540) 靜態核對；JSON `flag_test` 在 4.1 是測事件記錄，27→E28、62→E63，不是測世界旗。
+E63 本身要求 E28 已完成、克利福德仍存在，所以自然流程的 E70 **歸還支線不會重新設染料旗**。E63 驗的是每區「真證 OR 地圖」，E72 驗的才是七件真證均在手；歸還地圖不等於歸還真證。規劃時分開追蹤事件完成、世界旗、目前持有物，不用「曾拿到」代替。此段按 [觸發表](https://github.com/enjoylyingflat2/uw4-game/blob/dd96b81408e8e2dd0a79388c8728e685b42c9844/data/event_all_triggers_2.json)、[腳本](https://github.com/enjoylyingflat2/uw4-game/blob/dd96b81408e8e2dd0a79388c8728e685b42c9844/data/event_all_scripts_2.json) 與 [opcode 4.1](https://github.com/enjoylyingflat2/uw4-game/blob/dd96b81408e8e2dd0a79388c8728e685b42c9844/src/Uw4.Core/Events/EventEngine.cs#L532-L540) 靜態核對；JSON `flag_test` 在 4.1 是測事件記錄，27→E28、62→E63，不是測世界旗。
 
 **證據與範圍：** 固定 Core `0132cf31779b143fb459e90da81ffb80f49471c4` 的 [觸發表](https://github.com/enjoylyingflat2/uw4-game/blob/0132cf31779b143fb459e90da81ffb80f49471c4/data/event_all_triggers_2.json)、[腳本](https://github.com/enjoylyingflat2/uw4-game/blob/0132cf31779b143fb459e90da81ffb80f49471c4/data/event_all_scripts_2.json)。細節見[地中海](lil-mediterranean-proof.md)、[印度洋](lil-indian-ocean-proof.md)、[東南亞](lil-southeast-asia-proof.md)、[新大陸](lil-newworld-proof.md)、[結局](lil-ending-gate.md)。全七區的材料與合成入口已列，北海各路實際成本、東亞完整上游、索法拉兩支腳本條件與 E63 後物件去向仍待對照；**未做同局通關或定點實測，不作速度成績**。
