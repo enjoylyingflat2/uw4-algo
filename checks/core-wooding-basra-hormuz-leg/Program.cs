@@ -212,6 +212,7 @@ foreach(bool buy in new[]{false,true})
     if(eastAfrica) ReachEastAfrica(s,eastGeorge,eastAlex);
     if(continueWest) ReachSocotra(s,skipKarachi,mogadishu,sofala,george,georgeRefit,skipLuandaRest,north,fullNorth,tackNorth,toIberia,toLisbon,toMed,toAlex);
     if(returning){
+        int beforeReturn=s.EventScans.Count;
         void Back(int id,string name,params (int,int)[] path)=>ManualLeg(s,id,name,path,0,0,0,0,harborManeuver:true,returnEncounter:true);
         try {
         Back(20,"克里特",(22872,6008),(22808,6056));
@@ -223,6 +224,12 @@ foreach(bool buy in new[]{false,true})
         } catch(ReturnEncounterStop stop) {
           if(stop.Tick!=(eastAlex?16622u:15784u)||w.WorldTick!=(eastAlex?16742u:15904u)||stop.Encounters!=(eastAlex?1:2)||stop.Frames!=360||s.Screen.InNavalBattle!=true||s.PlayedEvents.Contains(12)||(w.Items[182].Flags&4)!=0)
             throw new Exception($"Return boundary changed: {Info(s)}",stop);
+          if(!eastAlex) {
+            var sightings=s.EventScans.Skip(beforeReturn).Where(e=>e.Kind==3&&e.W4==9).Select(e=>(e.W1,e.W3)).ToArray();
+            if(sightings.Length!=2||sightings[0]!=(32,64)||sightings[1]!=(13,44)||s.PlayedEvents.Count(e=>e==31)!=1)
+                throw new Exception($"West return sightings changed: {string.Join(", ",sightings)}.",stop);
+            Console.WriteLine("West return: another Turkish fleet #32/64 triggered E31 once; first sight of #13/44 causes the second battle before the first dock.");
+          }
           Console.WriteLine($"PASS {modeArg}: true battle unresolved, no false landing or proof. World tick {w.WorldTick}, cash {gold.TreasuryGold}.");
         }
     }
@@ -942,4 +949,3 @@ static void Drain(GameSession s)
     throw new InvalidOperationException("Dialogue limit reached");
 }
 
-sealed class ReturnEncounterStop(uint tick,int frames,int encounters): Exception {public uint Tick=>tick; public int Frames=>frames; public int Encounters=>encounters;}
