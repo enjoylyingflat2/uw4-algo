@@ -1612,16 +1612,140 @@ WestHop(0,"倫敦",new[]{(20936,3992),(20472,3992),(20136,4280)}); Do(new EnterF
             Console.WriteLine($"EARLY STAGE Saint John t{w.WorldTick} after {w.WorldTick-stageFrom}, armed {Armed().Length}, hulls {Hulls()}, fatigue {fleet.Fatigue}, NW {gold.SeaAreaInfluence[6]}, #187 True, relations 0/0");
             Need(Armed().Length==5,"five live cannon-5 war ships (ready >=65 crew / >=40 HP and >=3 gun rooms)");
             if(args.Contains("--e88-early-peace-market"))E88EarlyMarket();
+            if(args.Contains("--terminal-newworld-proof")){
+                bool Gone(int id)=>w.Forces[id].CapitalTownId==98&&!w.Towns.Select((_,i)=>i).Any(i=>EnemyShare(i,id)>0)
+                    &&!w.Fleets.Any(f=>(f.NavigationFlags&1)==0&&f.CommanderPersonId<w.Persons.Length&&w.Persons[f.CommanderPersonId].ForceId==id);
+                bool Street67=s.Pending.Screen==ScreenId.TownSceneView&&fleet.CurrentTownId==67&&(fleet.NavigationFlags&8)==0;
+                bool TrueE88=s.PlayedEvents.Contains(88)&&(w.EventFlags[50/32]&(1u<<(50%32)))!=0;
+                if(Gone(18)&&Gone(19)&&Street67&&TrueE88){
+                    if(args.Contains("--return-with-true-198"))RunNewWorldProofFromE88Berth(card=>AtlanticReturn(card));
+                    else RunNewWorldProofFromE88Berth();
+                }else Console.WriteLine($"TERMINAL deferred t{w.WorldTick}; actual #18 gone {Gone(18)}, #19 gone {Gone(19)}, street #67 {Street67}, E88/flag50 {TrueE88}");
+            }
             return;
         }
         if(args.Contains("--east-return"))AtlanticReturn();
     }
 
-    void AtlanticReturn()
+    // Called only from a genuine Porto Velho street checkpoint after E88.
+    // Omitting the return callback stops at the verified proof card.
+    void RunNewWorldProofFromE88Berth(Action<FoundItemView>? onActualProofAtRefill = null)
     {
+        if(!args.Contains("--terminal-newworld-proof"))return;
+        Need(onActualProofAtRefill is null || args.Contains("--return-with-true-198"),"explicit opt-in required before attempting a full true-proof return");
+        const int port=67, refill=65, proof=198;
+        int[] five={192,193,194,196,197};
+        bool Docked(int id)=>s.Pending.Screen==ScreenId.TownSceneView&&fleet.CurrentTownId==id&&(fleet.NavigationFlags&8)==0;
+        bool HasE88Flag()=>(w.EventFlags[50/32]&(1u<<(50%32)))!=0;
+        bool Visible(int id,int facility)=>(w.Towns[id].FacilityBitmask&(1u<<facility))!=0;
+        Need(Docked(port)&&w.Forces[18].CapitalTownId==98&&w.Forces[19].CapitalTownId==98
+            &&s.PlayedEvents.Contains(88)&&HasE88Flag()
+            &&new[]{18,19}.All(id=>!w.Towns.Select((_,i)=>i).Any(i=>EnemyShare(i,id)>0)&&!w.Fleets.Any(f=>(f.NavigationFlags&1)==0&&f.CommanderPersonId<w.Persons.Length&&w.Persons[f.CommanderPersonId].ForceId==id))
+            &&five.All(Have)&&Have(187)&&!Have(161)&&!Have(proof),"terminal requires true Porto Velho berth, both forces gone, E88, five proofs and #187");
+        Need(Visible(port,8)&&Visible(port,11)&&Visible(port,3),"terminal requires actual inn, gate and pier signs");
+
+        Console.WriteLine($"TERMINAL E88 t{w.WorldTick} at {port}");
+
+        if(!s.PlayedEvents.Contains(159))Do(new EnterFacility(8));
+        if(s.Pending.Screen==ScreenId.InnMenu)Do(new SelectInnMenu(2));
+        if(!s.PlayedEvents.Contains(89)&&Docked(port)){
+            Do(new EnterFacility(8));
+            if(s.Pending.Screen==ScreenId.InnMenu)Do(new SelectInnMenu(2));
+        }
+        Need(Docked(port)&&s.PlayedEvents.Contains(159)&&s.PlayedEvents.Contains(89)&&!s.PlayedEvents.Contains(90),"true E159 inn and E89 street chain");
+        if(!Have(180))Do(new EnterFacility(11));
+        Need(Docked(port)&&Have(180)&&Have(187),"gate grants actual #180; completion flag is not required");
+        Console.WriteLine($"TERMINAL #180 t{w.WorldTick}, E161 recorded {s.PlayedEvents.Contains(161)}");
+        Do(new EnterFacility(3));
+        var goal=w.Items[proof];
+        Need(Docked(port)&&Have(161)&&!Have(180)&&!Have(187)
+            &&(goal.Flags&1)!=0&&(goal.Flags&2)==0,"E263 returned to street with #161 and #198 eligible");
+        Need(goal.PosX==9192&&goal.PosY==7192,"live #198 changed location: do not follow unverified coastal route");
+        Console.WriteLine($"TERMINAL E263 t{w.WorldTick} #161 held, #198 flags={goal.Flags}, pos={goal.PosX}/{goal.PosY}");
+
+        // Re-entering the pier after E263 is essential: the event did not run PierFlow.
+        Hop(refill,"委拉克路斯",new[]{(11096,8936),(10472,7672),(10248,7544),(9320,7816),(9304,7832)},maneuver:true,maxTicks:4700);
+        Need(Docked(refill),"terminal requires actual Veracruz supply berth");
+        Do(new EnterFacility(3));
+        for(int n=0;s.Pending.Kind==PendingKind.YesNo&&n<8;n++){
+            Need(s.Pending.MsgId is 54 or 99,"unexpected pier confirmation");
+            Answer(s.Pending.MsgId==54);
+        }
+        Need(s.Pending.Screen==ScreenId.PierMenu,"terminal public refill at Veracruz");
+        var active=fleet.ShipInstanceIds.Where(id=>id<100).Select(id=>w.Ships[id]).ToArray();
+        Need(active.Length>0&&active.All(h=>h.Water>0&&h.Food>0&&h.SailorCount>0),"per-hull provisions before #198");
+        Console.WriteLine($"TERMINAL departure t{w.WorldTick} fatigue {fleet.Fatigue}, stores "+string.Join("|",active.Select(h=>$"{h.Water}/{h.Food}/{h.SailorCount}")));
+        Do(new SelectPierMenu(0)); Do(new SelectDepartMenu(0));
+        (int X,int Y)[] route=[(9320,7816),(9300,7640),(9264,7480),(9248,7384),(9232,7248),(9220,7192)];
+        int leg=0;
+        static long Dist2(int x,int y,int a,int b)=>(long)(x-a)*(x-a)+(long)(y-b)*(y-b);
+        for(int step=0;step<3500;step++){
+            var view=s.Screen.Ocean;
+            Need(s.Pending.Screen==ScreenId.OceanSceneView&&s.Pending.Kind==PendingKind.Action&&view!=null&&view.Water>0&&view.Food>0,
+                $"terminal coastal approach interrupted at {fleet.PosX}/{fleet.PosY}, stores {view?.Water}/{view?.Food}");
+            int x=fleet.PosX,y=fleet.PosY;
+            if(Dist2(x,y,goal.PosX,goal.PosY)<=30*30){
+                uint start=w.WorldTick;
+                Do(new OpenExplore());
+                int r=s.Screen.Ocean?.Scene?.SearchRadius??0;
+                Need(s.Pending.Kind==PendingKind.YesNo&&r>=32&&Dist2(x,y,goal.PosX,goal.PosY)<=(long)r*r,"public search confirmation and live radius");
+                for(int i=0;i<proof;i++){
+                    var other=w.Items[i];
+                    Need((other.Flags&3)!=1||other.PosX<0||other.PosY<0||Dist2(x,y,other.PosX,other.PosY)>(long)r*r,
+                        $"eligible lower item #{i} would win this search");
+                }
+                Need(s.AnswerYesNo(true).Accepted,"accept real proof search");
+                FoundItemView? card=null;
+                for(int k=0;s.Pending.Kind==PendingKind.EventDialog&&k<180;k++){
+                    if(s.Screen.FoundItem is {} found){
+                        Need(found.ItemId==proof&&found.Hegemony,"actual #198 Hegemony found card");
+                        card=found;
+                    }
+                    Need(s.Submit(new AdvanceDialog()).Accepted,"advance and close proof card");
+                }
+                Need(card is {ItemId:198,Hegemony:true}&&Have(proof)&&five.All(Have)&&s.Pending.Screen==ScreenId.OceanSceneView
+                    &&s.Pending.Kind==PendingKind.Action&&w.WorldTick==start,"#198 retained after card, no invented award/time");
+                Console.WriteLine($"TERMINAL #198 t{w.WorldTick} FoundItem {proof}, live position {x}/{y}, radius {r}, five earlier retained, India #195 {Have(195)}");
+                if(onActualProofAtRefill is not null){
+                    // Reverse the surveyed coastal geometry; wind, clearance and arrival must be established live.
+                    Hop(refill,"委拉克路斯",new[]{(9232,7248),(9248,7384),(9264,7480),(9300,7640),(9320,7816),(9304,7832)},maneuver:true,atSea:true,maxTicks:3500);
+                    Need(Docked(refill)&&Have(161)&&Have(proof)&&!Have(180)&&!Have(187)&&five.All(Have),"actual post-search Veracruz berth before Atlantic continuation");
+                    onActualProofAtRefill(card!);
+                }
+                return;
+            }
+            var p=route[leg];
+            if(leg<route.Length-1&&Math.Abs(p.X-x)<=5&&Math.Abs(p.Y-y)<=5)p=route[++leg];
+            int heading=(int)Math.Round(Math.Atan2(p.X-x,-(p.Y-y))*128/Math.PI)&255;
+            bool turn=Math.Abs(Signed(heading-view!.Heading))>=12;
+            if(view.HalfSail!=turn)Do(new ToggleHalfSail(turn));
+            int trim=turn?64:Math.Clamp(Signed(view.WindAngle-heading)/2,-40,40)/4*4;
+            int sail=Signed(view.SailAngle);
+            if(sail!=trim)Do(new TurnSail(sail>trim?-4:4));
+            Do(new SailStep(1,Heading:heading));
+            while(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId is 99 or >=70 and <=76)Answer(false);
+        }
+        Need(false,"no safe coastal search point before safety bound");
+    }
+
+
+    // The New World caller must capture the actual search result card (not a constructed value),
+    // close it, and reach one of the already-supported berths by public actions before passing it here.
+    void AtlanticReturn(FoundItemView? observedNewWorldProof = null)
+    {
+        bool trueNewWorldReturn=observedNewWorldProof is not null;
+        if(trueNewWorldReturn)
+        {
+            Need(args.Contains("--return-with-true-198")&&observedNewWorldProof is {ItemId:198,Hegemony:true}&&Have(198)&&Have(161)&&!Have(180)&&!Have(187),"real #198 search card and retained proof, with E263 material exchange completed");
+            Need(!Have(195),"this Atlantic/India continuation expects seventh proof #195 still outstanding");
+            Need(new[]{"--west-africa-after-lisbon","--east-of-cape","--safe-socotra-after-cape","--india-proof-after-carib"}.All(flag=>args.Contains(flag))&&!args.Contains("--india-map-only"),"true proof handoff requires the complete previously verified Cape/India corridor flags");
+            Need((fleet.NavigationFlags&8)==0&&s.Pending.Screen==ScreenId.TownSceneView&&fleet.CurrentTownId is 61 or 63 or 65,"arrive at a supported public Atlantic berth (Havana, Saint John or Veracruz) before handoff");
+            ships=fleet.ShipInstanceIds.Where(i=>i!=208).Select(i=>w.Ships[i]).ToArray();
+            Need(ships.Length>0&&ships[0].Durability>0&&ships[0].SailorCount>0,"actual viable flagship on New World handoff");
+        }
         void State(string label)
         {
-            Need(new[]{192,193,194,196,197}.All(Have)&&s.PlayedEvents.Contains(223)&&Have(187),"retains five proofs and E223/#187");
+            Need(new[]{192,193,194,196,197}.All(Have)&&s.PlayedEvents.Contains(223)&&(trueNewWorldReturn?Have(198):Have(187)),"retains five prior proofs, E223 and the validated New World evidence");
             var live=fleet.ShipInstanceIds.Where(x=>x!=208).Select(i=>w.Ships[i]);
             Console.WriteLine($"EAST RETURN {label} t{w.WorldTick} {fleet.PosX}/{fleet.PosY} dock {fleet.CurrentTownId} " + string.Join("|",live.Select(x=>$"{x.Durability}/{x.SailorCount}/{x.Water}/{x.Food}")));
         }
@@ -1631,14 +1755,18 @@ WestHop(0,"倫敦",new[]{(20936,3992),(20472,3992),(20136,4280)}); Do(new EnterF
             if(s.Pending.Screen==ScreenId.ShipyardMenu)Do(new SelectShipyardMenu(5));
             RestoreEnergy();
         }
-        State("Veracruz");
+        State(trueNewWorldReturn?$"verified #198 handoff at port #{fleet.CurrentTownId}":"Veracruz");
         if(s.Pending.Screen!=ScreenId.TownSceneView)
         {
             Console.WriteLine($"EAST initial screen {s.Pending.Screen} {s.Pending.Kind}");
         }
-        WestHop(61,"哈瓦那",new[]{(9320,7816),(9464,7752),(10840,7400),(10856,7416)});
-        Service();State("Havana rested");
-        WestHop(63,"聖約翰",new[]{(10864,7408),(10872,7400),(11448,7400),(12648,7912),(12656,7920),(12664,7928)});
+        if(!trueNewWorldReturn||fleet.CurrentTownId==65)
+            WestHop(61,"哈瓦那",new[]{(9320,7816),(9464,7752),(10840,7400),(10856,7416)});
+        if(!trueNewWorldReturn||fleet.CurrentTownId==61)
+        {
+            Service();State("Havana rested");
+            WestHop(63,"聖約翰",new[]{(10864,7408),(10872,7400),(11448,7400),(12648,7912),(12656,7920),(12664,7928)});
+        }
         RestoreEnergy();State("St John rested");
         Hop(11,"里斯本",new[]{(12680,7864),(12776,7752),(16816,5656),(16880,5656),(16880,5688),(16880,5656),(16936,5608),(17064,5592),(18912,5752),(19016,5752)},maneuver:true,maxTicks:14000,azores:true);
         State("Lisbon arrived");
@@ -1658,8 +1786,9 @@ WestHop(0,"倫敦",new[]{(20936,3992),(20472,3992),(20136,4280)}); Do(new EnterF
         {
             Do(new EnterFacility(2));while(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId is 947 or 99)Answer(s.Pending.MsgId==947);
             Need(s.Pending.Screen==ScreenId.ShipyardMenu,"Saint George public shipyard");
-            Do(new SelectShipyardMenu(1));
-            for(int i=0;i<4;i++)
+            int toSell=trueNewWorldReturn?fleet.ShipInstanceIds.Count(i=>i!=208)-1:4;
+            if(toSell>0)Do(new SelectShipyardMenu(1));
+            for(int i=0;i<toSell;i++)
             {
                 Need(s.Pending.Screen==ScreenId.ShipSelectView,"sell non-flagship from public ship list");
                 Do(new SelectShipSlot(0));Need(s.Pending.MsgId==933,"legal sale confirmation");Yes();
@@ -2018,14 +2147,30 @@ WestHop(0,"倫敦",new[]{(20936,3992),(20472,3992),(20136,4280)}); Do(new EnterF
                 Bridge(38,"巴斯拉",new[]{(26200,7112),(25928,7112),(25368,6712)});
             }
         }
-        if(!args.Contains("--basra-after-six"))return;
+        if(!trueNewWorldReturn&&!args.Contains("--basra-after-six"))return;
         Hop(79,"馬斯利巴丹",new[]{(29160,8136)},maneuver:true,atSea:true,maxTicks:1900);
+        if(trueNewWorldReturn)
+        {
+            Need(fleet.CurrentTownId==79&&(fleet.NavigationFlags&8)==0&&Enumerable.Range(192,7).All(Have)&&s.PlayedEvents.Contains(113)&&!s.PlayedEvents.Contains(114),"seven true proofs and natural E113 at the non-Basra berth");
+            Console.WriteLine($"WOODING E113 VERIFIED t{w.WorldTick}, first non-Basra berth #{fleet.CurrentTownId}");
+        }
         Bridge(78,"馬德拉斯",new[]{(29160,8200),(28936,8504)});
         Bridge(44,"錫蘭",new[]{(28968,8728),(28728,9144),(28856,9384),(28856,9256)});
         Bridge(42,"卡利亥特",new[]{(28456,9144),(28440,8853)});
         IndiaBetween(false);
-        IndiaLog("BASRA after six true proofs");
-        Need(Have(195)&&!Have(198)&&!s.PlayedEvents.Contains(113)&&!s.PlayedEvents.Contains(114),"six proofs only, no fabricated ending");
+        if(trueNewWorldReturn)
+        {
+            IndiaLog("BASRA with seven true proofs");
+            Need(Enumerable.Range(192,7).All(Have),"all seven true proofs at Basra");
+            Need(fleet.CurrentTownId==38&&(fleet.NavigationFlags&8)==0&&s.PlayedEvents.Contains(113)&&s.PlayedEvents.Contains(114),"natural same-session Basra E114 ending");
+            Need(s.Pending.Screen==ScreenId.TitleView&&(s.ClearRecord.EndingsSeenMask&(1<<5))!=0,"actual completed Wooding ending returned to title and wrote the clear record");
+            Console.WriteLine($"WOODING E114 VERIFIED t{w.WorldTick}, seven proofs, port #{fleet.CurrentTownId}, screen {s.Pending.Screen}");
+        }
+        else
+        {
+            IndiaLog("BASRA after six true proofs");
+            Need(Have(195)&&!Have(198)&&!s.PlayedEvents.Contains(113)&&!s.PlayedEvents.Contains(114),"six proofs only, no fabricated ending");
+        }
 
 
 
