@@ -1,0 +1,46 @@
+# f5bde6b on already verified earlier Atlantic route; add --africa-lisbon-book-experiment.
+# t96987 genuine Lisbon sale #111 for10,000 and legitimate Charlie equipment; no cycle time, first five retained. Real Saint John arrival98381.
+# Real #71 influence1011 then four full W350/F350 depart t103641; at t105552 water and food0 before true Saint John. No battle action, no Bribe or E88. Do not claim tool unlock on this run.
+# Runtime SHA256 15be498bea51306a5690911b7b769e50ffd93bfc010a9326e080d4b5dacf001a.
+--- a/Program.cs
++++ b/Program.cs
+@@ -1589,6 +1589,39 @@
+         WestHop(12,"休達",new[]{(19384,6040)});
+         WestHop(11,"里斯本",new[]{(18952,5912),(18952,5800),(19016,5752)});
+         Status("Lisbon before repairs");
++        if(args.Contains("--africa-lisbon-book-experiment")){
++            uint tBook=w.WorldTick,gBook=gold.TreasuryGold;
++            Need(fleet.CurrentTownId==11&&s.Pending.Screen==ScreenId.TownSceneView&&Five(),"actual outbound Lisbon before book");
++            Do(new EnterFacility(5));
++            Need(s.Pending.Screen==ScreenId.GuildMenu&&s.Pending.MenuOptions?.Any(q=>q.Index==0&&q.Enabled)==true,"actual Lisbon guild buy");
++            Do(new SelectGuildMenu(0));
++            Console.WriteLine($"LISBON book items t{w.WorldTick}: "+string.Join("/",s.Pending.ItemIds??[]));
++            Need(s.Pending.ItemIds?.Contains(111)==true,"actual #111 displayed for sale");
++            Do(new SelectItemSlot(111));Do(new ConfirmItemInfo());Yes();
++            Need(Have(111),"actual purchase of #111");
++            if(s.Pending.ItemIds is not null)Do(new CancelItemSelect());
++            if(s.Pending.Screen==ScreenId.GuildMenu)Do(new SelectGuildMenu(5));
++            Console.WriteLine($"LISBON #111 paid {gBook-gold.TreasuryGold}, actual t{tBook}->{w.WorldTick}");
++            Do(new OpenDeck());
++            if(s.Screen.Panel is DeckPanel {Personnel:true})Do(new DeckOp(DeckOpKind.ToggleMode));
++            Do(new DeckOp(DeckOpKind.Roster));
++            Need(s.Screen.Panel is PersonStatusPanel {Roster:not null},"public roster list");
++            var roster=((PersonStatusPanel)s.Screen.Panel!).Roster!;
++            int ci=Enumerable.Range(0,roster.People.Count).Single(k=>roster.People[k].PersonId==21);
++            Do(new PanelOp(PanelOpKind.Select,ci));
++            var prior=(PersonStatusPanel)s.Screen.Panel!;
++            Need(prior.PersonId==21&&prior.CanEquip,"actual Charlie status and equip");
++            int ix=Enumerable.Range(2,3).FirstOrDefault(k=>prior.ItemNames[k] is null,-1);Need(ix>=0,"actual free book slot");
++            Do(new PanelOp(PanelOpKind.EquipSlot,ix));
++            Need(s.Screen.Panel is EquipListPanel eq&&eq.Items.Any(i=>i.ItemId==111),"public #111 available for normal equip");
++            Do(new PanelOp(PanelOpKind.Pick,111));Do(new PanelOp(PanelOpKind.Close));Yes();
++            var post=(PersonStatusPanel)s.Screen.Panel!;
++            Need(post.PersonId==21&&post.Items.Contains(111)&&Five(),"actual equipped Charlie still holds five");
++            Console.WriteLine($"LISBON #111 equipped at t{w.WorldTick} base {post.BaseAbilities[8]} effective {post.Abilities[8]}, mismatch {post.IsItemMismatch(ix)}");
++            Do(new PanelOp(PanelOpKind.Close));
++            if(s.Pending.Screen is ScreenId.DeckView or ScreenId.DeckPersonnelView)Do(new DeckOp(DeckOpKind.Leave));
++            Need(s.Pending.Screen==ScreenId.TownSceneView,"legal return to Lisbon from equipment");
++        }
+         Do(new EnterFacility(2));
+         while(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId is 947 or 99)Answer(s.Pending.MsgId==947);
+         if(s.Pending.Screen==ScreenId.ShipyardMenu)Do(new SelectShipyardMenu(5));
