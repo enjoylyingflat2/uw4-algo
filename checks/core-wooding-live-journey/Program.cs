@@ -541,8 +541,11 @@ void WestAfterProof()
     WestHop(44,"錫蘭",new[]{(30856,9352),(29160,9352),(28856,9384),(28856,9256)});
     WestHop(42,"卡利亥特",new[]{(28456,9144),(28440,8853)});
     WestHop(37,"摩加迪休",new[]{(25928,8536),(25832,8856),(25176,9800),(25016,9800)});
+    FundAfrica(37);
     WestHop(36,"莫三比克",new[]{(24552,11640)});
+    FundAfrica(36);
     WestHop(34,"索法拉",new[]{(24584,11864),(24016,12792),(23912,12784),(23896,12744)});
+    FundAfrica(34);
     Do(new EnterFacility(5));Do(new SelectGuildMenu(0));
     Console.WriteLine($"Sofala #166 home {w.Items[166].HomeTownId} flags {w.Items[166].Flags}; shop " + string.Join(",",s.Pending.ItemIds??[]));
     if(s.Pending.ItemIds?.Contains(166)==true)
@@ -559,9 +562,58 @@ void WestAfterProof()
     if(!args.Contains("--west-saint-george"))return;
     Need(Have(166)&&(w.RuinStates[11]&1)!=0,"Sofala checkpoint");
     WestHop(35,"開普敦",new[]{(23768,13112),(23048,13816),(22168,13912),(22088,13832)});
+    FundAfrica(35);
     WestHop(33,"盧安達",new[]{(21960,13832),(21160,11960),(21448,11064)});
+    FundAfrica(33);
     WestHop(73,"聖多美",new[]{(20744,9976)});
+    FundAfrica(73);
     WestHop(29,"聖喬治",new[]{(20440,9304)});
+    FundAfrica(29);
+    if(args.Contains("--fund-africa")&&s.PlayedEvents.Contains(189))
+    {
+        Do(new EnterFacility(5));
+        if(s.Pending.Screen==ScreenId.GuildMenu)Do(new SelectGuildMenu(5));
+        if(s.Pending.Screen==ScreenId.TownSceneView&&!s.PlayedEvents.Contains(191))Do(new EnterFacility(0));
+        foreach(var phrase in new[]{"深夜的薔薇","將薔薇整朵摘下","水牛仰望著候鳥"})
+        {
+            if(s.Pending.Screen!=ScreenId.EventChoiceMenu)break;
+            var option=s.Pending.MenuOptions!.Single(x=>x.Enabled&&x.Text.Contains(phrase));
+            Do(new ChooseMenuItem(option.Index));
+        }
+        Console.WriteLine($"AFRICA CHAIN t{w.WorldTick}: inf {gold.SeaAreaInfluence[2]}, E189 {s.PlayedEvents.Contains(189)}, E190 {s.PlayedEvents.Contains(190)}, E191 {s.PlayedEvents.Contains(191)}, E154 {s.PlayedEvents.Contains(154)}.");
+        Need(s.PlayedEvents.Contains(190)&&s.PlayedEvents.Contains(191),"Africa guild and plaza chain");
+        if(args.Contains("--fund-africa-mask"))
+        {
+            if(s.Pending.Screen==ScreenId.PlazaMenu)Do(new LeaveFacility());
+            WestHop(72,"希拉雷奧湟",new[]{(19864,9560),(19016,9560),(18488,9160),(18488,8968)});
+            WestHop(32,"綠角",new[]{(18136,8856),(18056,8376)});
+            WestHop(31,"拉斯帕馬斯",new[]{(18056,7824),(17792,7560),(18056,7288),(17792,7024),(18056,6824),(18152,6824)});
+            WestHop(13,"塞爾維亞",new[]{(19304,5976)});
+            Do(new EnterFacility(1));if(s.Pending.Screen==ScreenId.TradeMenu)Do(new SelectTradeMenu(3));
+            Need(s.PlayedEvents.Contains(192),"Seville market E192");
+            Do(new EnterFacility(3));while(s.Pending.Kind==PendingKind.YesNo)Answer(false);
+            if(s.Pending.Screen==ScreenId.PierMenu)Do(new SelectPierMenu(3));
+            if(!s.PlayedEvents.Contains(193))
+            {
+                Do(new EnterFacility(4));if(s.Pending.Screen==ScreenId.TavernMenu)Do(new SelectTavernMenu(4));
+            }
+            Do(new EnterFacility(1));if(s.Pending.Screen==ScreenId.TradeMenu)Do(new SelectTradeMenu(3));
+            Console.WriteLine($"MASK SEVILLE t{w.WorldTick}: E192 {s.PlayedEvents.Contains(192)}, E193 {s.PlayedEvents.Contains(193)}, E194 {s.PlayedEvents.Contains(194)}, E195 {s.PlayedEvents.Contains(195)}.");
+            Need(s.PlayedEvents.Contains(195),"Seville mask acquired");
+            WestHop(31,"拉斯帕馬斯",new[]{(18152,6824)});
+            WestHop(32,"綠角",new[]{(18056,6824),(17792,7024),(18056,7288),(17792,7560),(18056,7824),(18056,8376)});
+            WestHop(72,"希拉雷奧湟",new[]{(18136,8856),(18488,8968)});
+            WestHop(29,"聖喬治",new[]{(18488,9160),(19016,9560),(19864,9560),(20440,9304)});
+            Do(new EnterFacility(5));if(s.Pending.Screen==ScreenId.GuildMenu)Do(new SelectGuildMenu(5));
+            Need(s.PlayedEvents.Contains(196)&&Have(165),"Saint George mask returned and #165 received");
+            Do(new EnterFacility(11));if(s.Pending.Screen!=ScreenId.TownSceneView)Do(new LeaveFacility());
+            Console.WriteLine($"MASK SAINT GEORGE t{w.WorldTick}: E196 {s.PlayedEvents.Contains(196)}, #165 {Have(165)}, ruin10 {w.RuinStates[10]}, #176 {Have(176)}, E117 {s.PlayedEvents.Contains(117)}.");
+            Need(Have(176),"Africa first material obtained");
+            return;
+        }
+        if(!args.Contains("--west-alexandria"))return;
+        if(s.Pending.Screen==ScreenId.PlazaMenu)Do(new LeaveFacility());
+    }
     Do(new EnterFacility(11));
     Console.WriteLine($"Saint George: t{w.WorldTick}, #176 {Have(176)}, #165 {Have(165)}, E107 {s.PlayedEvents.Contains(107)}, E117 {s.PlayedEvents.Contains(117)}, Africa {gold.SeaAreaInfluence[2]}; "+string.Join("|",s.DialogLog.TakeLast(5).Select(x=>x.Text)));
     if(!args.Contains("--west-alexandria"))return;
@@ -594,10 +646,11 @@ void WestAfterProof()
         WestHop(12,"休達",new[]{(19384,6040)});
         WestHop(11,"里斯本",new[]{(18952,5912),(18952,5800),(19016,5752)});
         WestHop(4,"南特",new[]{(18888,5768),(18888,5144),(19864,4936)});
+        if(args.Contains("--north-map"))NorthFund(4);
         WestHop(0,"倫敦",new[]{(19448,4696),(19448,4488),(19768,4456),(20056,4408),(20216,4280),(20136,4280)});
         Do(new EnterFacility(11));
         Console.WriteLine($"London: E115 {s.PlayedEvents.Contains(115)}, #174 {Have(174)}, #162 home {w.Items[162].HomeTownId}/flags {w.Items[162].Flags}; " + string.Join("|",s.DialogLog.TakeLast(5).Select(x=>x.Text)));
-        if(args.Contains("--west-atlantic"))
+        if(args.Contains("--west-atlantic")&&!args.Contains("--north-map"))
         {
             WestHop(1,"布利斯特",new[]{(20216,4280),(20056,4408),(19352,4472),(19352,4296),(19624,4312)});
             RestoreEnergy();
@@ -608,6 +661,37 @@ void WestAfterProof()
             Console.WriteLine($"Veracruz: E121 {s.PlayedEvents.Contains(121)}, #187 {Have(187)}, #173 home {w.Items[173].HomeTownId}/flags {w.Items[173].Flags}; " + string.Join("|",s.DialogLog.TakeLast(4).Select(x=>x.Text)));
         }
 
+    }
+    void NorthFund(int id){
+        var before=w.WorldTick;var cash=gold.TreasuryGold;
+        GetEmptyShares(id);
+        Console.WriteLine($"NORTH BUY {id}: t{before}->{w.WorldTick} net {(long)cash-gold.TreasuryGold} North={gold.SeaAreaInfluence[0]}");
+    }
+    void Guild(int eventNo){
+      for(int j=0;j<3&&!s.PlayedEvents.Contains(eventNo);j++){
+       Do(new EnterFacility(5));
+       if(s.Pending.Screen==ScreenId.GuildMenu)Do(new SelectGuildMenu(5));
+       Console.WriteLine($"North guild #{eventNo} t{w.WorldTick} played={s.PlayedEvents.Contains(eventNo)} screen={s.Pending.Screen} dialog="+string.Join(";",s.DialogLog.TakeLast(3).Select(x=>x.Text)));
+      }
+      Need(s.PlayedEvents.Contains(eventNo),"North guild #"+eventNo);
+    }
+    if(args.Contains("--north-map")){
+    NorthFund(0);
+    WestHop(3,"布魯日",new[]{(20216,4280),(20248,4312)}); NorthFund(3);
+WestHop(2,"阿姆斯特丹",new[]{(20472,3992),(20712,3992),(20712,4088),(20680,4120)}); NorthFund(2);
+WestHop(5,"漢堡",new[]{(20712,4088),(20712,3992),(20936,3992),(21016,4056)}); NorthFund(5);
+    Console.WriteLine($"E170 before Hamburg {s.PlayedEvents.Contains(170)}");
+    if(!s.PlayedEvents.Contains(170)){
+        Do(new EnterFacility(0));
+        if(s.Pending.Screen==ScreenId.PlazaMenu)Do(new LeaveFacility());
+    }
+    Need(s.PlayedEvents.Contains(170),"open E170");
+    Guild(171);
+    WestHop(2,"阿姆斯特丹",new[]{(20936,3992),(20712,3992),(20712,4088),(20680,4120)}); Guild(173);
+WestHop(7,"斯德哥爾摩",new[]{(20696,4104),(20920,3608),(21192,3544),(21400,3784),(21400,3800),(21416,3816),(21416,3832),(21496,3912),(21704,3912),(21944,3656),(22072,3432)}); Guild(175);
+WestHop(0,"倫敦",new[]{(21832,3800),(21592,3944),(21416,3848),(21416,3832),(21416,3816),(21400,3800),(21400,3784),(21144,3528),(20840,3688),(20168,4264),(20152,4280),(20136,4280)}); Guild(177);
+WestHop(5,"漢堡",new[]{(20472,3992),(20936,3992),(21016,4056)}); Guild(179); Need(Have(162),"north map received");
+WestHop(0,"倫敦",new[]{(20936,3992),(20472,3992),(20136,4280)}); Do(new EnterFacility(11));Need(Have(174),"London material after #162"); Log("London #174 after north map #162");
     }
     void PrepAlex()
     {
@@ -866,6 +950,61 @@ void WarDeck54()
     Console.WriteLine($"WAR READY t{start}->{w.WorldTick}; net {(long)before-gold.TreasuryGold}; captain {w.FlagshipCabinPersonIds[14]}, gunner {w.FlagshipCabinPersonIds[18]}, helm {w.FlagshipCabinPersonIds[8]}, navigator {w.FlagshipCabinPersonIds[7]}; crew {h.SailorCount}/{available}, cannon {h.CannonId}, water/food {h.Water}/{h.Food}; E154 {s.PlayedEvents.Contains(154)}.");
 }
 
+void FundAfrica(int id)
+{
+    if(!args.Contains("--fund-africa"))return;
+    var town=w.Towns[id];
+    int Owned()=>town.ForceShares.Where(f=>f.ForceId==w.PlayerForceId).Sum(f=>(int)f.SharePercent);
+    int Before()=>gold.SeaAreaInfluence[2];
+    var tick=w.WorldTick;var start=Before();var cash=gold.TreasuryGold;int publicCost=0;
+    if(!s.PlayedEvents.Contains(189) && Before()<1000)
+    {
+        if(town.ForceShares.Sum(f=>(int)f.SharePercent)<100)
+        {
+            Do(new EnterFacility(7));
+            if(s.Pending.Screen==ScreenId.PalaceMenu)
+            {
+                for(int n=0;n<6;n++)
+                {
+                    Do(new ChooseMenuItem(Owned()==0?0:1));
+                    if(s.Pending.Kind!=PendingKind.Amount)break;
+                    int spare=100-town.ForceShares.Sum(f=>(int)f.SharePercent);
+                    int bags=Math.Min(spare,s.Pending.MaxAmount/s.Pending.Step);
+                    publicCost+=bags*s.Pending.Step;Do(new CommercialInvest(bags*s.Pending.Step));
+                    if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
+                    if(bags==0 || town.ForceShares.Sum(f=>(int)f.SharePercent)>=100)break;
+                }
+                if(s.Pending.Screen==ScreenId.PalaceMenu)Do(new ChooseMenuItem(7));
+            }
+        }
+        if(Owned()>=30 && Before()<1000)
+        {
+            var plan=id switch {37=>18,36=>13,34=>4,33=>8,73=>24,_=>0};
+            foreach(bool eco in new[]{true,false})
+            {
+                if(plan==0||Before()>=1000)break;
+                Do(new EnterFacility(eco?1:7));
+                if(s.Pending.Screen!=(eco?ScreenId.TradeMenu:ScreenId.PalaceMenu))continue;
+                for(int n=0;n<plan && Before()<1000;n++)
+                {
+                    if(eco)Do(new SelectTradeMenu(1));else Do(new ChooseMenuItem(1));
+                    if(s.Pending.Kind!=PendingKind.Amount)break;
+                    var paid=s.Pending.MaxAmount/s.Pending.Step*s.Pending.Step;publicCost+=paid;Do(new CommercialInvest(paid));
+                    if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
+                }
+                if(eco&&s.Pending.Screen==ScreenId.TradeMenu)Do(new SelectTradeMenu(3));
+                else if(s.Pending.Screen==ScreenId.PalaceMenu)Do(new ChooseMenuItem(7));
+            }
+        }
+    }
+    if(id!=29 && Before()>=1000 && !s.PlayedEvents.Contains(189))
+    {
+        Do(new EnterFacility(3));while(s.Pending.Kind==PendingKind.YesNo)Answer(false);
+        if(s.Pending.Screen==ScreenId.PierMenu)Do(new SelectPierMenu(3));
+    }
+    Console.WriteLine($"AFRICA FUND {id}: t{tick}->{w.WorldTick}, cash {cash}->{gold.TreasuryGold}, paid {publicCost}, inf {start}->{Before()}, own {Owned()}, E/M {town.EconomyDev}/{town.MilitaryDev}, pools {town.EconomyInvestAccum}/{town.MilitaryInvestAccum}, E189 {s.PlayedEvents.Contains(189)}, {s.Pending.Screen}");
+}
+
 void RollGrowth(int id,int days,bool commercial=false)
 {
     var port=w.Towns[id]; int Dev()=>commercial?port.EconomyDev:port.MilitaryDev;
@@ -1024,7 +1163,7 @@ void GetEmptyShares(int id)
 {
     int spare=100-w.Towns[id].ForceShares.Sum(f=>(int)f.SharePercent);
     int start=gold.SeaAreaInfluence[4];uint paid=gold.TreasuryGold, t=w.WorldTick;
-    Do(new EnterFacility(id is 52 or 54 or 57?6:7));
+    Do(new EnterFacility(args.Contains("--north-map") ? ((w.Towns[id].FacilityBitmask & (1<<6))!=0?6:7) : (id is 52 or 54 or 57?6:7)));
     Need(s.Pending.Screen==ScreenId.PalaceMenu,"governor for real share buy");
     for(int j=0;j<5&&spare>0;j++)
     {
@@ -1090,6 +1229,11 @@ void Hop(int id,string name,(int X,int Y)[] path,bool maneuver=false,bool fromPi
     for(int n=0;n<maxTicks;n++)
     {
         if(saekiActive&&s.Pending.Screen is ScreenId.NavalBattleView or ScreenId.BoardingView or ScreenId.DuelView) return;
+        if(args.Contains("--north-map")&&s.Pending.Screen==ScreenId.EventChoiceMenu&&s.Pending.MenuOptions?.SingleOrDefault(x=>x.Enabled&&x.Text=="脫離戰線") is {} leave)
+        {
+            Do(new ChooseMenuItem(leave.Index));
+            Console.WriteLine($"Declined optional Gerhardt battle at {w.WorldTick}");
+        }
         var v=s.Screen.Ocean;
         Need(v!=null&&v.Water>0&&v.Food>0,$"cannot continue to {name}, at {v?.FleetX}/{v?.FleetY}, waypoint {idx}, stores {v?.Water}/{v?.Food}");
         var o=v!; var p=path[idx];
