@@ -1,0 +1,22 @@
+# 伍丁 B367 a2668fef：馬拉開波同局合法戰時商投。
+# 先套 med-early-force19-maracaibo-foothold.patch；參數加 --med-fast19-maracaibo-clear。
+# 四次普通商投 t130713 清敵股79→0，第三方持股不變，無新增海戰。
+# 同局埃斯康特餘 #63=20/#64=20/#65=3/#66=10/#70=10；
+# #23往#68、#38泊#66、#40泊#70。五證/E121在，未觸發E88。
+# replay log SHA-256: 3b87be568f2f7e65d47999e4d965eaf0b8299c97fe352bc5fc901a2b8875ce0d
+--- a/checks/core-wooding-live-journey/Program.cs
++++ b/checks/core-wooding-live-journey/Program.cs
+@@ -4318,6 +4318,13 @@
+     var third=w.Towns[p].ForceShares.Where(q=>q.ForceId<24&&q.ForceId!=19&&q.ForceId!=w.PlayerForceId).ToDictionary(q=>q.ForceId,q=>q.SharePercent);
+     GetEmptyShares(p);
+     Console.WriteLine($"MED MAR68 genuine foothold t{w.WorldTick}, ours {EnemyShare(p,w.PlayerForceId)}, #19 {EnemyShare(p,19)}, third unchanged {third.All(q=>EnemyShare(p,q.Key)==q.Value)}, five+E121 {ReadyForE88()}");
++    if(args.Contains("--med-fast19-maracaibo-clear")&&Dock(p)&&State()&&EnemyShare(p,w.PlayerForceId)>0&&third.All(q=>EnemyShare(p,q.Key)==q.Value)){
++        var market=SqueezeEnemyAtPort(p,19,6);
++        Console.WriteLine($"MED MAR68 true market t{w.WorldTick}, {market}; third unchanged {third.All(q=>EnemyShare(p,q.Key)==q.Value)}, proofs+E121 {ReadyForE88()}");
++        Console.WriteLine("MED MAR68 same world #19 ledger "+
++            string.Join("|",Enumerable.Range(0,w.Towns.Length).Where(j=>EnemyShare(j,19)>0).Select(j=>$"{j}:foe{EnemyShare(j,19)}/ours{EnemyShare(j,w.PlayerForceId)}/total{MedPortTotal(j)}"))+
++            "; actual fleets "+string.Join("|",MedActive19().Select(z=>$"{z.i}:{z.f.PosX}/{z.f.PosY}/nav{z.f.NavigationFlags}/mode{z.f.ActionOrderMode}->{z.f.ActionTargetTownId}")));
++    }
+ }
+ IEnumerable<(Uw4.Data.Fleet f,int i)> MedActive19()=>w.Fleets.Select((f,i)=>(f,i)).Where(z=>(z.f.NavigationFlags&1)==0&&z.f.ActionOrderMode!=6
+      &&z.f.CommanderPersonId<w.Persons.Length&&w.Persons[z.f.CommanderPersonId].ForceId==19);
