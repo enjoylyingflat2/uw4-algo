@@ -65,7 +65,8 @@ bool sofala=george||modeArg=="legal-west-sofala";
 bool mogadishu=sofala||modeArg=="legal-west-mogadishu";
 bool continueWest=skipKarachi||mogadishu||modeArg=="legal-west-africa";
 bool indiaDirect=modeArg=="legal-east-india-direct";
-bool lateCeuta=modeArg=="legal-east-late-e254-ceuta";
+bool lateSeville=modeArg=="legal-east-late-e254-visible-seville";
+bool lateCeuta=lateSeville||modeArg=="legal-east-late-e254-ceuta";
 bool eastDetourRecover=lateCeuta||modeArg=="legal-east-detour-sao-tome-recover";
 bool eastDetourSaoTome=eastDetourRecover||modeArg=="legal-east-detour-sao-tome";
 bool eastDetourWest=eastDetourSaoTome||modeArg=="legal-east-detour-west-anchor";
@@ -454,6 +455,70 @@ foreach(bool buy in new[]{false,true})
            w.Persons[37].ForceId!=w.PlayerForceId||!new[]{167,175,184,186}.All(n=>(w.Items[n].Flags&4)!=0))
             throw new InvalidOperationException("First real Ceuta berth or carried state changed.");
         Console.WriteLine("PASS late east E254 same-world Ceuta t30932, 215 crew, W/F815/814, no E31/E12, no India return.");
+        if(lateSeville)
+        {
+            var course=ObserveLeg(12,13);
+            if(course is null) throw new InvalidOperationException("No complete, unambiguous public route to Seville; no departure.");
+            Stock(s); if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==54) Yes(s);
+            if(s.Pending.Screen!=ScreenId.PierMenu) throw new InvalidOperationException("No ordinary pier departure.");
+            Send(s,new SelectPierMenu(0));Drain(s);Send(s,new SelectDepartMenu(0));Drain(s);
+            uint route19Departure=s.World.WorldTick, lastProgress=route19Departure;
+            int stage=0; int best=int.MaxValue;
+            bool landed=Land(s,13,"塞爾維亞",v=>{
+                if(w.WorldTick-route19Departure>=300||w.WorldTick-lastProgress>=96||v.Fatigue>=65||v.Food<100||v.Water<100||ships.Sum(h=>h.SailorCount)!=215)
+                    throw new InvalidOperationException($"Bounded route #19 safety/elapsed/stall guard stage {stage}, elapsed {w.WorldTick-route19Departure}, no-progress {w.WorldTick-lastProgress}: "+Info(s));
+                var target=course[stage];
+                int d=Math.Abs(target.X-v.FleetX)+Math.Abs(target.Y-v.FleetY);
+                if(stage<course.Length-1 && d<=16){ stage++; best=int.MaxValue; lastProgress=w.WorldTick; target=course[stage]; }
+                var scene=v.Scene;
+                var live=scene?.GroundIcons.FirstOrDefault(h=>h.TownId==13);
+                if(stage==course.Length-1&&scene is not null&&live is not null) target=scene.TexelToWorld(live.Left+16,live.Top+16);
+                d=Math.Abs(target.X-v.FleetX)+Math.Abs(target.Y-v.FleetY);
+                if(d+4<=best){best=d;lastProgress=w.WorldTick;}
+                int heading=(int)Math.Round(Math.Atan2(target.X-v.FleetX,-(target.Y-v.FleetY))*128/Math.PI)&255;
+                int angle=((heading-v.Heading+128)&255)-128;
+                bool turning=Math.Abs(angle)>=12;
+                if(v.HalfSail!=turning)Send(s,new ToggleHalfSail(turning));
+                if(turning){int trim=((v.SailAngle+128)&255)-128;if(trim!=64)Send(s,new TurnSail(trim>64?-4:4));}
+                else Trim(s,v,heading);
+                return new SailStep(1,Heading:heading);
+            },stopOnEncounter:true);
+            if(!landed) throw new InvalidOperationException("No named route #19 berth.");
+            if(fleet.CurrentTownId!=13||(fleet.NavigationFlags&8)!=0||s.Pending.Screen!=ScreenId.TownSceneView||ships.Sum(h=>h.SailorCount)!=215) throw new InvalidOperationException("Seville not confirmed: "+Info(s));
+            Console.WriteLine($"Actual Seville berth t{w.WorldTick} cash {gold.TreasuryGold}, crew 215, fatigue {fleet.Fatigue}, w/f {ships.Sum(h=>h.Water)}/{ships.Sum(h=>h.Food)}.");
+            var south=ObserveLeg(13,31);
+            if(south?.Length!=1)throw new InvalidOperationException("Expected visible route #23 with no intermediate.");
+            Console.WriteLine("PASS public Seville-to-Las-Palmas chart #23 complete. No Canary departure.");
+            
+            (int X,int Y)[]? ObserveLeg(int a,int b)
+            {
+                uint tick=w.WorldTick,cash=gold.TreasuryGold;
+                Send(s,new OpenRouteMap());Drain(s);
+                if(s.Screen.RouteMap?.AreaId!=1){Send(s,new SwitchRouteMapArea(1));Drain(s);}
+                var mp=s.Screen.RouteMap!; var frame=mp.Frame!;
+                var p=frame.Ports.FirstOrDefault(x=>x.TownId==a); var q=frame.Ports.FirstOrDefault(x=>x.TownId==b);
+                bool Visible(int x,int y)=>x is >=16 and <624&&y is >=64 and <464&&!frame.Fog.Any(r=>x>=r.X&&x<r.X+r.W&&y>=r.Y&&y<r.Y+r.H);
+                (int X,int Y)[]? coordinates=null;
+                if(p is not null&&q is not null&&Visible(p.X+8,p.Y+8)&&Visible(q.X+8,q.Y+8))
+                {
+                    int D((int X,int Y) pair,int x,int y)=>Math.Abs(pair.X-x)+Math.Abs(pair.Y-y);
+                    var matches=frame.Routes.Where(r=>r.Points.Count>=2 &&
+                        ((D(r.Points[0],p.X+8,p.Y+8)<=3&&D(r.Points[^1],q.X+8,q.Y+8)<=3)||(D(r.Points[^1],p.X+8,p.Y+8)<=3&&D(r.Points[0],q.X+8,q.Y+8)<=3))).ToArray();
+                    Console.WriteLine($"Public map endpoints {a} ({p.X},{p.Y}), {b} ({q.X},{q.Y}), candidate public lines: {string.Join(';',matches.Select(r=>$"{r.RouteId}/{r.Points.Count}/{r.Points.All(z=>Visible(z.X,z.Y))}"))}");
+                    if(matches.Length==1&&matches[0].RouteId==(a==12?19:23)&&matches[0].Points.All(z=>Visible(z.X,z.Y)))
+                    {
+                        var points=matches[0].Points.ToArray();
+                        if(D(points[0],p.X+8,p.Y+8)>D(points[^1],p.X+8,p.Y+8))Array.Reverse(points);
+                        coordinates=points.Skip(1).Select(z=>(mp.Left+(int)Math.Round((z.X-16+0.5)*mp.Width/608),mp.Top+(int)Math.Round((z.Y-64+0.5)*mp.Height/400))).ToArray();
+                        Console.WriteLine($"Public route {matches[0].RouteId} oriented: {string.Join(';',coordinates)}");
+                    }
+                } else Console.WriteLine($"Incomplete public chart {a}->{b}: markers {p is not null}/{q is not null}; visible {p is not null&&Visible(p.X+8,p.Y+8)}/{q is not null&&Visible(q.X+8,q.Y+8)}");
+                Send(s,new CloseRouteMap());Drain(s);
+                if(w.WorldTick!=tick||gold.TreasuryGold!=cash||fleet.CurrentTownId!=a) throw new InvalidOperationException("Read-only chart changed anchor.");
+                return coordinates;
+            }
+
+        }
     }
     if(continueWest) ReachSocotra(s,skipKarachi,mogadishu,sofala,george,georgeRefit,skipLuandaRest,north,fullNorth,tackNorth,toIberia,toLisbon,toMed,toAlex,cashProbe,london,atlantic);
     if(westE254London)
