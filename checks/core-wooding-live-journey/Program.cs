@@ -3304,6 +3304,7 @@ void E88EarlyMarket()
       }
     }
     if(args.Contains("--e88-first19")){E88First19();return;}
+    if(args.Contains("--local-cover-sj-probe")){LocalCoverSaintJohnProbe();return;}
     if(args.Contains("--e88-early-declare-18")){
       E88EarlyDeclare18();
       return;
@@ -3448,6 +3449,54 @@ void First19NextMarket()
     if(fleet.CurrentTownId!=70||(fleet.NavigationFlags&8)!=0||s.Pending.Screen!=ScreenId.TownSceneView||gold.DiplomaticStates[18]!=0||EnemyShare(70,w.PlayerForceId)<=0)return;
     Console.WriteLine($"FIRST19 NEXT normal commerce #70 {SqueezeEnemyAtPort(70,19,5)}; t{w.WorldTick}, #18 status {gold.DiplomaticStates[18]}, proofs {ReadyForE88()}");
     Sample("finished");
+}
+void LocalCoverSaintJohnProbe()
+{
+    if(w.WorldTick!=122360||fleet.CurrentTownId!=63||(fleet.NavigationFlags&8)!=0||s.Pending.Screen!=ScreenId.TownSceneView||gold.DiplomaticStates[18]!=0||gold.DiplomaticStates[19]!=0)return;
+    var c=new Uw4.Core.Rules.RuleContext(w,data.Texts,null!,GameOptions.Original);
+    var a=new Uw4.Core.Rules.AbilityRules(c);var sh=new Uw4.Core.Rules.ShipRules(c);var cr=new Uw4.Core.Rules.CrewRules(c);
+    var y=new Uw4.Core.Rules.ShipyardRules(c,null!,a,sh,cr,null!);
+    var q=new Uw4.Core.Rules.ProxyFleetRules(c,a,y,new Uw4.Core.Rules.TownQueries(c));
+    uint t=w.WorldTick;
+    var candidates=q.CandidateCommanders();
+    string Modes()=>string.Join("|",s.Pending.MenuOptions?.Select(o=>$"{o.Index}:{o.Text}:{o.Enabled}")??[]);
+    var iv=w.Fleets[68];
+    Console.WriteLine($"LOCAL COVER exact t{t}, E/M={w.Towns[63].EconomyDev}/{w.Towns[63].MilitaryDev}, docked {string.Join(",",y.DockedShips(63))}, free proxy {q.FreeFleetSlot()}, canForm {q.CanForm(63)}, deposit {q.CanAffordDeposit}, eligible by Core: "+string.Join("|",candidates.Select(i=>$"{i}/{q.Leadership(i)}/refusal={y.CaptainRefusalLine(i)}")));
+    Console.WriteLine("LOCAL COVER current people: "+string.Join("|",Enumerable.Range(0,w.Persons.Length).Where(i=>w.Persons[i].ForceId==w.PlayerForceId && i<39).Select(i=>$"{i}/{q.Leadership(i)}/refusal={y.CaptainRefusalLine(i)}")));
+    Console.WriteLine($"LOCAL COVER Ivan actual {iv.CommanderPersonId}, loc {iv.PosX}/{iv.PosY} town {iv.CurrentTownId} nav {iv.NavigationFlags} order {iv.ActionOrderMode}->{iv.ActionTargetTownId}, ships "+string.Join("|",iv.ShipInstanceIds.Where(j=>j<100).Select(j=>$"{j}:{w.Ships[j].Durability}/{w.Ships[j].SailorCount}")));
+    Console.WriteLine("LOCAL COVER buildable current: "+string.Join("|",y.BuildableSpecs(63,4).Select(spec=>$"{spec.Id}:{spec.Name}:gun{spec.BaseCannonId}:rooms{spec.DefaultCabins.Count(x=>x==8)}")));
+    Do(new EnterFacility(2));if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId is 947 or 99)Answer(false);
+    Console.WriteLine($"LOCAL COVER shipyard t{w.WorldTick} {s.Pending.Screen} {Modes()}");
+    if(s.Pending.Screen==ScreenId.ShipyardMenu)Do(new SelectShipyardMenu(4));
+    Console.WriteLine($"LOCAL COVER dock t{w.WorldTick} {s.Pending.Screen} {Modes()} (read only; no purchase or formation)");
+    Need(w.WorldTick==t&&gold.DiplomaticStates[18]==0&&gold.DiplomaticStates[19]==0,"neutral reversible support inspection");
+    if(!args.Contains("--local-cover-sj-custom"))return;
+    Need(s.Pending.Screen==ScreenId.DockMenu&&fleet.ShipInstanceIds.Count(x=>x!=208)==5,"full active fleet sends purchases into local dock");
+    Do(new SelectDockMenu(6));Do(new SelectShipyardMenu(0));
+    Console.WriteLine($"LOCAL COPY public order choices t{w.WorldTick}: {Modes()}");
+    if(s.Pending.MenuOptions?.Any(x=>x.Index==1&&x.Enabled)!=true)return;
+    Do(new SelectShipyardBuyMenu(1));
+    for(int n=0;n<3;n++)
+    {
+        Need(s.Pending.Screen==ScreenId.ShipSelectView,"open real custom-order list");
+        var rows=s.Screen.ShipSelect!.Rows;
+        Console.WriteLine("LOCAL COPY public rows "+string.Join("|",rows.Select(x=>$"{x.Index}/{x.ShipTypeId}/{x.Name}/{x.CannonId}/{x.GunRooms}/{x.SupplyRooms}/{x.PriceText}")));
+        var row=rows.Where(x=>x.Enabled&&x.ShipTypeId==4&&x.CannonId==5&&x.GunRooms>=3&&x.SupplyRooms>=7).OrderByDescending(x=>x.GunRooms).FirstOrDefault();
+        if(row==null){Do(new SelectShipSlot(-1));return;}
+        Do(new SelectShipSlot(row.Index));
+        Console.WriteLine($"LOCAL COPY actual quote {n+1} t{w.WorldTick}: cost {row.PriceText}, msg {s.Pending.MsgId}, {s.Pending.Text}");
+        Need(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId is 948 or 949,"recognized real public quote");
+        var cash=gold.TreasuryGold;var then=w.WorldTick;
+        Yes();Do(new ConfirmShipName($"聖約翰護航{n+1}"));
+        while(s.Pending.Kind==PendingKind.YesNo)Answer(s.Pending.MsgId!=99);
+        var done=y.DockedShips(63).Where(x=>w.Ships[x].ShipTypeId==4&&w.Ships[x].CannonId==5&&w.Ships[x].RoomTypes.Count(r=>r==8)>=3).ToArray();
+        Console.WriteLine($"LOCAL COPY settled {n+1} t{then}->{w.WorldTick}, paid {(long)cash-gold.TreasuryGold}, docked {string.Join("|",done.Select(x=>$"{x}:{w.Ships[x].CannonId}/{w.Ships[x].RoomTypes.Count(r=>r==8)}/{w.Ships[x].SailorCount}"))}");
+        Need(done.Length==n+1&&fleet.ShipInstanceIds.Count(x=>x!=208)==5&&ReadyForE88(),"real paid local inventory without disturbing main five or materials");
+    }
+    Do(new SelectShipSlot(-1));
+    Need(gold.DiplomaticStates[18]==0&&gold.DiplomaticStates[19]==0&&q.CandidateCommanders().Contains(24)&&q.CanForm(63),"form only later, diplomat still eligible");
+    Console.WriteLine($"LOCAL COPY terminal t{w.WorldTick}, known 63 still neutral, #24 remains in original assignment, state {s.Pending.Screen}");
+
 }
 void E88EarlyDeclare18()
 {
@@ -3867,6 +3916,34 @@ void LateCoverHavana()
     }
     CheckFleet("one ordinary night");
     Console.WriteLine($"LOCAL COVER final player berth {fleet.CurrentTownId}/nav{fleet.NavigationFlags}, proofs={ReadyForE88()}, #18/#19 {gold.DiplomaticStates[18]}/{gold.DiplomaticStates[19]}, capital #18 {w.Forces[18].CapitalTownId}");
+
+    if(!args.Contains("--late-cover-departure")||w.WorldTick!=129273||fleet.CurrentTownId!=61||(fleet.NavigationFlags&8)!=0||formed.CurrentTownId!=61||formed.ActionOrderMode!=3||formed.CommanderPersonId!=24||gold.DiplomaticStates[18]!=2||gold.DiplomaticStates[19]!=0||EnemyShare(62,w.PlayerForceId)<=0)return;
+    uint beforeDeparture=w.WorldTick;int oldX=formed.PosX,oldY=formed.PosY;
+    var rival18=w.Fleets[22];
+    int D()=>Math.Max(Math.Abs(formed.PosX-rival18.PosX),Math.Abs(formed.PosY-rival18.PosY));
+    int oldD=D(), seen=s.EventScans.Count;
+    Console.WriteLine($"LOCAL COVER departure pre t{beforeDeparture}, #62 ours {EnemyShare(62,w.PlayerForceId)}, ally {oldX}/{oldY}/nav{formed.NavigationFlags}, enemy {rival18.PosX}/{rival18.PosY}, separation {oldD}, player {fleet.PosX}/{fleet.PosY}/nav{fleet.NavigationFlags}.");
+    if(oldD<620||s.Pending.Screen!=ScreenId.TownSceneView)return;
+    Do(new OpenRouteMap());Do(new OpenRouteMapFleetInfo(63));
+    if(s.Screen.RouteMap?.Frame?.OverlapMenu is { } o){
+       int k=Array.IndexOf(o.FleetIds?.ToArray()??Array.Empty<int>(),63);
+       if(k<0)return;
+       Do(new PickRouteMapOverlap(k+(o.TownId==98?0:1)));
+    }
+    Do(new ChangeRouteMapFleetOrder());
+    if(s.Pending.Screen!=ScreenId.ProxyOrderMenu||s.Pending.MenuOptions?.Any(x=>x.Index==1&&x.Enabled)!=true)return;
+    Do(new ChooseMenuItem(1));
+    Console.WriteLine($"LOCAL COVER public target menu {s.Pending.Screen}, Santo selectable {s.Pending.PortChoices?.Contains(62)}");
+    if(s.Pending.Screen!=ScreenId.ProxyTownSelect||s.Pending.PortChoices?.Contains(62)!=true)return;
+    Do(new SelectProxyTown(62));
+    for(int k=0;k<3&&s.Pending.Screen==ScreenId.RouteMapView;k++)Do(new CloseRouteMap());
+    Console.WriteLine($"LOCAL COVER departure order t{w.WorldTick}, {formed.ActionOrderMode}->{formed.ActionTargetTownId}, actual UI {s.Pending.Screen}");
+    if(s.Pending.Screen!=ScreenId.TownSceneView||formed.ActionOrderMode!=4||formed.ActionTargetTownId!=62||w.WorldTick!=beforeDeparture)return;
+    Do(new EnterFacility(8));if(s.Pending.Screen==ScreenId.InnMenu)Do(new SelectInnMenu(0));
+    for(int j=0;j<12&&s.Pending.Kind==PendingKind.YesNo;j++)Answer(s.Pending.MsgId!=99&&(s.Pending.Text?.Contains("停戰")!=true));
+    if(s.Pending.Screen==ScreenId.InnMenu)Do(new SelectInnMenu(2));
+    CheckFleet("first post-order ordinary night");
+    Console.WriteLine($"LOCAL COVER departure evidence t{beforeDeparture}->{w.WorldTick}, nav8={(formed.NavigationFlags&8)!=0}, support {oldX}/{oldY}->{formed.PosX}/{formed.PosY}, route {formed.AutoSailRouteId}, #22 {rival18.PosX}/{rival18.PosY}, distance {oldD}->{D()}, player {fleet.CurrentTownId}/nav{fleet.NavigationFlags}, battle scans {string.Join("|",s.EventScans.Skip(seen).Where(x=>x.Kind==2).Select(x=>$"{x.W2}/{x.W3}"))}, current UI {s.Pending.Screen}");
 
 }
 
