@@ -5781,6 +5781,113 @@ void Docked23AfterWinMarket()
                   if(bill.Investments!=1||EnemyShare(66,19)>=old||s.EventScans.Skip(check66).Any(q=>q.Kind==2))break;
                 }
                 Snapshot($"Maracaibo→Merida final actual #66 zero {EnemyShare(66,19)==0}, fleet {Hulls()}");
+                if(args.Contains("--merida66-open67")&&w.WorldTick==143016&&EnemyShare(66,19)==0&&Scope66()){
+                  bool Progress()=>ReadyForE88()&&w.Forces[18].CapitalTownId==98&&gold.DiplomaticStates[19]==2;
+                  Do(new SelectTradeMenu(3));Do(new EnterFacility(3));
+                  while(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId is 54 or 958 or 99)Answer(s.Pending.MsgId!=99);
+                  Snapshot("MERIDA TO PORTO actual supplies at pier "+Hulls());
+                  if(s.Pending.Screen!=ScreenId.PierMenu||!Progress()||ids.Any(i=>w.Ships[i].Water<380||w.Ships[i].Food<380))return;
+                  Do(new SelectPierMenu(0));Do(new SelectDepartMenu(0));
+                  Snapshot("MERIDA TO PORTO actual launch");
+                  if(s.Pending.Screen==ScreenId.OceanSceneView&&s.Pending.Kind==PendingKind.Action){
+                    var t=w.Fleets[38];
+                    int dx=Math.Abs(t.PosX-fleet.PosX),dy=Math.Abs(t.PosY-fleet.PosY);
+                    if(t.ActionOrderMode!=6&&Math.Max(dx,dy)<192){
+                      Do(new OpenBattleTargetSelect());
+                      var selection=s.Screen.BattleTargets??[];
+                      Console.WriteLine("MERIDA TO PORTO available "+string.Join("|",selection.Select(y=>$"{y.TargetKind}/{y.FleetId}")));
+                      if(selection.Count()==1&&selection.First().FleetId==38)Do(new SelectBattleTarget(selection.First().TargetKind,selection.First().TargetId));
+                      else return;
+                    }
+                  }
+                  if(s.Pending.Screen==ScreenId.NavalBattleView){
+                    var f=s.Screen.NavalBattle!;
+                    var portoFoes=f.Ships.Where(z=>z.Side is 2 or 3).ToArray();
+                    var main=f.Ships.FirstOrDefault(z=>z.Side==0&&z.MobileSlot==0);
+                    var c=s.Screen.Ocean?.Chart;
+                    double Near(double x,double y)=>portoFoes.Min(z=>Math.Sqrt((z.FineX-x)*(z.FineX-x)+(z.FineY-y)*(z.FineY-y)));
+                    var outRay=main==null||c==null||portoFoes.Length==0?[]:Enumerable.Range(0,32).Select(j=>j*8).Where(h=>{
+                      double a=h*Math.PI/128;
+                      return Enumerable.Range(1,12).All(j=>c.CellClass((int)(main.FineX+j*6*Math.Sin(a))/16,(int)(main.FineY-j*6*Math.Cos(a))/16)!=2)
+                        &&Near(main.FineX+72*Math.Sin(a),main.FineY-72*Math.Cos(a))>=Near(main.FineX,main.FineY)+24;
+                    }).ToArray();
+                    Console.WriteLine($"MERIDA TO PORTO real battle fleet {string.Join("|",f.Ships.Select(z=>$"{z.Side}:{z.FleetId}/{z.MobileSlot}:{z.Durability}/{z.SailorCount}"))}; underfire {w.UnderFireTownId} wet exits {string.Join(",",outRay)}");
+                    if(main is not {Durability:>=78,SailorCount:>=100}||portoFoes.Length is <1 or >3||portoFoes.Any(z=>z.Side!=2||z.FleetId!=38)||outRay.Length==0||w.UnderFireTownId!=98||!Progress())return;
+                    int seen=s.EventScans.Count,commander=w.Fleets[38].CommanderPersonId;
+                    FightIsolated23(foeId:38,leadPolicy:true);
+                    bool duelRun=args.Contains("--merida66-duel38")&&s.Pending.Screen==ScreenId.DuelView&&s.Pending.Kind==PendingKind.Action;
+                    if(duelRun){
+                      Console.WriteLine($"MERIDA DUEL before t{w.WorldTick} {s.Screen.Duel?.First} vs {s.Screen.Duel?.Second}");
+                      Do(new ContinueDuel());
+                      Console.WriteLine($"MERIDA DUEL result t{w.WorldTick} {s.Pending.Screen}/{s.Pending.Kind} result {s.Screen.Duel?.Report?.FirstAlive}");
+                      for(int j=0;j<80&&s.Pending.Kind==PendingKind.EventDialog;j++)Do(new AdvanceDialog());
+                      Snapshot("MERIDA DUEL actual result/dialog consumed, holds "+Hulls());
+                      Console.WriteLine($"MERIDA DUEL public melee {s.Screen.MeleeResult}; loaded {string.Join("|",s.Screen.NavalBattle?.Ships.Select(x=>$"{x.Side}/{x.MobileSlot}:{x.FineX:F1},{x.FineY:F1}/h{x.Heading}/{x.BattleState}/{x.Durability}/{x.SailorCount}")??[])}");
+                      if(args.Contains("--merida66-duel-exit"))for(int i=0;i<520&&s.Pending.Screen==ScreenId.NavalBattleView&&s.Pending.Kind==PendingKind.Action;i++){
+                        var v=s.Screen.NavalBattle!;var ocean=s.Screen.Ocean!;
+                        var me=v.Ships.FirstOrDefault(x=>x.Side==0&&x.MobileSlot==0);
+                        var host=v.Ships.Where(x=>x.Side is 2 or 3&&x.Durability>0&&x.BattleState is not(4 or 5 or 6)).ToArray();
+                        if(me is not {Durability:>=60,SailorCount:>=80}||host.Any(x=>x.FleetId!=38))break;
+                        double R(double x,double y)=>host.Length==0?192:host.Min(z=>Math.Max(Math.Abs(x-z.FineX),Math.Abs(y-z.FineY)));
+                        bool Wet(int h,int n)=>Enumerable.Range(1,n/4).All(j=>{
+                          double a=h*Math.PI/128;
+                          return ocean.Chart.CellClass((int)(me.FineX+4*j*Math.Sin(a))/16,(int)(me.FineY-4*j*Math.Cos(a))/16)!=2;});
+                        var headings=Enumerable.Range(0,32).Select(j=>j*8).Where(h=>Wet(h,64)).ToArray();
+                        if(headings.Length==0)break;
+                        int h=headings.MaxBy(h=>{
+                          double a=h*Math.PI/128, w0=Math.Abs(Signed(ocean.WindAngle-h));
+                          return R(me.FineX+48*Math.Sin(a),me.FineY-48*Math.Cos(a))*3
+                            -Math.Abs(Signed(h-me.Heading))*.15-Math.Max(0,32-w0)*2;
+                        });
+                        if(i%24==0)Console.WriteLine($"MERIDA DUEL exit f{i} t{w.WorldTick} {me.FineX:F1}/{me.FineY:F1} h{me.Heading}->{h} axis{R(me.FineX,me.FineY):F1} hosts{host.Length} wind{ocean.WindAngle}/{ocean.WindSpeed}");
+                        if(ocean.Anchored)Do(new ToggleAnchor(false));
+                        if(ocean.HalfSail)Do(new ToggleHalfSail(false));
+                        int trim=Math.Clamp(Signed(ocean.WindAngle-me.Heading)/2,-48,48)/4*4,sa=Signed(ocean.SailAngle);
+                        if(trim!=sa)Do(new TurnSail(sa<trim?4:-4));
+                        Do(new SailStep(1,Heading:h,BattleFrames:1));
+                        for(int j=0;j<80&&s.Pending.Kind==PendingKind.EventDialog;j++)Do(new AdvanceDialog());
+                        if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
+                      }
+                      if(s.Pending.Screen==ScreenId.BootyCargoView)Do(new CancelBootyCargo());
+                      for(int j=0;j<100&&s.Pending.Kind==PendingKind.EventDialog;j++)Do(new AdvanceDialog());
+                      if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
+                      Snapshot("MERIDA DUEL post public navigation and settlement");
+
+                    }
+                    var actual=s.EventScans.Skip(seen).Where(z=>z.Kind==2).ToArray();
+                    Snapshot("MERIDA TO PORTO battle real "+string.Join("|",actual.Select(z=>$"{z.W2}/{z.W3}")));
+                    if(!actual.Any(z=>z.W2==0&&z.W3==commander)&&!(duelRun&&s.Pending.Screen==ScreenId.OceanSceneView))return;
+                  }
+                  if(s.Pending.Screen!=ScreenId.OceanSceneView||!Progress()||!Vacancy(67))return;
+                  var c67=s.Screen.Ocean!.Chart;
+                  bool Wet67(int x,int y){
+                    int dx=x-fleet.PosX,dy=y-fleet.PosY,n=Math.Max(1,Math.Max(Math.Abs(dx),Math.Abs(dy))/4);
+                    return Enumerable.Range(0,n+1).All(j=>c67.CellClass((fleet.PosX+dx*j/n)/16,(fleet.PosY+dy*j/n)/16)!=2);
+                  }
+                  (int,int)[] tail={(10200,7512),(10488,7560),(10808,8240),(11096,8496),(11120,8896),(11096,8936),(11112,8952)};
+                  var start=Wet67(10200,7512)?tail:Wet67(10170,7549)?new[]{(10170,7549)}.Concat(tail).ToArray():null;
+                  if(start==null){Snapshot("MERIDA TO PORTO no wet join to known chart");return;}
+                  earlyE88SafeSail=true;earlyHavanaVacancy=true;
+                  try{Hop(67,"波多韋羅",start,maneuver:true,atSea:true,radius:7,maxTicks:1800);}
+                  catch(InvalidOperationException e) when(e.Message.Contains("no arrival")){Console.WriteLine(e.Message);}
+                  finally{earlyE88SafeSail=false;earlyHavanaVacancy=false;}
+                  Snapshot("MERIDA TO PORTO actual arrival");
+                  if(fleet.CurrentTownId!=67||(fleet.NavigationFlags&8)!=0||s.Pending.Screen!=ScreenId.TownSceneView||!Progress()||!Vacancy(67))return;
+                  Do(new EnterFacility((w.Towns[67].FacilityBitmask&128)!=0?7:6));
+                  if(s.Pending.Screen!=ScreenId.PalaceMenu||s.Pending.MenuOptions?.Any(z=>z.Index==0&&z.Enabled)!=true)return;
+                  Do(new ChooseMenuItem(0));
+                  if(s.Pending.Kind!=PendingKind.Amount||s.Pending.MaxAmount<=0||!Vacancy(67))return;
+                  uint before=gold.TreasuryGold;Do(new CommercialInvest(s.Pending.MaxAmount));
+                  if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
+                  Snapshot($"MERIDA TO PORTO actual contract paid {before-gold.TreasuryGold}");
+                  if(s.Pending.Screen!=ScreenId.PalaceMenu||EnemyShare(67,w.PlayerForceId)<=0)return;
+                  Do(new ChooseMenuItem(7));
+                  for(int j=0;j<5&&Progress()&&fleet.CurrentTownId==67&&(fleet.NavigationFlags&8)==0&&EnemyShare(67,19)>0&&s.Pending.Screen is ScreenId.TradeMenu or ScreenId.TownSceneView;j++){
+                    var inv=SqueezeEnemyAtPort(67,19,1);Snapshot($"MERIDA TO PORTO real commercial {j+1}: {inv}");
+                    if(inv.Investments!=1||inv.After>=inv.Before)break;
+                  }
+                }
+
               }
             }
 
@@ -5894,7 +6001,7 @@ void Docked23Window()
 
 }
 
-void FightIsolated23(bool forceRetreat=false,int foeId=23)
+void FightIsolated23(bool forceRetreat=false,int foeId=23,bool leadPolicy=false)
 {
     var startView=s.Screen.NavalBattle!;
     var baseline=startView.Ships.Where(q=>q.Side==0).ToDictionary(q=>q.MobileSlot,q=>(q.Durability,q.SailorCount));
@@ -5942,7 +6049,7 @@ void FightIsolated23(bool forceRetreat=false,int foeId=23)
         cause=enemies.Any(z=>z.FleetId!=foeId)||w.UnderFireTownId!=98||gold.DiplomaticStates[19]!=2?"additional participant or wrong battle":
               friends.Length!=5||friends.Any(z=>z.BattleState is 4 or 5 or 6)||ownLostHp>=(foeId==38?45:53)||ownLostCrew>=(foeId==38?54:67)?"fleet reserve":
               me.Durability<=62||me.SailorCount<=80?"flagship reserve":r<57?"nearest below 57":
-              frames>=(foeId==38?1020:1020)||frames-lastHit>=(foeId==38?380:450)?"bounded no progress":clearEscape.Length==0?"no charted retreat ray":"none";
+              (!leadPolicy&&frames>=1020)||frames-lastHit>=(foeId==38?380:450)?"bounded no progress":clearEscape.Length==0?"no charted retreat ray":"none";
         if(cause!="none"){withdrawing=true;Console.WriteLine($"ISOLATED23 switching to normal outward steering f{frames} t{w.WorldTick}, reason {cause}, nearest{r:F1}, lead{leaderRange:F1}, flagship {me.Durability}/{me.SailorCount}, fleet loss {ownLostHp}/{ownLostCrew}");}
       }
       if(withdrawing&&(escapingFrames>=565||me.Durability<48||me.SailorCount<63||clearEscape.Length==0)){
@@ -5955,6 +6062,7 @@ void FightIsolated23(bool forceRetreat=false,int foeId=23)
         int turn=Math.Abs(Signed(h-me.Heading)),aspect=Math.Abs(Signed(bearing-h));
         if(withdrawing)return near*7-turn*.7;
         if(r<76)return near*7-turn*.8;
+        if(leadPolicy)return -Math.Abs(leadd-80)*5-Math.Abs(aspect-64)*1.5-turn*.60-(near<65?120:0);
         return -Math.Abs(leadd-89)*3-Math.Abs(near-84)*4-Math.Abs(aspect-77)*.6-turn*.65-(near<61?80:0);
       }
       var directions=withdrawing?clearEscape:axes.Where(h=>Ray(me.FineX,me.FineY,h,30)).ToArray();
