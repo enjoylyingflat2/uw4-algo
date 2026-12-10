@@ -64,6 +64,18 @@ Hop(80,"阿鎮",new[]{(28856,9384),(29160,9352),(30856,9352),(30792,9400)},maneu
 Hop(47,"麻六甲",new[]{(30856,9352),(31224,9720),(31320,9736)},maneuver:true);
 Need(Have(167)&&Have(184)&&s.PlayedEvents.Contains(243),"Malacca opening goals");
 Log("Malacca reached");
+if(args.Contains("--malacca-ruin")){Do(new EnterFacility(11));Console.WriteLine($"Malacca ruin14={w.RuinStates[14]}, #168={Have(168)}, area={gold.SeaAreaInfluence[4]}; "+string.Join("|",s.DialogLog.TakeLast(4).Select(x=>x.Text)));return;}
+Console.WriteLine($"SEA at Malacca: {gold.SeaAreaInfluence[4]}; ports: "+string.Join(" | ",new[]{47,48,49,50,51,80,81,82,83,84,85,86,87,93}.Select(t=>$"{t}:{w.Towns[t].EconomyDev}/{w.Towns[t].MilitaryDev} shares "+string.Join(",",w.Towns[t].ForceShares.Where(x=>x.SharePercent>0).Select(x=>$"{x.ForceId}/{x.SharePercent}")))));
+Hop(81,"吉阿丁",new[]{(31400,9832),(31720,10024),(31880,9960),(31944,8840)},maneuver:true);
+int previous=gold.SeaAreaInfluence[4]; uint beforeTick=w.WorldTick, beforeGold=gold.TreasuryGold;
+Do(new EnterFacility(11));
+Console.WriteLine($"Gia Dinh #24={(w.RuinStates[24]&1)!=0}; SEA {previous}->{gold.SeaAreaInfluence[4]}, time {beforeTick}->{w.WorldTick}, cash {beforeGold}->{gold.TreasuryGold}, events {string.Join(",",s.PlayedEvents)}; {string.Join("|",s.DialogLog.TakeLast(4).Select(x=>x.Text))}");
+
+
+Hop(48,"汶萊",new[]{(32440,9656)},maneuver:true);
+Do(new EnterFacility(3));
+Need(s.PlayedEvents.Contains(154),"Brunei actual E154");
+Log("Brunei E154");
 
 bool Have(int id)=>(w.Items[id].Flags&4)!=0;
 void Need(bool condition,string tag)
