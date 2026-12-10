@@ -65,7 +65,8 @@ bool sofala=george||modeArg=="legal-west-sofala";
 bool mogadishu=sofala||modeArg=="legal-west-mogadishu";
 bool continueWest=skipKarachi||mogadishu||modeArg=="legal-west-africa";
 bool indiaDirect=modeArg=="legal-east-india-direct";
-bool eastDetourRecover=modeArg=="legal-east-detour-sao-tome-recover";
+bool lateCeuta=modeArg=="legal-east-late-e254-ceuta";
+bool eastDetourRecover=lateCeuta||modeArg=="legal-east-detour-sao-tome-recover";
 bool eastDetourSaoTome=eastDetourRecover||modeArg=="legal-east-detour-sao-tome";
 bool eastDetourWest=eastDetourSaoTome||modeArg=="legal-east-detour-west-anchor";
 bool eastAlex=indiaE254London||eastDetourWest||modeArg=="legal-east-india-return"||modeArg=="legal-east-alexandria";
@@ -129,7 +130,7 @@ foreach(bool buy in new[]{false,true})
     var gold=w.Forces[w.PlayerForceId];
     uint start=w.WorldTick, startGold=gold.TreasuryGold;
     var s=GameSession.StartGame(w,data.Texts,GameOptions.Original,new MemorySaveSlotStore(),
-        new FileWorldSource(data.SavesDir),data.Library,eventState:legal?new EventStateSnapshot(Enumerable.Range(1,400).Where(i=>i is not (37 or 38 or 143) && !(legalWest && i==243) && !(mogadishu && i==156) && !(sofala && i==76) && !(george && i is (107 or 117)) && !(calicut && i==118) && !(directIndia && i==100) && !(indiaMaterial && i is (101 or 102 or 197 or 103 or 198)) && !(indiaPreGate && i==224) && !((earlyE225||earlyE225Control) && i==225) && !(asia && i is (93 or 154 or 162 or 163)) && !(asiaRefittedIndia && i==229) && !((toMed||eastAlex||earlyE225Alex) && i==253) && !((eastAfrica||earlyE225Alex) && i is (156 or 76)) && !((eastGeorge||earlyE225Alex) && i is (107 or 117)) && !((toAlex||eastAlex||earlyE225Alex) && i is (254 or 108)) && !((london||westE254London||indiaE254London) && i==115) && !((atlantic||westE254Veracruz) && i==121) && !((checkE31||returning||checkHeavy||westE254London||indiaE254London) && i==31) && !((checkBattle||returning||checkHeavy||westE254London||indiaE254London) && i==12)).ToDictionary(i=>i,_=>new EventRecordState{Locked=true})):extend?new EventStateSnapshot(Enumerable.Range(1,400).Where(i=>i!=243&&(!early||i is not (38 or 143))).ToDictionary(i=>i,_=>new EventRecordState{Locked=true})):null,resumeFromSave:!legal);
+        new FileWorldSource(data.SavesDir),data.Library,eventState:legal?new EventStateSnapshot(Enumerable.Range(1,400).Where(i=>i is not (37 or 38 or 143) && !(legalWest && i==243) && !(mogadishu && i==156) && !(sofala && i==76) && !(george && i is (107 or 117)) && !(calicut && i==118) && !(directIndia && i==100) && !(indiaMaterial && i is (101 or 102 or 197 or 103 or 198)) && !(indiaPreGate && i==224) && !((earlyE225||earlyE225Control) && i==225) && !(asia && i is (93 or 154 or 162 or 163)) && !(asiaRefittedIndia && i==229) && !((toMed||eastAlex||earlyE225Alex) && i==253) && !((eastAfrica||earlyE225Alex) && i is (156 or 76)) && !((eastGeorge||earlyE225Alex) && i is (107 or 117)) && !((toAlex||eastAlex||earlyE225Alex) && i is (254 or 108)) && !((london||westE254London||indiaE254London) && i==115) && !((atlantic||westE254Veracruz) && i==121) && !((checkE31||returning||checkHeavy||westE254London||indiaE254London||lateCeuta) && i==31) && !((checkBattle||returning||checkHeavy||westE254London||indiaE254London||lateCeuta) && i==12)).ToDictionary(i=>i,_=>new EventRecordState{Locked=true})):extend?new EventStateSnapshot(Enumerable.Range(1,400).Where(i=>i!=243&&(!early||i is not (38 or 143))).ToDictionary(i=>i,_=>new EventRecordState{Locked=true})):null,resumeFromSave:!legal);
     Drain(s);
     if(legal)
     {
@@ -441,6 +442,19 @@ foreach(bool buy in new[]{false,true})
             if(asiaRuinShark)CheckBoundedSharkSeparation(s,b);
         }
     }
+    if(lateCeuta)
+    {
+        if(w.WorldTick!=29366||fleet.CurrentTownId!=25||!s.PlayedEvents.Contains(254)||s.PlayedEvents.Contains(31)||s.PlayedEvents.Contains(12)||
+           s.EventRecordState(31).Locked||s.EventRecordState(12).Locked)
+            throw new InvalidOperationException("Late live E254 anchor and enabled encounters differ.");
+        ReachLondonFromAlexandriaSouth(s,ceutaOnly:true);
+        if(w.WorldTick!=30932||fleet.CurrentTownId!=12||(fleet.NavigationFlags&8)!=0||s.Pending.Screen!=ScreenId.TownSceneView||
+           gold.TreasuryGold!=148658||ships.Sum(h=>h.Water)!=815||ships.Sum(h=>h.Food)!=814||
+           ships.Sum(h=>h.SailorCount)!=215||fleet.Fatigue!=6||s.PlayedEvents.Contains(31)||s.PlayedEvents.Contains(12)||
+           w.Persons[37].ForceId!=w.PlayerForceId||!new[]{167,175,184,186}.All(n=>(w.Items[n].Flags&4)!=0))
+            throw new InvalidOperationException("First real Ceuta berth or carried state changed.");
+        Console.WriteLine("PASS late east E254 same-world Ceuta t30932, 215 crew, W/F815/814, no E31/E12, no India return.");
+    }
     if(continueWest) ReachSocotra(s,skipKarachi,mogadishu,sofala,george,georgeRefit,skipLuandaRest,north,fullNorth,tackNorth,toIberia,toLisbon,toMed,toAlex,cashProbe,london,atlantic);
     if(westE254London)
     {
@@ -529,13 +543,14 @@ if(cargoAB)
         throw new Exception("Observed route gate comparison failed");
     Console.WriteLine("PASS observed comparison: deadline 722 only A finishes; cutoff 858 both finish, B +9338; B rejected with protected floor 164251. No second observation used.");
 }
-static void ReachLondonFromAlexandriaSouth(GameSession s)
+static void ReachLondonFromAlexandriaSouth(GameSession s,bool ceutaOnly=false)
 {
         void Hop(int id,string name,params (int,int)[] path)=>ManualLeg(s,id,name,path,0,0,0,0,harborManeuver:true,stopOnEncounter:true);
         Hop(17,"西拉庫薩",(23368,6336),(23160,6280),(21864,6280),(21768,6144),(21736,5880),(21704,5880));
         Hop(28,"突尼斯",(21736,5880),(21656,5976),(21320,5848),(21144,5880));
         Hop(27,"阿爾及爾",(21160,5784),(20456,5800),(20328,5896));
         Hop(12,"休達",(19384,6040));
+        if(ceutaOnly)return;
         Hop(11,"里斯本",(18952,5912),(18952,5800),(19016,5752));
         Hop(4,"南特",(18888,5768),(18888,5144),(19864,4936));
         Hop(0,"倫敦",(19448,4696),(19448,4488),(19768,4456),(20056,4408),(20216,4280),(20136,4280));
