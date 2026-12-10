@@ -1,0 +1,58 @@
+# 29c6531 after africa-lubeck-escante-veracruz-capital3-29c6.patch, add --africa-escante-veracruz-jamaica-next.
+# Real Veracruz full-hull repair, actual normal crew allocation. Departure at t123942 was immediately intercepted by #38 with five enemy hulls.
+# No battle commands, no Jamaica market, no result. This path is blocked without an actual solution, not a reported improvement.
+# Output SHA256 5e0c1b52da2d81a090b92e0e68a3f3d7803384439204abc6d2a53322b6e41f84.
+--- a/Program.cs
++++ b/Program.cs
+@@ -4156,6 +4156,51 @@
+                               var vc=SqueezeEnemyAtPort(vera,other,6);
+                               if(s.Pending.Screen==ScreenId.TradeMenu)Do(new SelectTradeMenu(3));
+                               Ledger($"Escante Veracruz actual market {vc}");
++                              if(args.Contains("--africa-escante-veracruz-jamaica-next")&&Berth(vera)&&Keep()&&Gone()&&Mode(other)==2&&EnemyShare(vera,w.PlayerForceId)>0){
++                                 var sh=new Uw4.Core.Rules.ShipRules(new Uw4.Core.Rules.RuleContext(w,data.Texts,null!,GameOptions.Original));
++                                 var hulls=fleet.ShipInstanceIds.Where(i=>i<100).ToArray();
++                                 if(hulls.Length!=5||(w.Towns[vera].FacilityBitmask&4)==0)return;
++                                 uint repairTick=w.WorldTick;
++                                 Do(new EnterFacility(2));
++                                 for(int j=0;j<8&&s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId is 947 or 99;j++)Answer(s.Pending.MsgId==947);
++                                 if(s.Pending.Screen==ScreenId.ShipyardMenu)Do(new SelectShipyardMenu(5));
++                                 Ledger($"Escante actual Veracruz repair after capital pressure t{repairTick}->{w.WorldTick}, "+string.Join("|",hulls.Select(i=>$"{w.Ships[i].Durability}/{sh.MaxDurability(w.Ships[i])}/{w.Ships[i].SailorCount}")));
++                                 if(!Berth(vera)||!Keep()||Mode(other)!=2||hulls.Any(i=>w.Ships[i].Durability!=sh.MaxDurability(w.Ships[i])))return;
++                                 if(hulls.Sum(i=>(int)w.Ships[i].SailorCount)<405){
++                                    Do(new EnterFacility(4));if(s.Pending.Screen!=ScreenId.TavernMenu)return;
++                                    Do(new SelectTavernMenu(2));
++                                    if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId!=99)Yes();
++                                    for(int j=0;j<8&&s.Pending.Kind==PendingKind.YesNo;j++)Answer(false);
++                                    if(s.Pending.Kind==PendingKind.CrewAlloc){
++                                      var bp=s.Screen.CrewAlloc!;int[] wants={101,70,70,70,70};
++                                      if(bp.Rows.Count!=5||bp.Target<wants.Sum()||!bp.Rows.Select((row,k)=>row.Capacity>=wants[k]).All(q=>q))return;
++                                      int extra=bp.Target-wants.Sum();
++                                      for(int j=0;extra>0&&j<550;j++)for(int k=0;k<5&&extra>0;k++)if(wants[k]<bp.Rows[k].Capacity){wants[k]++;extra--;}
++                                      if(extra!=0)return;
++                                      foreach(var x in bp.StepsTo(wants))Do(x);Do(new ConfirmCrewAlloc());
++                                    }
++                                    if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
++                                    if(s.Pending.Screen==ScreenId.TavernMenu)Do(new SelectTavernMenu(4));
++                                 }
++                                 if(!Berth(vera)||!Keep()||Mode(other)!=2)return;
++                                 Fill();if(!Berth(vera))return;
++                                 earlyE88SafeSail=true;earlyHavanaVacancy=true;
++                                 try{Hop(jamaica,"牙買加",new[]{(9320,7816),(9464,7752),(10040,7544),(10168,7528),(10696,7624),(11432,8104),(11480,8024)},maneuver:true,maxTicks:1350);}
++                                 finally{earlyE88SafeSail=false;earlyHavanaVacancy=false;}
++                                 Ledger($"Escante Veracruz to Jamaica actual state {fleet.PosX}/{fleet.PosY}");
++                                 if(s.Screen.NavalBattle is {} fj)Console.WriteLine("Escante Veracruz exit actual combat "+string.Join("|",fj.Ships.Select(q=>$"{q.Side}/{q.FleetId}/{q.Durability}/{q.SailorCount}")));
++                                 if(!Berth(jamaica)||!Gone()||!Keep()||Mode(other)!=2||EnemyShare(jamaica,w.PlayerForceId)<=0)return;
++                                 for(int i=0;i<6&&EnemyShare(jamaica,other)>0;i++){
++                                    int prior=EnemyShare(jamaica,other);uint bt=w.WorldTick;
++                                    Do(new EnterFacility(7));if(s.Pending.Screen!=ScreenId.PalaceMenu||s.Pending.MenuOptions?.Any(q=>q.Index==1&&q.Enabled)!=true)return;
++                                    Do(new ChooseMenuItem(1));if(s.Pending.Kind!=PendingKind.Amount||s.Pending.MaxAmount<=0)return;
++                                    int spend=s.Pending.MaxAmount;Do(new CommercialInvest(spend));
++                                    if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
++                                    if(s.Pending.Screen==ScreenId.PalaceMenu)Do(new ChooseMenuItem(7));
++                                    Ledger($"Escante Jamaica from Veracruz market t{bt}->{w.WorldTick}, payment {spend}, enemy {prior}->{EnemyShare(jamaica,other)}, own {EnemyShare(jamaica,w.PlayerForceId)}");
++                                    if(!Berth(jamaica)||!Gone()||!Keep()||Mode(other)!=2||EnemyShare(jamaica,other)>=prior)return;
++                                 }
++                              }
+                             }
+                          }
+                        }
