@@ -1,0 +1,64 @@
+# Apply after africa-optional-fleet-sidepass-b9f3.patch and africa-sidepass-copenhagen-refill-b9f3.patch.
+# Add --africa-sidepass-north-no-oslo. Core b9f3ae7 pinned.
+# True three-proof Wooding line held #162/#174 at London t85324, area 1726.
+# Refilled four hulls: 350 water and food apiece. Reached actual Copenhagen t87502
+# without Oslo, only 25/27 aggregate stocks left, then true legal pier refill.
+# Reached actual Stockholm t87755 with 1217/1219, no new sea battle on this leg.
+# Copenhagen/Stockholm both full100, own0, normal buyouts unavailable. Unvisited
+# church#3 changed area 1726→1728; E123/E218 absent, #192 not yet obtained.
+# Amsterdam actual E/M9999/9999; Lübeck #6 still unknown with total63 at t87755.
+# Evidence SHA-256 8619a6fe203d2ebab0d0e43d3f3e507087cb9722ec5f2fce9218d3e9a1999fbf.
+--- a/checks/core-wooding-live-journey/Program.cs
++++ b/checks/core-wooding-live-journey/Program.cs
+@@ -882,12 +882,51 @@
+             if(s.Pending.Screen==ScreenId.TradeMenu)Do(new SelectTradeMenu(3));
+             Console.WriteLine($"NORTH GROWTH {town} t{tick}->{w.WorldTick} spent {outlay}, North {gold.SeaAreaInfluence[0]}");
+         }
++        bool noOslo=args.Contains("--africa-sidepass-north-no-oslo");
++        void NorthLedger(string what){
++            Console.WriteLine($"AFRICA NO-OSLO {what} t{w.WorldTick} area {gold.SeaAreaInfluence[0]} ruin3 {w.RuinStates[3]} E123/E218 {s.PlayedEvents.Contains(123)}/{s.PlayedEvents.Contains(218)}, #162/#174 {Have(162)}/{Have(174)}, port {fleet.CurrentTownId}/{fleet.NavigationFlags}, stocks "+string.Join("|",fleet.ShipInstanceIds.Where(j=>j<100).Select(j=>$"{j}:{w.Ships[j].SailorCount}/{w.Ships[j].Water}/{w.Ships[j].Food}"))+"; ports "+string.Join("|",new[]{0,2,6,7,8,9,10}.Select(id=>$"{id}:known{(w.Towns[id].TownFlags&2)!=0}/own{EnemyShare(id,w.PlayerForceId)}/total{w.Towns[id].ForceShares.Where(q=>q.ForceId!=26).Sum(q=>(int)q.SharePercent)}/E-M{w.Towns[id].EconomyDev}-{w.Towns[id].MilitaryDev}")));
++        }
++        void NorthRefill(){
++            Do(new EnterFacility(3));
++            while(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId is 54 or 962 or 99)Answer(s.Pending.MsgId==54);
++            if(s.Pending.Screen==ScreenId.PierMenu)Do(new SelectPierMenu(3));
++        }
++        if(noOslo){
++            NorthLedger("London departure state");
++            Need(Have(162)&&Have(174)&&fleet.CurrentTownId==0&&(fleet.NavigationFlags&8)==0,"London known real Northern material");
++            NorthRefill();NorthLedger("London public provisioning");
++            earlyE88SafeSail=true;
++            try { Hop(9,"哥本哈根",new[]{(20152,4280),(20168,4264),(20840,3688),(21128,3504),(21216,3552),(21368,3752),(21400,3784),(21400,3800),(21416,3816),(21416,3832),(21416,3864),(21400,3880)},maneuver:true,maxTicks:3200); }
++            finally { earlyE88SafeSail=false; }
++            NorthLedger("actual Copenhagen entry");
++            if(fleet.CurrentTownId!=9||(fleet.NavigationFlags&8)!=0||s.Pending.Screen!=ScreenId.TownSceneView)Environment.Exit(0);
++            FundGrowth(9,10);NorthRefill();NorthLedger("Copenhagen after legal buy/growth and refill");
++            earlyE88SafeSail=true;
++            try { Hop(7,"斯德哥爾摩",new[]{(21416,3896),(21704,3912),(21944,3656),(22072,3432)},maneuver:true,maxTicks:2200); }
++            finally { earlyE88SafeSail=false; }
++            NorthLedger("actual Stockholm entry");
++            if(fleet.CurrentTownId!=7||(fleet.NavigationFlags&8)!=0||s.Pending.Screen!=ScreenId.TownSceneView)Environment.Exit(0);
++            if(gold.SeaAreaInfluence[0]<1998||gold.SeaAreaInfluence[0]<2000&&w.RuinStates[3]!=0)FundGrowth(7,8);
++            NorthLedger("Stockholm gate before church");
++        }else{
+         WestHop(8,"奧斯陸",new[]{(20152,4280),(20168,4264),(21176,3432),(21176,3416)}); FundGrowth(8,10);
+         WestHop(9,"哥本哈根",new[]{(21176,3432),(21368,3752),(21400,3784),(21400,3800),(21416,3816),(21416,3832),(21416,3864),(21400,3880)}); FundGrowth(9,10);
+         WestHop(7,"斯德哥爾摩",new[]{(21416,3896),(21704,3912),(21944,3656),(22072,3432)}); FundGrowth(7,8);
++        }
+         Do(new EnterFacility(10));
+         Console.WriteLine($"Stockholm site #3 {w.RuinStates[3]}, E123/218 {s.PlayedEvents.Contains(123)}/{s.PlayedEvents.Contains(218)}, screen {s.Pending.Screen} texts "+string.Join("|",s.DialogLog.TakeLast(5).Select(x=>x.Text)));
+         if(s.Pending.Screen!=ScreenId.TownSceneView)Do(new LeaveFacility());
++        if(noOslo){
++            NorthLedger("Stockholm after first church");
++            if(s.Pending.Screen==ScreenId.TownSceneView&&!s.PlayedEvents.Contains(123)&&gold.SeaAreaInfluence[0]>=2000){
++                Do(new EnterFacility(0));if(s.Pending.Screen==ScreenId.PlazaMenu)Do(new LeaveFacility());
++                NorthLedger("Stockholm exact post-ruin street");
++            }
++            if(gold.SeaAreaInfluence[0]<2000){
++                Console.WriteLine("AFRICA NO-OSLO stop: actual lawful Copenhagen/Stockholm short, no substitute for E123");
++                Environment.Exit(0);
++            }
++        }
+         if(gold.SeaAreaInfluence[0]<2000)
+         {
+             WestHop(6,"盧比克",new[]{(21832,3800),(21592,3944),(21464,3912),(21336,3944),(21256,3976),(21240,3992)}); FundGrowth(6,8);
