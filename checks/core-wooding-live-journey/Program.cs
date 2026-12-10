@@ -554,6 +554,44 @@ void WestAfterProof()
     if(Have(166))Do(new EnterFacility(9));
     Need(Have(196)&&Have(186)&&Have(169),"carried East and SEA milestones into Africa");
     Console.WriteLine($"WEST CHECKPOINT t{w.WorldTick}: #166 {Have(166)}, ruin 11 {w.RuinStates[11]}, E154 {s.PlayedEvents.Contains(154)}");
+    if(!args.Contains("--west-saint-george"))return;
+    Need(Have(166)&&(w.RuinStates[11]&1)!=0,"Sofala checkpoint");
+    WestHop(35,"開普敦",new[]{(23768,13112),(23048,13816),(22168,13912),(22088,13832)});
+    WestHop(33,"盧安達",new[]{(21960,13832),(21160,11960),(21448,11064)});
+    WestHop(73,"聖多美",new[]{(20744,9976)});
+    WestHop(29,"聖喬治",new[]{(20440,9304)});
+    Do(new EnterFacility(11));
+    Console.WriteLine($"Saint George: t{w.WorldTick}, #176 {Have(176)}, #165 {Have(165)}, E107 {s.PlayedEvents.Contains(107)}, E117 {s.PlayedEvents.Contains(117)}, Africa {gold.SeaAreaInfluence[2]}; "+string.Join("|",s.DialogLog.TakeLast(5).Select(x=>x.Text)));
+    if(!args.Contains("--west-alexandria"))return;
+    WestHop(72,"希拉雷奧湟",new[]{(19864,9560),(19016,9560),(18488,9160),(18488,8968)});
+    WestHop(32,"綠角",new[]{(18136,8856),(18056,8376)});
+    WestHop(31,"拉斯帕馬斯",new[]{(18056,7824),(17792,7560),(18056,7288),(17792,7024),(18056,6824),(18152,6824)});
+    WestHop(13,"塞爾維亞",new[]{(19304,5976)});
+    WestHop(12,"休達",new[]{(19248,6016),(19336,6016),(19384,6040)});
+    WestHop(27,"阿爾及爾",new[]{(20328,5896)});
+    PrepAlex();
+    WestHop(28,"突尼斯",new[]{(20456,5800),(21160,5784),(21144,5880)});
+    WestHop(17,"西拉庫薩",new[]{(21320,5848),(21656,5976),(21736,5880),(21704,5880)});
+    WestHop(20,"克里特",new[]{(22360,6008),(22648,5976),(22808,6056)});
+    WestHop(25,"亞力山卓",new[]{(22872,6008),(23448,6472)});
+    PrepAlex();
+    Do(new EnterFacility(9));
+    foreach(string want in new[]{"三個全都明白","2","8","34"})
+    {
+        var opt=s.Pending.MenuOptions?.Where(x=>x.Enabled&&x.Text.Normalize(System.Text.NormalizationForm.FormKC).Contains(want,StringComparison.Ordinal)).ToArray();
+        Need(s.Pending.Screen==ScreenId.EventChoiceMenu&&opt?.Length==1,$"Alexandria answer {want}");
+        Do(new ChooseMenuItem(opt![0].Index));
+    }
+    Need(w.Persons[37].ForceId==w.PlayerForceId&&Have(175)&&s.PlayedEvents.Contains(254),"Alexandria #37/#175");
+    Log("Alexandria #37 and #175; #166 held for Indian Ocean");
+    void PrepAlex()
+    {
+        if(s.PlayedEvents.Contains(253))return;
+        Do(new EnterFacility(4));
+        if(s.Pending.Screen==ScreenId.TavernMenu)Do(new SelectTavernMenu(4));
+        Console.WriteLine($"E253={s.PlayedEvents.Contains(253)} at {fleet.CurrentTownId} t{w.WorldTick}");
+    }
+
 }
 
 void WarDeck54()
