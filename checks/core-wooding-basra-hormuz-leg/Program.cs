@@ -71,7 +71,8 @@ bool eastDetourWest=eastDetourSaoTome||modeArg=="legal-east-detour-west-anchor";
 bool eastAlex=indiaE254London||eastDetourWest||modeArg=="legal-east-india-return"||modeArg=="legal-east-alexandria";
 bool asiaRuinShark=modeArg=="legal-east-hangzhou-ruin-shark-separation";
 bool asiaRuinCape=asiaRuinShark||modeArg=="legal-east-hangzhou-ruin-cape-stop";
-bool asiaRuinGeorge=asiaRuinCape||modeArg=="legal-east-hangzhou-ruin-saint-george";
+bool realTrendRoute=modeArg=="legal-east-hangzhou-ruin-real-trends";
+bool asiaRuinGeorge=realTrendRoute||asiaRuinCape||modeArg=="legal-east-hangzhou-ruin-saint-george";
 bool eastGeorge=asiaRuinGeorge||eastAlex||modeArg=="legal-east-george";
 bool eastAfrica=eastGeorge||modeArg=="legal-east-africa";
 bool eastSocotra=eastAfrica||modeArg=="legal-east-socotra";
@@ -379,6 +380,7 @@ foreach(bool buy in new[]{false,true})
     if(asiaMacau) ProbeMacauReturn(s,asiaReturnRefit,asiaRuinCalicut);
     if(asiaReturnRefit) ProbeRefittedMalacca(s,asiaRuinCalicut);
     if(asiaRefittedIndia) ContinueRefitIndia(s,asiaRuinCalicut);
+    if(realTrendRoute)ObservePublicTrend(s,42,16509);
     if(asiaReturnIndia) ProbeMalaccaStop(s);
     if(eastAfrica)
     {
@@ -414,6 +416,7 @@ foreach(bool buy in new[]{false,true})
             if(!eastDetourSaoTome)Console.WriteLine("PASS fixed detour safe-stop, no common E254; three materials retained.");
         }
     }
+    if(realTrendRoute)ObservePublicTrend(s,29,21695);
     if(asiaRuinCape)
     {
         if(w.WorldTick!=21695||fleet.CurrentTownId!=29||(w.Items[176].Flags&4)==0)throw new InvalidOperationException("Expected real East Saint George anchor.");
@@ -977,6 +980,35 @@ static void CheckBoundedSharkSeparation(GameSession s,NavalBattleViewState initi
         return;
     }
     throw new InvalidOperationException("No result by safety limit.");
+}
+static void ObservePublicTrend(GameSession s,int port,uint tick)
+{
+    var card=s.Screen.TownInfo??throw new InvalidOperationException("No currently published town card.");
+    if(card.TownId!=port||s.World.WorldTick!=tick)
+        throw new InvalidOperationException("Unexpected actual trade-scouting waypoint.");
+    var visible=card.TrendCommodities;
+    Console.WriteLine($"TREND from public town card only: port {port}, t{tick}; {visible.Count} announcements: {string.Join(" / ",visible.Select(i=>i.Name))}.");
+    int share=card.TopForces.Where(x=>x.IsPlayerForce).Sum(x=>x.SharePercent);
+    Console.WriteLine($"TREND public player share at {port}: {share}%.");
+    if(share==0)return; // Never buy a market seat just to inspect this trade.
+    uint gold=s.World.Forces[s.World.PlayerForceId].TreasuryGold;
+    Send(s,new EnterFacility(1));Drain(s);
+    if(s.Pending.Screen==ScreenId.TradeMenu){Send(s,new SelectTradeMenu(0));Drain(s);}
+    if(s.Screen.Trading is not {} table)throw new InvalidOperationException("Market is not yet open without further action; stop.");
+    var targets=visible.Select(x=>x.CommodityId).ToHashSet();
+    var matches=new List<string>();
+    foreach(var ship in table.Ships.Where(x=>x.HasShip))
+    {
+        Send(s,new SelectShip(ship.ShipSlot));Drain(s);
+        var rows=s.Screen.Trading?.CargoSlots??throw new InvalidOperationException("No public cargo layout.");
+        matches.AddRange(rows.Where(x=>x.CommodityId is int item&&targets.Contains(item)).Select(x=>x.Name??"?"));
+    }
+    Console.WriteLine($"TREND cargo matches {matches.Count}: {string.Join(" / ",matches)}; no sale.");
+    Send(s,new CancelTrade());Drain(s);
+    if(s.Pending.Screen==ScreenId.TradeMenu){Send(s,new SelectTradeMenu(3));Drain(s);}
+    if(s.Pending.Screen!=ScreenId.TownSceneView||s.World.WorldTick!=tick||s.World.Forces[s.World.PlayerForceId].TreasuryGold!=gold)
+        throw new InvalidOperationException("Market inspection unexpectedly changed time or gold.");
+
 }
 static void ReachEastAfrica(GameSession s,bool eastGeorge,bool eastAlex,bool detour=false,bool saoTome=false,bool recoverCanary=false,bool earlyE225Alex=false,bool earlyE225Rest=false,bool ruinGeorge=false)
 {
