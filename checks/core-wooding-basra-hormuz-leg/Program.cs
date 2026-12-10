@@ -400,7 +400,13 @@ foreach(bool buy in new[]{false,true})
         {
             if(w.WorldTick!=23856||(w.Items[176].Flags&4)==0||(w.Items[175].Flags&4)!=0||s.PlayedEvents.Contains(254)||w.Persons[37].ForceId==w.PlayerForceId)
                 throw new InvalidOperationException("Expected same encounter-stop and only prior materials.");
-            Console.WriteLine($"PASS first unplanned battle screen at {w.WorldTick} before Cape Verde; no battle command, #176 held, no #175 or #37.");
+            var b=s.Screen.NavalBattle??throw new InvalidOperationException("No visible encounter record.");
+            var external=b.Ships.Where(x=>x.Side!=0).ToArray();
+            if(b.Siege!=null||external.Length!=1||external[0].Name!="鯊魚"||
+               !s.DialogLog.TakeLast(5).Any(line=>line.Text.Contains("提督，是鯊魚"))||
+               b.Ships.Where(x=>x.Side==0).Sum(x=>x.SailorCount)!=215)
+                throw new InvalidOperationException("Public encounter no longer matches expected category from prior trace.");
+            Console.WriteLine($"PASS first public shark encounter at {w.WorldTick} before Cape Verde; crew215, no input after encounter, #176 held and no #175/#37.");
         }
     }
     if(continueWest) ReachSocotra(s,skipKarachi,mogadishu,sofala,george,georgeRefit,skipLuandaRest,north,fullNorth,tackNorth,toIberia,toLisbon,toMed,toAlex,cashProbe,london,atlantic);
