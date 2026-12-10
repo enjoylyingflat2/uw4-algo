@@ -1,0 +1,75 @@
+# 伍丁 B367 a2668fef：速度比較的韋拉克路斯後，無新增海戰真取特盧希優。
+# 套 med-early-force19-speed38-veracruz.patch 與前置，參數加 --med-fast19-gap70。
+# t129388 真 #65 我97/敵3、保底3；#70 未發現但當下總股98%。正常沿海航去。
+# t129720 真發現真泊 #70，空股2仍在。t129768 合法契約付2080金得2%，
+# 再五筆正常商投 t130008 清掉 #19 的98%；五證/E121在，未新增海戰。
+# 仍剩 #63敵16、#64敵20、#65敵3、#68 79未知滿股。未到E88。
+# replay log SHA-256: 4c1d2ace6fb7949a80819c5f1f6523c10f083251f721743ffb6892cbe8e54408
+--- a/checks/core-wooding-live-journey/Program.cs
++++ b/checks/core-wooding-live-journey/Program.cs
+@@ -8,7 +8,7 @@
+ using Uw4.Core.Persistence;
+ 
+ bool first19Scout=false, first19Approach=false, first19TrujilloExterior=false;
+-bool medPortoWest = false, medAllowOnly38 = false;
++bool medPortoWest = false, medAllowOnly38 = false, medTrujilloGap = false;
+ bool santoDeclareEast62=false; bool santoResume70=false; int resume70LastX=-1,resume70LastY=-1,resume70Stalled=0,resume70Close=0,resume70OldGap=-1; bool santoFinal67=false; int p67FinalX=-1,p67FinalY=-1,p67FinalStill=0; bool santoProbe67=false; int p67LastX=-1,p67LastY=-1,p67Stalled=0; bool santoBerth66After=false; bool santoProbe64From66=false; int j64LastX=-1,j64LastY=-1,j64Still=0; bool santoNorth65=false; int nn65LastX=-1,nn65LastY=-1,nn65Still=0,nn65PrevDx=-1,nn65PrevDy=-1,nn65Separate=0; bool jRepResumeEast=false; int jamaicaRepairPort=-1,jRepPX=-1,jRepPY=-1,jRepStill=0; bool merida68=false; int mStill=0,mX=-1,mY=-1; bool post64Final43=false; bool post64WetExit=false; bool post64CrossGuard=false; int post64X38=-1,post64Y38=-1,post64Dx38=-1,post64Dy38=-1; bool post64AcceptRegain=false; int truePortAfter23=-1, truePortPX=-1, truePortPY=-1, truePortStall=0; bool postThirdKnownBefore=false, postThirdDiscoverLogged=false; bool santoFirst65=false; int p65Stasis=0,p65PrevX=-1,p65PrevY=-1; bool santoProbe66=false; int p66LastX=-1,p66LastY=-1,p66Stalled=0; bool santoNorth70=false; int north70Progress=0,north70LastX=-1,north70LastY=-1; bool santoEastTip70=false; int eastOldX=-1,eastOldY=-1,eastStasis=0; bool santoSequential19=false; bool santoJuly41Approach=false; int julyPriorX=-1,julyPriorY=-1,julyStaticFrames=0; bool santoHigh62=false,santoObservedWest=false; int santoHighOldX=12296,santoHighOldY=7976,santoLastX=12296,santoLastY=7976,santoPrevX=-1,santoPrevY=-1,santoStasis=0; bool santo22Quiet62=false,santo22ObservedLeave=false; bool santo22Approach=false; bool santoJamaicaLane=false; int laneLastX=-1,laneEastTicks=0; bool santoSide1NextGuard=false; int santoStill=0,santoPriorX=-1,santoPriorY=-1; bool saekiActive=false; bool fiveIndiaActive=false; bool neutralSaintJohnStage=false; bool earlyE88SafeSail=false; bool earlySelect41=false; bool earlyHavanaVacancy=false; bool earlySanJuanWindow=false;
+ bool newWorldRetreatActive=false;
+ bool newWorldReturning=false;
+@@ -4213,6 +4213,7 @@
+         if(occupied<100&&EnemyShare(65,w.PlayerForceId)==0)GetEmptyShares(65);
+         if(EnemyShare(65,w.PlayerForceId)>0){
+             var inPort=SqueezeEnemyAtPort(65,19,7);Console.WriteLine($"MED SPEED38 actual Veracruz market {inPort} t{w.WorldTick}, five+E121 {ReadyForE88()}");
++            if(args.Contains("--med-fast19-gap70")&&inPort.After==inPort.Floor&&EnemyShare(65,w.PlayerForceId)>0)MedFast19TrujilloGap();
+         }
+     }
+     Console.WriteLine($"MED FAST19 Veracruz approach t{w.WorldTick}, {fleet.PosX}/{fleet.PosY}, port {fleet.CurrentTownId}/{fleet.NavigationFlags}, UI {s.Pending.Screen}, city {w.UnderFireTownId}; opponents "+
+@@ -4220,6 +4221,40 @@
+         "; shares "+string.Join("|",new[]{63,64,65,66,67,68,70}.Select(i=>$"{i}:{EnemyShare(i,19)}/{EnemyShare(i,w.PlayerForceId)}"))+
+         $"; same proofs+E121 {ReadyForE88()}");
+ }
++
++int MedPortTotal(int id)=>w.Towns[id].ForceShares.Where(q=>q.ForceId<24).Sum(q=>(int)q.SharePercent);
++void MedFast19TrujilloGap()
++{
++    bool Stable()=>w.Forces[18].CapitalTownId==98&&gold.DiplomaticStates[19]==2&&ReadyForE88();
++    if(s.Pending.Screen==ScreenId.TradeMenu)Do(new SelectTradeMenu(3));
++    if(!Stable()||fleet.CurrentTownId!=65||(fleet.NavigationFlags&8)!=0||s.Pending.Screen!=ScreenId.TownSceneView||EnemyShare(70,19)<=0||MedPortTotal(70)>=100)return;
++    Do(new EnterFacility(3));while(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId is 54 or 962 or 99)Answer(s.Pending.MsgId==54);
++    if(s.Pending.Screen==ScreenId.PierMenu)Do(new SelectPierMenu(3));
++    Console.WriteLine($"MED GAP70 depart t{w.WorldTick}: true #65 ours{EnemyShare(65,w.PlayerForceId)} enemy{EnemyShare(65,19)}/floor{EnemyMarketFloor(65,19)}, #70 known {(w.Towns[70].TownFlags&2)!=0} total{MedPortTotal(70)}; rivals "+
++        string.Join("|",MedActive19().Select(z=>$"{z.i}:{z.f.PosX}/{z.f.PosY}/m{z.f.ActionOrderMode}->{z.f.ActionTargetTownId}")));
++    if(s.Pending.Screen!=ScreenId.TownSceneView||!Stable()||MedPortTotal(70)>=100||MedActive19().Any(z=>Gap19(z.i,fleet.PosX,fleet.PosY)<150))return;
++    medPortoWest=true;medTrujilloGap=true;earlyE88SafeSail=true;earlyHavanaVacancy=true;
++    try{Hop(70,"特盧希優",new[]{(9320,7816),(10200,7512),(10488,7560),(10504,8000),(10488,8152),(10472,8216)},maneuver:true,maxTicks:2000);}
++    finally{medPortoWest=false;medTrujilloGap=false;earlyE88SafeSail=false;earlyHavanaVacancy=false;}
++    Console.WriteLine($"MED GAP70 actual t{w.WorldTick} {s.Pending.Screen} at {fleet.PosX}/{fleet.PosY} port{fleet.CurrentTownId}/nav{fleet.NavigationFlags}, known {(w.Towns[70].TownFlags&2)!=0}, total{MedPortTotal(70)}, enemy{EnemyShare(70,19)}, same proofs {ReadyForE88()}");
++    if(!Stable()||fleet.CurrentTownId!=70||(fleet.NavigationFlags&8)!=0||s.Pending.Screen!=ScreenId.TownSceneView||(w.Towns[70].TownFlags&2)==0||MedPortTotal(70)>=100)return;
++    int facility=(w.Towns[70].FacilityBitmask&128)!=0?7:(w.Towns[70].FacilityBitmask&64)!=0?6:-1;
++    if(facility<0)return;
++    Do(new EnterFacility(facility));
++    if(s.Pending.Screen!=ScreenId.PalaceMenu||s.Pending.MenuOptions?.Any(q=>q.Index==0&&q.Enabled)!=true)return;
++    Do(new ChooseMenuItem(0));
++    if(s.Pending.Kind!=PendingKind.Amount||s.Pending.Step<=0||s.Pending.MaxAmount<=0)return;
++    int amount=Math.Min(s.Pending.MaxAmount,(100-MedPortTotal(70))*s.Pending.Step);
++    if(amount<s.Pending.MinAmount)return;
++    Do(new CommercialInvest(amount));if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
++    if(s.Pending.Screen==ScreenId.PalaceMenu)Do(new ChooseMenuItem(7));
++    Console.WriteLine($"MED GAP70 genuine contract t{w.WorldTick}, paid {amount}, own {EnemyShare(70,w.PlayerForceId)}, foe {EnemyShare(70,19)}");
++    if(EnemyShare(70,w.PlayerForceId)>0&&Stable()){
++       var real=SqueezeEnemyAtPort(70,19,7);
++       Console.WriteLine($"MED GAP70 true wartime market t{w.WorldTick}, {real}, five+E121 {ReadyForE88()}; remaining "+
++           string.Join("|",Enumerable.Range(0,w.Towns.Length).Where(i=>EnemyShare(i,19)>0).Select(i=>$"{i}:{EnemyShare(i,19)}/{EnemyShare(i,w.PlayerForceId)}/known{(w.Towns[i].TownFlags&2)!=0}")));
++    }
++}
+ IEnumerable<(Uw4.Data.Fleet f,int i)> MedActive19()=>w.Fleets.Select((f,i)=>(f,i)).Where(z=>(z.f.NavigationFlags&1)==0&&z.f.ActionOrderMode!=6
+      &&z.f.CommanderPersonId<w.Persons.Length&&w.Persons[z.f.CommanderPersonId].ForceId==19);
+ int Gap19(int i,int x,int y)=>Math.Max(Math.Abs(w.Fleets[i].PosX-x),Math.Abs(w.Fleets[i].PosY-y));
+@@ -7202,6 +7237,7 @@
+         if(medPortoWest&&s.Pending.Screen==ScreenId.OceanSceneView){
+             var foes=MedActive19().ToArray();
+             var sea=s.Screen.Ocean;
++            if(medTrujilloGap&&MedPortTotal(70)>=100){Console.WriteLine($"MED GAP70 actual vacancy closed t{w.WorldTick}, {fleet.PosX}/{fleet.PosY}, foe {EnemyShare(70,19)}");return;}
+             bool stores=sea!=null&&Math.Min(sea.Water,sea.Food)>=100&&sea.Fatigue<70;
+             bool isolated38=medAllowOnly38&&foes.Any(z=>z.i==38)&&foes.Where(z=>z.i!=38).All(z=>Gap19(z.i,fleet.PosX,fleet.PosY)>=230)&&
+                 fleet.ShipInstanceIds.Where(i=>i<100).All(i=>w.Ships[i].Durability>=63&&w.Ships[i].SailorCount>=65&&Math.Min(w.Ships[i].Water,w.Ships[i].Food)>=145);
