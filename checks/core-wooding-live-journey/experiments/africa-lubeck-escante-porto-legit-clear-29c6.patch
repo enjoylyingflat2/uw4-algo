@@ -1,0 +1,22 @@
+# 29c6531. After africa-lubeck-escante-porto-remote-order-29c6.patch add --africa-escante-porto-settle.
+# Single order due120304, t120352 actual #67 rival79->76, occupancy95. Then real berth120729 and four normal investments #19 76->0 t120969, no extra battle.
+# #68 remains zero; #64/#65/#66/#70 still have #19. No E88, #198, or complete replay yet.
+# Runtime SHA256 d8900a59aa0684d57d81b88aed491d10e4c5c24d0b54aa8e9f02e9c62938aff9.
+--- a/Program.cs
++++ b/Program.cs
+@@ -4017,7 +4017,14 @@
+                      var order=w.SchemeSlots.FirstOrDefault(q=>q.Kind==8&&q.ForceA==w.PlayerForceId&&q.ForceB==other&&q.TargetTownId==porto);
+                      Console.WriteLine($"ESCANTE PORTO first remote real order due {order?.ExpireTick}, active town {fleet.CurrentTownId}, staff {Skill()}, seed {Seed(mara)}, {s.Pending.Screen}");
+                      if(!Berth(mara)||!Move(office,nav))return;
+-                     if(order!=null)return;
++                     if(order!=null){
++                        if(!args.Contains("--africa-escante-porto-settle"))return;
++                        int before=EnemyShare(porto,other); uint dueP=order.ExpireTick;
++                        for(int z=0;z<13&&w.WorldTick<=dueP+48&&w.SchemeSlots.Any(q=>q.Kind==8&&q.ForceA==w.PlayerForceId&&q.ForceB==other&&q.TargetTownId==porto);z++)
++                           if(!Berth(mara)||!Keep()||Mode(other)!=2||!Night(mara))return;
++                        Ledger($"Escante Porto dueP={dueP} resolved total={Total(porto)} foe {before}->{EnemyShare(porto,other)}; only one order");
++                        if(Total(porto)>=100)return;
++                     }
+                   }
+                   Fill();if(!Berth(mara))return;
+                   earlyE88SafeSail=true;earlyHavanaVacancy=true;
