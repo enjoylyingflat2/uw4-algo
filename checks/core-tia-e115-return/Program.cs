@@ -348,6 +348,57 @@ void ObserveAndReachMaracaibo()
  Console.WriteLine($"Public offers: {string.Join(" | ",market.Offers.Select(o=>$"#{o.CommodityId} {o.Price}, quota {o.Remaining}"))}.");
  Check(pearl is null&&free==3,"measured offer absent despite free cargo space");
  Check(w.WorldTick==quoteTick&&pf.TreasuryGold==quoteCash&&market.TotalExpense==0&&market.TotalIncome==0,"read-only quote must change nothing");
+ if(args.Contains("reverse-control")){ ObserveEmptyReturn();return; }
  Console.WriteLine("STOP public quote only; no purchase or new departure.");
 }
 
+
+void ObserveEmptyReturn()
+{
+ const int origin=68,dest=67;const uint cashFloor=45000;
+ Check(w.WorldTick==1016&&pf.TreasuryGold==47884&&s.Pending.Screen==ScreenId.TradingView,"same baseline");
+ // Normal public view captures quotes; no counterpart quote from destination before sailing.
+ var offer=s.Screen.Trading!.Offers.SingleOrDefault(x=>x.CommodityId==7);
+ Check(offer is {Price:440,Remaining:4,DoublePrice:false},"known single unit legal quote");
+ var f=w.Fleets[w.PlayerFleetId];var ship=w.Ships[f.ShipInstanceIds[0]];
+ Do(new CancelTrade());Drain();Do(new SelectTradeMenu(3));Drain();
+ Do(new OpenRouteMap());Drain();Do(new SwitchRouteMapArea(6));Drain();
+ var map=s.Screen.RouteMap!;var frame=map.Frame!;
+ var a=frame.Ports.SingleOrDefault(x=>x.TownId==origin);var b=frame.Ports.SingleOrDefault(x=>x.TownId==dest);var line=frame.Routes.SingleOrDefault(x=>x.RouteId==159);
+ bool Visible((int X,int Y) p)=>p.X is >=16 and <624&&p.Y is >=64 and <464&&!frame.Fog.Any(r=>p.X>=r.X&&p.X<r.X+r.W&&p.Y>=r.Y&&p.Y<r.Y+r.H);
+ Check(a is not null&&b is not null&&a.Tooltip.Contains("馬拉開波")&&b.Tooltip.Contains("波多韋羅")&&line is not null&&line.Points.Count>=2&&line.Points.All(Visible)&&Visible((a.X+8,a.Y+8))&&Visible((b.X+8,b.Y+8)),"complete current chart #159 no hidden route");
+ int D((int X,int Y) p,int x,int y)=>Math.Abs(p.X-x)+Math.Abs(p.Y-y);
+ var points=line!.Points.ToArray();if(D(points[0],a!.X+8,a.Y+8)>D(points[^1],a.X+8,a.Y+8))Array.Reverse(points);
+ Check(D(points[0],a.X+8,a.Y+8)<=3&&D(points[^1],b!.X+8,b.Y+8)<=3,"lawful named chart anchors");
+ var path=points.Skip(1).Select(q=>(X:map.Left+(int)Math.Round((q.X-16+0.5)*map.Width/608),Y:map.Top+(int)Math.Round((q.Y-64+0.5)*map.Height/400))).ToArray();
+ Do(new CloseRouteMap());Drain();
+ uint beforeSail=pf.TreasuryGold;
+ Do(new EnterFacility(3));Drain();
+ if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==54){
+   Check(s.AnswerYesNo(false).Accepted,"decline unnecessary refill (179/177)");Drain();
+ }
+ if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==962){Check(s.AnswerYesNo(false).Accepted,"maintain current ratios");Drain();}
+ Check(s.Pending.Screen==ScreenId.PierMenu&&pf.TreasuryGold>=cashFloor&&ship.Water>=140&&ship.Food>=140,"known safe reserves before departure");
+ Do(new SelectPierMenu(0));Drain();Do(new SelectDepartMenu(0));Drain();
+ uint start=w.WorldTick,progress=start;int top=int.MaxValue,k=0,crew=ship.SailorCount;
+ for(int step=0;step<900;step++){
+    if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.Text?.Contains("波多韋羅")==true){Check(s.AnswerYesNo(true).Accepted,"true event dock");Drain();break;}
+    if(s.Screen.Ocean is not {} v||s.Pending.Screen!=ScreenId.OceanSceneView||w.WorldTick-start>=900||w.WorldTick-progress>=96||ship.SailorCount!=crew||v.Water<30||v.Food<30||v.Fatigue>=60||pf.TreasuryGold<cashFloor){
+      Console.WriteLine($"STOP reverse #159 first guard (no purchase), stage={k}, at t{w.WorldTick}, last {f.CurrentTownId}, state {s.Pending.Screen}, weather/read only; no retry.");break;
+    }
+    var q=path[k];int dist=D(q,v.FleetX,v.FleetY);
+    if(k<path.Length-1&&dist<=16){k++;top=int.MaxValue;progress=w.WorldTick;q=path[k];}
+    var icon=v.Scene?.GroundIcons.FirstOrDefault(z=>z.TownId==dest);
+    if(k==path.Length-1&&icon is not null)q=v.Scene!.TexelToWorld(icon.Left+16,icon.Top+16);
+    dist=D(q,v.FleetX,v.FleetY);if(dist+4<=top){top=dist;progress=w.WorldTick;}
+    int head=(int)Math.Round(Math.Atan2(q.X-v.FleetX,-(q.Y-v.FleetY))*128/Math.PI)&255;
+    bool turn=Math.Abs(Signed(head-v.Heading))>=12;if(v.HalfSail!=turn)Do(new ToggleHalfSail(turn));
+    int trim=turn?64:Math.Clamp(Signed(v.WindAngle-head)/2,-40,40)/4*4;
+    int sail=Signed(v.SailAngle);if(sail!=trim)Do(new TurnSail(sail>trim?-4:4));
+    Do(new SailStep(1,Heading:head));Drain();
+ }
+ bool dock=f.CurrentTownId==dest&&(f.NavigationFlags&8)==0&&s.Pending.Screen==ScreenId.TownSceneView;
+ Console.WriteLine($"REVERSE RESULT (no purchase), dock={dock}, depart t{start}, endpoint t{w.WorldTick}, cash {beforeSail}->{pf.TreasuryGold}, hull W/F {ship.Water}/{ship.Food}, crew {ship.SailorCount}, fatigue {f.Fatigue}, state {s.Pending.Screen}.");
+ Check(!dock&&w.WorldTick==1550&&pf.TreasuryGold==47406&&ship.SailorCount==31,
+        "known no-purchase stop, not a complete return");
+}
