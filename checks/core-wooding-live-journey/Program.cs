@@ -4,6 +4,8 @@ using Uw4.Core.Flow;
 using Uw4.Core.Persistence;
 
 bool saekiActive=false;
+bool newWorldRetreatActive=false;
+bool newWorldReturning=false;
 var data=BotSession.GameData.Load(args[0]);
 var s=GameSession.StartAtTitle(data.Texts,GameOptions.Original,new MemorySaveSlotStore(),new FileWorldSource(data.SavesDir),data.Library);
 Do(new ChooseMenuItem(1));Do(new ChooseMenuItem(5));Do(new ChooseMenuItem(0));
@@ -887,6 +889,35 @@ WestHop(0,"倫敦",new[]{(20936,3992),(20472,3992),(20136,4280)}); Do(new EnterF
                     Do(new EnterFacility(11));
                     Need(Have(187)&&s.PlayedEvents.Contains(121)&&Have(192)&&Have(196),"Veracruz #187, two proofs retained");
                     Log("New World #187 after map");
+                    if(args.Contains("--newworld-arm")) {
+                      var town=w.Towns[65];
+                      Console.WriteLine($"Veracruz yard preflight E/M {town.EconomyDev}/{town.MilitaryDev}");
+                      Do(new EnterFacility(2));if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==947)Yes();
+                      Do(new SelectShipyardMenu(0));Do(new SelectShipyardBuyMenu(0));
+                      var rows=s.Screen.ShipSelect?.Rows;
+                      Console.WriteLine("Veracruz yard hulls "+string.Join("|",rows?.Select(x=>$"{x.ShipTypeId}:{x.Index}/{x.Enabled}")??[]));
+                      Do(new SelectShipSlot(-1));
+                      if(s.Pending.Screen==ScreenId.ShipyardBuyMenu)Do(new SelectShipyardBuyMenu(2));
+                      if(s.Pending.Screen==ScreenId.ShipyardMenu)Do(new LeaveFacility());
+                      int gov=(town.FacilityBitmask & (1<<6))!=0?6:7;
+                      Do(new EnterFacility(gov));uint armStart=w.WorldTick; long pay=0;
+                      for(int n=0;n<42&&town.MilitaryDev<7000;n++){
+                         Do(new ChooseMenuItem(1));Need(s.Pending.Kind==PendingKind.Amount,"Veracruz military quote");int amount=s.Pending.MaxAmount;
+                         Do(new CommercialInvest(amount));pay+=amount;
+                         if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
+                      }
+                      Do(new ChooseMenuItem(7));Console.WriteLine($"Veracruz military t{armStart}->{w.WorldTick} spent {pay}, {town.MilitaryDev}");
+                      Need(town.MilitaryDev>=7000,"strong cannons unlocked at Veracruz");
+                      WarDeck54();
+                      if(s.Pending.Screen==ScreenId.PierMenu)Do(new SelectPierMenu(3));
+                      Console.WriteLine($"Veracruz armed flagship t{w.WorldTick}; {ships[0].CannonId}, {ships[0].SailorCount}, {ships[0].Durability}");
+                      if(args.Contains("--newworld-escorts"))HireNewWorldEscort();
+                      if(args.Contains("--newworld-contact")){
+                        WestHop(67,"波多韋羅",new[]{(9320,7816),(10248,7544),(10472,7672),(11096,8936),(11112,8952)});
+                        Console.WriteLine($"Contact leg finished at {fleet.CurrentTownId} t{w.WorldTick}");
+                      }
+
+                    }
                   }
 
                 }
@@ -1520,8 +1551,60 @@ void ArmLong()
     Console.WriteLine($"ARM LONG {original}->{w.WorldTick} military {town.MilitaryDev}, hull {ships[0].Durability}, cannon {ships[0].CannonId}");
 }
 
+void HireNewWorldEscort()
+{
+    uint start=w.WorldTick;
+    Do(new EnterFacility(2));if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==947)Yes();
+    int count=2;
+    for(int i=0;i<count;i++)
+    {
+        Do(new SelectShipyardMenu(0));Do(new SelectShipyardBuyMenu(0));
+        var offers=s.Screen.ShipSelect!.Rows.Where(x=>x.Enabled).ToArray();
+        Console.WriteLine("NEW WORLD esc hulls: "+string.Join("|",offers.Select(x=>$"{x.ShipTypeId}/{x.Index}")));
+        int idx=offers.OrderByDescending(x=>x.ShipTypeId).First().Index;
+        Do(new SelectShipSlot(idx));Yes();Do(new ConfirmShipName($"伍丁護航{i+1}"));
+        if(s.Pending.Kind==PendingKind.YesNo)Yes();
+        if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
+        if(s.Pending.Screen==ScreenId.ShipyardBuyMenu)Do(new SelectShipyardBuyMenu(2));
+    }
+    ships=fleet.ShipInstanceIds.Where(i=>i!=208).Select(i=>w.Ships[i]).ToArray();
+    Need(ships.Length==count+1,"named new escorts activated");
+    Do(new SelectShipyardMenu(3));
+    for(int i=1;i<ships.Length;i++)
+    {
+        Do(new SelectShipSlot(i));
+        foreach(var spec in new[]{(9,8),(10,8),(16,8),(18,7),(24,9),(25,9),(26,9),(30,9)})
+        {
+            for(int j=0;j<5&&s.Screen.Remodel!.Rooms[spec.Item1]!=spec.Item2;j++)Do(new RemodelAction(spec.Item1));
+            Need(s.Screen.Remodel!.Rooms[spec.Item1]==spec.Item2,"escort room selected");
+        }
+        Do(new OpenCannonSelect());Do(new SelectCannon(5));Do(new RemodelAction(98));
+        Do(new ConfirmRemodel());
+        if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==1467)Yes();
+        if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
+    }
+    Do(new SelectShipSlot(-1));Do(new LeaveFacility());
+    Do(new EnterFacility(4));
+    if(s.Pending.Screen==ScreenId.TownSceneView)Do(new EnterFacility(4));
+    Do(new SelectTavernMenu(1));if(s.Pending.Kind==PendingKind.YesNo)Yes();
+    if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
+    Do(new SelectTavernMenu(2));Yes();
+    int extra=0;
+    for(int i=0;i<25&&s.Pending.Kind==PendingKind.YesNo;i++)
+    {
+        if(s.Pending.MsgId==99)Answer(false);
+        else Answer(extra++<count*2);
+    }
+    int cap=s.Pending.CrewTarget;
+    Need(s.Pending.Kind==PendingKind.CrewAlloc&&cap>=134+120*count,"public recruits for escorts");
+    for(int i=0;i<ships.Length;i++)Do(new AdjustCrewAlloc(i,i==0?134:120));
+    Do(new ConfirmCrewAlloc());if(s.Pending.Kind==PendingKind.YesNo)Yes();Do(new SelectTavernMenu(4));
+    Console.WriteLine($"FLEET READY {start}->{w.WorldTick}, "+string.Join(" | ",ships.Select(h=>$"{h.ShipTypeId}/{h.CannonId}/{h.SailorCount}/{h.RoomTypes.Count(r=>r==9)}/{h.Durability}")));
+}
+
 void WarDeck54()
 {
+    bool veracruz=fleet.CurrentTownId==65&&args.Contains("--newworld-arm");
     var h=w.Ships[fleet.ShipInstanceIds[0]];
     uint start=w.WorldTick, before=gold.TreasuryGold;
     Do(new EnterFacility(2));
@@ -1533,8 +1616,8 @@ void WarDeck54()
         Need(s.Screen.Remodel!.Rooms[slot]==8,"arm four broadside rooms");
     }
     Do(new OpenCannonSelect());
-    var cannon=s.Screen.Remodel!.Cannons.OrderByDescending(c=>c.Power).First();
-    Do(new SelectCannon(cannon.CannonId));
+    var cannon=veracruz?s.Screen.Remodel!.Cannons.Single(c=>c.CannonId==5):s.Screen.Remodel!.Cannons.OrderByDescending(c=>c.Power).First();
+    Do(new SelectCannon(cannon.CannonId));if(veracruz)Do(new RemodelAction(98));
     var layout=s.Screen.Remodel!;
     Console.WriteLine($"Hangzhou refit quote #{cannon.CannonId}, {layout.Days} days, fee {layout.Cost}, stores {layout.Rooms.Count(r=>r==9)}.");
     Do(new ConfirmRemodel());if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==1467)Yes();
@@ -1556,7 +1639,7 @@ void WarDeck54()
     int available=s.Pending.CrewTarget;
     Do(new AdjustCrewAlloc(0,134));Do(new ConfirmCrewAlloc());if(s.Pending.Kind==PendingKind.YesNo)Yes();
     Do(new SelectTavernMenu(4));
-    Do(new OpenDeck());Put(18,35);Put(8,24);Put(0,33);Put(3,32);Do(new DeckOp(DeckOpKind.Leave));
+    Do(new OpenDeck());Put(18,35);Put(8,24);Put(0,33);Put(3,veracruz?14:32);Do(new DeckOp(DeckOpKind.Leave));
     Do(new EnterFacility(3));if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==54)Yes();
     if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==962)Answer(false);
     Console.WriteLine($"WAR READY t{start}->{w.WorldTick}; net {(long)before-gold.TreasuryGold}; captain {w.FlagshipCabinPersonIds[14]}, gunner {w.FlagshipCabinPersonIds[18]}, helm {w.FlagshipCabinPersonIds[8]}, navigator {w.FlagshipCabinPersonIds[7]}; crew {h.SailorCount}/{available}, cannon {h.CannonId}, water/food {h.Water}/{h.Food}; E154 {s.PlayedEvents.Contains(154)}.");
@@ -1981,7 +2064,8 @@ bool TryAfricaRetreat()
 void Do(PlayerAction a)
 {
     if(s.World.WorldTick==17520&&a is SailStep)Console.WriteLine($"D365: position {s.World.Fleets[s.World.PlayerFleetId].PosX}/{s.World.Fleets[s.World.PlayerFleetId].PosY}; cash {s.World.Forces[s.World.PlayerForceId].TreasuryGold}; SEA {s.World.Forces[s.World.PlayerForceId].SeaAreaInfluence[4]}; items "+string.Join(",",new[]{167,178,184,185,192,193,194,195,196,197,198}.Where(i=>(s.World.Items[i].Flags&4)!=0)));
-    if(args.Contains("--fund-2k")&&s.World.WorldTick>=9130&&s.Pending.Screen==ScreenId.NavalBattleView&&!saekiActive)
+    if(args.Contains("--fund-2k")&&s.World.WorldTick>=9130&&s.Pending.Screen==ScreenId.NavalBattleView&&!saekiActive&&!newWorldRetreatActive
+        &&!(newWorldReturning&&s.Screen.NavalBattle?.Ships.All(u=>u.FleetId==s.World.PlayerFleetId)==true))
     {
         Console.WriteLine("Encounter "+string.Join(" | ",s.Screen.NavalBattle?.Ships.Select(x=>$"{x.FleetId}/{s.World.Fleets[x.FleetId].CommanderPersonId}/{x.ForceName}/{x.ShipSlot}")??[])+$"; t{s.World.WorldTick}");
         Need(false,"stop at encounter to compare route");
@@ -2047,6 +2131,111 @@ void Hop(int id,string name,(int X,int Y)[] path,bool maneuver=false,bool fromPi
         {
             Do(new ChooseMenuItem(leave.Index));
             Console.WriteLine($"Declined optional Gerhardt battle at {w.WorldTick}");
+        }
+        if(gold.DiplomaticStates[19]!=2&&id==67&&args.Contains("--newworld-contact")&&ships.Length>=3&&n%12==0&&s.Pending.Screen==ScreenId.OceanSceneView){
+            Do(new OpenBattleTargetSelect());
+            var options=s.Screen.BattleTargets??[];
+            var target=options.FirstOrDefault(h=>h.TargetKind=="npc_fleet"&&h.FleetId>=0&&h.FleetId<w.Fleets.Length&&w.Fleets[h.FleetId].CommanderPersonId<w.Persons.Length&&w.Persons[w.Fleets[h.FleetId].CommanderPersonId].ForceId==19);
+            if(target!=null){
+                Console.WriteLine($"LIVE #19 target at t{w.WorldTick} fleet {target.FleetId} label {target.Label} side {target.Side} at {target.WorldX}/{target.WorldY}");
+                Do(new SelectBattleTarget(target.TargetKind,target.TargetId));
+                if(s.Pending.Kind==PendingKind.YesNo){Console.WriteLine("War question: "+s.Pending.Text);Yes();}
+                if(s.Pending.Screen==ScreenId.NavalBattleView) {
+                    Console.WriteLine("NEW WORLD BATTLE t"+w.WorldTick+" "+string.Join("|",s.Screen.NavalBattle!.Ships.Select(a=>$"{a.FleetId}/{a.MobileSlot}/{a.ShipSlot}/{a.Durability}/{a.SailorCount}/{a.FineX:F1},{a.FineY:F1}/{a.Heading}/{a.CannonName}")));
+                    if(!args.Contains("--newworld-retreat"))Need(false,"live hostile contact awaiting tactical branch");
+                    newWorldRetreatActive=true;
+                    for(int turnNo=0;turnNo<1200&&s.Pending.Screen!=ScreenId.OceanSceneView;turnNo++){
+                        if(s.Pending.Screen==ScreenId.BoardingView){Do(new ContinueBoarding());continue;}
+                        if(s.Pending.Screen==ScreenId.DuelView){Do(new ContinueDuel());continue;}
+                        if(s.Pending.Kind==PendingKind.YesNo){Answer(false);continue;}
+                        Need(s.Pending.Screen==ScreenId.NavalBattleView,"real retreat stage");
+                        var me=s.Screen.NavalBattle!.Ships.First(x=>x.MobileSlot==0);
+                        var ss=s.Screen.NavalBattle.Ships.Where(x=>x.FleetId==target.FleetId&&x.Durability>0).ToArray();
+                        static int Bear(double x,double y)=>(int)Math.Round(Math.Atan2(x,-y)*128/Math.PI)&255;
+                        var closest=ss.MinBy(x=>Math.Pow(x.FineX-me.FineX,2)+Math.Pow(x.FineY-me.FineY,2))!;
+                        int escapeHeading=Bear(me.FineX-closest.FineX,me.FineY-closest.FineY);
+                        var seaView=s.Screen.Ocean!;
+                        if(seaView.HalfSail)Do(new ToggleHalfSail(false));
+                        int escapeTrim=Math.Clamp(Signed(seaView.WindAngle-me.Heading)/2,-48,48)/4*4;
+                        int escapeSail=Signed(seaView.SailAngle);if(escapeSail!=escapeTrim)Do(new TurnSail(escapeSail>escapeTrim?-4:4));
+                        if(turnNo%60==0)Console.WriteLine($"RETREAT {turnNo} t{w.WorldTick} escapeHeading {escapeHeading} pos={me.FineX}/{me.FineY} hull={me.Durability} foe {closest.FineX}/{closest.FineY}");
+                        Do(new SailStep(1,Heading:escapeHeading,BattleFrames:1));
+                    }
+                    newWorldRetreatActive=false;
+                    Need(s.Pending.Screen==ScreenId.OceanSceneView&&gold.DiplomaticStates[19]==2&&Have(192)&&Have(196),"escaped real war with two proofs");
+                    Console.WriteLine($"RETREAT SUCCESS t{w.WorldTick}, {fleet.PosX}/{fleet.PosY}; scans "+string.Join("|",s.EventScans.Where(a=>a.Kind==2).TakeLast(5).Select(a=>$"{a.W2}/{a.W3}")));
+                    newWorldReturning=true;
+                    if(args.Contains("--newworld-closed-first")){
+                      Hop(66,"美利達",new[]{(10088,7592),(10072,7608)},maneuver:true,atSea:true,maxTicks:1800);
+                      Do(new EnterFacility(7));
+                      Console.WriteLine($"Closed port #66 t{w.WorldTick}, shares "+string.Join("|",w.Towns[66].ForceShares.Where(x=>x.SharePercent>0).Select(x=>$"{x.ForceId}/{x.SharePercent}"))+"; menu "+string.Join("|",s.Pending.MenuOptions?.Select(q=>$"{q.Index}:{q.Enabled}:{q.Text}")??[]));
+
+                      if(s.Pending.Screen==ScreenId.PalaceMenu)Do(new ChooseMenuItem(7));
+                      uint ct=w.WorldTick,cg=gold.TreasuryGold;
+                      int Opp()=>w.Towns[66].ForceShares.Where(a=>a.ForceId==19).Sum(a=>(int)a.SharePercent);
+                      int co=Opp();
+                      Do(new EnterFacility(1));
+                      for(int j=0;j<12&&Opp()>0&&s.Pending.Screen==ScreenId.TradeMenu;j++){
+                        int pre=Opp();
+                        Do(new SelectTradeMenu(1));if(s.Pending.Kind!=PendingKind.Amount)break;
+                        Do(new CommercialInvest(s.Pending.MaxAmount));
+                        if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
+                        if(Opp()>=pre)break;
+                      }
+                      Console.WriteLine($"MERIDA IMPACT #19 {co}->{Opp()}, t{ct}->{w.WorldTick}, net {(long)cg-gold.TreasuryGold}, proof {Have(192)}/{Have(196)}");
+
+                      if(args.Contains("--merge-nw-ports")){
+                        if(s.Pending.Screen==ScreenId.TradeMenu)Do(new SelectTradeMenu(3));
+                        Hop(65,"委拉克路斯",new[]{(10088,7592),(9320,7816),(9304,7832)},maneuver:true,maxTicks:1800);
+                        uint vt=w.WorldTick,vg=gold.TreasuryGold;
+                        int V()=>w.Towns[65].ForceShares.Where(a=>a.ForceId==19).Sum(a=>(int)a.SharePercent);
+                        int v0=V();
+                        Do(new EnterFacility(1));
+                        for(int j=0;j<12&&V()>3&&s.Pending.Screen==ScreenId.TradeMenu;j++){
+                          int pre=V();
+                          Do(new SelectTradeMenu(1));if(s.Pending.Kind!=PendingKind.Amount)break;
+                          Do(new CommercialInvest(s.Pending.MaxAmount));
+                          if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
+                          if(V()>=pre)break;
+                        }
+                        Console.WriteLine($"MERGED TWO PORTS: #66 foe {Opp()}, #65 #19 {v0}->{V()}, t{vt}->{w.WorldTick}, net {(long)vg-gold.TreasuryGold}, proofs {Have(192)}/{Have(196)}, E88 {s.PlayedEvents.Contains(88)}.");
+                        foreach(int rival in new[]{18,19})Console.WriteLine($"Remaining #{rival} capital {w.Forces[rival].CapitalTownId}: "+string.Join(",",w.Towns.Select((a,j)=>(a,j)).Where(z=>z.a.ForceShares.Any(q=>q.ForceId==rival&&q.SharePercent>0)).Select(z=>$"{z.j}/{z.a.ForceShares.Where(r=>r.ForceId==rival).Sum(r=>(int)r.SharePercent)}")));
+                      }
+                      newWorldReturning=false;
+                      return;
+                    }
+                    if(args.Contains("--newworld-maracaibo")){
+                       if(s.Pending.Screen==ScreenId.TradeMenu)Do(new SelectTradeMenu(3));
+                       Hop(68,"馬拉開波",new[]{(12152,8648),(12088,8744),(12072,8760)},maneuver:true,maxTicks:4900,atSea:true);
+                       int Stake(int town,int side)=>w.Towns[town].ForceShares.Where(x=>x.ForceId==side).Sum(x=>(int)x.SharePercent);
+                       uint ms=w.WorldTick,mg=gold.TreasuryGold;int oldShare=Stake(68,19);
+                       Do(new EnterFacility(1));for(int z=0;z<15&&Stake(68,19)>0;z++){
+                          Do(new SelectTradeMenu(1));Need(s.Pending.Kind==PendingKind.Amount,"Maracaibo squeeze quote");
+                          Do(new CommercialInvest(s.Pending.MaxAmount));
+                          if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
+                       }
+                       Console.WriteLine($"MARACAIBO SQUEEZE t{ms}->{w.WorldTick}; net {(long)mg-gold.TreasuryGold}; #19 {oldShare}->{Stake(68,19)}, self {Stake(68,w.PlayerForceId)}; proofs {Have(192)}/{Have(196)}");
+                       if(s.Pending.Screen==ScreenId.TradeMenu)Do(new SelectTradeMenu(3));
+                       newWorldReturning=false;
+                      return;
+                    }
+                    Hop(65,"委拉克路斯",new[]{(10248,7544),(9320,7816),(9304,7832)},maneuver:true,atSea:true,maxTicks:2800);
+                    newWorldReturning=false;
+                    uint t0=w.WorldTick,c0=gold.TreasuryGold;
+                    int Share()=>w.Towns[65].ForceShares.Where(x=>x.ForceId==19).Sum(x=>(int)x.SharePercent);
+                    int start=Share();
+                    Do(new EnterFacility(1));for(int invest=0;invest<18;invest++){
+                       int old=Share();Do(new SelectTradeMenu(1));Need(s.Pending.Kind==PendingKind.Amount,"public war squeeze quote");
+                       Do(new CommercialInvest(s.Pending.MaxAmount));
+                       if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
+                       Console.WriteLine($"SQUEEZE t{w.WorldTick} enemy #19 {old}->{Share()}");
+                       if(Share()>=old||Share()<=3)break;
+                    }
+                    Console.WriteLine($"PUBLIC SQUEEZE RESULT {start}->{Share()}; from t{t0} to t{w.WorldTick} net {(long)c0-gold.TreasuryGold}, proofs {Have(192)}/{Have(196)}");
+                    return;
+                }
+            }
+            if(s.Pending.Screen==ScreenId.IntoBattleView)Do(new CancelBattleTargetSelect());
         }
         var v=s.Screen.Ocean;
         Need(v!=null&&v.Water>0&&v.Food>0,$"cannot continue to {name}, at {v?.FleetX}/{v?.FleetY}, waypoint {idx}, stores {v?.Water}/{v?.Food}");
