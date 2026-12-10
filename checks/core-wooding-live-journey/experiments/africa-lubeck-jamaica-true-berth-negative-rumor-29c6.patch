@@ -1,0 +1,32 @@
+# 29c6531. Apply after africa-lubeck-havana-squeeze-santo-reclear-29c6.patch; add --africa-jamaica-wartime-visit.
+# Same journey true Jamaica berth/discovery t117034 with no new battle after Santo. Actual two wartime plans at t117370/t117418.
+# Actual t117946: Jamaica remains full (#18 20/neutral #19 80) and Havana #18 5, own89,total94. No Jamaica acquisition; no extinction.
+# Runtime SHA256 fb3fb544069809f8aa79c2532cdb5122c4fbb9310ceae5a6b88957df0a28cb87.
+--- a/Program.cs
++++ b/Program.cs
+@@ -3916,6 +3916,25 @@
+             Ledger("after north return while plans resolve and before Santo reclear");
+             if(!Berth(santo)||!Keep()||Mode(other)!=0||Mode(foe)!=2||EnemyShare(santo,w.PlayerForceId)<=0)return;
+             if(Sh(santo)>0){var sm=SqueezeEnemyAtPort(santo,foe,3);if(s.Pending.Screen==ScreenId.TradeMenu)Do(new SelectTradeMenu(3));Ledger($"Santo actual reclear {sm}, whole extinction {Gone()}");}
++            if(args.Contains("--africa-jamaica-wartime-visit")){
++                Fill(); if(!Berth(santo)||Mode(foe)!=2||Mode(other)!=0)return;
++                SafeHop(jamaica,"牙買加",new[]{(12296,8016),(12336,8056),(12104,8296),(11752,8312),(11648,8192),(11648,8056),(11512,8056),(11480,8024)});
++                Ledger($"new Jamaica discovery {(w.Towns[jamaica].TownFlags&2)!=0}");
++                if(!Berth(jamaica)||!Keep()||Mode(other)!=0||EnemyShare(jamaica,other)!=80||!Move(nav,office))return;
++                int Venue(uint at){var c=Uw4.Core.Time.Calendar.At(at);var t=w.Towns[jamaica];return (int)((t.EconomyDev+t.MilitaryDev+jamaica*7+47*(at/(48*365)+c.MonthIndex+c.DayInMonth))%600);}
++                int offs=Enumerable.Range(0,11).Where(i=>Uw4.Core.Time.Calendar.At(w.WorldTick+(uint)(i*48)).MonthIndex==Uw4.Core.Time.Calendar.At(w.WorldTick).MonthIndex&&Skill()>Venue(w.WorldTick+(uint)(i*48))).DefaultIfEmpty(-1).First();
++                Console.WriteLine($"JAMAICA actual berth venue {Skill()}/{Seed(jamaica)}, next ordinary night offset {offs}");
++                if(Skill()<150||offs<0)return;
++                for(int i=0;i<offs;i++)if(!Berth(jamaica)||Mode(other)!=0||!Night(jamaica))return;
++                if(!Berth(jamaica)||Skill()<150||Skill()<=Seed(jamaica)||!Rumor(jamaica))return;
++                if(Berth(jamaica)&&Sh(havana)>0&&Skill()>=150&&Skill()>Seed(jamaica))Rumor(havana);
++                var dueJ=PendingRumor(jamaica)?.ExpireTick??0;
++                for(int i=0;dueJ!=0&&PendingRumor(jamaica)!=null&&i<13&&w.WorldTick<=dueJ+48;i++)if(!Berth(jamaica)||Mode(other)!=0||!Night(jamaica))return;
++                Ledger("Jamaica actual local wartime opening plus Havana resolution");
++                if(Berth(jamaica)&&Mode(other)==0&&EnemyShare(jamaica,other)==80&&Total(jamaica)<100&&EnemyShare(jamaica,w.PlayerForceId)==0)GetEmptyShares(jamaica);
++                if(s.Pending.Screen==ScreenId.TradeMenu)Do(new SelectTradeMenu(3));
++                if(Berth(jamaica)&&Mode(other)==0&&EnemyShare(jamaica,other)==80&&EnemyShare(jamaica,w.PlayerForceId)>0&&Sh(jamaica)>0){var jm=SqueezeEnemyAtPort(jamaica,foe,3);Ledger($"Jamaica actual follow-up {jm}; whole extinction {Gone()}");}
++            }
+             return;
+         }
+         SafeHop(jamaica,"牙買加",new[]{(12296,8016),(12336,8056),(12104,8296),(11752,8312),(11648,8192),(11648,8056),(11512,8056),(11480,8024)});
