@@ -3328,6 +3328,130 @@ void E88EarlyDeclare18()
        if(s.Pending.Screen==ScreenId.InnMenu)Do(new SelectInnMenu(2));
     }
     if(s.Pending.Screen==ScreenId.TownSceneView&&gold.DiplomaticStates[18]==2)Console.WriteLine($"EARLY E88 first armed market #{fleet.CurrentTownId}: {SqueezeEnemyAtPort(63,18,5)}, existing proofs {ReadyForE88()}, t{w.WorldTick}");
+    if(args.Contains("--e88-early-santo")&&EnemyShare(63,18)==0)E88EarlySanto();
+}
+
+void E88EarlySanto()
+{
+    int Total(int t)=>w.Towns[t].ForceShares.Where(x=>x.ForceId!=26).Sum(x=>(int)x.SharePercent);
+    string Shares(int t)=>string.Join("|",w.Towns[t].ForceShares.Select(x=>$"{x.ForceId}:{x.SharePercent}"));
+    void Report(string marker)=>Console.WriteLine($"EARLY E88 Santo {marker} t{w.WorldTick} cap {w.Forces[18].CapitalTownId}: #63 {Total(63)} {Shares(63)}, #62 {Total(62)} {Shares(62)}, mil {w.Towns[62].MilitaryDev}; " +string.Join("|",w.Fleets.Select((f,k)=>(f,k)).Where(x=>x.f.CommanderPersonId<w.Persons.Length&&w.Persons[x.f.CommanderPersonId].ForceId==18&&(x.f.NavigationFlags&1)==0).Select(x=>$"{x.k}@{x.f.PosX}/{x.f.PosY} to {x.f.ActionTargetTownId}"))+"; screen "+s.Pending.Screen);
+    Report("preflight");
+    if(Total(63)!=100||gold.DiplomaticStates[18]!=2)return;
+    if(EnemyShare(62,w.PlayerForceId)==0&&Total(62)==100&&(EnemyShare(62,18)!=100||w.Towns[62].MilitaryDev>2500))return;
+    if(s.Pending.Screen==ScreenId.TradeMenu)Do(new SelectTradeMenu(3));
+    if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
+    if(s.Pending.Screen!=ScreenId.TownSceneView)return;
+    earlyE88SafeSail=true;
+    try{Hop(62,"聖多明尼加",new[]{(12648,7912),(12600,7880),(12424,8008),(12296,7992),(12296,7976)},maneuver:true,maxTicks:1350);}
+    finally{earlyE88SafeSail=false;}
+    Report("arrival");
+    if(s.Pending.Screen==ScreenId.NavalBattleView){
+        var active=s.Screen.NavalBattle!.Ships.Where(z=>z.Side is 2 or 3).ToArray();
+        Console.WriteLine($"EARLY E88 Santo encounter town {w.UnderFireTownId}, opponents "+string.Join("|",active.Select(x=>$"{x.FleetId}:{x.Durability}/{x.SailorCount}")));
+        if(!args.Contains("--e88-early-santo-port")||w.UnderFireTownId!=62||active.Length!=0)return;
+        E88SantoSiege();
+        if(s.Pending.Screen!=ScreenId.OceanSceneView||EnemyShare(62,w.PlayerForceId)<=0)return;
+        if(s.Screen.Ocean?.Anchored==true)Do(new ToggleAnchor(false));
+        earlyE88SafeSail=true;
+        try{Hop(62,"聖多明尼加",new[]{(12296,7992),(12296,7976)},maneuver:true,atSea:true,maxTicks:320);}
+        finally{earlyE88SafeSail=false;}
+        Report("after city route");
+        if(s.Pending.Screen==ScreenId.NavalBattleView){
+          var after=s.Screen.NavalBattle!.Ships.Where(x=>x.Side is 2 or 3).ToArray();
+          Console.WriteLine("EARLY E88 Santo after-city gate "+string.Join("|",after.Select(x=>$"{x.FleetId}:{x.Durability}/{x.SailorCount}")));
+          if(!args.Contains("--e88-early-santo-retreat")||after.Length!=2||after.Any(x=>x.FleetId!=41)||w.UnderFireTownId!=98||!E88Retreat41())return;
+          earlyE88SafeSail=true;
+          try{
+            if(s.Screen.Ocean?.Anchored==true)Do(new ToggleAnchor(false));
+            Hop(62,"聖多明尼加",new[]{(12296,8064),(12296,7992),(12296,7976)},maneuver:true,atSea:true,maxTicks:800);
+          } finally {earlyE88SafeSail=false;}
+          Report("retreat berth");
+        }
+    }
+    if(fleet.CurrentTownId!=62||(fleet.NavigationFlags&8)!=0||s.Pending.Screen!=ScreenId.TownSceneView)return;
+    if(EnemyShare(62,w.PlayerForceId)==0&&Total(62)<100&&w.Towns[62].ForceShares.Any(x=>x.ForceId==26)){
+       Do(new EnterFacility(7));
+       if(s.Pending.Screen==ScreenId.PalaceMenu&&s.Pending.MenuOptions?.Any(x=>x.Index==0&&x.Enabled)==true){
+         Do(new ChooseMenuItem(0));if(s.Pending.Kind==PendingKind.Amount)Do(new CommercialInvest(s.Pending.MaxAmount));
+         if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
+       }
+       if(s.Pending.Screen==ScreenId.PalaceMenu)Do(new ChooseMenuItem(7));
+    }
+    if(s.Pending.Screen==ScreenId.TownSceneView)Console.WriteLine($"EARLY E88 Santo actual market: {SqueezeEnemyAtPort(62,18,5)}");
+    Report("after market");
+}
+
+bool E88Retreat41()
+{
+   uint start=w.WorldTick;int seen=s.EventScans.Count;
+   var original=s.Screen.NavalBattle!.Ships.First(x=>x.FleetId==w.PlayerFleetId&&x.MobileSlot==0);
+   int savedHulls=fleet.ShipInstanceIds.Count(i=>i<100);
+   var chart=s.Screen.Ocean?.Chart;
+   for(int n=0;n<1050;n++){
+     if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99){Answer(false);continue;}
+     if(s.Pending.Screen!=ScreenId.NavalBattleView)break;
+     var me=s.Screen.NavalBattle!.Ships.First(q=>q.FleetId==w.PlayerFleetId&&q.MobileSlot==0);
+     var foe=s.Screen.NavalBattle!.Ships.Where(q=>q.FleetId==41&&q.Side==2).ToArray();
+     if(me.Durability<65||me.SailorCount<80||foe.Length==0)break;
+     double D(double x,double y)=>foe.Min(f=>(f.FineX-x)*(f.FineX-x)+(f.FineY-y)*(f.FineY-y));
+     int heading=Enumerable.Range(1,12).Select(j=>j*16).OrderByDescending(h=>{
+        double a=h*Math.PI/128;int px=(int)(me.FineX+24*Math.Sin(a)),py=(int)(me.FineY-24*Math.Cos(a));
+        if(chart?.CellClass(px/16,py/16)==2)return -1e8;
+        return D(px,py)-Math.Abs(Signed(h-me.Heading))*65;
+     }).First();
+     var o=s.Screen.Ocean;
+     if(o!=null){
+       if(o.Anchored)Do(new ToggleAnchor(false));
+       if(o.HalfSail)Do(new ToggleHalfSail(false));
+       int t=Math.Clamp(Signed(o.WindAngle-me.Heading)/2,-48,48)/4*4,sail=Signed(o.SailAngle);
+       if(t!=sail)Do(new TurnSail(sail>t?-4:4));
+     }
+     var step=s.Submit(new SailStep(1,Heading:heading,BattleFrames:1));
+     Need(step.Accepted,"public escape movement");
+     for(int i=0;s.Pending.Kind==PendingKind.EventDialog;i++)Need(i<350&&s.Submit(new AdvanceDialog()).Accepted,"retreat dialogue");
+   }
+   var scans=s.EventScans.Skip(seen).Where(x=>x.Kind==2).ToArray();
+   Console.WriteLine($"EARLY E88 Santo public retreat t{start}->{w.WorldTick} xy {fleet.PosX}/{fleet.PosY}; actual {s.Pending.Screen}, scanned "+string.Join("|",scans.Select(x=>$"{x.W2}/{x.W3}"))+$"; hulls {savedHulls}->{fleet.ShipInstanceIds.Count(i=>i<100)}, flagship {original.Durability}/{original.SailorCount}.");
+   return s.Pending.Screen==ScreenId.OceanSceneView&&scans.Any(x=>x.W2==2)&&ReadyForE88();
+}
+void E88SantoSiege()
+{
+    const int town=62;
+    var st=w.TownStatics[town];
+    int h=st.IsMajorPort?24:16,cx=st.MapX+h,cy=st.MapY+h;
+    int min=w.Towns[town].MilitaryDev, side=0; uint start=w.WorldTick;
+    var chart=s.Screen.Ocean?.Chart;
+    bool Clear(int x,int y)=>chart?.CellClass(x/16,y/16)!=2;
+    for(int tick=0;tick<4200;tick++){
+        if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99){Answer(false);continue;}
+        if(s.Pending.Screen!=ScreenId.NavalBattleView)break;
+        var view=s.Screen.NavalBattle!;
+        if(w.UnderFireTownId!=town||view.Ships.Any(x=>x.Side is 2 or 3))break;
+        var own=view.Ships.First(x=>x.FleetId==w.PlayerFleetId&&x.MobileSlot==0);
+        if(own.Durability<55||own.SailorCount<65){Console.WriteLine("EARLY E88 Santo stopped below safety reserve");break;}
+        double dx=cx-own.FineX,dy=cy-own.FineY,r=Math.Sqrt(dx*dx+dy*dy);
+        int b=(int)Math.Round(Math.Atan2(dx,-dy)*128/Math.PI)&255;
+        int off=r>89?28:r<52?92:64;
+        if(side==0){
+            int TurnCost(int sign){int q=(b+sign*off)&255;double theta=q*Math.PI/128;return Math.Abs(Signed(q-own.Heading))+(Clear((int)(own.FineX+18*Math.Sin(theta)),(int)(own.FineY-18*Math.Cos(theta)))?0:260);}
+            side=TurnCost(1)<=TurnCost(-1)?1:-1;
+        }
+        int desired=(b+side*off)&255;
+        var ocean=s.Screen.Ocean;
+        if(ocean!=null){
+           bool hold=r>=49&&r<=88&&Math.Abs(Signed(b-own.Heading)) is >=38 and <=90;
+           if(ocean.Anchored!=hold)Do(new ToggleAnchor(hold));
+           if(ocean.HalfSail)Do(new ToggleHalfSail(false));
+           int trim=Math.Clamp(Signed(ocean.WindAngle-own.Heading)/2,-48,48)/4*4;
+           int now=Signed(ocean.SailAngle);if(trim!=now)Do(new TurnSail(now>trim?-4:4));
+        }
+        if(tick%120==0||w.Towns[town].MilitaryDev!=min){min=w.Towns[town].MilitaryDev;Console.WriteLine($"EARLY E88 Santo siege t{w.WorldTick}, city {min}, ship {own.Durability}/{own.SailorCount}, dist {r:F1}, align {Signed(b-own.Heading)}, shells {view.Shells.Count}");}
+        var submit=s.Submit(new SailStep(1,Heading:desired,BattleFrames:1));
+        Need(submit.Accepted,"only public city battle frame");
+        for(int n=0;s.Pending.Kind==PendingKind.EventDialog;n++)Need(n<350&&s.Submit(new AdvanceDialog()).Accepted,"city battle dialog");
+    }
+    Console.WriteLine($"EARLY E88 Santo siege actual end t{start}->{w.WorldTick}, screen {s.Pending.Screen}, city strength {w.Towns[town].MilitaryDev}; our share {EnemyShare(town,w.PlayerForceId)}, hostile {EnemyShare(town,18)}; fleet "+string.Join("|",fleet.ShipInstanceIds.Where(i=>i<100).Select(i=>$"{w.Ships[i].Durability}/{w.Ships[i].SailorCount}"))+"; "+string.Join("|",s.DialogLog.TakeLast(8).Select(x=>x.Text)));
 }
 
 void Hop(int id,string name,(int X,int Y)[] path,bool maneuver=false,bool fromPier=false,int radius=8,bool atSea=false,int maxTicks=2200,bool azores=false,bool karibib=false)
