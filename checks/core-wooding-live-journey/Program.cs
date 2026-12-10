@@ -943,7 +943,9 @@ WestHop(0,"倫敦",new[]{(20936,3992),(20472,3992),(20136,4280)}); Do(new EnterF
                   WestHop(67,"波多韋羅",new[]{(9320,7816),(10248,7544),(10472,7672),(11096,8936),(11112,8952)}); TavernStory(183);
                   WestHop(63,"聖約翰",new[]{(11128,8936),(12600,7880),(12648,7912),(12664,7928)}); TavernStory(185);
                   WestHop(65,"委拉克路斯",new[]{(12648,7912),(11896,7704),(11640,7848),(11176,7800),(10088,7528),(9320,7816),(9304,7832)}); TavernStory(187);
-                  if(!Have(173)){WestHop(67,"波多韋羅",new[]{(9320,7816),(10248,7544),(10472,7672),(11096,8936),(11112,8952)}); TavernStory(188);}
+                  if(args.Contains("--direct-e187-veracruz"))
+            Need(Have(173) && s.PlayedEvents.Contains(187) && !s.PlayedEvents.Contains(188),"direct E187 awards #173 without E188");
+        if(!Have(173)){WestHop(67,"波多韋羅",new[]{(9320,7816),(10248,7544),(10472,7672),(11096,8936),(11112,8952)}); TavernStory(188);}
                   Need(Have(173)&&Have(192)&&Have(196),"New World region map and preserved proofs");
                   Log("New World #173 map in full two-proof journey");
                   if(args.Contains("--newworld-material")) {
@@ -995,6 +997,8 @@ WestHop(0,"倫敦",new[]{(20936,3992),(20472,3992),(20136,4280)}); Do(new EnterF
         Do(new EnterFacility(4));
         for(int choices=0;choices<12 && s.Pending.Screen==ScreenId.EventChoiceMenu;choices++){
             Console.WriteLine("NW OPTIONS: "+string.Join("|",s.Pending.MenuOptions!.Select(x=>x.Text))); var reply=s.Pending.MenuOptions!.FirstOrDefault(x=>x.Enabled&&x.Text=="朋友")??s.Pending.MenuOptions!.First(x=>x.Enabled);
+            if(args.Contains("--direct-e187-veracruz") && ev==185)reply=s.Pending.MenuOptions!.Single(x=>x.Enabled&&x.Text=="平穩和協調");
+            if(args.Contains("--direct-e187-veracruz") && ev is 183 or 185 or 187)Console.WriteLine($"DIRECT E187 public E{ev} chooses {reply.Index}/{reply.Text}");
             Do(new ChooseMenuItem(reply.Index));
         }
         if(s.Pending.Screen==ScreenId.TavernMenu)Do(new SelectTavernMenu(4));
