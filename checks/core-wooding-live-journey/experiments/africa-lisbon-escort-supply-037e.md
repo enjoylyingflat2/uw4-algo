@@ -1,0 +1,46 @@
+# 伍丁：里斯本護航船補給實測
+
+Core [037ec12](https://github.com/enjoylyingflat2/uw4-game/commit/037ec1291b58cd34bdc516f5c8a6b9fc311e8f46)。這是既有五證加里斯本買漢尼拔戰記的同局分支；在 [購書與補給前版](https://github.com/enjoylyingflat2/uw4-algo/commit/1d2e7bc7bb961d3343db59bcd729b0f4d935a3b2) 的實驗程式上，追加 [護航改造補丁](africa-lisbon-escort-supply-037e.patch)。無存檔拼接；船廠、購物與靠泊走既有操作。
+
+- 四艘實際沒有貨艙可改。改的是三艘護航船各兩個無人砲艙，不動旗艦、職務配置、帆和裝甲。改造 288 ticks（6 天），實際退款 540,000。三艘各所需船員 120→80。
+- 卡宴 t103632 滿補給出港；旗艦水／糧 350／350，三護航船各 450／450。1,158 ticks 後實際靠泊聖約翰（t104790），五張真證和 E223 都在。分船餘量 154／121、247／224、263／247、285／266。
+- 後續抵哈瓦那 t106848，原本直赴韋拉克魯斯的延伸仍在 t111216 耗盡補給。這不是 E88 或通關結果，也未驗證裝備後的收買行動。
+- 原始重播輸出 SHA-256：`63e39bd45305d7bda2731c110e37df1d2d8138e70ca8218b31fd76881380a166`。
+
+實跑參數（空白分割）：
+```sh
+--cash-rich --neon-light --neon-east --defer-saeki --fund-sea --malacca-map --short-ruins --fund-2k --aceh-first-growth --aceh-second-cycle --spice-harbors --get-first-proof --continue-china --gyeongseong --hangzhou-finance --hangzhou-war-deck --live-saeki --arm-long --escort --half-battle --anchor --proof197 --west-bridge --combine-east-africa --west-saint-george --fund-africa --fund-africa-mask --fund-africa-proof --north-after-three --alex-after-four --med-proof-after-four --atlantic-after-five --india-prep-before-E222 --fresh-stjohn --peace-new-world-five --carib-peace-escort --five-e88 --direct-e187-veracruz --cayenne-early --cayenne-early-downstream --cayenne-fast-trim --cayenne-early-sj-stage --e88-early-peace-market --e88-early-declare-18 --e88-early-santo --e88-early-santo-port --e88-early-santo-retreat --santo-cover-one --santo-cover-overlap --santo-cover-win --santo-supported-next --santo-supported-jamaica --santo-jamaica-clearance --santo-jamaica-havana --santo-supported22 --santo-supported22-approach --santo62-after-depart --santo62-high-berth --santo-july-observe --santo-july41-entry --santo-july41-fight --santo-sequential19 --santo-sequential19-declare-santo --santo-sequential19-observe-santo --santo-sequential19-santo-north70 --santo-sequential19-santo-north70-resume --santo-sequential19-santo-north70-clear --santo-sequential19-direct70to66 --santo-sequential19-direct70to66-win --santo-sequential19-direct66to64 --santo-sequential19-isolated23-preview --santo-sequential19-isolated23-battle --santo-sequential19-first-vacancy65 --santo-sequential19-first-vacancy65-north --santo-sequential19-capital65-second23 --santo-sequential19-capital65-service --cap65-docked23-window --cap65-docked23-fight --cap65-third-win-first-discovery-market --cap65-third-win-post67-jamaica64 --cap65-third-win-jamaica64-accept-regain --cap65-third-win-jamaica64-observe-crossing --cap65-jamaica-isolated38-single-fight --cap65-jamaica-after38-result3 --cap65-jamaica-result3-wet-egress --cap65-jamaica-final43-contract --cap65-jamaica-continue-normal-docked-market --cap65-jamaica-public-resupply-yard --cap65-jamaica-ordinary-next-month-harbor --cap65-jamaica-east-santo-repair --cap65-jamaica-hazard-exit-santo-repair --cap65-maracaibo68-normal-market --cap65-maracaibo-to-owned-merida --merida66-open67 --merida66-duel38 --merida66-duel-exit --porto67-service-return66 --porto67-return66-fight --merida66-final65 --final65-fight23 --final65-emergency-egress --cap65-staff-early --cap65-staff-submit --cap65-staff-campaign --cap65-staff-neutral --terminal-newworld-proof --return-with-true-198 --terminal-direct-havana-refill --west-africa-after-lisbon --east-of-cape --cape-lean --cape-entertainer --cape-entertainer-offshore --safe-socotra-after-cape --india-proof-after-carib --india-goa-direct-after-map --india-calicut-escorts --hormuz-coast-rejoin --india-basra-escorts --adaptive-hormuz-aziza --true198-cape-wind-trim --india-all-east-via-karachi --india-skip-calicut-after-map --africa-optional-fleet-sidepass
+--africa-sidepass-north-refill
+--africa-sidepass-north-no-oslo
+--africa-sidepass-lubeck
+--med-65-bypass
+--africa-lubeck-adaptive-cayenne
+--africa-lubeck-cayenne-wind-return
+--africa-lubeck-post-refit-fill
+--africa-lubeck-early18
+--africa-lubeck-santo-first
+--africa-lubeck-jamaica-havana
+--africa-havana-immediate
+--africa-havana-capital-push
+--africa-jamaica-wartime-visit
+--africa-jamaica-one-port-siege
+--africa-jamaica-allow-one41
+--africa-jamaica-military-market
+--africa-jamaica-to-havana-terminal
+--africa-havana-terminal-one22
+--africa-havana-terminal-santo-repair
+--africa-havana-terminal-observe-natural19
+--africa-escante-after-real18
+--africa-escante-maracaibo-first
+--africa-escante-porto-next
+--africa-escante-porto-settle
+--africa-escante-porto-overlap
+--africa-escante-porto70-next
+--africa-escante-porto70-speed-port
+--africa-escante-70-merida-next
+--africa-escante-merida-isolated-port
+--africa-escante-merida-accept-truce
+--africa-escante-peace-market-prep
+--africa-lisbon-book-experiment
+ --astra-lisbon-escort-supply
+```
