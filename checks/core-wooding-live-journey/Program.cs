@@ -506,7 +506,56 @@ void ChinaAfterProof()
     Hop(54,"杭州",new[]{(33944,6104),(33624,6552),(33480,6632)},maneuver:true,maxTicks:4400);
     Do(new EnterFacility(11));Need((w.RuinStates[16]&1)!=0,"Hangzhou ruins after #169");
     Log("Hangzhou #16, setup for further East material");
+    if(args.Contains("--hangzhou-finance"))
+    {
+        Console.WriteLine($"East starting influence {gold.SeaAreaInfluence[5]}, town 54 E/M {w.Towns[54].EconomyDev}/{w.Towns[54].MilitaryDev}");
+        GetEmptyShares(54);
+        Console.WriteLine($"Hangzhou holdings {w.Towns[54].ForceShares.Where(x=>x.ForceId==w.PlayerForceId).Sum(x=>(int)x.SharePercent)}%; East {gold.SeaAreaInfluence[5]} t{w.WorldTick}.");
+        if(args.Contains("--hangzhou-war-deck"))WarDeck54();
+    }
 
+}
+
+void WarDeck54()
+{
+    var h=w.Ships[fleet.ShipInstanceIds[0]];
+    uint start=w.WorldTick, before=gold.TreasuryGold;
+    Do(new EnterFacility(2));
+    if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==947)Yes();
+    Do(new SelectShipyardMenu(3));Do(new SelectShipSlot(0));
+    foreach(int slot in new[]{9,10,11,18})
+    {
+        for(int n=0;n<5&&s.Screen.Remodel!.Rooms[slot]!=8;n++)Do(new RemodelAction(slot));
+        Need(s.Screen.Remodel!.Rooms[slot]==8,"arm four broadside rooms");
+    }
+    Do(new OpenCannonSelect());
+    var cannon=s.Screen.Remodel!.Cannons.OrderByDescending(c=>c.Power).First();
+    Do(new SelectCannon(cannon.CannonId));
+    var layout=s.Screen.Remodel!;
+    Console.WriteLine($"Hangzhou refit quote #{cannon.CannonId}, {layout.Days} days, fee {layout.Cost}, stores {layout.Rooms.Count(r=>r==9)}.");
+    Do(new ConfirmRemodel());if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==1467)Yes();
+    if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
+    Do(new SelectShipSlot(-1));Do(new LeaveFacility());
+    Do(new EnterFacility(4));
+    if(s.Pending.Screen==ScreenId.TownSceneView){Console.WriteLine("Hangzhou tavern story: "+string.Join("|",s.DialogLog.TakeLast(4).Select(x=>x.Text)));Do(new EnterFacility(4));}
+    Do(new SelectTavernMenu(1));
+    if(s.Pending.Kind==PendingKind.YesNo)Yes();
+    if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
+    Do(new SelectTavernMenu(2));Yes();
+    int acceptedExtra=0;
+    for(int j=0;j<7&&s.Pending.Kind==PendingKind.YesNo;j++)
+    {
+        if(s.Pending.MsgId==99)Answer(false);
+        else Answer(acceptedExtra++<1);
+    }
+    Need(s.Pending.Kind==PendingKind.CrewAlloc&&s.Pending.CrewTarget>=134,"recruits enough for battle config");
+    int available=s.Pending.CrewTarget;
+    Do(new AdjustCrewAlloc(0,134));Do(new ConfirmCrewAlloc());if(s.Pending.Kind==PendingKind.YesNo)Yes();
+    Do(new SelectTavernMenu(4));
+    Do(new OpenDeck());Put(18,35);Put(8,24);Put(0,33);Put(3,32);Do(new DeckOp(DeckOpKind.Leave));
+    Do(new EnterFacility(3));if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==54)Yes();
+    if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==962)Answer(false);
+    Console.WriteLine($"WAR READY t{start}->{w.WorldTick}; net {(long)before-gold.TreasuryGold}; captain {w.FlagshipCabinPersonIds[14]}, gunner {w.FlagshipCabinPersonIds[18]}, helm {w.FlagshipCabinPersonIds[8]}, navigator {w.FlagshipCabinPersonIds[7]}; crew {h.SailorCount}/{available}, cannon {h.CannonId}, water/food {h.Water}/{h.Food}; E154 {s.PlayedEvents.Contains(154)}.");
 }
 
 void RollGrowth(int id,int days,bool commercial=false)
@@ -667,7 +716,7 @@ void GetEmptyShares(int id)
 {
     int spare=100-w.Towns[id].ForceShares.Sum(f=>(int)f.SharePercent);
     int start=gold.SeaAreaInfluence[4];uint paid=gold.TreasuryGold, t=w.WorldTick;
-    Do(new EnterFacility(id==52?6:7));
+    Do(new EnterFacility(id is 52 or 54 or 57?6:7));
     Need(s.Pending.Screen==ScreenId.PalaceMenu,"governor for real share buy");
     for(int j=0;j<5&&spare>0;j++)
     {
