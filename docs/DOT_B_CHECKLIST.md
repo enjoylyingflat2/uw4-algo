@@ -4,6 +4,10 @@
 
 ## 目前主線：找伍丁最快通關路線
 
+- [x] **現版最快完整重播：伍丁 3,753.46 天。** Core `cc978dd2`（相對 `037ec129` 只改 Core 審查文件）；七證、巴斯拉 E113/E114 及通關紀錄實證，仍差 103.46 天。[重播驗證](https://github.com/enjoylyingflat2/uw4-algo/commit/5bf028b1f679400b05d37dfd039e57d5caae5436)。
+- [x] **補給改造可跨過卡宴→聖約翰，首訪韋拉克魯斯不能收買。** 三僚艦各改兩個無人砲艙，旗艦不改；實靠聖約翰 t104790、首靠韋拉克魯斯 t109291。當地查理帶書謀略 195，且酒館門檻未達，不再等日或把收買當捷徑。[重播與門檻](https://github.com/enjoylyingflat2/uw4-algo/commit/6d5943b2ec1395d039f0f61347a820d644f3ed1b)。
+- [ ] **3,650 天下的完整路線：** 保留已實證的補給改造；分別測首抵港合法簽股及較晚港口改序，必須在同一局承接 E88、#198、E114，不加總不同分岔。
+
 - [x] **富錢組較快對照：同局六真證，第 3,107.94 天回巴斯拉。** Core `6ac49b170540aa27bad56078ef2c1f053d1bbdfc`，執行內容同 `98cc6b92`。[重播及時間帳](https://github.com/enjoylyingflat2/uw4-algo/commit/3bb10e5fc13068dee5bf225ed02e21a46da74fef)。較原第 3,412.02 天對照快 304.08 天；只代表無 #198 的路線，未過 E113/E114。
 - [x] **新大陸兩港各曾清到零。** [聖約翰／聖多明尼加同局交接](https://github.com/enjoylyingflat2/uw4-algo/commit/348db51f50803c8c3b1f47e154df9a46dd75d3f0)：聖多明尼加 t126435 清零時，聖約翰已被巡邏艦打回 10%，兩港未同時清空。
 - [x] **同一標題局消滅瑪爾德納德 #18。** 普通海戰在 t132245 清掉哈瓦那最後 1%，確認無港股、無現役，五真證都還在。[重播 c154ac6](https://github.com/enjoylyingflat2/uw4-algo/commit/c154ac64fc5636f6186d7af6c6d6c77b6a94ffe8)
