@@ -1,0 +1,83 @@
+# 伍丁 B367 a2668fef：同局美利達後，真泊波多韋羅並合法買空股。
+# 先套 med-early-force19-merida.patch 與前置；參數加 --med-fast19-porto-foothold。
+# t127140 嘗試對 #19 施計，t127296 拒絕遊戲內停戰。t127643 真泊 #67，市場只有95%。
+# 施計尚未結算（期限 t127716），所以空股不是計謀成果。買了真5%（4455金）。
+# t127691: 我方5%、#19 84%、蒂雅11%，購買前後蒂雅11%不變，五證/E121在，未開新海戰。
+# 未達E88，也未宣稱得到 #68 落腳。
+# replay log SHA-256: e69d47cd003604275fa17d0b28f37340738d39ee8e1a80f228f6cba30c8ca87d
+--- a/checks/core-wooding-live-journey/Program.cs
++++ b/checks/core-wooding-live-journey/Program.cs
+@@ -4100,6 +4100,64 @@
+     if(!Progress()||fleet.CurrentTownId!=66||(fleet.NavigationFlags&8)!=0||s.Pending.Screen!=ScreenId.TownSceneView)return;
+     var market=SqueezeEnemyAtPort(66,19,6);
+     Console.WriteLine($"MED FAST19 Merida real market {market}, t{w.WorldTick}; holdings "+string.Join("|",new[]{64,65,66,67,68,70}.Select(j=>$"{j}:{EnemyShare(j,19)}/{EnemyShare(j,w.PlayerForceId)}/total{w.Towns[j].ForceShares.Sum(z=>(int)z.SharePercent)}/known{(w.Towns[j].TownFlags&2)!=0}"))+"; rivals "+string.Join("|",new[]{23,38,40}.Select(z=>$"{z}:{w.Fleets[z].PosX}/{w.Fleets[z].PosY}/nav{w.Fleets[z].NavigationFlags}/m{w.Fleets[z].ActionOrderMode}->{w.Fleets[z].ActionTargetTownId}")));
++    if(args.Contains("--med-fast19-porto-foothold")&&market.After==0)MedFast19Porto();
++}
++
++void MedFast19Porto()
++{
++    const int town=67,foe=19,nav=15;
++    bool Stable()=>w.Forces[18].CapitalTownId==98&&gold.DiplomaticStates[foe]==2&&ReadyForE88();
++    bool Town(int id)=>fleet.CurrentTownId==id&&(fleet.NavigationFlags&8)==0&&s.Pending.Screen==ScreenId.TownSceneView;
++    int Total()=>w.Towns[town].ForceShares.Sum(q=>(int)q.SharePercent);
++    if(s.Pending.Screen==ScreenId.TradeMenu)Do(new SelectTradeMenu(3));
++    if(!Stable()||!Town(66)||(w.Towns[town].TownFlags&2)==0||EnemyShare(town,foe)<=0||EnemyShare(town,foe)>=100)return;
++    var flagship=w.Ships[fleet.ShipInstanceIds[0]];
++    int office=Array.IndexOf(flagship.RoomTypes.ToArray(),(byte)19);if(office<0)return;
++    bool Move21(int from,int to){
++        if(w.FlagshipCabinPersonIds[to]==21)return true;
++        if(w.FlagshipCabinPersonIds[from]!=21||w.FlagshipCabinPersonIds[to]!=236)return false;
++        Do(new OpenDeck());if(s.Screen.Panel is DeckPanel {Personnel:false})Do(new DeckOp(DeckOpKind.ToggleMode));
++        Do(new DeckOp(DeckOpKind.Slot,from));if(s.Screen.Panel is not DeckPanel held||held.HeldPersonId!=21)return false;
++        Do(new DeckOp(DeckOpKind.Slot,to));Do(new DeckOp(DeckOpKind.Leave));return w.FlagshipCabinPersonIds[to]==21;
++    }
++    if(Total()>=100){
++        if(!Move21(nav,office))return;
++        for(int d=0;d<=13&&Stable()&&Town(66)&&Total()>=100;d++){
++            Do(new EnterFacility(4));if(s.Pending.Screen!=ScreenId.TavernMenu)return;
++            if(s.Pending.MenuOptions?.Any(q=>q.Index==3&&q.Enabled)==true){
++                Do(new SelectTavernMenu(3));if(s.Pending.Screen!=ScreenId.PlanMenu||s.Pending.MenuOptions?.Any(q=>q.Index==8&&q.Enabled)!=true)return;
++                Do(new ChooseMenuItem(8));if(s.Pending.Screen!=ScreenId.SelectForceView||s.Screen.Panel is not SelectListPanel f||!f.Ids.Contains(foe))return;
++                Do(new ChooseMenuItem(Array.IndexOf(f.Ids.ToArray(),foe)));
++                if(s.Pending.Screen!=ScreenId.SelectTownView||s.Screen.Panel is not SelectListPanel v||!v.Ids.Contains(town))return;
++                Do(new ChooseMenuItem(Array.IndexOf(v.Ids.ToArray(),town)));
++                Console.WriteLine($"MED FAST19 actual Porto purchase-opening rumor t{w.WorldTick}: {s.Pending.Text}");
++                if(s.Pending.Kind!=PendingKind.YesNo||s.Pending.Text?.Contains("埃斯康特")!=true)return;
++                Yes();if(s.Pending.Screen==ScreenId.TavernMenu)Do(new SelectTavernMenu(4));break;
++            }
++            Do(new SelectTavernMenu(4));if(d==13||!Town(66))return;
++            uint t=w.WorldTick;Do(new EnterFacility(8));if(s.Pending.Screen!=ScreenId.InnMenu)return;
++            Do(new SelectInnMenu(0));if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==1387)Yes();
++            if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
++            if(s.Pending.Screen==ScreenId.InnMenu)Do(new SelectInnMenu(2));if(w.WorldTick!=t+48)return;
++        }
++        if(!Move21(office,nav))return;
++    }
++    var plan=w.SchemeSlots.FirstOrDefault(q=>q.Kind==8&&q.ForceA==w.PlayerForceId&&q.ForceB==foe&&q.TargetTownId==town);
++    if(!Town(66)||!Stable()||Total()>=100&&plan==null)return;
++    Do(new EnterFacility(3));while(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId is 54 or 962 or 99)Answer(s.Pending.MsgId==54);
++    if(s.Pending.Screen==ScreenId.PierMenu)Do(new SelectPierMenu(3));
++    Console.WriteLine($"MED FAST19 Porto departure front t{w.WorldTick}, total {Total()}, due {plan?.ExpireTick}, fleet #23 {w.Fleets[23].PosX}/{w.Fleets[23].PosY}");
++    earlyE88SafeSail=true;earlyHavanaVacancy=true;
++    try{Hop(town,"波多韋羅",new[]{(10080,7599),(10170,7549),(10488,7560),(11120,8896),(11096,8936),(11112,8952)},maneuver:true,maxTicks:2200);}
++    finally{earlyE88SafeSail=false;earlyHavanaVacancy=false;}
++    Console.WriteLine($"MED FAST19 Porto real approach t{w.WorldTick}, screen {s.Pending.Screen}, {fleet.CurrentTownId}/{fleet.NavigationFlags}, total {Total()}, foe {EnemyShare(town,foe)}, plan status {plan?.Kind}, fleets "+string.Join("|",new[]{23,38,40}.Select(i=>$"{i}:{w.Fleets[i].PosX}/{w.Fleets[i].PosY}->{w.Fleets[i].ActionTargetTownId}")));
++    if(!Town(town)||!Stable()||(w.Towns[town].TownFlags&2)==0||(w.Towns[town].FacilityBitmask&192)==0||Total()>=100)return;
++    var sharesBefore=w.Towns[town].ForceShares.Where(q=>q.ForceId!=foe&&q.ForceId!=w.PlayerForceId&&q.ForceId<24).ToDictionary(q=>q.ForceId,q=>q.SharePercent);
++    Console.WriteLine("MED FAST19 Porto third shares immediately before purchase "+string.Join("|",sharesBefore.Select(q=>$"{q.Key}:{q.Value}")));
++    GetEmptyShares(town);
++    bool preserved=sharesBefore.All(k=>EnemyShare(town,k.Key)==k.Value);
++    Console.WriteLine($"MED FAST19 Porto genuine foothold t{w.WorldTick}, ours {EnemyShare(town,w.PlayerForceId)}, foe {EnemyShare(town,foe)}, all recorded third shares unchanged {preserved}, five+E121 {ReadyForE88()}");
++    Console.WriteLine("MED FAST19 Porto third shares immediately after purchase "+string.Join("|",w.Towns[town].ForceShares.Where(q=>q.ForceId!=foe&&q.ForceId!=w.PlayerForceId&&q.ForceId<24).Select(q=>$"{q.ForceId}:{q.SharePercent}")));
+ }
+ 
+ void SantoCoverOverlap()
+@@ -7702,6 +7760,8 @@
+             azores=false;if(id==63&&args.Contains("--atlantic-after-five"))idx=5;else if(idx==1)idx++;
+             continue;
+         }
++        if(args.Contains("--med-fast19-porto-foothold")&&id==67&&s.Pending.MsgId==382&&s.Pending.Text?.Contains("埃斯康特")==true)
++        {Console.WriteLine($"MED FAST19 Porto actual optional truce declined t{w.WorldTick}: {s.Pending.Text}");Answer(false);continue;}
+         if((saekiActive&&s.Pending.Text?.Contains("馬尼拉")==true)||s.Pending.MsgId==99||s.Pending.MsgId is >=70 and <=76||id==41&&s.Pending.Text?.Contains("巴斯拉")==true)
+         {Answer(false);continue;}
+         Need(false,"unexpected arrival prompt");
