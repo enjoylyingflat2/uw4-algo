@@ -1,0 +1,51 @@
+# 伍丁 B367 a2668fef：同局牙買加後，真打純城防並買出美利達。
+# 先套 med-early-force19-jamaica.patch 及前置；參數再加 --med-fast19-merida。
+# t126027 命中 #66 城防；只載入我方五艘、無敵艦，旗艦80耐久/90水手且補給足。
+# t126392 真城防勝，t126420 真泊，五次商投 88→0 至 t126660。
+# 牙買加同期已被 #19 搶回10%，不可宣稱同時雙港歸零。
+# #67 實滿股、#68/#70 未發現，#19仍存在，五證/E121保留。未到 E88。
+# replay log SHA-256: 4fff2f17779b592648c87d2a76e649c4965293603d979dcaef3a9006e86cba4e
+--- a/checks/core-wooding-live-journey/Program.cs
++++ b/checks/core-wooding-live-journey/Program.cs
+@@ -4067,9 +4067,41 @@
+     if(s.Pending.Screen==ScreenId.TownSceneView&&gold.DiplomaticStates[19]==2&&Gone18()&&ReadyForE88()){
+        var trade=SqueezeEnemyAtPort(64,19,6);
+        Console.WriteLine($"MED FAST19 Jamaica true market {trade}");S19("post Jamaica market");
++       if(args.Contains("--med-fast19-merida")&&trade.After==0&&EnemyShare(66,19)==100)MedFast19Merida();
+     }
+ }
+ 
++void MedFast19Merida()
++{
++    bool Progress()=>w.Forces[18].CapitalTownId==98&&gold.DiplomaticStates[19]==2&&ReadyForE88();
++    if(s.Pending.Screen==ScreenId.TradeMenu)Do(new SelectTradeMenu(3));
++    if(!Progress()||fleet.CurrentTownId!=64||s.Pending.Screen!=ScreenId.TownSceneView)return;
++    Do(new EnterFacility(3));while(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId is 54 or 962 or 99)Answer(s.Pending.MsgId==54);
++    if(s.Pending.Screen==ScreenId.PierMenu)Do(new SelectPierMenu(3));
++    void Hop66((int,int)[] route,int horizon,bool atSea){
++        earlyE88SafeSail=true;earlyHavanaVacancy=true;
++        try{Hop(66,"美利達",route,maneuver:true,atSea:atSea,maxTicks:horizon);}
++        finally{earlyE88SafeSail=false;earlyHavanaVacancy=false;}
++    }
++    Hop66(new[]{(11400,8072),(10600,7800),(10376,7576),(10328,7560),(10200,7544),(10168,7544),(10088,7592),(10072,7608)},1800,false);
++    var v=s.Screen.NavalBattle;
++    Console.WriteLine($"MED FAST19 Merida real entry t{w.WorldTick} x/y {fleet.PosX}/{fleet.PosY}, screen {s.Pending.Screen}, city {w.UnderFireTownId}, #64 foe {EnemyShare(64,19)}, loaded "+string.Join("|",v?.Ships.Select(z=>$"{z.Side}:{z.FleetId}/{z.Durability}/{z.SailorCount}")??[]));
++    if(!Progress()||v==null||s.Pending.Screen!=ScreenId.NavalBattleView||w.UnderFireTownId!=66||v.Ships.Any(z=>z.Side is 2 or 3))return;
++    uint start=w.WorldTick;
++    bool PureGuard()=>Progress()&&s.Screen.NavalBattle is {} q&&w.UnderFireTownId==66&&q.Ships.All(z=>z.Side is not (2 or 3))&&q.Ships.FirstOrDefault(z=>z.FleetId==w.PlayerFleetId&&z.MobileSlot==0) is {Durability:>=60,SailorCount:>=72}&&
++        fleet.ShipInstanceIds.Where(j=>j<100).All(j=>Math.Min(w.Ships[j].Water,w.Ships[j].Food)>=125)&&w.WorldTick-start<=1100;
++    Console.WriteLine($"MED FAST19 Merida actual guard {PureGuard()} and stocks "+string.Join("|",fleet.ShipInstanceIds.Where(j=>j<100).Select(j=>$"{w.Ships[j].Water}/{w.Ships[j].Food}")));
++    if(!PureGuard())return;
++    E88SantoSiege(66,19,3300,PureGuard);
++    if(!Progress()||s.Screen.Ocean is not {} here||s.Pending.Screen!=ScreenId.OceanSceneView||EnemyShare(66,w.PlayerForceId)<=0)return;
++    if(here.Anchored)Do(new ToggleAnchor(false));
++    Hop66(new[]{(10088,7592),(10072,7608)},500,true);
++    Console.WriteLine($"MED FAST19 Merida real berth t{w.WorldTick} {fleet.CurrentTownId}/nav{fleet.NavigationFlags}, {s.Pending.Screen}, foe {EnemyShare(66,19)}, ours {EnemyShare(66,w.PlayerForceId)}");
++    if(!Progress()||fleet.CurrentTownId!=66||(fleet.NavigationFlags&8)!=0||s.Pending.Screen!=ScreenId.TownSceneView)return;
++    var market=SqueezeEnemyAtPort(66,19,6);
++    Console.WriteLine($"MED FAST19 Merida real market {market}, t{w.WorldTick}; holdings "+string.Join("|",new[]{64,65,66,67,68,70}.Select(j=>$"{j}:{EnemyShare(j,19)}/{EnemyShare(j,w.PlayerForceId)}/total{w.Towns[j].ForceShares.Sum(z=>(int)z.SharePercent)}/known{(w.Towns[j].TownFlags&2)!=0}"))+"; rivals "+string.Join("|",new[]{23,38,40}.Select(z=>$"{z}:{w.Fleets[z].PosX}/{w.Fleets[z].PosY}/nav{w.Fleets[z].NavigationFlags}/m{w.Fleets[z].ActionOrderMode}->{w.Fleets[z].ActionTargetTownId}")));
++}
++
+ void SantoCoverOverlap()
+ {
+     var proxy=w.Fleets[63];var st=w.TownStatics[62];uint from=w.WorldTick;
