@@ -1,0 +1,22 @@
+# f5bde6b after #66→#70 manual-route patch, add --africa-escante-direct66-auto70 to the existing --africa-escante-direct66-trujillo branch.
+# Public auto navigation selected from real #66 t124847 with own100/78 and actual #70 known, but reaches GameOver t125340 near 10826/7408. No #70 berth or finish. Do not claim the old automatic route length as time or retry.
+# Output SHA256 90d27a62e75a9ccb6407fc86cf98e3533ef40bb4bacdd8920d4a5b77977bb222.
+--- a/Program.cs
++++ b/Program.cs
+@@ -4258,8 +4258,14 @@
+                                if(args.Contains("--africa-escante-direct66-trujillo")&&Berth(mdj)&&Keep()&&Gone()&&Mode(other)==2&&EnemyShare(mdj,other)==0){
+                                   Fill();if(!Berth(mdj))return;
+                                   earlyE88SafeSail=true;earlyHavanaVacancy=true;
+-                                  try{Hop(70,"特盧希優",new[]{(10080,7599),(10170,7549),(10168,7528),(10408,7576),(10480,8200),(10472,8216)},maneuver:true,maxTicks:1150);}
+-                                  finally{earlyE88SafeSail=false;earlyHavanaVacancy=false;}
++                                  try{
++                                    if(args.Contains("--africa-escante-direct66-auto70")){
++                                      Console.WriteLine($"Escante M66 to T70 actual auto test t{w.WorldTick}, owned {EnemyShare(mdj,w.PlayerForceId)}/{EnemyShare(70,w.PlayerForceId)}, known {(w.Towns[70].TownFlags&2)!=0}");
++                                      AutoHop(70,"特盧希優");
++                                    }else Hop(70,"特盧希優",new[]{(10080,7599),(10170,7549),(10168,7528),(10408,7576),(10480,8200),(10472,8216)},maneuver:true,maxTicks:1150);
++                                  }catch(InvalidOperationException ex)when(args.Contains("--africa-escante-direct66-auto70")){
++                                    Ledger($"Escante true auto exit stopped: {ex.Message}");
++                                  }finally{earlyE88SafeSail=false;earlyHavanaVacancy=false;}
+                                   Ledger($"Escante two-hold Merida-to-Trujillo actual at {fleet.PosX}/{fleet.PosY}");
+                                   if(s.Screen.NavalBattle is {} trow)Console.WriteLine("Escante M66 to T70 actual participants "+string.Join("|",trow.Ships.Select(q=>$"{q.Side}/{q.FleetId}/{q.Durability}/{q.SailorCount}")));
+                                   if(!Berth(70)||!Keep()||!Gone()||Mode(other)!=2||EnemyShare(70,w.PlayerForceId)<=0)return;
