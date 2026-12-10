@@ -232,7 +232,8 @@ bool aprilOil=args.Contains("april-ceuta-oil");
 bool aprilEmpty=args.Contains("april-ceuta-empty");
 bool aprilAlternative=aprilOil||aprilEmpty||args.Contains("april-alternative");
 bool mayControl=args.Contains("may-control");
-bool maySecondLoop=args.Contains("may-second-loop");
+bool reinvestMay=args.Contains("may-reinvest");
+bool maySecondLoop=reinvestMay||args.Contains("may-second-loop");
 bool restockTest=maySecondLoop||aprilAlternative||args.Contains("restock-check");
 if(mayControl||restockTest||args.Contains("purchase-loop")||args.Contains("control-loop"))
 {
@@ -518,6 +519,29 @@ if(mayControl||restockTest||args.Contains("purchase-loop")||args.Contains("contr
      return;
    }
 
+   if(reinvestMay)
+   {
+     var town=w.Towns[11]; uint costBefore=force.TreasuryGold,eventTick=w.WorldTick;
+     int dev=town.EconomyDev, share=town.ForceShares.Where(x=>x.ForceId==w.PlayerForceId).Sum(x=>x.SharePercent);
+     Send(new EnterFacility(1));Dialogs();Send(new SelectTradeMenu(1));Dialogs();
+     Check(s.Pending.Kind==PendingKind.Amount&&s.Pending.Step>0,"Public quote for commercial reinvestment");
+     int pay=s.Pending.Step;
+     Check(pay<=s.Pending.MaxAmount&&force.TreasuryGold>=pay+18000,"Approve a one-bag fixed test while retaining working reserves");
+     Console.WriteLine($"MAY REINVEST quote {s.Pending.MinAmount}/{s.Pending.Step}/{s.Pending.MaxAmount}, chosen1 bag {pay}, starting dev {dev}, share {share}.");
+     Send(new CommercialInvest(pay));Dialogs();ClearReport();
+     Check(w.WorldTick==eventTick+48&&force.TreasuryGold==costBefore-pay&&town.EconomyDev==dev,"Share and cash settle before economy converts at month end");
+     Console.WriteLine($"MAY REINVEST prepaid {pay}; t{eventTick}->{w.WorldTick}; dev {town.EconomyDev}; share {share}->{town.ForceShares.Where(x=>x.ForceId==w.PlayerForceId).Sum(x=>x.SharePercent)}; pool {town.EconomyInvestAccum}.");
+     Send(new SelectTradeMenu(3));Dialogs();Send(new EnterFacility(8));Dialogs();
+     foreach(int days in new[]{10,10,3,3,3})
+     {
+       Send(new SelectInnMenu(1));Dialogs();Send(new SelectInnDaysMenu(days==10?1:0));Dialogs();
+       for(int j=0;j<12&&s.Pending.Kind==PendingKind.YesNo;j++){Check(s.AnswerYesNo(s.Pending.MsgId!=99).Accepted,"Inn payment / decline report");Dialogs();}
+     }
+     Check(w.WorldTick==6050&&town.EconomyDev>dev,"Exactly same May tick, with actual positive monthly development");
+     Console.WriteLine($"MAY REINVEST settled t{w.WorldTick} dev {dev}->{town.EconomyDev}; share {town.ForceShares.Where(x=>x.ForceId==w.PlayerForceId).Sum(x=>x.SharePercent)}; cash {force.TreasuryGold}.");
+   }
+   else
+   {
    Send(new EnterFacility(8));Dialogs();
    for(int i=0;Calendar.At(w.WorldTick).Month<5 && i<3;i++)
    {
@@ -527,13 +551,14 @@ if(mayControl||restockTest||args.Contains("purchase-loop")||args.Contains("contr
        Check(s.AnswerYesNo(s.Pending.MsgId!=99).Accepted,"Inn payment / decline report");Dialogs();
      }
    }
+   }
    Check(Calendar.At(w.WorldTick).Month==5 && s.Pending.Screen==ScreenId.InnMenu,"Public waiting reached May");
    Send(new SelectInnMenu(2));Dialogs();
    LogQuote(maySecondLoop?"May matched re-quote before second purchase":"May re-quote, no second purchase");
    if(maySecondLoop)
    {
       var hulls=f.ShipInstanceIds.Where(i=>i!=208).Select(i=>w.Ships[i]).ToArray();
-      Check(w.WorldTick==6050&&force.TreasuryGold==24303&&f.CurrentTownId==11&&(f.NavigationFlags&8)==0&&hulls.Length==2&&
+      Check(w.WorldTick==6050&&(reinvestMay||force.TreasuryGold==24303)&&f.CurrentTownId==11&&(f.NavigationFlags&8)==0&&hulls.Length==2&&
             hulls.All(h=>h.CargoSlots.All(x=>x.CommodityId==106)),"same May public buy anchor, two empty ships");
       uint start=w.WorldTick,startCash=force.TreasuryGold,minCash=startCash;
       int minWater=int.MaxValue,minFood=int.MaxValue,maxFatigue=0;
@@ -561,7 +586,7 @@ if(mayControl||restockTest||args.Contains("purchase-loop")||args.Contains("contr
       uint gross=(afterSell-beforeSell)+(force.TreasuryGold-beforeFurSale);
       uint goods=(startCash-outAlmond)+(afterSell-outFur);
       uint waterBill=(outAlmond-beforeSell)+(outFur-beforeFurSale);
-      Check(Calendar.At(w.WorldTick).Month==5&&f.CurrentTownId==11&&(f.NavigationFlags&8)==0&&
+      Check(reinvestMay||Calendar.At(w.WorldTick).Month==5&&f.CurrentTownId==11&&(f.NavigationFlags&8)==0&&
          dockCeuta==6251&&dockLisbon==6719&&w.WorldTick==6767&&furs==5&&force.TreasuryGold==32032&&minCash==18673&&
          startCash-outAlmond==5600&&afterSell-beforeSell==10521&&afterSell-outFur==3675&&force.TreasuryGold-beforeFurSale==6525&&
          outAlmond-beforeSell==30&&outFur-beforeFurSale==12&&gross==17046&&goods==9275&&waterBill==42&&
@@ -574,10 +599,13 @@ if(mayControl||restockTest||args.Contains("purchase-loop")||args.Contains("contr
       var finalAlmond=s.Screen.Trading!.Offers.Single(x=>x.CommodityId==82&&!x.DoublePrice);
       Console.WriteLine($"May same-Lisbon actual re-quote: almond price {finalAlmond.Price}, normal remaining {finalAlmond.Remaining}; no third purchase.");
       Send(new CancelTrade());Dialogs();Send(new SelectTradeMenu(3));Dialogs();
-      Check(finalAlmond.Price==808&&finalAlmond.Remaining==0&&w.Towns[11].SpecialtySlots[almondSlot].Stock==30&&
+      Check(reinvestMay||finalAlmond.Price==808&&finalAlmond.Remaining==0&&w.Towns[11].SpecialtySlots[almondSlot].Stock==30&&
          w.Towns[11].SpecialtySlots[almondSlot].MonthlyBought==7&&w.WorldTick==6767&&force.TreasuryGold==32032,
          "second cycle exhausts the same-month almond quota again; quote inspection is read-only");
-      Console.WriteLine("PASS fixed second commercial loop: actual market amounts, time, safety, cash floor and post-trade quota cross-checked from public run.");
+      Check(Calendar.At(w.WorldTick).Month==5&&f.CurrentTownId==11&&(f.NavigationFlags&8)==0&&
+         hulls.All(h=>h.CargoSlots.All(x=>x.CommodityId==106))&&minWater>0&&minFood>0&&
+         (long)gross-goods-waterBill==(long)force.TreasuryGold-startCash, "Both arms must reconcile declared cash, actual route and use no inventory");
+      Console.WriteLine("PASS second commercial loop: actual market amounts, time, safety, cash floor and post-trade quota cross-checked from public run.");
    }
  }
  return;
