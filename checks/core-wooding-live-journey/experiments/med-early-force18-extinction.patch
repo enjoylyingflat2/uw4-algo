@@ -1,0 +1,145 @@
+# 伍丁 B367 a2668fef：復原後獨立重跑，確認 #18 真解散。
+# 依序套 adaptive Cayenne、med-early-two-markets-assertion.patch、
+# med-early-santo-support.patch、med-speed-only-havana.patch，最後套本檔。
+# 在 med-speed-only-havana.patch 的哈瓦那市場參數上，加 --med-early-rumor18-extinction。
+# #18 哈瓦那活艦保底1。真到牙買加 t120385，#18 22 / #19 78，全滿。
+# 酒館計謀使 #18 22→17、留出5%；合法進場後 t121105 商投17→0，#19中立78不受動。
+# 牙買加對哈瓦那與聖多明哥送計謀；再由安全港口等既有計謀與敵艦離開，
+# 真泊聖多明哥後 t123152 普通商投1→0。只餘哈瓦那1。
+# t123344 從聖多明哥送最後的壞話計謀；真日結 t123920 遊戲明示瑪爾德納德軍解散，
+# 首都98、所有港股0、在役艦0；#19仍中立，牙買加 #19仍78，五證與E121保留。
+# t119274之後沒有新增海戰；整局是此前已經過兩場海戰的速度實驗線。未到E88或通關。
+# replay log SHA-256: 94e1be5842fb43c7e03c72d45299f58ad7a8d1306bd8a162ab10b21be9325048
+--- a/checks/core-wooding-live-journey/Program.cs
++++ b/checks/core-wooding-live-journey/Program.cs
+@@ -3881,6 +3881,130 @@
+     if(EnemyShare(61,w.PlayerForceId)<=0||w.Forces[18].CapitalTownId!=61)return;
+     var pressed=SqueezeEnemyAtPort(61,18,7);
+     Console.WriteLine($"MED SPEED-ONLY Havana foothold t{w.WorldTick}, market {pressed}, #64 foe {EnemyShare(64,18)}, #18 active {w.Forces[18].CapitalTownId!=98}, #19 neutral {gold.DiplomaticStates[19]==0}, proofs+E121 {ReadyForE88()}");
++    if(args.Contains("--med-early-rumor18-extinction")&&pressed.After==1&&pressed.Floor==1)MedEarlyForce18Extinction();
++}
++
++void MedEarlyForce18Extinction()
++{
++    const int foe=18, neutral=19, havana=61, santo=62, jamaica=64, nav=15;
++    bool Neut()=>gold.DiplomaticStates[neutral]==0&&ReadyForE88();
++    bool Town(int t)=>s.Pending.Screen==ScreenId.TownSceneView&&fleet.CurrentTownId==t&&(fleet.NavigationFlags&8)==0;
++    int Sh(int t)=>EnemyShare(t,foe);
++    int Total(int t)=>w.Towns[t].ForceShares.Sum(f=>(int)f.SharePercent);
++    var flag=w.Ships[fleet.ShipInstanceIds[0]];
++    int office=Array.IndexOf(flag.RoomTypes.ToArray(),(byte)19);
++    if(s.Pending.Screen==ScreenId.TradeMenu)Do(new SelectTradeMenu(3));
++    if(!Town(havana)||!Neut()||gold.DiplomaticStates[foe]!=2||Sh(havana)!=1||office<0)return;
++
++    bool Move21(int from,int to)
++    {
++        if(w.FlagshipCabinPersonIds[to]==21)return true;
++        if(w.FlagshipCabinPersonIds[from]!=21||w.FlagshipCabinPersonIds[to]!=236)return false;
++        Do(new OpenDeck());if(s.Screen.Panel is DeckPanel {Personnel:false})Do(new DeckOp(DeckOpKind.ToggleMode));
++        Do(new DeckOp(DeckOpKind.Slot,from));if(s.Screen.Panel is not DeckPanel held||held.HeldPersonId!=21)return false;
++        Do(new DeckOp(DeckOpKind.Slot,to));Do(new DeckOp(DeckOpKind.Leave));
++        return w.FlagshipCabinPersonIds[to]==21;
++    }
++    bool Night()
++    {
++        if(s.Pending.Screen!=ScreenId.TownSceneView)return false;
++        uint t=w.WorldTick;Do(new EnterFacility(8));if(s.Pending.Screen!=ScreenId.InnMenu)return false;
++        Do(new SelectInnMenu(0));if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==1387)Yes();
++        if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
++        if(s.Pending.Screen==ScreenId.InnMenu)Do(new SelectInnMenu(2));
++        return w.WorldTick==t+48;
++    }
++    bool Rumor(int port)
++    {
++        if(s.Pending.Screen!=ScreenId.TownSceneView||!Neut()||gold.DiplomaticStates[foe]!=2||Sh(port)<=0)return false;
++        Do(new EnterFacility(4));if(s.Pending.Screen!=ScreenId.TavernMenu)return false;
++        if(s.Pending.MenuOptions?.Any(q=>q.Index==3&&q.Enabled)==true)
++        {
++            Do(new SelectTavernMenu(3));if(s.Pending.Screen!=ScreenId.PlanMenu||s.Pending.MenuOptions?.Any(q=>q.Index==8&&q.Enabled)!=true)return false;
++            Do(new ChooseMenuItem(8));
++            if(s.Pending.Screen!=ScreenId.SelectForceView||s.Screen.Panel is not SelectListPanel rivals||!rivals.Ids.Contains(foe))return false;
++            Do(new ChooseMenuItem(Array.IndexOf(rivals.Ids.ToArray(),foe)));
++            if(s.Pending.Screen!=ScreenId.SelectTownView||s.Screen.Panel is not SelectListPanel ports||!ports.Ids.Contains(port))return false;
++            Do(new ChooseMenuItem(Array.IndexOf(ports.Ids.ToArray(),port)));
++            if(s.Pending.Kind!=PendingKind.YesNo||s.Pending.Text?.Contains("瑪爾德納德")!=true)return false;
++            uint t=w.WorldTick;Console.WriteLine($"MED EARLY #18 public rumor #{port} t{t}: {s.Pending.Text}");
++            Yes();if(s.Pending.Screen==ScreenId.TavernMenu)Do(new SelectTavernMenu(4));return w.WorldTick==t+48;
++        }
++        Do(new SelectTavernMenu(4));return false;
++    }
++    bool Pending(int port)=>w.SchemeSlots.Any(q=>q.Kind==8&&q.ForceA==w.PlayerForceId&&q.ForceB==foe&&q.TargetTownId==port);
++    uint Due(int port)=>w.SchemeSlots.Where(q=>q.Kind==8&&q.ForceA==w.PlayerForceId&&q.ForceB==foe&&q.TargetTownId==port).Select(q=>q.ExpireTick).DefaultIfEmpty().Max();
++    void HopSafe(int port,string name,(int,int)[] route,int horizon)
++    {
++        earlyE88SafeSail=true;earlyHavanaVacancy=true;
++        try{Hop(port,name,route,maneuver:true,maxTicks:horizon);}
++        finally{earlyE88SafeSail=false;earlyHavanaVacancy=false;}
++    }
++    string All18()=>string.Join(",",Enumerable.Range(0,w.Towns.Length).Where(i=>Sh(i)>0).Select(i=>$"{i}:{Sh(i)}"));
++    bool JSafe()=>Town(jamaica)&&Neut()&&Sh(jamaica)==0&&EnemyShare(jamaica,neutral)>=78;
++    if(!Move21(nav,office))return;
++    if(Total(havana)<100)GetEmptyShares(havana);
++    Do(new EnterFacility(2));while(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId is 947 or 99)Answer(s.Pending.MsgId==947);
++    if(s.Pending.Screen==ScreenId.ShipyardMenu)Do(new SelectShipyardMenu(5));
++    Do(new EnterFacility(3));while(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId is 54 or 962 or 99)Answer(s.Pending.MsgId==54);
++    if(s.Pending.Screen==ScreenId.PierMenu)Do(new SelectPierMenu(3));
++
++    for(int n=0;n<=13&&Town(havana)&&Neut()&&Sh(havana)>0;n++){
++        if(Sh(havana)>1){
++            if(Sh(havana)>25||EnemyShare(havana,w.PlayerForceId)<75)return;
++            var v=SqueezeEnemyAtPort(havana,foe,2);if(s.Pending.Screen==ScreenId.TradeMenu)Do(new SelectTradeMenu(3));
++            Console.WriteLine($"MED EARLY Havana actual recovered share reclear t{w.WorldTick}, {v}");
++            if(Sh(havana)!=1)return;
++        }
++        if(Rumor(havana))break;if(n==13||!Night())return;
++    }
++    uint due=Due(havana);if(due==0)return;
++    while(w.WorldTick<due&&Town(havana)&&Neut()&&gold.DiplomaticStates[foe]==2&&Sh(havana)>0)if(!Night())return;
++    // Expiry can lie between midnights; actual processing may occur underway.
++    int D(Uw4.Data.Fleet f,int x,int y)=>Math.Max(Math.Abs(f.PosX-x),Math.Abs(f.PosY-y));
++    if(!Town(havana)||!Neut()||new[]{w.Fleets[22],w.Fleets[41]}.Any(f=>(f.NavigationFlags&1)==0&&f.ActionOrderMode!=6&&D(f,10856,7416)<155)||!Move21(office,nav))return;
++    if(fleet.ShipInstanceIds.Where(i=>i<100).Count()<4||fleet.ShipInstanceIds.Where(i=>i<100).Any(i=>w.Ships[i].Durability<45||Math.Min(w.Ships[i].Water,w.Ships[i].Food)<150))return;
++    HopSafe(jamaica,"牙買加",new[]{(10840,7400),(10792,7384),(10536,7544),(10776,7768),(11336,8072),(11464,8040),(11480,8024)},1450);
++    Console.WriteLine($"MED EARLY Jamaica true approach t{w.WorldTick}, port {fleet.CurrentTownId}/{fleet.NavigationFlags}, actual shares {Sh(jamaica)}/{EnemyShare(jamaica,neutral)}/total{Total(jamaica)}, pending Havana {Pending(havana)}, holdings {All18()}");
++    if(!Town(jamaica)||!Neut()||Sh(jamaica)<=0||!Move21(nav,office))return;
++    if(Total(jamaica)==100){
++        for(int n=0;n<=13&&Town(jamaica)&&Neut()&&Total(jamaica)==100;n++){
++            if(Rumor(jamaica))break;if(n==13||!Night())return;
++        }
++        due=Due(jamaica);
++        while(Pending(jamaica)&&w.WorldTick<=due+48&&Town(jamaica)&&Neut())if(!Night())return;
++    }
++    if(!Town(jamaica)||!Neut()||Total(jamaica)>=100)return;
++    GetEmptyShares(jamaica);
++    if(EnemyShare(jamaica,w.PlayerForceId)<=0)return;
++    var jmarket=SqueezeEnemyAtPort(jamaica,foe,3);
++    if(s.Pending.Screen==ScreenId.TradeMenu)Do(new SelectTradeMenu(3));
++    Console.WriteLine($"MED EARLY Jamaica true market t{w.WorldTick}: {jmarket}, others {All18()}, neutral Jamaican share {EnemyShare(jamaica,neutral)}");
++    if(!JSafe())return;
++
++    int[] filed={0,0}, cap={3,5};uint train=w.WorldTick;
++    for(int n=0;n<32&&JSafe()&&w.WorldTick<train+32*48&&w.Forces[foe].CapitalTownId!=98;n++){
++        var live=new[]{havana,santo}.Select(port=>w.SchemeSlots.Count(q=>q.Kind==8&&q.ForceA==w.PlayerForceId&&q.ForceB==foe&&q.TargetTownId==port)).ToArray();
++        int i=Enumerable.Range(0,2).Where(j=>Sh(havana+j)>0&&filed[j]<cap[j]&&live[j]<(j==0?2:3)).OrderBy(j=>filed[j]).ThenBy(j=>j).FirstOrDefault(-1);
++        bool sent=i>=0&&Rumor(havana+i);if(sent)filed[i]++;
++        if(!sent){if(i<0&&live.Sum()==0)break;if(!Night())return;}
++    }
++    int Gap22()=>D(w.Fleets[22],11480,8024);
++    for(int n=0;n<6&&JSafe()&&w.Forces[foe].CapitalTownId!=98&&(Pending(santo)||Gap22()<145);n++)if(!Night())return;
++    if(!JSafe()||w.Forces[foe].CapitalTownId==98||Pending(santo)||Sh(santo)<=0||Gap22()<145||w.Fleets[22].ActionTargetTownId!=havana||!Move21(office,nav))return;
++    HopSafe(santo,"聖多明尼加",new[]{(11512,8056),(11648,8056),(11976,8088),(12296,8016),(12296,7976)},1600);
++    if(!Town(santo)||!Neut()||EnemyShare(santo,w.PlayerForceId)<=0)return;
++    var smarket=SqueezeEnemyAtPort(santo,foe,2);if(s.Pending.Screen==ScreenId.TradeMenu)Do(new SelectTradeMenu(3));
++    Console.WriteLine($"MED EARLY Santo real reclear t{w.WorldTick}, {smarket}; all #18 {All18()}");
++    if(Sh(santo)!=0||Sh(havana)!=1||!Move21(nav,office))return;
++    for(int n=0;n<=13&&Town(santo)&&Neut()&&Sh(havana)>0;n++){
++        if(Rumor(havana))break;if(n==13||!Night())return;
++    }
++    due=Due(havana);if(due==0)return;
++    while(Pending(havana)&&w.WorldTick<=due+48&&Town(santo)&&Neut()&&gold.DiplomaticStates[foe]==2)if(!Night())return;
++    int fleetCount=w.Fleets.Count(f=>f.CommanderPersonId<w.Persons.Length&&w.Persons[f.CommanderPersonId].ForceId==foe&&(f.NavigationFlags&1)==0);
++    bool gone=w.Forces[foe].CapitalTownId==98&&All18()==""&&fleetCount==0;
++    Console.WriteLine($"MED EARLY TRUE #18 EXTINCTION {gone} t{w.WorldTick}, capital {w.Forces[foe].CapitalTownId}, holdings [{All18()}], live fleet count {fleetCount}, #19 neutral {gold.DiplomaticStates[neutral]==0}, Jamaica #19 {EnemyShare(jamaica,neutral)}, five+E121 {ReadyForE88()}; "+string.Join("|",s.DialogLog.TakeLast(8).Select(x=>x.Text)));
+ }
+ 
+ void SantoCoverOverlap()
