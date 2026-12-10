@@ -1,0 +1,41 @@
+# 伍丁 B367 a2668fef：調帆版由馬達加斯加真抵蘇哥德拉／馬斯喀特／巴斯拉E225。
+# 在原 replay-first-clear.sh 及 karibib-to-madagascar-safe.patch 上，再套本補丁；
+# 加 --true198-karibib-wind-trim --true198-karibib-south-bypass --true198-karibib-socotra-trim。
+# 同一條海路、同一單艦67耐久/72人、出港水糧650/650，不調整日期或重擲。
+# 對照未調帆在 t166320 水271、糧0，未抵蘇哥德拉；本版1747 ticks t165351 真泊，水410/糧143。
+# 蘇哥德拉原 t166976，本版早1625 ticks；馬斯喀特公開修到90耐久 t166507，
+# 巴斯拉 E225 真觸發 t166949，較同輸入原 t168028 早1079 ticks。
+# 後續並未通關：新的航行日期 t168278 遭遇阿芝莎 #30，原撤退流程 t168567 敗局。
+# 未取得 #195 或 E114，不把局部差值當全程省時，也不和其他印度試驗拼接。
+# replay log SHA-256: b201cec119498eb833a53155e3c0a3f7ac2c0cc78617dbdc4e0d0ef920abc93f
+--- a/checks/core-wooding-live-journey/Program.cs
++++ b/checks/core-wooding-live-journey/Program.cs
+@@ -1985,9 +1985,16 @@
+         Recover(74);
+         if(args.Contains("--cape-entertainer-recovery-only"))return;
+         var actual=w.Ships[fleet.ShipInstanceIds[0]];
+-        Need(actual.SailorCount>=60&&actual.Durability>=70&&actual.Water>=430&&actual.Food>=430&&fleet.Fatigue<20,"only attempt Socotra after sufficient true preparation");
++        bool capeSeaReady=safe47&&fleet.CurrentTownId==74&&(fleet.NavigationFlags&8)==0&&actual.SailorCount>=72&&actual.Durability>=65&&actual.Water>=650&&actual.Food>=650&&fleet.Fatigue<20;
++        Need(capeSeaReady||actual.SailorCount>=60&&actual.Durability>=70&&actual.Water>=430&&actual.Food>=430&&fleet.Fatigue<20,"only attempt Socotra after sufficient true preparation");
+         var dep=w.WorldTick;
+-        WestHop(76,"索哥德拉",new[]{(25048,11520),(25176,10192),(25832,8856),(26088,8784),(26100,8576),(26024,8584)});
++        if(safe47)earlyE88SafeSail=true;
++        try{WestHop(76,"索哥德拉",new[]{(25048,11520),(25176,10192),(25832,8856),(26088,8784),(26100,8576),(26024,8584)});}
++        finally{if(safe47)earlyE88SafeSail=false;}
++        if(safe47&&(fleet.CurrentTownId!=76||(fleet.NavigationFlags&8)!=0||s.Pending.Screen!=ScreenId.TownSceneView)){
++            Console.WriteLine($"CAPE SOUTH Socotra active stop t{w.WorldTick}, {fleet.PosX}/{fleet.PosY}, {s.Pending.Screen}, #198 {Have(198)}");
++            return;
++        }
+         Console.WriteLine($"EAST RETURN Socotra leg ticks {w.WorldTick-dep}");
+         State("Socotra before service");
+         Recover(76);
+@@ -7260,6 +7267,9 @@
+         int trim=turning?64:Math.Clamp(Signed(o.WindAngle-heading)/2,-40,40)/4*4;
+         bool cayenneTrim=earlyHavanaVacancy||earlySanJuanWindow||id==63&&(neutralSaintJohnStage||(args.Contains("--cayenne-fast-trim")&&Have(193)&&w.WorldTick>=110912&&!s.PlayedEvents.Contains(97)));
+         bool closeCapeTrim=watchCape&&Have(198)&&(karibib?args.Contains("--true198-karibib-wind-trim"):args.Contains("--true198-cape-wind-trim"));
++        closeCapeTrim|=id==76&&fleet.CurrentTownId==74&&Have(198)&&args.Contains("--true198-karibib-socotra-trim");
++        if(id==76&&fleet.CurrentTownId==74&&Have(198)&&args.Contains("--true198-karibib-socotra-trim")&&n%240==0)
++            Console.WriteLine($"SOCOTRA TRIM live t{w.WorldTick}, {o.FleetX}/{o.FleetY} leg{idx}, wind{o.WindAngle}/{o.WindSpeed}, sail{o.SailAngle}, stocks{o.Water}/{o.Food}, fatigue{o.Fatigue}");
+         if(!turning&&(closeCapeTrim||cayenneTrim||(fiveIndiaActive&&id is 34 or 36 or 37 or 74 or 75 or 76&&args.Contains("--india-fresh-trim"))))
+         {
+             var ship=cayenneTrim||closeCapeTrim?w.Ships[fleet.ShipInstanceIds[0]]:ships[0];
