@@ -1555,6 +1555,18 @@ WestHop(0,"倫敦",new[]{(20936,3992),(20472,3992),(20136,4280)}); Do(new EnterF
         RestoreEnergy();State("St John rested");
         Hop(11,"里斯本",new[]{(12680,7864),(12776,7752),(16816,5656),(16880,5656),(16880,5688),(16880,5656),(16936,5608),(17064,5592),(18912,5752),(19016,5752)},maneuver:true,maxTicks:14000,azores:true);
         State("Lisbon arrived");
+        if(!args.Contains("--west-africa-after-lisbon"))return;
+        Service();
+        State("Lisbon ready for western Africa");
+        WestHop(31,"拉斯帕馬斯",new[]{(18912,5752),(18152,6824)});
+        State("Las Palmas");
+        WestHop(32,"綠角",new[]{(18056,6824),(17792,7024),(18056,7288),(17792,7560),(18056,7824),(18056,8376)});
+        State("Cape Verde");
+        WestHop(72,"希拉雷奧湟",new[]{(18136,8856),(18488,8968)});
+        State("Sierra Leone");
+        WestHop(29,"聖喬治",new[]{(18488,9160),(19016,9560),(19864,9560),(20440,9304)});
+        State("Saint George");
+
     }
 
     void PrepAlex()
