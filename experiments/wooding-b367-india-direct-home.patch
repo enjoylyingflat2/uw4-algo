@@ -1,0 +1,41 @@
+--- a/checks/core-wooding-live-journey/Program.cs
++++ b/checks/core-wooding-live-journey/Program.cs
+@@ -2191,8 +2191,18 @@
+             else
+             {
+                 if(fleet.CurrentTownId!=43)Bridge(43,"哥亞",new[]{(28248,8728),(28248,8424)});
+-                Bridge(40,"馬斯喀特",new[]{(26744,7400),(26520,7368)});
+-                Bridge(41,"荷姆",new[]{(26344,7176),(26264,7000)});
++                bool directHome=args.Contains("--india-goa-direct-hormuz-after-e113")&&s.PlayedEvents.Contains(113)&&Enumerable.Range(192,7).All(Have);
++                if(directHome)
++                {
++                    Need(fleet.CurrentTownId==43&&(fleet.NavigationFlags&8)==0,"same-world Goa named berth before direct return");
++                    Console.WriteLine($"INDIA HOME DIRECT Goa t{w.WorldTick} stores {string.Join("|",fleet.ShipInstanceIds.Where(i=>i!=208).Select(i=>$"{i}:{w.Ships[i].SailorCount}/{w.Ships[i].Water}/{w.Ships[i].Food}"))}");
++                    Bridge(41,"荷姆",new[]{(28024,8120),(26744,7272),(26344,7176),(26264,7000)});
++                }
++                else
++                {
++                    Bridge(40,"馬斯喀特",new[]{(26744,7400),(26520,7368)});
++                    Bridge(41,"荷姆",new[]{(26344,7176),(26264,7000)});
++                }
+                 if(args.Contains("--adaptive-hormuz-aziza"))
+                 {
+                     Recover(41);
+@@ -7127,6 +7137,17 @@
+                 Need(delta>=138,"direct Karachi guarded real Aziza proximity before engagement");
+             }
+         }
++        if(fiveIndiaActive&&id==41&&args.Contains("--india-goa-direct-hormuz-after-e113")&&s.PlayedEvents.Contains(113)&&Have(195)&&fleet.CurrentTownId==43)
++        {
++            Need(s.Pending.Screen!=ScreenId.NavalBattleView,"direct return unexpectedly into battle; no attack");
++            if(s.Pending.Screen==ScreenId.OceanSceneView)
++            {
++                var az=w.Fleets.FirstOrDefault(f=>f.CommanderPersonId==30&&(f.NavigationFlags&1)==0);
++                var delta=az==null?9999:Math.Max(Math.Abs(az.PosX-fleet.PosX),Math.Abs(az.PosY-fleet.PosY));
++                if(n%48==0||delta<138)Console.WriteLine($"INDIA HOME DIRECT t{w.WorldTick} leg {idx} pos {fleet.PosX}/{fleet.PosY}, Aziza {(az==null?"none":$"{az.PosX}/{az.PosY}/mode{az.ActionOrderMode}->{az.ActionTargetTownId}/nav{az.NavigationFlags}/d{delta}")}, W/F {s.Screen.Ocean?.Water}/{s.Screen.Ocean?.Food}");
++                Need(delta>=138,"direct return guarded real Aziza proximity before engagement");
++            }
++        }
+         if((fiveIndiaActive||args.Contains("--east-india-full")&&Have(158)&&!Have(195))&&s.Pending.Screen==ScreenId.NavalBattleView)RetreatIndia();
+         if(saekiActive&&s.Pending.Screen is ScreenId.NavalBattleView or ScreenId.BoardingView or ScreenId.DuelView) return;
+         if(args.Contains("--proof197")&&saekiActive)while(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId is 54 or 958 or 951 or 957 or 99)Answer(s.Pending.MsgId!=99);
