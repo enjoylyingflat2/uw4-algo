@@ -69,7 +69,8 @@ bool eastDetourRecover=modeArg=="legal-east-detour-sao-tome-recover";
 bool eastDetourSaoTome=eastDetourRecover||modeArg=="legal-east-detour-sao-tome";
 bool eastDetourWest=eastDetourSaoTome||modeArg=="legal-east-detour-west-anchor";
 bool eastAlex=indiaE254London||eastDetourWest||modeArg=="legal-east-india-return"||modeArg=="legal-east-alexandria";
-bool asiaRuinGeorge=modeArg=="legal-east-hangzhou-ruin-saint-george";
+bool asiaRuinCape=modeArg=="legal-east-hangzhou-ruin-cape-stop";
+bool asiaRuinGeorge=asiaRuinCape||modeArg=="legal-east-hangzhou-ruin-saint-george";
 bool eastGeorge=asiaRuinGeorge||eastAlex||modeArg=="legal-east-george";
 bool eastAfrica=eastGeorge||modeArg=="legal-east-africa";
 bool eastSocotra=eastAfrica||modeArg=="legal-east-socotra";
@@ -383,6 +384,23 @@ foreach(bool buy in new[]{false,true})
                s.PlayedEvents.Contains(254)||!new[]{167,184,186}.All(n=>(w.Items[n].Flags&4)!=0))
                 throw new InvalidOperationException("Detour stopped at a different boundary than the fixed earlier replay",ex);
             if(!eastDetourSaoTome)Console.WriteLine("PASS fixed detour safe-stop, no common E254; three materials retained.");
+        }
+    }
+    if(asiaRuinCape)
+    {
+        if(w.WorldTick!=21695||fleet.CurrentTownId!=29||(w.Items[176].Flags&4)==0)throw new InvalidOperationException("Expected real East Saint George anchor.");
+        Rest(s);
+        ManualLeg(s,72,"希拉雷奧湟",new[]{(19864,9560),(19016,9560),(18488,9160),(18488,8968)},23502,296,295,56,harborManeuver:true);
+        try
+        {
+            ManualLeg(s,32,"綠角",new[]{(18136,8856),(18056,8376)},0,0,0,0,harborManeuver:true);
+            throw new InvalidOperationException("Expected stop before Cape Verde, not arrival.");
+        }
+        catch(InvalidOperationException) when(s.Pending.Screen==ScreenId.NavalBattleView)
+        {
+            if(w.WorldTick!=23856||(w.Items[176].Flags&4)==0||(w.Items[175].Flags&4)!=0||s.PlayedEvents.Contains(254)||w.Persons[37].ForceId==w.PlayerForceId)
+                throw new InvalidOperationException("Expected same encounter-stop and only prior materials.");
+            Console.WriteLine($"PASS first unplanned battle screen at {w.WorldTick} before Cape Verde; no battle command, #176 held, no #175 or #37.");
         }
     }
     if(continueWest) ReachSocotra(s,skipKarachi,mogadishu,sofala,george,georgeRefit,skipLuandaRest,north,fullNorth,tackNorth,toIberia,toLisbon,toMed,toAlex,cashProbe,london,atlantic);
