@@ -169,3 +169,11 @@ B369 `f4f4acb73560b327501208d2275d3b6e4646724a` 至 B367 `a2668fef546966acc3d43c
 四筆商投各44,480，t140059 **牙買加我100／敵0**，即便 #40 中途靠泊也沒有中斷港內交易。當下敵股 #65=22（首都）、#66=10、#67=96、#68=84（尚未發現）；#70仍敵0。主旗艦水糧僅8/7，#64可補給但沒有船廠；保留五真證與 #187，尚未 E88、#198 或通關。此時不能說三港仍同時敵零。
 
 重播：在 `--cap65-docked23-fight` 後加 `--cap65-third-win-first-discovery-market --cap65-third-win-post67-jamaica64 --cap65-third-win-jamaica64-accept-regain --cap65-third-win-jamaica64-observe-crossing --cap65-jamaica-isolated38-single-fight --cap65-jamaica-after38-result3 --cap65-jamaica-result3-wet-egress --cap65-jamaica-final43-contract`。獨立整合重跑 B369 等效執行，精確 t140059、金72,657,217，末證入口仍延期。
+
+## 四港同時清空：牙買加出港、馬拉開波、美利達重清
+
+牙買加 t140059 補給後，住三晚恢復疲勞並等待敵艦實際離港；t140203 正常出港，沒被同港 #40 拉戰。五航行 ticks 後遇鯊魚，t140260 用正常操舵撤離（2/197，不扣敵股）。t140718 真泊聖多明尼加 #62，t140766 五艘真修滿、補給各450。續航 t140994 發現 #68，t140998 實泊馬拉開波；t141046 正常合約 23,840 得我20／敵67／蒂雅13。四筆商投各27,620，t141238 **我87／敵0／蒂雅13**。
+
+同局由 #68 直接真泊美利達 t142872，途中無戰。敵已回補至42，三筆（73,320、73,320、69,485）清至0，t143016 **#64、#66、#68、#70 同時敵0**。五真證及 #187、五艘都保留。#65 仍原首都我42／敵58、#67 敵97／蒂雅2／總99。#38 已往 #67，不能把1% 當已簽；E88 尚未開。現金72,306,789；旗艦食39、應在現港正常補給。
+
+重播：在牙買加清股旗標後加 `--cap65-jamaica-public-resupply-yard --cap65-jamaica-ordinary-next-month-harbor --cap65-jamaica-east-santo-repair --cap65-jamaica-hazard-exit-santo-repair --cap65-maracaibo68-normal-market --cap65-maracaibo-to-owned-merida`。正常出港不是手動規避遭遇；海怪結果是撤退。GitHub Core `fd2d70f5eeacf4abbf623c584aa32746e446e387` 較實際執行 `a2668fef546966acc3d43c77a8dc8ed9cfd2bdf7` 只有審核文件與單元測試變化，沒有遊戲執行差異。整合獨立重播精確到 t143016。
