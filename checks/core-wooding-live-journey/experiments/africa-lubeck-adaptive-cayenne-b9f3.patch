@@ -1,0 +1,85 @@
+# Apply after the four Africa/Copenhagen/no-Oslo/Lübeck experiments, add
+# --med-65-bypass --africa-lubeck-adaptive-cayenne. Core b9f3ae7.
+# Genuine FoundItem193 t95688, actual Cayenne100 at t99397, strength 116.
+# Fully legal calendar adaptation: t100741 strength388, t102229 strength1012
+# with 55 public investment days and 4 inn days. Same five proofs and E223.
+# Four actual hulls with crew100/99/91/83, all restored to 350/350 by public pier.
+# Standard untrimmed historical return stopped at t104112 (13252,8736) with both
+# water and food exhausted; no E97 or E121 confirmed and no full-game savings.
+# SHA-256 fc2db87d4dc49056edb6e3d9dcc02439a62b93c69735896bfb25021b26d88168.
+--- a/checks/core-wooding-live-journey/Program.cs
++++ b/checks/core-wooding-live-journey/Program.cs
+@@ -1641,7 +1641,8 @@
+             Fund(71,0);
+             var town=w.Towns[71]; uint start=w.WorldTick, cash=gold.TreasuryGold;
+             int invest=0, wait=0; long paid=0;
+-            Need(start==106880 && Five() && s.PlayedEvents.Contains(223),"same verified Cayenne prefix, five proofs + E223");
++            bool adaptiveCayenne=args.Contains("--africa-lubeck-adaptive-cayenne");
++            Need((start==106880 || adaptiveCayenne&&fleet.CurrentTownId==71&&(fleet.NavigationFlags&8)==0&&EnemyShare(71,w.PlayerForceId)==100)&&Five()&&s.PlayedEvents.Contains(223),"actual Cayenne berth/full stake and five proofs + E223");
+             void State(string label) => Console.WriteLine($"CAYENNE EARLY {label} t{w.WorldTick} NW {gold.SeaAreaInfluence[6]}, E/M {town.EconomyDev}/{town.MilitaryDev}, pools {town.EconomyInvestAccum}/{town.MilitaryInvestAccum}, investDays {invest}, lodgingDays {wait}, paid {paid}, treasury {gold.TreasuryGold}");
+             void Pay(bool e,int n) {
+                 if(n<=0)return;
+@@ -1676,17 +1677,34 @@
+                 }
+                 return Math.Min(9999,value);
+             }
+-            State("start");
+-            Pay(true,4); Pay(false,4); State("pre-month1"); WaitUntil(107952); State("month1");
+-            Pay(true,6); Pay(false,8); State("pre-month2"); WaitUntil(109440); State("month2");
+-            int e=town.EconomyDev,m=town.MilitaryDev,inf=gold.SeaAreaInfluence[6];
+-            var last = (from a in Enumerable.Range(0,31) from b in Enumerable.Range(0,31-a)
+-                        let te=Convert(e,town.EconomyInvestAccum+a*20L*Math.Max(1,e/2))
+-                        let tm=Convert(m,town.MilitaryInvestAccum+b*20L*Math.Max(1,m/2))
+-                        let power=inf+(te+tm-e-m)/20
+-                        where power>=1000 orderby a+b,power descending select (a,b,power)).First();
+-            Console.WriteLine($"CAYENNE EARLY final predicted with fresh pools E{last.a}/M{last.b}: {last.power}");
+-            Pay(true,last.a); Pay(false,last.b); State("pre-month3"); WaitUntil(110880); State("first-threshold");
++            if(adaptiveCayenne){
++                State("adaptive start");
++                for(int month=0;month<4&&gold.SeaAreaInfluence[6]<1000;month++){
++                    uint boundary=(w.WorldTick/48+1)*48;
++                    while(Uw4.Core.Time.Calendar.At(boundary).Day!=1)boundary+=48;
++                    int days=(int)((boundary-w.WorldTick+47)/48);
++                    int e0=town.EconomyDev,m0=town.MilitaryDev,inf0=gold.SeaAreaInfluence[6];
++                    var plan=(from a in Enumerable.Range(0,days+1) from b in Enumerable.Range(0,days+1-a)
++                              let ne=Convert(e0,town.EconomyInvestAccum+a*20L*Math.Max(1,e0/2))
++                              let nm=Convert(m0,town.MilitaryInvestAccum+b*20L*Math.Max(1,m0/2))
++                              let score=Math.Min(1000,inf0+(ne+nm-e0-m0)/20)
++                              orderby score descending,a+b,Math.Min(ne,nm) descending select (a,b,score)).First();
++                    Console.WriteLine($"CAYENNE MED projected next t{boundary}: {plan.a}/{plan.b}, score{plan.score}, remaining days{days}");
++                    Pay(true,plan.a);Pay(false,plan.b);WaitUntil(boundary);State("adaptive month");
++                }
++            }else{
++                State("start");
++                Pay(true,4); Pay(false,4); State("pre-month1"); WaitUntil(107952); State("month1");
++                Pay(true,6); Pay(false,8); State("pre-month2"); WaitUntil(109440); State("month2");
++                int e=town.EconomyDev,m=town.MilitaryDev,inf=gold.SeaAreaInfluence[6];
++                var last = (from a in Enumerable.Range(0,31) from b in Enumerable.Range(0,31-a)
++                            let te=Convert(e,town.EconomyInvestAccum+a*20L*Math.Max(1,e/2))
++                            let tm=Convert(m,town.MilitaryInvestAccum+b*20L*Math.Max(1,m/2))
++                            let power=inf+(te+tm-e-m)/20
++                            where power>=1000 orderby a+b,power descending select (a,b,power)).First();
++                Console.WriteLine($"CAYENNE EARLY final predicted with fresh pools E{last.a}/M{last.b}: {last.power}");
++                Pay(true,last.a); Pay(false,last.b); State("pre-month3"); WaitUntil(110880); State("first-threshold");
++            }
+             Need(Five()&&s.PlayedEvents.Contains(223)&&gold.SeaAreaInfluence[6]>=1000,"true third-month threshold with five proofs");
+             Console.WriteLine($"CAYENNE EARLY SUCCESS elapsed {w.WorldTick-start}, treasury net {cash-gold.TreasuryGold}, E97 {s.PlayedEvents.Contains(97)} (not tested after leaving Cayenne)");
+             if(!args.Contains("--cayenne-early-downstream"))return;
+@@ -1706,6 +1724,17 @@
+             WestHop(71,"卡恩內",new[]{(16184,10824),(16184,10600),(14216,9384),(14104,9384)});
+         }
+         Need(gold.SeaAreaInfluence[6]>=1000,"actual peaceful influence reached");
++        if(args.Contains("--africa-lubeck-adaptive-cayenne")){
++            var ids=fleet.ShipInstanceIds.Where(i=>i<100).ToArray();
++            var rules=new Uw4.Core.Rules.ShipRules(new Uw4.Core.Rules.RuleContext(w,data.Texts,null!,GameOptions.Original));
++            string Ships()=>string.Join("|",ids.Select(i=>$"{i}:captain{w.Ships[i].CaptainPersonId}/HP{w.Ships[i].Durability}/crew{w.Ships[i].SailorCount}/{rules.RequiredCrew(w.Ships[i])}/W-F{w.Ships[i].Water}-{w.Ships[i].Food}"));
++            Console.WriteLine($"AFRICA ADAPTIVE CAYENNE actual pre-stock t{w.WorldTick} {Ships()}");
++            Need(fleet.CurrentTownId==71&&ids.Length==4&&ids.All(i=>w.Ships[i].Durability>=40&&w.Ships[i].SailorCount>=60),"real four active hulls; do not lower crew");
++            Do(new EnterFacility(3));while(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId is 54 or 962 or 99)Answer(s.Pending.MsgId==54);
++            if(s.Pending.Screen==ScreenId.PierMenu)Do(new SelectPierMenu(3));
++            Console.WriteLine($"AFRICA ADAPTIVE CAYENNE actual four-hull departure t{w.WorldTick} {Ships()}");
++            Need(s.Pending.Screen==ScreenId.TownSceneView&&ids.All(i=>Math.Min(w.Ships[i].Water,w.Ships[i].Food)>=300),"real per-hull long-leg provisions");
++        }
+         WestHop(63,"聖約翰",new[]{(14216,9384),(13240,8728),(12744,7984),(12696,7936),(12664,7928)});
+         WestHop(62,"聖多明尼加",new[]{(12648,7912),(12488,7928),(12344,8040),(12296,7992),(12296,7976)});
+         WestHop(61,"哈瓦那",new[]{(12280,7992),(11976,8088),(11688,7976),(11800,7736),(11224,7432),(10888,7384),(10872,7400),(10856,7416)});
