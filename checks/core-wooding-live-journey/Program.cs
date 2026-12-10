@@ -6050,6 +6050,188 @@ void Docked23AfterWinMarket()
                         var st=SqueezeEnemyAtPort(65,19,1);Snapshot($"#65 last capital actual market {j+1} {st}");
                         if(st.Investments!=1||st.After>=st.Before||st.Floor==st.After)break;
                       }
+                      void RunTownRumors(){
+                                  if(args.Contains("--cap65-staff-neutral")){
+                                  uint sent=w.WorldTick;
+                                  void Log(string phase)=>Console.WriteLine($"CAP65 CEASEFIRE {phase}: t{w.WorldTick} war{gold.DiplomaticStates[19]} #65 {EnemyShare(65,19)} #66 {EnemyShare(66,19)} {s.Pending.Screen}/{s.Pending.MsgId} menu {string.Join("|",s.Pending.MenuOptions?.Select(q=>$"{q.Index}/{q.Enabled}")??[])}");
+                                  int neutralRoom=Array.IndexOf(w.Ships[fleet.ShipInstanceIds[0]].RoomTypes.ToArray(),(byte)6);
+                                  Console.WriteLine($"CAP65 room6={neutralRoom}; room19={Array.IndexOf(w.Ships[fleet.ShipInstanceIds[0]].RoomTypes.ToArray(),(byte)19)}");
+                                  if(neutralRoom>=0&&w.FlagshipCabinPersonIds[neutralRoom]==236){
+                                    Do(new OpenDeck());Do(new DeckOp(DeckOpKind.Slot,neutralRoom));
+                                    if(s.Screen.Panel is RecommendPanel cc){
+                                      Console.WriteLine("CAP65 diplomacy candidates "+string.Join("|",cc.Candidates.Select(q=>$"{q.PersonId}/{q.Value}")));
+                                      int n=Enumerable.Range(0,cc.Candidates.Count).Where(i=>cc.Candidates[i].PersonId!=w.ProtagonistId).OrderByDescending(i=>cc.Candidates[i].Value).FirstOrDefault(-1);
+                                      if(n>=0)Do(new PanelOp(PanelOpKind.Pick,n));
+                                    }
+                                    if(s.Pending.Screen is ScreenId.DeckView or ScreenId.DeckPersonnelView)Do(new DeckOp(DeckOpKind.Leave));
+                                  }
+                                  Do(new EnterFacility(5));Log("guild");
+                                  if(s.Pending.Screen!=ScreenId.GuildMenu||s.Pending.MenuOptions?.Any(q=>q.Index==2&&q.Enabled)!=true)return;
+                                  Do(new SelectGuildMenu(2));Log("letters");
+                                  if(s.Pending.Screen!=ScreenId.LetterMenu||s.Pending.MenuOptions?.Any(q=>q.Index==3&&q.Enabled)!=true)return;
+                                  Do(new ChooseMenuItem(3));
+                                  if(s.Pending.Screen!=ScreenId.SelectForceView||s.Screen.Panel is not SelectListPanel li||!li.Ids.Contains(19)){Log("no target");return;}
+                                  Do(new ChooseMenuItem(Array.IndexOf(li.Ids.ToArray(),19)));Log("confirm "+s.Pending.Text);
+                                  if(s.Pending.Kind!=PendingKind.YesNo||s.Pending.MsgId==99)return;
+                                  Yes();
+                                  if(s.Pending.Screen==ScreenId.LetterMenu)Do(new ChooseMenuItem(6));
+                                  if(s.Pending.Screen==ScreenId.GuildMenu)Do(new SelectGuildMenu(5));
+                                  if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
+                                  bool Filed()=>w.SchemeSlots.Any(q=>q.Kind==3&&q.ForceA==w.PlayerForceId&&q.ForceB==19);
+                                  Log("submitted "+Filed());
+                                  for(int night=0;night<13&&w.WorldTick<sent+624&&gold.DiplomaticStates[19]==2&&Filed()&&s.Pending.Screen==ScreenId.TownSceneView;night++){
+                                    Do(new EnterFacility(8));if(s.Pending.Screen!=ScreenId.InnMenu)break;
+                                    Do(new SelectInnMenu(0));if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==1387)Yes();
+                                    if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
+                                    if(s.Pending.Screen==ScreenId.InnMenu)Do(new SelectInnMenu(2));
+                                    Log("settlement "+Filed()+" "+s.Pending.Text);
+                                  }
+                                    if(gold.DiplomaticStates[19]!=0||s.Pending.Screen!=ScreenId.TownSceneView)return;
+                                  }
+
+                                  int room=Array.IndexOf(w.Ships[fleet.ShipInstanceIds[0]].RoomTypes.ToArray(),(byte)19);
+                                  Console.WriteLine($"CAP65 BAD MOUTH room{room}; flagship {fleet.ShipInstanceIds[0]}");
+                                  if(s.Pending.Screen!=ScreenId.TownSceneView)return;
+                                  Do(new OpenDeck());
+                                  if(room<0){
+                                    if(s.Screen.Panel is DeckPanel {Personnel:true})Do(new DeckOp(DeckOpKind.ToggleMode));
+                                    if(s.Screen.Panel is DeckPanel {Personnel:false})Do(new DeckOp(DeckOpKind.Roster));
+                                    if(s.Screen.Panel is PersonStatusPanel){
+                                      Do(new PanelOp(PanelOpKind.SortMenu));Do(new PanelOp(PanelOpKind.Sort,10));
+                                      for(int n=0;n<5;n++){
+                                        Do(new PanelOp(PanelOpKind.Select,n));
+                                        if(s.Screen.Panel is PersonStatusPanel per)Console.WriteLine($"CAP65 BAD MOUTH roster {per.PersonId} {per.Name} base/effective {per.BaseAbilities[8]}/{per.Abilities[8]} health {per.HealthName}");
+                                      }
+                                      Do(new PanelOp(PanelOpKind.Close));
+                                    }
+                                    if(s.Pending.Screen is ScreenId.DeckView or ScreenId.DeckPersonnelView)Do(new DeckOp(DeckOpKind.Leave));
+                                    if(s.Pending.Screen!=ScreenId.TownSceneView)return;
+                                    var ship=w.Ships[fleet.ShipInstanceIds[0]];
+                                    int edit=Enumerable.Range(0,ship.RoomTypes.Length).Where(q=>ship.RoomTypes[q] is 14 or 15 or 16 or 17 or 20&&w.FlagshipCabinPersonIds[q]==236).OrderByDescending(q=>ship.RoomTypes[q]==17).ThenByDescending(q=>ship.RoomTypes[q]).FirstOrDefault(-1);
+                                    Console.WriteLine($"CAP65 staff cabin candidate edit{edit} type{(edit>=0?ship.RoomTypes[edit]:99)} ship {ship.Name}");
+                                    if(edit<0)return;
+                                    Do(new EnterFacility(2));while(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId is 947 or 99)Answer(s.Pending.MsgId==947);
+                                    if(s.Pending.Screen!=ScreenId.ShipyardMenu)return;
+                                    Do(new SelectShipyardMenu(3));
+                                    if(s.Screen.ShipSelect?.Rows.FirstOrDefault(q=>q.Enabled&&q.Name==ship.Name) is not {} editRow)return;
+                                    Do(new SelectShipSlot(editRow.Index));
+                                    for(int n=0;n<9&&s.Screen.Remodel is {} rr&&rr.Rooms[edit]!=19;n++)Do(new RemodelAction(edit));
+                                    if(s.Screen.Remodel is not {} qq||qq.Rooms[edit]!=19||qq.Days>2){if(s.Screen.Remodel is not null)Do(new CancelRemodel());return;}
+                                    Console.WriteLine($"CAP65 staff cabin public quote {qq.Cost}, days{qq.Days}, edit{edit}");
+                                    Do(new ConfirmRemodel());if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==1467)Yes();
+                                    if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
+                                    if(s.Pending.Screen==ScreenId.ShipSelectView)Do(new SelectShipSlot(-1));
+                                    if(s.Pending.Screen==ScreenId.ShipyardMenu)Do(new SelectShipyardMenu(5));
+                                    room=Array.IndexOf(ship.RoomTypes.ToArray(),(byte)19);
+                                    if(room<0||s.Pending.Screen!=ScreenId.TownSceneView)return;
+                                    Do(new OpenDeck());
+                                  }
+                                  if(s.Screen.Panel is DeckPanel {Personnel:false})Do(new DeckOp(DeckOpKind.ToggleMode));
+                                  Do(new DeckOp(DeckOpKind.Slot,room));
+                                  if(s.Screen.Panel is RecommendPanel staff){
+                                    int i=Enumerable.Range(0,staff.Candidates.Count).Where(n=>staff.Candidates[n].Value>=150&&!staff.Candidates[n].Assigned).OrderByDescending(n=>staff.Candidates[n].Value).FirstOrDefault(-1);
+                                    Console.WriteLine($"CAP65 BAD MOUTH candidates "+string.Join("|",staff.Candidates.Select(q=>$"{q.PersonId}/{q.Value}/{q.Assigned}")));
+                                    if(i>=0)Do(new PanelOp(PanelOpKind.Pick,i));
+                                    else {
+                                      int staffId=staff.Candidates.Where(q=>q.Assigned&&q.Value>=150&&q.PersonId!=w.ProtagonistId).OrderByDescending(q=>q.Value).Select(q=>q.PersonId).FirstOrDefault(236);
+                                      Do(new PanelOp(PanelOpKind.Cancel));
+                                      if(staffId==236||s.Pending.Screen!=ScreenId.DeckPersonnelView)return;
+                                      int from=Array.IndexOf(w.FlagshipCabinPersonIds.ToArray(),(byte)staffId);
+                                      if(from<0||from==room)return;
+                                      Do(new DeckOp(DeckOpKind.Slot,from));
+                                      if(s.Screen.Panel is not DeckPanel heldStaff||heldStaff.HeldPersonId!=staffId)return;
+                                      Do(new DeckOp(DeckOpKind.Slot,room));
+                                      Console.WriteLine($"CAP65 early moved public staff {staffId}: {from}->{room}; actual {w.FlagshipCabinPersonIds[room]}");
+                                      if(w.FlagshipCabinPersonIds[room]!=staffId)return;
+                                    }
+                                  }else if(w.FlagshipCabinPersonIds[room]==236)return;
+                                  if(s.Pending.Screen is ScreenId.DeckView or ScreenId.DeckPersonnelView)Do(new DeckOp(DeckOpKind.Leave));
+                                  for(int night=0;night<3&&w.WorldTick<148625&&!args.Contains("--cap65-staff-early")&&s.Pending.Screen==ScreenId.TownSceneView;night++){
+                                    Do(new EnterFacility(8));if(s.Pending.Screen!=ScreenId.InnMenu)return;
+                                    Do(new SelectInnMenu(0));if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==1387)Yes();
+                                    if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
+                                    if(s.Pending.Screen==ScreenId.InnMenu)Do(new SelectInnMenu(2));
+                                  }
+                                  if(s.Pending.Screen!=ScreenId.TownSceneView)return;
+                                  bool SubmitRumor(int town){
+                                    if(s.Pending.Screen==ScreenId.TownSceneView)Do(new EnterFacility(4));
+                                    if(s.Pending.Screen!=ScreenId.TavernMenu||s.Pending.MenuOptions?.Any(q=>q.Index==3&&q.Enabled)!=true)return false;
+                                    Do(new SelectTavernMenu(3));
+                                    if(s.Pending.Screen!=ScreenId.PlanMenu||s.Pending.MenuOptions?.Any(q=>q.Index==8&&q.Enabled)!=true)return false;
+                                    Do(new ChooseMenuItem(8));
+                                    if(s.Pending.Screen!=ScreenId.SelectForceView||s.Screen.Panel is not SelectListPanel forces||!forces.Ids.Contains(19))return false;
+                                    Do(new ChooseMenuItem(Array.IndexOf(forces.Ids.ToArray(),19)));
+                                    if(s.Pending.Screen!=ScreenId.SelectTownView||s.Screen.Panel is not SelectListPanel towns||!towns.Ids.Contains(town))return false;
+                                    Do(new ChooseMenuItem(Array.IndexOf(towns.Ids.ToArray(),town)));
+                                    Console.WriteLine($"CAP65 BAD MOUTH public request #{town} t{w.WorldTick} {s.Pending.Screen}/{s.Pending.MsgId}: {s.Pending.Text}");
+                                    if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.Text?.Contains("埃斯康特")==true&&args.Contains("--cap65-staff-submit")){Yes();return true;}
+                                    if(s.Pending.Kind==PendingKind.YesNo)Answer(false);
+                                    return false;
+                                  }
+                                  bool PendingRumor()=>w.SchemeSlots.Any(q=>q.Kind==8&&q.ForceA==w.PlayerForceId&&q.ForceB==19);
+                                  if(args.Contains("--cap65-staff-campaign")){
+                                    for(int day=0;day<44&&w.Forces[19].CapitalTownId!=98&&s.Pending.Screen==ScreenId.TownSceneView;day++){
+                                      var slots=w.SchemeSlots.Where(q=>q.Kind==8&&q.ForceA==w.PlayerForceId&&q.ForceB==19).ToArray();
+                                      int rumorTarget=Enumerable.Range(0,w.Towns.Length).Where(city=>EnemyShare(city,19)>0&&city is 65 or 66).OrderByDescending(city=>city==65&&args.Contains("--cap65-staff-early")).ThenByDescending(city=>EnemyShare(city,19)).FirstOrDefault(-1);
+                                      if(rumorTarget<0)break;
+                                      uint old=w.WorldTick;
+                                      if(slots.Length<5)SubmitRumor(rumorTarget);
+                                      if(s.Pending.Screen==ScreenId.PlanMenu)Do(new ChooseMenuItem(10));
+                                      if(s.Pending.Screen==ScreenId.TavernMenu)Do(new SelectTavernMenu(4));
+                                      if(s.Pending.Screen!=ScreenId.TownSceneView)break;
+                                      if(w.WorldTick==old){
+                                        Do(new EnterFacility(8));if(s.Pending.Screen!=ScreenId.InnMenu)break;
+                                        Do(new SelectInnMenu(0));if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==1387)Yes();
+                                        if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
+                                        if(s.Pending.Screen==ScreenId.InnMenu)Do(new SelectInnMenu(2));
+                                      }
+                                      if(args.Contains("--cap65-staff-neutral")&&gold.DiplomaticStates[19]!=0)break;
+                                      Console.WriteLine($"CAP65 campaign {day}: t{w.WorldTick} #65 {EnemyShare(65,19)} #66 {EnemyShare(66,19)} cap {w.Forces[19].CapitalTownId} war {gold.DiplomaticStates[19]} active {PendingRumor()}");
+                                      if(w.WorldTick<=old)break;
+                                    }
+                                    if(w.Forces[19].CapitalTownId==98&&w.Forces[18].CapitalTownId==98&&s.Pending.Screen==ScreenId.TownSceneView&&ReadyForE88()){
+                                      Snapshot("CAP65 rumor genuine both forces dissolved "+Hulls());
+                                      Do(new EnterFacility(2));while(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId is 947 or 99)Answer(s.Pending.MsgId==947);
+                                      if(s.Pending.Screen==ScreenId.ShipyardMenu)Do(new SelectShipyardMenu(5));
+                                      if(s.Pending.Screen!=ScreenId.TownSceneView)return;
+                                      var toSail=fleet.ShipInstanceIds.Where(j=>j<100&&w.Ships[j].Durability>0).ToArray();
+                                      Do(new EnterFacility(4));
+                                      for(int step=0;step<7&&s.Pending.Screen==ScreenId.TavernMenu&&toSail.Any(j=>w.Ships[j].SailorCount<90);step++){
+                                        Do(new SelectTavernMenu(1));if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId!=99)Yes();
+                                        if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
+                                        Do(new SelectTavernMenu(2));if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId!=99)Yes();
+                                        for(int confirmation=0;confirmation<8&&s.Pending.Kind==PendingKind.YesNo;confirmation++){
+                                          if(s.Pending.MsgId!=99)Console.WriteLine($"CAP65 replenish prompt t{w.WorldTick} {s.Pending.MsgId}: {s.Pending.Text}");
+                                          Answer(false);
+                                        }
+                                        if(s.Pending.Kind==PendingKind.CrewAlloc&&s.Screen.CrewAlloc is {} rCrew&&rCrew.Rows.Count==toSail.Length){
+                                          int[] p=new int[toSail.Length];
+                                          for(int i0=0;i0<rCrew.Target;i0++){
+                                            int fill=Enumerable.Range(0,p.Length).Where(j=>p[j]<rCrew.Rows[j].Capacity).OrderBy(j=>p[j]/(j==0?1.3:1.0)).FirstOrDefault(-1);
+                                            if(fill<0)return;p[fill]++;
+                                          }
+                                          foreach(var action in rCrew.StepsTo(p))Do(action);
+                                          Do(new ConfirmCrewAlloc());if(s.Pending.Kind==PendingKind.YesNo)Yes();
+                                        }
+                                      }
+                                      if(s.Pending.Screen==ScreenId.TavernMenu)Do(new SelectTavernMenu(4));
+                                      Snapshot("CAP65 rumor terminal crew ready "+Hulls());
+                                      if(s.Pending.Screen!=ScreenId.TownSceneView||toSail.Any(j=>w.Ships[j].SailorCount==0))return;
+
+                                      Do(new EnterFacility(3));while(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId is 54 or 958 or 99)Answer(s.Pending.MsgId!=99);
+                                      if(s.Pending.Screen!=ScreenId.PierMenu)return;
+                                      SailPort(67,"波多韋羅",new[]{(9320,7816),(9464,7752),(10200,7512),(10488,7560),(11120,8896),(11096,8936),(11112,8952)},false,3000);
+                                      Snapshot($"CAP65 rumor terminal #67, E88 {s.PlayedEvents.Contains(88)} #198 {Have(198)}");
+
+                                    }
+                                    return;
+                                  }
+                      }
+                      if(args.Contains("--cap65-staff-early")&&w.WorldTick==147249&&Berth(65)&&EnemyShare(65,19)==2&&s.Pending.Screen==ScreenId.TradeMenu){
+                        Do(new SelectTradeMenu(3));
+                        if(s.Pending.Screen==ScreenId.TownSceneView)RunTownRumors();
+                        return;
+                      }
                     }
                   }
 
