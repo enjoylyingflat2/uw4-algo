@@ -1,0 +1,56 @@
+# 伍丁 B367 a2668fef：原完整通關線的卡里比布／好望角單獨實測，不合併加勒比快線。
+# 原 replay-first-clear.sh 參數加 --true198-karibib-wind-trim --true198-karibib-south-bypass。
+# 同一實出發 t159686，原真補給 t161971，啟用既有可觀測調帆後真補給 t160609（省1362 ticks）。
+# 不偏南的相同提速版在 t162195 遭遇指揮官47，舊通用戰鬥程式 t163365 敗局。
+# 深水南繞另測真避開該艦、無新增海戰：真泊馬達加斯加 #74 t163508，原 t164773（省1265 ticks）。
+# 實到港67耐久/72水手，普通補給恢復650/650；#74 無船廠，舊蘇哥德拉程式門檻70停止。
+# 這是 Cape 真航行比較，尚未證 E114 或全程省時。
+# replay log SHA-256: a29077a08adbe18744e0c82ade11c062ef4ab15a8f204dad4752bd7d6390bdd5
+--- a/checks/core-wooding-live-journey/Program.cs
++++ b/checks/core-wooding-live-journey/Program.cs
+@@ -1913,7 +1913,20 @@
+             points.RemoveRange(k+1,points.Count-k-1);
+             points.AddRange(new[]{(24560,12680),(24592,12160),(24768,11740),(24872,11688),(25048,11752)});
+         }
+-        Hop(dst,w.TownStatics[dst].Name,points.ToArray(),maneuver:true,radius:3,maxTicks:12500,karibib:true);
++        bool safe47=dst==74&&Have(198)&&args.Contains("--true198-karibib-south-bypass");
++        if(safe47){
++            int k=points.IndexOf((21800,14016));Need(k>=0,"Cape south branch has chart-verified entry");
++            points.RemoveRange(k+1,points.Count-(k+1));
++            points.AddRange(new[]{(22360,14232),(23100,14160),(23720,13696),(24560,12680),(24592,12160),(24768,11740),(24872,11688),(25048,11752)});
++            earlyE88SafeSail=true;
++        }
++        try{Hop(dst,w.TownStatics[dst].Name,points.ToArray(),maneuver:true,radius:3,maxTicks:12500,karibib:true);}
++        finally{if(safe47)earlyE88SafeSail=false;}
++        if(safe47&&(fleet.CurrentTownId!=dst||(fleet.NavigationFlags&8)!=0||s.Pending.Screen!=ScreenId.TownSceneView)){
++            Console.WriteLine($"CAPE SOUTH actual stopped t{w.WorldTick}, position {fleet.PosX}/{fleet.PosY}, {s.Pending.Screen}, true #198 {Have(198)}; encounter "+
++                string.Join("|",s.Screen.NavalBattle?.Ships.Where(h=>h.Side is 2 or 3).Select(h=>$"{h.FleetId}/{w.Fleets[h.FleetId].CommanderPersonId}/{h.Durability}/{h.SailorCount}")??[]));
++            return;
++        }
+         State("east of Cape nonhostile berth");
+         if(!args.Contains("--safe-socotra-after-cape"))return;
+         Need(dst==74,"confirmed Madagascar public recovery route");
+@@ -6750,6 +6763,14 @@
+     int idx=0;
+     for(int n=0;n<maxTicks;n++)
+     {
++        if(watchCape&&!karibib&&id==74&&args.Contains("--true198-karibib-south-bypass")&&s.Pending.Screen==ScreenId.OceanSceneView){
++            var contact=w.Fleets.Select((f,k)=>(f,k)).Where(x=>x.f.CommanderPersonId==47&&(x.f.NavigationFlags&1)==0&&x.f.ActionOrderMode!=6)
++                .Select(x=>(x.f,x.k,gap:Math.Max(Math.Abs(x.f.PosX-fleet.PosX),Math.Abs(x.f.PosY-fleet.PosY)))).OrderBy(x=>x.gap).FirstOrDefault();
++            bool safe=contact.f==null||contact.gap>=145;
++            if(n%96==0||!safe)Console.WriteLine($"CAPE SOUTH live t{w.WorldTick}, main {fleet.PosX}/{fleet.PosY}, leg {idx}, #47 slot {contact.k} at {contact.f?.PosX}/{contact.f?.PosY}, d{contact.gap}, safe {safe}, stocks {s.Screen.Ocean?.Water}/{s.Screen.Ocean?.Food}");
++            if(!safe)return;
++        }
++
+         if(santoDeclareEast62&&s.Pending.Screen==ScreenId.OceanSceneView){
+             int D(Uw4.Data.Fleet f)=>Math.Max(Math.Abs(f.PosX-fleet.PosX),Math.Abs(f.PosY-fleet.PosY));
+             var q=w.Fleets[23];var h=w.Fleets[38];var m=w.Fleets[40];
+@@ -7238,7 +7259,7 @@
+         if(maneuver&&o.HalfSail!=turning)Do(new ToggleHalfSail(turning));
+         int trim=turning?64:Math.Clamp(Signed(o.WindAngle-heading)/2,-40,40)/4*4;
+         bool cayenneTrim=earlyHavanaVacancy||earlySanJuanWindow||id==63&&(neutralSaintJohnStage||(args.Contains("--cayenne-fast-trim")&&Have(193)&&w.WorldTick>=110912&&!s.PlayedEvents.Contains(97)));
+-        bool closeCapeTrim=watchCape&&!karibib&&args.Contains("--true198-cape-wind-trim")&&Have(198);
++        bool closeCapeTrim=watchCape&&Have(198)&&(karibib?args.Contains("--true198-karibib-wind-trim"):args.Contains("--true198-cape-wind-trim"));
+         if(!turning&&(closeCapeTrim||cayenneTrim||(fiveIndiaActive&&id is 34 or 36 or 37 or 74 or 75 or 76&&args.Contains("--india-fresh-trim"))))
+         {
+             var ship=cayenneTrim||closeCapeTrim?w.Ships[fleet.ShipInstanceIds[0]]:ships[0];
