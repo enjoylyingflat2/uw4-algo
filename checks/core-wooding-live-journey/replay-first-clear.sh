@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 core=$(cd "${1:?usage: replay-first-clear.sh PATH_TO_UW4_GAME}" && pwd)
+shift
 cd "$(dirname "$0")"
 dotnet=${DOTNET:-dotnet}
 "$dotnet" build Smoke.csproj -c Release -p:Uw4GameRoot="$core" --disable-build-servers -m:1
@@ -22,4 +23,4 @@ dotnet=${DOTNET:-dotnet}
   --merida66-final65 --final65-fight23 --final65-emergency-egress --cap65-staff-early --cap65-staff-submit --cap65-staff-campaign --cap65-staff-neutral \
   --terminal-newworld-proof --return-with-true-198 --terminal-direct-havana-refill --west-africa-after-lisbon --east-of-cape --cape-lean --cape-entertainer \
   --cape-entertainer-offshore --safe-socotra-after-cape --india-proof-after-carib --india-goa-direct-after-map --india-calicut-escorts --hormuz-coast-rejoin --india-basra-escorts \
-  --adaptive-hormuz-aziza --true198-cape-wind-trim --india-all-east-via-karachi --india-skip-calicut-after-map
+  --adaptive-hormuz-aziza --true198-cape-wind-trim --india-all-east-via-karachi --india-skip-calicut-after-map "$@"
