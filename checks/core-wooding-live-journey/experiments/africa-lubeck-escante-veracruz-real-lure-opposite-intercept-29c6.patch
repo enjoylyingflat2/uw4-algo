@@ -1,0 +1,42 @@
+# 29c6531 after africa-lubeck-escante-veracruz-jamaica-dock-block-29c6.patch, add --africa-escante-veracruz-lure38.
+# One actual public lure #19->#70 due124470; at t124518 actual first blocking fleet #38 sailed to #70.
+# At t124536 different fleet #40 (five real loaded hulls) intercepted. No battle inputs, no Jamaica berth. No automatic repeat.
+# Runtime SHA256 3556a2bcd56b688e82141f6f1839709b0c71d72cd2967f32f9949391a4e92741.
+--- a/Program.cs
++++ b/Program.cs
+@@ -4183,6 +4183,35 @@
+                                     if(s.Pending.Screen==ScreenId.TavernMenu)Do(new SelectTavernMenu(4));
+                                  }
+                                  if(!Berth(vera)||!Keep()||Mode(other)!=2)return;
++                                 if(args.Contains("--africa-escante-veracruz-lure38")){
++                                    const int lurePort=70;
++                                    if((w.Towns[lurePort].TownFlags&2)==0||EnemyShare(lurePort,other)<=0||!Move(nav,office))return;
++                                    Console.WriteLine($"ESCANTE Veracruz actual lure check staff {Skill()}/{Seed(vera)}");
++                                    if(Skill()>=150&&Skill()<=Seed(vera)&&Seed(vera)>=553&&Night(vera))
++                                       Console.WriteLine($"ESCANTE Veracruz actual lure next venue after one known-shift night t{w.WorldTick} {Skill()}/{Seed(vera)}");
++                                    if(Skill()<150||Skill()<=Seed(vera))return;
++                                    Do(new EnterFacility(4));if(s.Pending.Screen!=ScreenId.TavernMenu||s.Pending.MenuOptions?.Any(q=>q.Index==3&&q.Enabled)!=true)return;
++                                    Do(new SelectTavernMenu(3));if(s.Pending.Screen!=ScreenId.PlanMenu||s.Pending.MenuOptions?.Any(q=>q.Index==6&&q.Enabled)!=true)return;
++                                    Do(new ChooseMenuItem(6));
++                                    if(s.Pending.Screen!=ScreenId.SelectForceView||s.Screen.Panel is not SelectListPanel fs||!fs.Ids.Contains(other))return;
++                                    Do(new ChooseMenuItem(Array.IndexOf(fs.Ids.ToArray(),other)));
++                                    if(s.Pending.Screen!=ScreenId.SelectTownView||s.Screen.Panel is not SelectListPanel towns||!towns.Ids.Contains(lurePort))return;
++                                    Do(new ChooseMenuItem(Array.IndexOf(towns.Ids.ToArray(),lurePort)));
++                                    if(s.Pending.Kind!=PendingKind.YesNo)return;
++                                    Console.WriteLine($"ESCANTE actual lure target {other}/{lurePort} t{w.WorldTick} {s.Pending.MsgId} {s.Pending.Text}");
++                                    Yes();
++                                    if(s.Pending.Screen==ScreenId.PlanMenu)Do(new ChooseMenuItem(10));
++                                    if(s.Pending.Screen==ScreenId.TavernMenu)Do(new SelectTavernMenu(4));
++                                    var lure=w.SchemeSlots.FirstOrDefault(q=>q.Kind==6&&q.ForceA==w.PlayerForceId&&q.ForceB==other&&q.TargetTownId==lurePort);
++                                    if(lure==null||!Berth(vera)||!Move(office,nav))return;
++                                    uint ld=lure.ExpireTick;
++                                    for(int j=0;j<13&&w.WorldTick<=ld+48&&w.SchemeSlots.Any(q=>q.Kind==6&&q.ForceA==w.PlayerForceId&&q.ForceB==other&&q.TargetTownId==lurePort);j++)
++                                      if(!Berth(vera)||Mode(other)!=2||!Night(vera))return;
++                                    var f38=w.Fleets[38];
++                                    int dist=Math.Max(Math.Abs(f38.PosX-9304),Math.Abs(f38.PosY-7832));
++                                    Ledger($"Escante actual lure outcome due {ld}, #38 d{dist}, target {f38.ActionTargetTownId}, nav {f38.NavigationFlags}");
++                                    if(dist<=160||f38.ActionTargetTownId==vera)return;
++                                 }
+                                  Fill();if(!Berth(vera))return;
+                                  earlyE88SafeSail=true;earlyHavanaVacancy=true;
+                                  try{Hop(jamaica,"牙買加",new[]{(9320,7816),(9464,7752),(10040,7544),(10168,7528),(10696,7624),(11432,8104),(11480,8024)},maneuver:true,maxTicks:1350);}
