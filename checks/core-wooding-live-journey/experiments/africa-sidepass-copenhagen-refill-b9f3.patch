@@ -1,0 +1,31 @@
+# Apply after africa-optional-fleet-sidepass-b9f3.patch, add --africa-sidepass-north-refill.
+# Still the true same-world b9f3 min-combat route, not a faster clear.
+# Copenhagen #9 true berth t81778; public pier refill costs zero ticks.
+# 157/146|163/166|177/175|203/201 -> 350/350 water+food on each of four ships.
+# Stockholm #7 true berth t82861, stocks 902/685, genuine E175.
+# E177/E179 then true #162/#174 t85324. Later London→Oslo runs out of food
+# at (21172,3428) t87504, water/food54/0 and 321 crew, before #8 berth.
+# No E114. SHA-256 ebacdee52dd3a4119152871931237d7e8d8c22b60978765e4b1d2aba69312726.
+--- a/checks/core-wooding-live-journey/Program.cs
++++ b/checks/core-wooding-live-journey/Program.cs
+@@ -846,7 +846,19 @@
+     Need(s.PlayedEvents.Contains(170),"open E170");
+     Guild(171);
+     WestHop(2,"阿姆斯特丹",new[]{(20936,3992),(20712,3992),(20712,4088),(20680,4120)}); Guild(173);
+-WestHop(7,"斯德哥爾摩",new[]{(20696,4104),(20920,3608),(21192,3544),(21400,3784),(21400,3800),(21416,3816),(21416,3832),(21496,3912),(21704,3912),(21944,3656),(22072,3432)}); Guild(175);
++if(args.Contains("--africa-sidepass-north-refill")){
++    WestHop(9,"哥本哈根",new[]{(20696,4104),(20920,3608),(21192,3544),(21400,3784),(21400,3800),(21416,3816),(21416,3832),(21416,3864),(21400,3880)});
++    Need(fleet.CurrentTownId==9&&(fleet.NavigationFlags&8)==0&&s.Pending.Screen==ScreenId.TownSceneView,"Copenhagen true public refill berth");
++    var ids=fleet.ShipInstanceIds.Where(i=>i<100).ToArray();
++    string Stocks()=>string.Join("|",ids.Select(i=>$"{i}:{w.Ships[i].Water}/{w.Ships[i].Food}"));
++    var b0=Stocks();var t0=w.WorldTick;
++    Do(new EnterFacility(3));while(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId is 54 or 962 or 99)Answer(s.Pending.MsgId==54);
++    if(s.Pending.Screen==ScreenId.PierMenu)Do(new SelectPierMenu(3));
++    Console.WriteLine($"AFRICA NORTH Copenhagen one actual refill t{t0}->{w.WorldTick}, {b0} -> {Stocks()}");
++    Need(s.Pending.Screen==ScreenId.TownSceneView&&ids.All(i=>Math.Min(w.Ships[i].Water,w.Ships[i].Food)>=200),"Copenhagen public sufficient supplies");
++    WestHop(7,"斯德哥爾摩",new[]{(21416,3896),(21704,3912),(21944,3656),(22072,3432)});
++}else WestHop(7,"斯德哥爾摩",new[]{(20696,4104),(20920,3608),(21192,3544),(21400,3784),(21400,3800),(21416,3816),(21416,3832),(21496,3912),(21704,3912),(21944,3656),(22072,3432)});
++Guild(175);
+ WestHop(0,"倫敦",new[]{(21832,3800),(21592,3944),(21416,3848),(21416,3832),(21416,3816),(21400,3800),(21400,3784),(21144,3528),(20840,3688),(20168,4264),(20152,4280),(20136,4280)}); Guild(177);
+ WestHop(5,"漢堡",new[]{(20472,3992),(20936,3992),(21016,4056)}); Guild(179); Need(Have(162),"north map received");
+ WestHop(0,"倫敦",new[]{(20936,3992),(20472,3992),(20136,4280)}); Do(new EnterFacility(11));Need(Have(174),"London material after #162"); Log("London #174 after north map #162");
