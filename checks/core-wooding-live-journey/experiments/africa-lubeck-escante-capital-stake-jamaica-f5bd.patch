@@ -1,0 +1,15 @@
+# f5bde6b after neutral Veracruz stake patch, add --africa-escante-peace-prep-redeclare and --africa-escante-redeclare-through-jamaica.
+# True capital neutral foothold3 t122439. A formal letter issued t122487 due122967; actual relationship already war2 when real Jamaica berth t122907, so do not attribute war to that letter.
+# Five ordinary military invests enemy86->0 t123147; capital foothold3 retained, only other enemy #66 100 and #70 10. No new battle or E88.
+# Runtime SHA256 6d23ec77863e34f9136d704313b2ba682f0e6fc770ed6845d15226fec320a6af.
+--- a/Program.cs
++++ b/Program.cs
+@@ -4130,7 +4130,7 @@
+                                Ledger($"Escante actual neutral market plans resolved; #66 {Total(md)} #65 {Total(vv)}, before real purchases");
+                                if(Berth(vv)&&Mode(other)==0&&Total(vv)<100&&EnemyShare(vv,w.PlayerForceId)==0)GetEmptyShares(vv);
+                                Ledger("Escante actual neutral capital contract after plan if any");
+-                               return;
++                               if(!args.Contains("--africa-escante-peace-prep-redeclare")||!Berth(vv)||Mode(other)!=0||EnemyShare(vv,w.PlayerForceId)<=0)return;
+                             }
+                             uint declarationDue=0;
+                             if(args.Contains("--africa-escante-redeclare-through-jamaica")){
