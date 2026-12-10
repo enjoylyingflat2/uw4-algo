@@ -7,7 +7,8 @@ using Uw4.Core.Rules;
 using Uw4.Data;
 var data=BotSession.GameData.Load(args[0]);
 bool rumorMode=args.Contains("last-share-rumor");
-bool mapMode=args.Contains("e88-to-161-map");
+bool atSeaMode=args.Contains("e88-to-161-at-sea");
+bool mapMode=atSeaMode||args.Contains("e88-to-161-map");
 bool materialMode=mapMode||args.Contains("e88-to-180");
 foreach(var (fleetPresent,preloaded187) in rumorMode ? new[]{(true,false)} : mapMode ? new[]{(false,false),(false,true)} : new[]{(true,false),(false,false)})
 {
@@ -187,5 +188,31 @@ foreach(var (fleetPresent,preloaded187) in rumorMode ? new[]{(true,false)} : map
           own.CurrentTownId==town&&(own.NavigationFlags&8)==0,
           "actual public E263 map, material consumption or omission, no proof, spend, departure or elapsed time");
     Console.WriteLine($"PASS public E263 at t{t}: setup #187={preloaded187}, #180 now held {kept180}, #187 absent, map#161 held {awarded}, actual proof#198 absent; {string.Join(" | ",scene)}.");
+
+    if(atSeaMode&&awarded)
+    {
+        // Continue from the fixed, publicly combined map; do not sail/search or inspect item coordinates.
+        if(s.Pending.Screen==ScreenId.TownSceneView){Send(new EnterFacility(3));Drain();}
+        if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==54){Check(s.AnswerYesNo(false).Accepted,"decline optional refill");Drain();}
+        if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==962){Check(s.AnswerYesNo(false).Accepted,"keep ratio");Drain();}
+        Check(s.Pending.Screen==ScreenId.PierMenu,"public pier departure after E263");
+        Send(new SelectPierMenu(0));Drain();Send(new SelectDepartMenu(0));Drain();
+        for(int i=0;i<6&&s.Pending.Kind==PendingKind.YesNo;i++)
+        {
+            Check(s.Pending.Text?.Contains("宣戰")!=true&&s.AnswerYesNo(true).Accepted,"normal launch confirmation only");Drain();
+        }
+        Check(s.Pending.Screen==ScreenId.OceanSceneView,"normally departed before reading map");
+        uint time=w.WorldTick,money=w.Forces[player].TreasuryGold;
+        Send(new OpenInfo());Drain();Send(new ChooseMenuItem(5));Drain();
+        Send(new PanelOp(PanelOpKind.Tab,5));Drain();Send(new PanelOp(PanelOpKind.Pick,161));Drain();
+        Check(s.Screen.Panel is ItemDetailPanel {CanUse:true,Item.ItemId:161},"the actually combined #161 in at-sea detail");
+        int log=s.DialogLog.Count;
+        Send(new PanelOp(PanelOpKind.UseItem));Drain();
+        var seaUse=s.DialogLog.Skip(log).Select(line=>line.MsgId).ToArray();
+        Check(seaUse.SequenceEqual(new int?[]{2518})&&s.Screen.Panel is ItemDetailPanel {Item.ItemId:161}&&
+              time==w.WorldTick&&money==w.Forces[player].TreasuryGold&&(w.Items[161].Flags&4)!=0&&(w.Items[198].Flags&4)==0,
+              "at-sea map use is a no-clock/no-new-map control, not real sea search");
+        Console.WriteLine("PASS #161 used after normal departure from publicly combined fixture: 2518 and same detail; no plot, time, cost, or sea research.");
+    }
 
 }
