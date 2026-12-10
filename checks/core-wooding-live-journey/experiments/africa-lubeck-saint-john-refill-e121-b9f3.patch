@@ -1,0 +1,41 @@
+# Apply after africa-lubeck-cayenne-wind-e97-b9f3.patch, add --africa-lubeck-post-refit-fill.
+# Core b9f3ae7. True E97 t108157 and true E185 t108931. Post-E185 real five-hull
+# Saint John refit leaves two ships at 217/208 and 0/0. Public pier full fill at
+# t109363 (zero time) restores five hulls to 350/350 and four times 450/450.
+# Actual Havana t111482, ordinary story E187/#173 and E121/#187 at t112348.
+# Five earlier proofs plus E223 retained, #18/#19 neutral, no E88/#198/E114.
+# Same-world E121 only: -8817 ticks/183.6875 days versus the pinned full-clear
+# route's t121165 (prior experimental E121 t114745, -2397 ticks/49.9375 days).
+# Five true cannon5 active hulls HP80/80/80/80/70; crews103/82/75/84/85.
+# No further battles from E97 to E121. This opt-in stops at first exact E121.
+# SHA-256 4f3e807c61cd2450622a50897365d21fb7162a86c7f0883c29419657fb030789.
+--- a/checks/core-wooding-live-journey/Program.cs
++++ b/checks/core-wooding-live-journey/Program.cs
+@@ -1789,6 +1789,16 @@
+             if(s.Pending.Screen==ScreenId.ShipSelectView)Do(new SelectShipSlot(-1));
+             if(s.Pending.Screen==ScreenId.ShipyardMenu)Do(new SelectShipyardMenu(5));
+         }
++        if(args.Contains("--africa-lubeck-post-refit-fill")){
++            Need(Five()&&s.PlayedEvents.Contains(185)&&s.PlayedEvents.Contains(97)&&s.PlayedEvents.Contains(223)&&fleet.CurrentTownId==63&&(fleet.NavigationFlags&8)==0&&s.Pending.Screen==ScreenId.TownSceneView,"real post-E185 Saint John docks");
++            var ids=fleet.ShipInstanceIds.Where(i=>i<100).ToArray();
++            string Stats()=>string.Join("|",ids.Select(i=>{var h=w.Ships[i];return $"{i}:HP{h.Durability}/crew{h.SailorCount}/W-F{h.Water}-{h.Food}/rooms{h.RoomTypes.Count(q=>q==9)}/cannon{h.CannonId}";}));
++            var t=w.WorldTick;var was=Stats();
++            Do(new EnterFacility(3));while(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId is 54 or 962 or 99)Answer(s.Pending.MsgId==54);
++            if(s.Pending.Screen==ScreenId.PierMenu)Do(new SelectPierMenu(3));
++            Console.WriteLine($"AFRICA E121 normal post-refit pier t{t}->{w.WorldTick} {was} -> {Stats()}");
++            Need(s.Pending.Screen==ScreenId.TownSceneView&&ids.Length==5&&ids.All(i=>{var h=w.Ships[i];return h.Durability>0&&h.SailorCount>0&&Math.Min(h.Water,h.Food)>=h.RoomTypes.Count(q=>q==9)*50;}),"five actual post-refit hulls refilled to per-hull true capacity");
++        }
+         WestHop(61,"哈瓦那",new[]{(12656,7920),(12648,7912),(11448,7400),(10872,7400),(10864,7408),(10856,7416)});
+         Do(new EnterFacility(2));while(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId is 947 or 99)Answer(s.Pending.MsgId==947);
+         if(s.Pending.Screen==ScreenId.ShipyardMenu)Do(new SelectShipyardMenu(5));
+@@ -1802,6 +1812,10 @@
+         Do(new EnterFacility(11));
+         Need(Have(187)&&s.PlayedEvents.Contains(121)&&Five(),"New World half-material and same five previous proofs");
+         Console.WriteLine($"PEACE #187 t{w.WorldTick}: #173={Have(173)} E97={s.PlayedEvents.Contains(97)} E121={s.PlayedEvents.Contains(121)} E88={s.PlayedEvents.Contains(88)} #180={Have(180)} E223={s.PlayedEvents.Contains(223)}, five={Five()}");
++        if(args.Contains("--africa-lubeck-post-refit-fill")){
++            Console.WriteLine($"AFRICA E121 exact five true proof + #187 endpoint t{w.WorldTick}, neutral {gold.DiplomaticStates[18]}/{gold.DiplomaticStates[19]}, hulls "+string.Join("|",fleet.ShipInstanceIds.Where(i=>i<100).Select(i=>$"{i}:{w.Ships[i].Durability}/{w.Ships[i].SailorCount}/{w.Ships[i].Water}/{w.Ships[i].Food}/{w.Ships[i].CannonId}")));
++            Environment.Exit(0);
++        }
+         if(args.Contains("--cayenne-early-sj-stage")){
+             uint stageFrom=w.WorldTick;
+             int[] Armed()=>fleet.ShipInstanceIds.Where(j=>j<100&&w.Ships[j].CannonId==5&&w.Ships[j].RoomTypes.Count(x=>x==8)>=3&&w.Ships[j].Durability>=40&&w.Ships[j].SailorCount>=65).Select(x=>(int)x).ToArray();
