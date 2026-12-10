@@ -1,0 +1,81 @@
+# 伍丁 B367 a2668fef：特盧希優後真發現、真泊馬拉開波並買到1%。
+# 先套 med-early-force19-trujillo-gap.patch 與前置，參數加
+# --med-fast19-maracaibo --med-fast19-maracaibo-north。未加北繞的對照在 #40 逼近時停。
+# 北繞主線實避過 #40，t130473 真泊 #68，對手79%／總股99%，未施計。
+# t130521 正常契約拿1%；第三方持股未變，無新增海戰，五證/E121在，未到E88。
+# replay log SHA-256: 97b6c6f3496a2795c2bc7b00e56581d9833ab7cce58146ae2f10fcaa80490219
+--- a/checks/core-wooding-live-journey/Program.cs
++++ b/checks/core-wooding-live-journey/Program.cs
+@@ -4253,8 +4253,72 @@
+        var real=SqueezeEnemyAtPort(70,19,7);
+        Console.WriteLine($"MED GAP70 true wartime market t{w.WorldTick}, {real}, five+E121 {ReadyForE88()}; remaining "+
+            string.Join("|",Enumerable.Range(0,w.Towns.Length).Where(i=>EnemyShare(i,19)>0).Select(i=>$"{i}:{EnemyShare(i,19)}/{EnemyShare(i,w.PlayerForceId)}/known{(w.Towns[i].TownFlags&2)!=0}")));
++       if(args.Contains("--med-fast19-maracaibo")&&real.After==0)MedFast19Maracaibo();
++
+     }
+ }
++
++void MedFast19Maracaibo()
++{
++    const int p=68,nav=15;
++    bool State()=>w.Forces[18].CapitalTownId==98&&gold.DiplomaticStates[19]==2&&ReadyForE88();
++    bool Dock(int i)=>fleet.CurrentTownId==i&&(fleet.NavigationFlags&8)==0&&s.Pending.Screen==ScreenId.TownSceneView;
++    if(s.Pending.Screen==ScreenId.TradeMenu)Do(new SelectTradeMenu(3));
++    if(!State()||!Dock(70)||EnemyShare(70,19)!=0||EnemyShare(p,19)<=0||EnemyShare(p,19)>=100)return;
++    var rivals=MedActive19().ToArray();
++    var target=w.TownStatics[p];
++    Console.WriteLine($"MED MAR68 departing scope t{w.WorldTick}, shares {EnemyShare(p,19)}/total{MedPortTotal(p)}, known {(w.Towns[p].TownFlags&2)!=0}; actual "+
++        string.Join("|",rivals.Select(z=>$"{z.i}:{z.f.PosX}/{z.f.PosY}->#{z.f.ActionTargetTownId} g{Gap19(z.i,target.SeaEntryX,target.SeaEntryY)}")));
++    if(rivals.Any(z=>Gap19(z.i,fleet.PosX,fleet.PosY)<155||Gap19(z.i,target.SeaEntryX,target.SeaEntryY)<185))return;
++    Do(new EnterFacility(3));while(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId is 54 or 962 or 99)Answer(s.Pending.MsgId==54);
++    if(s.Pending.Screen==ScreenId.PierMenu)Do(new SelectPierMenu(3));
++    medPortoWest=true;earlyE88SafeSail=true;earlyHavanaVacancy=true;
++    var way=args.Contains("--med-fast19-maracaibo-north")?
++        new[]{(10488,8152),(10504,7952),(11096,8000),(11400,8240),(12168,8440),(12136,8664),(12104,8728),(12072,8760)}:
++        new[]{(10488,8152),(10808,8240),(11096,8496),(12168,8440),(12136,8664),(12104,8728),(12072,8760)};
++    try{Hop(p,"馬拉開波",way,maneuver:true,maxTicks:1800);}
++    finally{medPortoWest=false;earlyE88SafeSail=false;earlyHavanaVacancy=false;}
++    Console.WriteLine($"MED MAR68 real approach t{w.WorldTick}: {fleet.PosX}/{fleet.PosY}, port{fleet.CurrentTownId}/nav{fleet.NavigationFlags} {s.Pending.Screen}, known {(w.Towns[p].TownFlags&2)!=0}, #19 {EnemyShare(p,19)}/total{MedPortTotal(p)}, E121/five {ReadyForE88()}");
++    if(!Dock(p)||!State()||(w.Towns[p].TownFlags&2)==0||(w.Towns[p].FacilityBitmask&192)==0)return;
++    if(MedPortTotal(p)>=100){
++       int office=Array.IndexOf(w.Ships[fleet.ShipInstanceIds[0]].RoomTypes.ToArray(),(byte)19);
++       if(office<0||w.FlagshipCabinPersonIds[nav]!=21||w.FlagshipCabinPersonIds[office]!=236)return;
++       Do(new OpenDeck());if(s.Screen.Panel is DeckPanel {Personnel:false})Do(new DeckOp(DeckOpKind.ToggleMode));
++       Do(new DeckOp(DeckOpKind.Slot,nav));if(s.Screen.Panel is not DeckPanel held||held.HeldPersonId!=21)return;
++       Do(new DeckOp(DeckOpKind.Slot,office));Do(new DeckOp(DeckOpKind.Leave));
++       if(w.FlagshipCabinPersonIds[office]!=21)return;
++       bool Night(){
++           if(!Dock(p)||!State())return false;
++           uint t=w.WorldTick;Do(new EnterFacility(8));if(s.Pending.Screen!=ScreenId.InnMenu)return false;
++           Do(new SelectInnMenu(0));if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==1387)Yes();
++           if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
++           if(s.Pending.Screen==ScreenId.InnMenu)Do(new SelectInnMenu(2));return w.WorldTick==t+48;
++       }
++       bool Pending()=>w.SchemeSlots.Any(q=>q.Kind==8&&q.ForceA==w.PlayerForceId&&q.ForceB==19&&q.TargetTownId==p);
++       for(int d=0;d<=13&&Dock(p)&&State()&&MedPortTotal(p)>=100;d++){
++           Do(new EnterFacility(4));if(s.Pending.Screen!=ScreenId.TavernMenu)return;
++           if(s.Pending.MenuOptions?.Any(x=>x.Index==3&&x.Enabled)==true){
++               Do(new SelectTavernMenu(3));if(s.Pending.Screen!=ScreenId.PlanMenu||s.Pending.MenuOptions?.Any(x=>x.Index==8&&x.Enabled)!=true)return;
++               Do(new ChooseMenuItem(8));
++               if(s.Pending.Screen!=ScreenId.SelectForceView||s.Screen.Panel is not SelectListPanel fs||!fs.Ids.Contains(19))return;
++               Do(new ChooseMenuItem(Array.IndexOf(fs.Ids.ToArray(),19)));
++               if(s.Pending.Screen!=ScreenId.SelectTownView||s.Screen.Panel is not SelectListPanel vs||!vs.Ids.Contains(p))return;
++               Do(new ChooseMenuItem(Array.IndexOf(vs.Ids.ToArray(),p)));
++               Console.WriteLine($"MED MAR68 actual rumor selected t{w.WorldTick}: {s.Pending.Text}");
++               if(s.Pending.Kind!=PendingKind.YesNo||s.Pending.Text?.Contains("埃斯康特")!=true)return;
++               Yes();if(s.Pending.Screen==ScreenId.TavernMenu)Do(new SelectTavernMenu(4));break;
++           }
++           Do(new SelectTavernMenu(4));if(d==13||!Night())return;
++       }
++       uint deadline=w.SchemeSlots.Where(q=>q.Kind==8&&q.ForceA==w.PlayerForceId&&q.ForceB==19&&q.TargetTownId==p).Select(q=>q.ExpireTick).DefaultIfEmpty().Max();
++       while(Pending()&&w.WorldTick<=deadline+48&&MedPortTotal(p)>=100)if(!Night())return;
++       Console.WriteLine($"MED MAR68 real vacancy after plan t{w.WorldTick}, due{deadline}, in progress {Pending()}, #19 {EnemyShare(p,19)}, total {MedPortTotal(p)}; "+string.Join("|",s.DialogLog.TakeLast(8).Select(x=>x.Text)));
++       if(!Dock(p)||!State()||MedPortTotal(p)>=100)return;
++    }
++    var third=w.Towns[p].ForceShares.Where(q=>q.ForceId<24&&q.ForceId!=19&&q.ForceId!=w.PlayerForceId).ToDictionary(q=>q.ForceId,q=>q.SharePercent);
++    GetEmptyShares(p);
++    Console.WriteLine($"MED MAR68 genuine foothold t{w.WorldTick}, ours {EnemyShare(p,w.PlayerForceId)}, #19 {EnemyShare(p,19)}, third unchanged {third.All(q=>EnemyShare(p,q.Key)==q.Value)}, five+E121 {ReadyForE88()}");
++}
+ IEnumerable<(Uw4.Data.Fleet f,int i)> MedActive19()=>w.Fleets.Select((f,i)=>(f,i)).Where(z=>(z.f.NavigationFlags&1)==0&&z.f.ActionOrderMode!=6
+      &&z.f.CommanderPersonId<w.Persons.Length&&w.Persons[z.f.CommanderPersonId].ForceId==19);
+ int Gap19(int i,int x,int y)=>Math.Max(Math.Abs(w.Fleets[i].PosX-x),Math.Abs(w.Fleets[i].PosY-y));
