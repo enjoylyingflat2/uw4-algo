@@ -1,0 +1,45 @@
+# 29c6531. After africa-lubeck-jamaica-military-market-29c6.patch add --africa-jamaica-to-havana-terminal.
+# East jog failed without combat t119241 at 11736/7782; west line avoids stall and stops on real naval encounter t117808.
+# Havana remains sole #18 holding 5%. No berth, final plan or extinction asserted.
+# Runtime SHA256 d7f2c11a3edff5b9fbb3e5a3b56bc91dfd1204e8c9385749d724a27d98ff5bde.
+--- a/Program.cs
++++ b/Program.cs
+@@ -3882,6 +3882,30 @@
+         if(PendingRumor(havana)!=null||!Berth(santo)||!Keep()||Mode(foe)!=2||Mode(other)!=0)return;
+         if(Sh(havana)>=h0||Total(havana)>=100){Stop("Havana single real settlement created no current market vacancy; not reissued");return;}
+         Fill();if(!Berth(santo))return;
++        void HavanaTerminalFromJamaica(){
++            bool OnlyHavana()=>Enumerable.Range(0,w.Towns.Length).All(t=>t==havana||Sh(t)==0);
++            if(!Berth(jamaica)||!Keep()||Mode(foe)!=2||!OnlyHavana()||Sh(havana)<=0)return;
++            Fill();if(!Berth(jamaica))return;
++            SafeHop(havana,"哈瓦那",new[]{(11480,8088),(11336,8120),(10776,7832),(10480,7576),(10448,7464),(10688,7312),(10792,7344),(10840,7400),(10856,7416)});
++            Ledger("terminal Havana actual approach from Jamaica");
++            if(!Berth(havana)||!Keep()||Mode(foe)!=2||!OnlyHavana()||EnemyShare(havana,w.PlayerForceId)<=0)return;
++            void Floor(){var m=SqueezeEnemyAtPort(havana,foe,2);if(s.Pending.Screen==ScreenId.TradeMenu)Do(new SelectTradeMenu(3));Ledger($"Havana terminal current market {m}, true extinct {Gone()}");}
++            Floor();if(Gone()||!Berth(havana)||!Keep()||Sh(havana)>2||!Move(nav,office))return;
++            int Venue(uint at){var c=Uw4.Core.Time.Calendar.At(at);var t=w.Towns[havana];return (int)((t.EconomyDev+t.MilitaryDev+havana*7+47*(at/(48*365)+c.MonthIndex+c.DayInMonth))%600);}
++            int first=Enumerable.Range(0,11).Where(i=>Uw4.Core.Time.Calendar.At(w.WorldTick+(uint)(i*48)).MonthIndex==Uw4.Core.Time.Calendar.At(w.WorldTick).MonthIndex&&Skill()>Venue(w.WorldTick+(uint)(i*48))).DefaultIfEmpty(-1).First();
++            Console.WriteLine($"HAVANA final live venue staff {Skill()}, threshold {Seed(havana)}, opening delay {first}, angry {(w.Towns[havana].TownFlags&4)!=0}");
++            if(first<0||Skill()<150||(w.Towns[havana].TownFlags&4)!=0)return;
++            for(int i=0;i<first;i++)if(!Berth(havana)||!Keep()||!Night(havana))return;
++            if(Sh(havana)>2){Floor();if(Gone())return;}
++            if(!Berth(havana)||!Keep()||!OnlyHavana()||Sh(havana)>2||Skill()<=Seed(havana)||!Rumor(havana))return;
++            var due=PendingRumor(havana)?.ExpireTick??0;
++            for(int i=0;i<13&&due!=0&&PendingRumor(havana)!=null&&w.WorldTick<=due+48&&!Gone();i++){
++                if(!Berth(havana)||!Keep()||!OnlyHavana())return;
++                if(Sh(havana)>2){uint prev=w.WorldTick;Floor();if(w.WorldTick==prev)break;}
++                else if(!Night(havana))break;
++            }
++            Ledger($"single genuine last-share settlement, pending {PendingRumor(havana)!=null}, true extinct {Gone()}, recent "+string.Join("|",s.DialogLog.TakeLast(6).Select(x=>x.Text)));
++        }
+         if(args.Contains("--africa-havana-immediate")){
+             if(!Berth(santo)||Mode(foe)!=2||Mode(other)!=0||Sh(havana)<=0||Total(havana)>=100)return;
+             (int,int)[] direct=new[]{(12280,7992),(11976,8088),(11688,7976),(11800,7736),(11224,7432),(10888,7384),(10872,7400),(10856,7416)};
+@@ -3978,6 +4002,7 @@
+                         if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
+                         if(s.Pending.Screen==ScreenId.PalaceMenu)Do(new ChooseMenuItem(7));
+                         Ledger($"Jamaica actual military market t{tick}->{w.WorldTick}, paid {spend}, #18 {rivalBefore}->{Sh(jamaica)}, neutral #19 {neutralBefore}->{EnemyShare(jamaica,other)}, own {ownBefore}->{EnemyShare(jamaica,w.PlayerForceId)}, angry {(w.Towns[jamaica].TownFlags&4)!=0}, whole extinction {Gone()}");
++                        if(args.Contains("--africa-jamaica-to-havana-terminal"))HavanaTerminalFromJamaica();
+                         return;
+                     }
+                     int before19=EnemyShare(jamaica,other);
