@@ -1,0 +1,105 @@
+# 伍丁 B367 a2668fef：速度比較，提前送達戰書後只驗一個資本市場。
+# 先套 med-early-force19-stjohn-neutral.patch 與前置；加 --med-fast19-timed-rewar。
+# t135246 真泊哈瓦那，送戰書（期限 t135726），利用航程重疊期限。
+# t135873 真靠聖約翰且已真交戰；一筆正常投資 t135921 #63敵20→3、保底3。
+# 全局敵股只淨減63→57：#62=16、#63=3、#64=12、#66=14、#70=12。
+# #65/#67/#68仍0、五證與E121在；#23 距146且朝本港，安全停泊。
+# 無新增海戰，未完成另外兩個港口市場、未到E88。此為重新宣戰的速度比較，非中立終局。
+# replay log SHA-256: 57b78353fbba0ff107e959d93b2cf700669f908cda2c43192892893fbdeecb28
+--- a/checks/core-wooding-live-journey/Program.cs
++++ b/checks/core-wooding-live-journey/Program.cs
+@@ -8,7 +8,7 @@
+ using Uw4.Core.Persistence;
+ 
+ bool first19Scout=false, first19Approach=false, first19TrujilloExterior=false;
+-bool medPortoWest = false, medAllowOnly38 = false, medTrujilloGap = false;
++bool medPortoWest = false, medAllowOnly38 = false, medTrujilloGap = false, medRewarSail = false;
+ bool santoDeclareEast62=false; bool santoResume70=false; int resume70LastX=-1,resume70LastY=-1,resume70Stalled=0,resume70Close=0,resume70OldGap=-1; bool santoFinal67=false; int p67FinalX=-1,p67FinalY=-1,p67FinalStill=0; bool santoProbe67=false; int p67LastX=-1,p67LastY=-1,p67Stalled=0; bool santoBerth66After=false; bool santoProbe64From66=false; int j64LastX=-1,j64LastY=-1,j64Still=0; bool santoNorth65=false; int nn65LastX=-1,nn65LastY=-1,nn65Still=0,nn65PrevDx=-1,nn65PrevDy=-1,nn65Separate=0; bool jRepResumeEast=false; int jamaicaRepairPort=-1,jRepPX=-1,jRepPY=-1,jRepStill=0; bool merida68=false; int mStill=0,mX=-1,mY=-1; bool post64Final43=false; bool post64WetExit=false; bool post64CrossGuard=false; int post64X38=-1,post64Y38=-1,post64Dx38=-1,post64Dy38=-1; bool post64AcceptRegain=false; int truePortAfter23=-1, truePortPX=-1, truePortPY=-1, truePortStall=0; bool postThirdKnownBefore=false, postThirdDiscoverLogged=false; bool santoFirst65=false; int p65Stasis=0,p65PrevX=-1,p65PrevY=-1; bool santoProbe66=false; int p66LastX=-1,p66LastY=-1,p66Stalled=0; bool santoNorth70=false; int north70Progress=0,north70LastX=-1,north70LastY=-1; bool santoEastTip70=false; int eastOldX=-1,eastOldY=-1,eastStasis=0; bool santoSequential19=false; bool santoJuly41Approach=false; int julyPriorX=-1,julyPriorY=-1,julyStaticFrames=0; bool santoHigh62=false,santoObservedWest=false; int santoHighOldX=12296,santoHighOldY=7976,santoLastX=12296,santoLastY=7976,santoPrevX=-1,santoPrevY=-1,santoStasis=0; bool santo22Quiet62=false,santo22ObservedLeave=false; bool santo22Approach=false; bool santoJamaicaLane=false; int laneLastX=-1,laneEastTicks=0; bool santoSide1NextGuard=false; int santoStill=0,santoPriorX=-1,santoPriorY=-1; bool saekiActive=false; bool fiveIndiaActive=false; bool neutralSaintJohnStage=false; bool earlyE88SafeSail=false; bool earlySelect41=false; bool earlyHavanaVacancy=false; bool earlySanJuanWindow=false;
+ bool newWorldRetreatActive=false;
+ bool newWorldReturning=false;
+@@ -4505,6 +4505,66 @@
+         if(s.Pending.Screen==ScreenId.PlanMenu)Do(new ChooseMenuItem(10));
+     }
+     if(s.Pending.Screen==ScreenId.TavernMenu)Do(new SelectTavernMenu(4));
++    if(args.Contains("--med-fast19-timed-rewar"))MedSpeed19Redeclare(office,nav);
++
++}
++
++void MedSpeed19Redeclare(int office,int nav)
++{
++    const int f=19;
++    bool Dock(int p)=>fleet.CurrentTownId==p&&(fleet.NavigationFlags&8)==0&&s.Pending.Screen==ScreenId.TownSceneView;
++    bool Stable()=>w.Forces[18].CapitalTownId==98&&ReadyForE88()&&gold.DiplomaticStates[f] is 0 or 2;
++    string Holdings()=>string.Join("|",Enumerable.Range(0,w.Towns.Length).Where(p=>EnemyShare(p,f)>0)
++                        .Select(i=>$"{i}:{EnemyShare(i,f)}/{EnemyShare(i,w.PlayerForceId)}/floor{EnemyMarketFloor(i,f)}"));
++    void Sample(string label)=>Console.WriteLine($"MED REWAR19 {label} t{w.WorldTick} {fleet.PosX}/{fleet.PosY} port{fleet.CurrentTownId}/{fleet.NavigationFlags} UI{s.Pending.Screen}, relation{gold.DiplomaticStates[f]}, cap {w.Forces[f].CapitalTownId}, holds {Holdings()}, E121/five {ReadyForE88()}; fleet "+
++        string.Join("|",MedActive19().Select(z=>$"{z.i}:{z.f.PosX}/{z.f.PosY}/nav{z.f.NavigationFlags}/m{z.f.ActionOrderMode}->{z.f.ActionTargetTownId}")));
++    if(!Dock(63)||!Stable()||gold.DiplomaticStates[f]!=0||w.Forces[f].CapitalTownId!=63||w.FlagshipCabinPersonIds[office]!=21||w.FlagshipCabinPersonIds[nav]!=236)return;
++    Sample("actual neutral baseline");
++    Do(new OpenDeck());if(s.Screen.Panel is DeckPanel {Personnel:false})Do(new DeckOp(DeckOpKind.ToggleMode));
++    Do(new DeckOp(DeckOpKind.Slot,office));if(s.Screen.Panel is not DeckPanel moved||moved.HeldPersonId!=21)return;
++    Do(new DeckOp(DeckOpKind.Slot,nav));Do(new DeckOp(DeckOpKind.Leave));if(w.FlagshipCabinPersonIds[nav]!=21)return;
++    (int,int)[] north={(10872,7400),(11016,7384),(11112,7400),(11912,7576),(12464,7608),(12464,7864),(12648,7912)};
++    bool Go(int origin,int p,string name,(int,int)[] path){
++       if(s.Pending.Screen==ScreenId.TradeMenu)Do(new SelectTradeMenu(3));
++       if(!Stable()||!Dock(origin)||EnemyShare(p,w.PlayerForceId)<=0)return false;
++       if(gold.DiplomaticStates[f]==2&&MedActive19().Any(z=>Gap19(z.i,fleet.PosX,fleet.PosY)<155))return false;
++       Do(new EnterFacility(3));while(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId is 54 or 962 or 99)Answer(s.Pending.MsgId==54);
++       if(s.Pending.Screen==ScreenId.PierMenu)Do(new SelectPierMenu(3));
++       medRewarSail=true;earlyE88SafeSail=true;earlyHavanaVacancy=true;
++       try{Hop(p,name,path,maneuver:true,maxTicks:1600);}
++       finally{medRewarSail=false;earlyE88SafeSail=false;earlyHavanaVacancy=false;}
++       Sample("actual approach "+p);return Stable()&&Dock(p);
++    }
++    if(!Go(63,61,"哈瓦那",north.Reverse().Append((10856,7416)).ToArray())||gold.DiplomaticStates[f]!=0)return;
++    var east=w.TownStatics[63];
++    bool Lane()=>new[]{62,63,64}.All(p=>EnemyShare(p,w.PlayerForceId)>=65)&&MedActive19().All(z=>
++        Gap19(z.i,east.SeaEntryX,east.SeaEntryY)>=330&&(!(z.f.ActionTargetTownId is 62 or 63 or 64)||Gap19(z.i,east.SeaEntryX,east.SeaEntryY)>=680));
++    if(!Lane()){Sample("no viable timing for declaration");return;}
++    Do(new EnterFacility(5));if(s.Pending.Screen!=ScreenId.GuildMenu||s.Pending.MenuOptions?.Any(q=>q.Index==2&&q.Enabled)!=true)return;
++    Do(new SelectGuildMenu(2));if(s.Pending.Screen!=ScreenId.LetterMenu||s.Pending.MenuOptions?.Any(q=>q.Index==4&&q.Enabled)!=true)return;
++    Do(new ChooseMenuItem(4));
++    if(s.Pending.Screen!=ScreenId.SelectForceView||s.Screen.Panel is not SelectListPanel r||!r.Ids.Contains(f))return;
++    Do(new ChooseMenuItem(Array.IndexOf(r.Ids.ToArray(),f)));
++    Console.WriteLine($"MED REWAR19 actual public notice selected t{w.WorldTick}: {s.Pending.Text}");
++    if(s.Pending.Kind!=PendingKind.YesNo||s.Pending.Text?.Contains("埃斯康特")!=true)return;
++    Yes();if(s.Pending.Screen==ScreenId.LetterMenu)Do(new ChooseMenuItem(6));
++    if(s.Pending.Screen==ScreenId.GuildMenu)Do(new SelectGuildMenu(5));if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
++    var filed=w.SchemeSlots.FirstOrDefault(q=>q.Kind==4&&q.ForceA==w.PlayerForceId&&q.ForceB==f);if(filed==null)return;
++    uint due=filed.ExpireTick;Console.WriteLine($"MED REWAR19 actual due {due}");
++    if(!Go(61,63,"聖約翰",north.Append((12664,7928)).ToArray()))return;
++    while(gold.DiplomaticStates[f]==0&&filed.Kind==4&&w.WorldTick<=due+48&&Dock(63)&&Stable()){
++        if(MedActive19().Any(z=>Gap19(z.i,fleet.PosX,fleet.PosY)<160)){Sample("arrival clear but no safe war launch");return;}
++        var t=w.WorldTick;Do(new EnterFacility(8));if(s.Pending.Screen!=ScreenId.InnMenu)return;
++        Do(new SelectInnMenu(0));if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==1387)Yes();
++        if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
++        if(s.Pending.Screen==ScreenId.InnMenu)Do(new SelectInnMenu(2));if(w.WorldTick!=t+48)return;
++    }
++    if(gold.DiplomaticStates[f]!=2||!Dock(63))return;
++    var a=SqueezeEnemyAtPort(63,f,3);Console.WriteLine($"MED REWAR19 actual Saint John market {a}");Sample("capital after market");
++    if(a.After>a.Floor||!Go(63,62,"聖多明尼加",new[]{(12648,7912),(12488,7928),(12328,8040),(12296,8016),(12296,7976)}))return;
++    var b=SqueezeEnemyAtPort(62,f,3);Console.WriteLine($"MED REWAR19 actual Santo market {b}");Sample("Santo after market");
++    if(b.After>b.Floor||!Go(62,64,"牙買加",new[]{(12280,7992),(11976,8088),(11640,8104),(11496,8040),(11480,8024)}))return;
++    var c=SqueezeEnemyAtPort(64,f,3);Console.WriteLine($"MED REWAR19 actual Jamaica market {c}");Sample("final three-market ledger");
+ }
+ IEnumerable<(Uw4.Data.Fleet f,int i)> MedActive19()=>w.Fleets.Select((f,i)=>(f,i)).Where(z=>(z.f.NavigationFlags&1)==0&&z.f.ActionOrderMode!=6
+      &&z.f.CommanderPersonId<w.Persons.Length&&w.Persons[z.f.CommanderPersonId].ForceId==19);
+@@ -7485,6 +7545,9 @@
+     int idx=0;
+     for(int n=0;n<maxTicks;n++)
+     {
++        if(medRewarSail&&s.Pending.Screen==ScreenId.OceanSceneView&&gold.DiplomaticStates[19]==2&&MedActive19().Any(z=>Gap19(z.i,fleet.PosX,fleet.PosY)<132)){
++            Console.WriteLine($"MED REWAR19 active range stop t{w.WorldTick} at {fleet.PosX}/{fleet.PosY}, intended {id}");return;
++        }
+         if(medPortoWest&&s.Pending.Screen==ScreenId.OceanSceneView){
+             var foes=MedActive19().ToArray();
+             var sea=s.Screen.Ocean;
+@@ -8123,7 +8186,7 @@
+             azores=false;if(id==63&&args.Contains("--atlantic-after-five"))idx=5;else if(idx==1)idx++;
+             continue;
+         }
+-        if(args.Contains("--med-fast19-porto-foothold")&&(id==67||medPortoWest)&&s.Pending.MsgId==382&&s.Pending.Text?.Contains("埃斯康特")==true)
++        if(args.Contains("--med-fast19-porto-foothold")&&(id==67||medPortoWest||medRewarSail)&&s.Pending.MsgId==382&&s.Pending.Text?.Contains("埃斯康特")==true)
+         {Console.WriteLine($"MED FAST19 Porto actual optional truce declined t{w.WorldTick}: {s.Pending.Text}");Answer(false);continue;}
+         if((saekiActive&&s.Pending.Text?.Contains("馬尼拉")==true)||s.Pending.MsgId==99||s.Pending.MsgId is >=70 and <=76||id==41&&s.Pending.Text?.Contains("巴斯拉")==true)
+         {Answer(false);continue;}
