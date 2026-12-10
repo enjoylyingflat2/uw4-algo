@@ -3782,11 +3782,72 @@ void SantoCoverOverlap()
       }
     }
     Result();
+    if(args.Contains("--santo-cover-win")&&s.Pending.Screen==ScreenId.NavalBattleView)SantoCoverWin();
     void Result(){
         var v=s.Screen.NavalBattle;
         Console.WriteLine($"SANTO OVERLAP end t{from}->{w.WorldTick}, actual UI {s.Pending.Screen} kind {s.Pending.Kind}, message {s.Pending.MsgId} {s.Pending.Text}, main {fleet.PosX}/{fleet.PosY} d{PD()} berth {fleet.CurrentTownId}/nav{fleet.NavigationFlags}; proxy {proxy.PosX}/{proxy.PosY}/nav{proxy.NavigationFlags}, order {proxy.ActionOrderMode}->{proxy.ActionTargetTownId}, home {proxy.CurrentTownId}; #41 {w.Fleets[41].PosX}/{w.Fleets[41].PosY} d{EnemyDist(41)}, #22 {w.Fleets[22].PosX}/{w.Fleets[22].PosY} d{EnemyDist(22)}, town ours {EnemyShare(62,w.PlayerForceId)}, #19 {gold.DiplomaticStates[19]}, target/original {w.TargetOrRetreatFleetId}/{w.PlayerFleetId}, town under fire {w.UnderFireTownId}; loaded "+string.Join("|",v?.Ships.Select(x=>$"{x.Side}:{x.FleetId}/{x.ShipSlot}/{x.Durability}/{x.SailorCount}")??[]));
     }
 }
+void SantoCoverWin()
+{
+    if(w.WorldTick!=127029||s.Pending.Screen!=ScreenId.NavalBattleView||w.TargetOrRetreatFleetId!=w.PlayerFleetId||w.UnderFireTownId!=98||gold.DiplomaticStates[18]!=2||gold.DiplomaticStates[19]!=0||EnemyShare(62,w.PlayerForceId)<=0)return;
+    var view=s.Screen.NavalBattle!;
+    var group=view.Ships.Where(q=>q.Side is 2 or 3).ToArray();
+    if(group.Length!=2||group.Any(q=>q.FleetId!=41)||!view.Ships.Any(q=>q.Side==1&&q.FleetId==63&&q.Durability==70&&q.SailorCount==164))return;
+    var own=w.Ships[fleet.ShipInstanceIds[0]];
+    var ctx=new Uw4.Core.Rules.RuleContext(w,data.Texts,null!,GameOptions.Original);
+    var crew=new Uw4.Core.Rules.CrewRules(ctx);
+    int gunner=crew.FindFlagshipRolePerson(9),gun=new Uw4.Core.Rules.AbilityRules(ctx).GetRoleStat(9,6,0);
+    int maxRange=(data.Texts.Battle.Cannon(own.CannonId)?.BaseRange??0)+(gun<=100?-12:gun<=300?gun/75:gun/30);
+    if(gunner!=21||maxRange<98||!ReadyForE88())return;
+    var active=w.Fleets[63];
+    string LiveShips(Uw4.Data.Fleet fl)=>string.Join("|",fl.ShipInstanceIds.Where(j=>j<100).Select(j=>$"{j}:{w.Ships[j].Durability}/{w.Ships[j].SailorCount}/{w.Ships[j].Water}/{w.Ships[j].Food}"));
+    string TownShares()=>string.Join(" ",new[]{61,62,63,64}.Select(i=>$"{i}:"+string.Join("|",w.Towns[i].ForceShares.Select(z=>$"{z.ForceId}={z.SharePercent}"))));
+    Console.WriteLine($"SANTO SIDE1 #41 actual before t{w.WorldTick}, ships {LiveShips(fleet)} aux {LiveShips(active)}; towns {TownShares()}");
+    int e0=group.Sum(x=>x.Durability), hp0=own.Durability, c0=own.SailorCount, seen=s.EventScans.Count, hav0=EnemyShare(61,18);uint tick=w.WorldTick;
+    var chart=s.Screen.Ocean?.Chart;
+    int broad=0,fired=0,lastReload=-1,frames=0;double min=1e5;string stop="timebox";
+    int horizon=1080;
+    for(;frames<horizon&&s.Pending.Screen==ScreenId.NavalBattleView;frames++){
+       var v=s.Screen.NavalBattle!;var me=v.Ships.First(x=>x.FleetId==w.PlayerFleetId&&x.MobileSlot==0);
+       var alive=v.Ships.Where(q=>q.FleetId==41&&q.Durability>0&&q.BattleState is not(4 or 5 or 6)).ToArray();
+       if(alive.Length==0)break;
+       var nearest=alive.MinBy(q=>(q.FineX-me.FineX)*(q.FineX-me.FineX)+(q.FineY-me.FineY)*(q.FineY-me.FineY))!;
+       double dx=nearest.FineX-me.FineX,dy=nearest.FineY-me.FineY,r=Math.Sqrt(dx*dx+dy*dy);
+       min=Math.Min(r,min);
+       int b=(int)Math.Round(Math.Atan2(dx,-dy)*128/Math.PI)&255;
+       var support=v.Ships.FirstOrDefault(q=>q.Side==1&&q.FleetId==63);
+       if(r<48||me.Durability<80||me.SailorCount<85||v.Ships.Count(q=>q.Side==0&&q.Durability>0&&q.BattleState is not(4 or 5 or 6))!=5
+          ||support==null||support.Durability<52||support.SailorCount<115||support.BattleState is 4 or 5 or 6||v.Ships.Any(q=>(q.Side is 2 or 3)&&q.FleetId!=41)||gold.DiplomaticStates[19]!=0){
+           stop=$"reserve/close-range guard self {me.Durability}/{me.SailorCount}, ally {support?.Durability}/{support?.SailorCount}, nearest {r:F1}";break;
+       }
+       bool aligned=Math.Abs(Signed(b-me.Heading)) is >=32 and <=96;
+       if(r<=maxRange&&aligned)broad++;
+       int reload=w.BattleGuns[0].ReloadCounter;
+       if(lastReload>reload)fired++;
+       lastReload=reload;
+       int steer=Enumerable.Range(0,32).Select(x=>x*8).MaxBy(h=>{
+          double theta=h*Math.PI/128,nx=me.FineX+25*Math.Sin(theta),ny=me.FineY-25*Math.Cos(theta);
+          if(chart?.CellClass((int)nx/16,(int)ny/16)==2)return -1e6;
+          double near=alive.Min(z=>Math.Sqrt(Math.Pow(z.FineX-nx,2)+Math.Pow(z.FineY-ny,2)));
+          int turn=Math.Abs(Signed(h-me.Heading)),aspect=Math.Abs(Signed(b-h));
+          return r<75?near*6-turn*.9:r>maxRange+12?(-Math.Abs(near-86)*4-turn*.55):-Math.Abs(near-88)*6-Math.Abs(aspect-78)*.5-turn*.60;
+       });
+       var o=s.Screen.Ocean;
+       if(o!=null){
+          if(o.Anchored)Do(new ToggleAnchor(false));
+          if(o.HalfSail)Do(new ToggleHalfSail(false));
+          int trim=Math.Clamp(Signed(o.WindAngle-me.Heading)/2,-48,48)/4*4,sail=Signed(o.SailAngle);
+          if(trim!=sail)Do(new TurnSail(sail>trim?-4:4));
+       }
+       if(frames%45==0)Console.WriteLine($"SANTO SIDE1 #41 ranged f{frames} t{w.WorldTick}, r {r:F1}, heading {me.Heading}->{steer}, usable frames {broad}, reload resets {fired}, self {me.Durability}/{me.SailorCount}, ally {support.Durability}/{support.SailorCount}, foeHP {alive.Sum(q=>q.Durability)}");
+       var a=s.Submit(new SailStep(1,Heading:steer,BattleFrames:1));Need(a.Accepted,"ranged public frame");
+       for(int m=0;s.Pending.Kind==PendingKind.EventDialog;m++)Need(m<350&&s.Submit(new AdvanceDialog()).Accepted,"ranged dialog");
+    }
+    Console.WriteLine($"SANTO SIDE1 #41 ranged RESULT t{tick}->{w.WorldTick}, {stop}, frames {frames}, min {min:F1}, effective window {broad}, reload resets {fired}, own {hp0}/{c0}, foe initial {e0}, screen {s.Pending.Screen}, new scans "+string.Join("|",s.EventScans.Skip(seen).Where(x=>x.Kind==2).Select(x=>$"{x.W2}/{x.W3}"))+$"; Havana #18 {hav0}->{EnemyShare(61,18)}; #62 now {EnemyShare(62,18)}, #63 now {EnemyShare(63,18)}, capital #18 {w.Forces[18].CapitalTownId}; final "+string.Join("|",s.Screen.NavalBattle?.Ships.Select(x=>$"{x.FleetId}:{x.Durability}/{x.SailorCount}")??[]));
+    Console.WriteLine($"SANTO SIDE1 #41 actual after t{w.WorldTick}, ships {LiveShips(fleet)} aux {LiveShips(active)} proxy nav{active.NavigationFlags} order {active.ActionOrderMode}->{active.ActionTargetTownId}; towns {TownShares()}; #41 nav{w.Fleets[41].NavigationFlags}, #18 capital {w.Forces[18].CapitalTownId}, #19 {gold.DiplomaticStates[19]}, proofs {ReadyForE88()}");
+}
+
 void E88EarlySanto()
 {
     int Total(int t)=>w.Towns[t].ForceShares.Where(x=>x.ForceId!=26).Sum(x=>(int)x.SharePercent);
