@@ -1,0 +1,43 @@
+# Apply after africa-lubeck-first-18-market-4e0a.patch; add --africa-lubeck-santo-first.
+# Core 4e0aa922, actual two-market route. At t113374 #22 and #41 both west/distant
+# targeting Havana. Ordinary approach to Santo; actual pure port-defense #62
+# screen t113532 with no enemy ships, led to surrender t113963 and own10/#18 88.
+# True physical berth t114032; five public legal investments t114272 produce
+# #62 88→0 and still #63=0. Prior equivalent early route t117417 (−3145 ticks
+# /65.52 game days at this checkpoint only).
+# #18 still holds Havana100 + Jamaica20. #19 continues neutral Jamaica80;
+# five, E223 and E121/#187 all intact. No blue-water fight/retreat/second war.
+# SHA-256 06449d72f350f10c99fb1285b086529446fed621d68d1c57c55a03dda326270b.
+--- a/checks/core-wooding-live-journey/Program.cs
++++ b/checks/core-wooding-live-journey/Program.cs
+@@ -3790,6 +3790,21 @@
+     var market=SqueezeEnemyAtPort(sj,foe,5);
+     if(s.Pending.Screen==ScreenId.TradeMenu)Do(new SelectTradeMenu(3));
+     Ledger($"actual #18-only first shore market {old}->{EnemyShare(sj,foe)}, {market}");
++    if(args.Contains("--africa-lubeck-santo-first")&&Berth(sj)&&Keep()&&Mode(foe)==2&&EnemyShare(sj,foe)==0){
++        const int santo=62;
++        var port=w.TownStatics[santo];
++        int Gap(int q)=>Math.Max(Math.Abs(w.Fleets[q].PosX-port.SeaEntryX),Math.Abs(w.Fleets[q].PosY-port.SeaEntryY));
++        var f22=w.Fleets[22];var f41=w.Fleets[41];
++        bool west=new[]{22,41}.All(i=>(w.Fleets[i].NavigationFlags&1)!=0||w.Fleets[i].ActionTargetTownId==havana&&w.Fleets[i].PosX<port.SeaEntryX-600&&Gap(i)>600);
++        Console.WriteLine($"AFRICA EARLY18 Santo porch: #22/#41 gaps {Gap(22)}/{Gap(41)}, actual targets {f22.ActionTargetTownId}/{f41.ActionTargetTownId}, no fleet fire plan {west}; known {(w.Towns[santo].TownFlags&2)!=0}, own {EnemyShare(santo,w.PlayerForceId)}, foe {EnemyShare(santo,foe)}, mil {w.Towns[santo].MilitaryDev}");
++        if(!west){Stop("Santo live west-window absent, no blind displacement");return;}
++        Fill();
++        if(!Berth(sj)||!Keep())return;
++        int battleCount=s.EventScans.Count;
++        E88EarlySanto();
++        Stop("after single Santo shore-first gate, no second war or blue-water inputs");
++        Console.WriteLine("AFRICA EARLY18 Santo actual encounter exits after market "+string.Join("|",s.EventScans.Skip(battleCount).Where(q=>q.Kind==2).Select(q=>$"{q.W2}/{q.W3}")));
++    }
+ }
+ 
+ void E88EarlyMarket()
+@@ -6611,7 +6626,7 @@
+         if(s.Pending.Screen==ScreenId.NavalBattleView){
+           var after=s.Screen.NavalBattle!.Ships.Where(x=>x.Side is 2 or 3).ToArray();
+           Console.WriteLine("EARLY E88 Santo after-city gate "+string.Join("|",after.Select(x=>$"{x.FleetId}:{x.Durability}/{x.SailorCount}")));
+-          if(!args.Contains("--e88-early-santo-retreat")||after.Length!=2||after.Any(x=>x.FleetId!=41)||w.UnderFireTownId!=98||!E88Retreat41())return;
++          if(args.Contains("--africa-lubeck-santo-first")||!args.Contains("--e88-early-santo-retreat")||after.Length!=2||after.Any(x=>x.FleetId!=41)||w.UnderFireTownId!=98||!E88Retreat41())return;
+           earlyE88SafeSail=true;
+           try{
+             if(s.Screen.Ocean?.Anchored==true)Do(new ToggleAnchor(false));
