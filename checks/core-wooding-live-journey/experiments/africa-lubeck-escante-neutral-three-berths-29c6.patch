@@ -1,0 +1,27 @@
+# 29c6531; after current Escante docking-block/lure work, use the #70→#66 flags and add --africa-escante-merida-accept-truce.
+# Real ceasefire accepted t121488, #19 neutral. True Merida121566, Veracruz121811 (both 100% #19, zero vacancy), Jamaica122185 (ours14 vs #19 86).
+# Zero fleet/port fights on this leg; no high-share transfer and no new complete run. Output SHA256 0f5ba0f2a497f752b0ed6d67bc6182815673b46fd6437770259d42f2ed8ae150.
+--- a/Program.cs
++++ b/Program.cs
+@@ -4089,6 +4089,21 @@
+                                Ledger($"Escante #66 actual real berth after city at {fleet.PosX}/{fleet.PosY}");
+                             }
+                          }
++                         if(args.Contains("--africa-escante-merida-accept-truce")&&Berth(md)&&Keep()&&Gone()&&Mode(other)==0){
++                            Ledger($"Escante actual neutral Merida t{w.WorldTick}, total {Total(md)}, enemy {EnemyShare(md,other)}, own {EnemyShare(md,w.PlayerForceId)}");
++                            if(Total(md)<100&&EnemyShare(md,w.PlayerForceId)==0)GetEmptyShares(md);
++                            if(!Berth(md)||Mode(other)!=0)return;
++                            const int vv=65;
++                            Fill();if(!Berth(md))return;
++                            SafeHop(vv,"委拉克路斯",new[]{(10080,7599),(10170,7549),(9464,7752),(9320,7816),(9304,7832)});
++                            Ledger($"Escante actual neutral Veracruz t{w.WorldTick}, total {Total(vv)}, enemy {EnemyShare(vv,other)}, own {EnemyShare(vv,w.PlayerForceId)}");
++                            if(Berth(vv)&&Keep()&&Mode(other)==0&&Total(vv)<100&&EnemyShare(vv,w.PlayerForceId)==0)GetEmptyShares(vv);
++                            if(!Berth(vv)||Mode(other)!=0)return;
++                            Fill();if(!Berth(vv))return;
++                            SafeHop(jamaica,"牙買加",new[]{(9320,7816),(9464,7752),(10040,7544),(10168,7528),(10696,7624),(11432,8104),(11480,8024)});
++                            Ledger($"Escante actual neutral Jamaica t{w.WorldTick}, total {Total(jamaica)}, enemy {EnemyShare(jamaica,other)}, own {EnemyShare(jamaica,w.PlayerForceId)}");
++                            return;
++                         }
+                          if(!Berth(md)||!Keep()||!Gone()||Mode(other)!=2)return;
+                          if(Total(md)<100&&EnemyShare(md,w.PlayerForceId)==0)GetEmptyShares(md);
+                          if(Berth(md)&&EnemyShare(md,w.PlayerForceId)>0){
