@@ -1035,6 +1035,73 @@ WestHop(0,"倫敦",new[]{(20936,3992),(20472,3992),(20136,4280)}); Do(new EnterF
         Need(Four()&&w.Persons[37].ForceId==w.PlayerForceId&&Have(175)&&s.PlayedEvents.Contains(254),"four proofs retained, Alexandria #37/#175");
         Console.WriteLine($"FOUR ALEX t{w.WorldTick}: E107 {s.PlayedEvents.Contains(107)}, E108 {s.PlayedEvents.Contains(108)}, E253 {s.PlayedEvents.Contains(253)}, E254 {s.PlayedEvents.Contains(254)}, #37 true, #175 {Have(175)}, #182 {Have(182)}, four proofs {Four()}.");
         Log("Four proofs Alexandria");
+        if(args.Contains("--med-proof-after-four"))MedAfterFour();
+        void MedAfterFour()
+        {
+            if(s.Pending.Screen!=ScreenId.TownSceneView)Do(new LeaveFacility());
+            var init=w.WorldTick;
+            Do(new EnterFacility(2));
+            while(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId is 947 or 99)Answer(s.Pending.MsgId==947);
+            if(s.Pending.Screen==ScreenId.ShipyardMenu)Do(new SelectShipyardMenu(5));
+            Do(new EnterFacility(4));
+            if(s.Pending.Screen==ScreenId.TavernMenu)
+            {
+                Do(new SelectTavernMenu(1));if(s.Pending.Kind==PendingKind.YesNo)Yes();
+                if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
+                Do(new SelectTavernMenu(2));Yes();
+                for(int n=0;n<16&&s.Pending.Kind==PendingKind.YesNo;n++)Answer(s.Pending.MsgId!=99&&n<5);
+                if(s.Pending.Kind==PendingKind.CrewAlloc)
+                {
+                    var cp=s.Screen.CrewAlloc!;
+                    var count=cp.Target;
+                    var plan=cp.Rows.Select(r=>Math.Min(r.Capacity,Math.Min(105,cp.Target/cp.Rows.Count))).ToArray();
+                    foreach(var x in cp.StepsTo(plan))Do(x);
+                    Do(new ConfirmCrewAlloc());if(s.Pending.Kind==PendingKind.YesNo)Yes();
+                }
+                if(s.Pending.Screen==ScreenId.TavernMenu)Do(new SelectTavernMenu(4));
+            }
+            Log($"MED preparation {init} ready");
+            void Report()
+            {
+                Need(Four(),"previous four proofs remain through the Mediterranean");
+                var scan44=string.Join("|",s.EventScans.Where(x=>x.Kind==2&&x.W3==44).Select(x=>$"{x.W2}/{x.W3}"));
+                Console.WriteLine($"MED CONTACT t{w.WorldTick} E31={s.PlayedEvents.Contains(31)} E12={s.PlayedEvents.Contains(12)} #182={Have(182)} seen44results={scan44}");
+            }
+            WestHop(20,"克里特",new[]{(22872,6008),(22808,6056)});Report();
+            WestHop(17,"西拉庫薩",new[]{(22648,5976),(22360,6008),(21704,5880)});Report();
+            WestHop(28,"突尼斯",new[]{(21736,5880),(21656,5976),(21320,5848),(21144,5880)});Report();
+            if(!Have(182)&&!Have(156))return;
+            Need(s.PlayedEvents.Contains(31)&&s.PlayedEvents.Contains(12)&&s.EventScans.Any(x=>x.Kind==2&&x.W2==0&&x.W3==44),"proper result 0 over commander44");
+            Do(new EnterFacility(3));Need(s.PlayedEvents.Contains(256)&&Have(156),"real Mediterranean chart #156");
+            if(s.Pending.Screen==ScreenId.TownSceneView)Do(new EnterFacility(3));
+            while(s.Pending.Kind==PendingKind.YesNo)Answer(s.Pending.MsgId==54);
+            Do(new SelectPierMenu(0));Do(new SelectDepartMenu(0));
+            var medPath=new[]{(21264,5880),(21288,6162),(21252,6200),(21136,6216)};
+            int j=0;
+            for(int n=0;n<2600;n++)
+            {
+                var o=s.Screen.Ocean!;
+                Need(o!=null&&o.Water>0&&o.Food>0,"Mediterranean real search coast");
+                int dx=o!.FleetX-21112,dy=o.FleetY-6216;
+                if(dx*dx+dy*dy<=28*28)
+                {
+                    Do(new OpenExplore());Need(s.AnswerYesNo(true).Accepted,"public search choice");
+                    int seen=-1;
+                    for(int k=0;s.Pending.Kind==PendingKind.EventDialog&&k<200;k++){if(s.Screen.FoundItem!=null)seen=s.Screen.FoundItem.ItemId;Need(s.Submit(new AdvanceDialog()).Accepted,"advance Mediterranean found item");}
+                    Need(seen==193&&Four()&&Have(193),"same-world five true proofs");
+                    Console.WriteLine($"MED TRUE PROOF t{w.WorldTick} FoundItem {seen} proofs {string.Join(",",new[]{192,193,194,196,197}.Select(x=>$"{x}:{Have(x)}"))}");
+                    return;
+                }
+                if(n%100==0)Console.WriteLine($"MED SEARCH {n} at {o.FleetX}/{o.FleetY} leg {j}");
+                var pt=medPath[j];if(j<medPath.Length-1&&Math.Abs(pt.Item1-o.FleetX)<=8&&Math.Abs(pt.Item2-o.FleetY)<=8)pt=medPath[++j];
+                int h=(int)Math.Round(Math.Atan2(pt.Item1-o.FleetX,-(pt.Item2-o.FleetY))*128/Math.PI)&255;
+                bool turn=Math.Abs(Signed(h-o.Heading))>=12;if(o.HalfSail!=turn)Do(new ToggleHalfSail(turn));
+                int trim=turn?64:Math.Clamp(Signed(o.WindAngle-h)/2,-40,40)/4*4,sail=Signed(o.SailAngle);
+                if(sail!=trim)Do(new TurnSail(sail>trim?-4:4));
+                Do(new SailStep(1,Heading:h));while(s.Pending.Kind==PendingKind.YesNo)Answer(false);
+            }
+            Need(false,"Mediterranean chart coast search timeout");
+        }
     }
 
     void PrepAlex()
@@ -2097,7 +2164,7 @@ void RunAfricaBattle()
             var enemies=v.Ships.Where(a=>a.Side is 2 or 3 && a.Durability>0&&a.BattleState is not(4 or 5 or 6)).ToArray();
             if(me!=null && enemies.Length!=0)
             {
-                var foe=enemies.FirstOrDefault(a=>a.MobileSlot%5==0)??enemies[0];
+                var foe=enemies.FirstOrDefault(a=>a.MobileSlot%5==0&&args.Contains("--med-proof-after-four")&&w.Fleets[a.FleetId].CommanderPersonId==44)??enemies.FirstOrDefault(a=>a.MobileSlot%5==0)??enemies[0];
                 var near=enemies.MinBy(a=>Dist(a.FineX-me.FineX,a.FineY-me.FineY))!;
                 var r=Dist(foe.FineX-me.FineX,foe.FineY-me.FineY);
                 int b=Bearing(foe.FineX-me.FineX,foe.FineY-me.FineY), off=r>82?24:r<62?90:64;
@@ -2219,8 +2286,18 @@ void Hop(int id,string name,(int X,int Y)[] path,bool maneuver=false,bool fromPi
     if(!atSea)
     {
         if(!fromPier){Do(new EnterFacility(3));if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==54)Yes();}
+        if(args.Contains("--med-proof-after-four")&&Have(192)&&Have(156)&&s.Pending.Screen==ScreenId.TownSceneView)
+        {
+            Do(new EnterFacility(3));
+            while(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId is 54 or 962 or 99)Answer(s.Pending.MsgId==54);
+        }
         Need(s.Pending.Screen==ScreenId.PierMenu,"pier ready");
         Do(new SelectPierMenu(0));Do(new SelectDepartMenu(0));
+    }
+    if(args.Contains("--med-proof-after-four")&&Have(192)&&s.Pending.Screen==ScreenId.NavalBattleView)
+    {
+        Console.WriteLine($"MED FROM PIER t{w.WorldTick}, E31 {s.PlayedEvents.Contains(31)}, commanders "+string.Join(",",s.Screen.NavalBattle!.Ships.Where(x=>x.Side!=0).Select(x=>(int)w.Fleets[x.FleetId].CommanderPersonId).Distinct()));
+        RunAfricaBattle();
     }
     int idx=0;
     for(int n=0;n<maxTicks;n++)
