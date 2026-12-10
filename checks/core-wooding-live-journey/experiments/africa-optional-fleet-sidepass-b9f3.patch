@@ -1,0 +1,99 @@
+# Wooding Africa-only, Core b9f3ae7: true E221/E257 and three proofs.
+# Apply this experimental patch to the canonical first-clear runner and add
+# --africa-optional-fleet-sidepass to its usual first-clear flags (not a new default).
+# Equal Africa map #157 t64187. Baseline forced normal commander47 and59 fights.
+# Variant: Cape public refill t65524; true Karibib t65772, 350 water and food on
+# each of four hulls; Luanda t66139 (baseline 66142). No further naval battle
+# between Sofala map and true FoundItem194 t66952 (baseline t66948, +4 ticks).
+# Existing #196/#197 held. No number is a full-runtime saving. North continuity
+# stopped with stores0/0 t82848 at (21991,3570), before Stockholm.
+# SHA-256 58f3009fcbafa380f0ecc83a5af0d0506dd82ebce8fe06006ba9932675bf7cab.
+# Trade and repairs use only public menus; separation uses observed current
+# motion as a conservative guard, no special prediction or future randomness.
+--- a/checks/core-wooding-live-journey/Program.cs
++++ b/checks/core-wooding-live-journey/Program.cs
+@@ -10,6 +10,8 @@
+ bool first19Scout=false, first19Approach=false, first19TrujilloExterior=false;
+ bool santoDeclareEast62=false; bool santoResume70=false; int resume70LastX=-1,resume70LastY=-1,resume70Stalled=0,resume70Close=0,resume70OldGap=-1; bool santoFinal67=false; int p67FinalX=-1,p67FinalY=-1,p67FinalStill=0; bool santoProbe67=false; int p67LastX=-1,p67LastY=-1,p67Stalled=0; bool santoBerth66After=false; bool santoProbe64From66=false; int j64LastX=-1,j64LastY=-1,j64Still=0; bool santoNorth65=false; int nn65LastX=-1,nn65LastY=-1,nn65Still=0,nn65PrevDx=-1,nn65PrevDy=-1,nn65Separate=0; bool jRepResumeEast=false; int jamaicaRepairPort=-1,jRepPX=-1,jRepPY=-1,jRepStill=0; bool merida68=false; int mStill=0,mX=-1,mY=-1; bool post64Final43=false; bool post64WetExit=false; bool post64CrossGuard=false; int post64X38=-1,post64Y38=-1,post64Dx38=-1,post64Dy38=-1; bool post64AcceptRegain=false; int truePortAfter23=-1, truePortPX=-1, truePortPY=-1, truePortStall=0; bool postThirdKnownBefore=false, postThirdDiscoverLogged=false; bool santoFirst65=false; int p65Stasis=0,p65PrevX=-1,p65PrevY=-1; bool santoProbe66=false; int p66LastX=-1,p66LastY=-1,p66Stalled=0; bool santoNorth70=false; int north70Progress=0,north70LastX=-1,north70LastY=-1; bool santoEastTip70=false; int eastOldX=-1,eastOldY=-1,eastStasis=0; bool santoSequential19=false; bool santoJuly41Approach=false; int julyPriorX=-1,julyPriorY=-1,julyStaticFrames=0; bool santoHigh62=false,santoObservedWest=false; int santoHighOldX=12296,santoHighOldY=7976,santoLastX=12296,santoLastY=7976,santoPrevX=-1,santoPrevY=-1,santoStasis=0; bool santo22Quiet62=false,santo22ObservedLeave=false; bool santo22Approach=false; bool santoJamaicaLane=false; int laneLastX=-1,laneEastTicks=0; bool santoSide1NextGuard=false; int santoStill=0,santoPriorX=-1,santoPriorY=-1; bool saekiActive=false; bool fiveIndiaActive=false; bool neutralSaintJohnStage=false; bool earlyE88SafeSail=false; bool earlySelect41=false; bool earlyHavanaVacancy=false; bool earlySanJuanWindow=false;
+ bool newWorldRetreatActive=false;
++bool africaSidePass=false, africaKaribibServiced=false;
++var africaSeen = new Dictionary<int,(int X,int Y,uint T,double Vx,double Vy)>();
+ bool newWorldReturning=false;
+ var data=BotSession.GameData.Load(args[0]);
+ var s=GameSession.StartAtTitle(data.Texts,GameOptions.Original,new MemorySaveSlotStore(),new FileWorldSource(data.SavesDir),data.Library);
+@@ -680,10 +682,30 @@
+                 if(s.Pending.Screen==ScreenId.PierMenu)Do(new SelectPierMenu(3));
+                 Need(Have(157)&&s.PlayedEvents.Contains(257),"Africa chart #157");
+                 Console.WriteLine($"AFRICA MAP t{w.WorldTick}, E221 {s.PlayedEvents.Contains(221)}, E257 {s.PlayedEvents.Contains(257)}, #157 {Have(157)}.");
++                if(args.Contains("--africa-optional-fleet-sidepass")&&args.Contains("--combine-east-africa")){
++                    bool Town(int port)=>fleet.CurrentTownId==port&&(fleet.NavigationFlags&8)==0&&s.Pending.Screen==ScreenId.TownSceneView;
++                    void Stock(){
++                        Do(new EnterFacility(3));while(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId is 54 or 962 or 99)Answer(s.Pending.MsgId==54);
++                        if(s.Pending.Screen==ScreenId.PierMenu)Do(new SelectPierMenu(3));
++                        Console.WriteLine($"AFRICA SIDEPASS public stocks at #{fleet.CurrentTownId} t{w.WorldTick}: "+string.Join("|",fleet.ShipInstanceIds.Where(i=>i<100).Select(i=>$"{i}:{w.Ships[i].SailorCount}/{w.Ships[i].Water}/{w.Ships[i].Food}")));
++                    }
++                    if(!Town(34))Environment.Exit(0);
++                    Stock();
++                    africaSidePass=true;
++                    Hop(35,"開普敦",new[]{(23912,12784),(24056,12920),(24120,13440),(23640,14000),(23100,14160),(22360,14232),(22168,13912),(22088,13832)},maneuver:true,maxTicks:4000);
++                    if(!Town(35)){Console.WriteLine($"AFRICA SIDEPASS incomplete Cape t{w.WorldTick} {s.Pending.Screen}");Environment.Exit(0);}
++                    Stock();
++                    africaSeen.Clear();
++                    Hop(33,"盧安達",new[]{(21960,13832),(21424,12640),(21592,12560),(21256,12576),(21096,12136),(21160,11960),(21344,11080),(21448,11064)},maneuver:true,radius:5,maxTicks:4200);
++                    if(!Town(33)||!africaKaribibServiced){Console.WriteLine($"AFRICA SIDEPASS incomplete Luanda t{w.WorldTick} {s.Pending.Screen}, Karibib supplied {africaKaribibServiced}");Environment.Exit(0);}
++                    africaSidePass=false;
++                    Stock();
++                }else{
+                 WestHop(35,"開普敦",new[]{(23768,13112),(23048,13816),(22168,13912),(22088,13832)});
+                 if(args.Contains("--combine-east-africa"))
+                     Hop(33,"盧安達",new[]{(21960,13832),(21424,12640),(21592,12560),(21160,11960),(21344,11080),(21448,11064)},maneuver:true,radius:3,maxTicks:7200);
+                 else WestHop(33,"盧安達",new[]{(21960,13832),(21160,11960),(21448,11064)});
++                }
+                 WestHop(73,"聖多美",new[]{(20744,9976)});
+                 WestHop(29,"聖喬治",new[]{(20440,9304)});
+                 WestHop(72,"希拉雷奧湟",new[]{(19864,9560),(19016,9560),(18488,9160),(18488,8968)});
+@@ -7220,6 +7242,22 @@
+         var v=s.Screen.Ocean;
+         Need(v!=null&&v.Water>0&&v.Food>0,$"cannot continue to {name}, at {v?.FleetX}/{v?.FleetY}, waypoint {idx}, stores {v?.Water}/{v?.Food}");
+         var o=v!; var p=path[idx];
++        if(africaSidePass){
++            double px=p.X-o.FleetX,py=p.Y-o.FleetY,dist=Math.Max(1,Math.Sqrt(px*px+py*py));
++            bool unsafeOcean=false;
++            foreach(var (foe,i) in w.Fleets.Select((ff,j)=>(ff,j)).Where(e=>e.j!=w.PlayerFleetId&&(e.ff.NavigationFlags&1)==0&&e.ff.CommanderPersonId is 47 or 59)){
++                int gap=Math.Max(Math.Abs(foe.PosX-o.FleetX),Math.Abs(foe.PosY-o.FleetY));
++                if(!africaSeen.TryGetValue(i,out var old))old=(foe.PosX,foe.PosY,w.WorldTick,0,0);
++                var elapsed=w.WorldTick-old.T;
++                if(elapsed>=8)old=(foe.PosX,foe.PosY,w.WorldTick,(foe.PosX-old.X)/(double)elapsed,(foe.PosY-old.Y)/(double)elapsed);
++                africaSeen[i]=old;
++                double projected=new[]{4,8,12}.Min(j=>Math.Max(Math.Abs(foe.PosX+old.Vx*j-o.FleetX-px/dist*2*j),Math.Abs(foe.PosY+old.Vy*j-o.FleetY-py/dist*2*j)));
++                bool unsafeOne=gap<145||gap<280&&projected<128;
++                if((n%60==0&&gap<2000)||unsafeOne)Console.WriteLine($"AFRICA SIDEPASS t{w.WorldTick} id{id} leg{idx} main {o.FleetX}/{o.FleetY} aiming {p.X}/{p.Y} hull stocks {o.Water}/{o.Food} threat slot{i}/cmd{foe.CommanderPersonId} {foe.PosX}/{foe.PosY} nav{foe.NavigationFlags} to{foe.ActionTargetTownId}, live gap {gap}, projected {projected:F0}");
++                unsafeOcean|=unsafeOne;
++            }
++            if(unsafeOcean)return;
++        }
+         if(watchCape)
+         {
+             int idm=fleet.MobileShipIds[0];
+@@ -7295,6 +7333,10 @@
+             }
+             continue;
+         }
++        if(africaSidePass&&s.Pending.Screen==ScreenId.NavalBattleView){
++            Console.WriteLine($"AFRICA SIDEPASS active encounter t{w.WorldTick} before any combat input: "+string.Join("|",s.Screen.NavalBattle?.Ships.Select(h=>$"{h.Side}/{h.FleetId}/{w.Fleets[h.FleetId].CommanderPersonId}/{h.ShipSlot}")??[]));
++            return;
++        }
+         if(earlyE88SafeSail&&s.Pending.Screen is ScreenId.NavalBattleView or ScreenId.DuelView or ScreenId.BoardingView)return;
+         bool foughtHere=s.Pending.Screen==ScreenId.NavalBattleView;
+         if(watchCape&&foughtHere)
+@@ -7360,6 +7402,10 @@
+                 if(m!=null)Do(new ChooseMenuItem(m.Index));
+             }
+             Log("COMBINED Karibib public supply and repair");
++            if(africaSidePass&&id==33){
++                africaKaribibServiced=true;
++                Console.WriteLine($"AFRICA SIDEPASS actual Karibib stocked t{w.WorldTick} "+string.Join("|",fleet.ShipInstanceIds.Where(i=>i<100).Select(i=>$"{i}:{w.Ships[i].Water}/{w.Ships[i].Food}")));
++            }
+             if(karibib){Console.WriteLine($"EAST RETURN Karibib refill t{w.WorldTick} at {fleet.PosX}/{fleet.PosY}, waypoint {idx}, fatigue {fleet.Fatigue}, live "+(fleet.MobileShipIds[0]<w.MobileShips.Length?w.MobileShips[fleet.MobileShipIds[0]].SailorCount:w.Ships[fleet.ShipInstanceIds[0]].SailorCount));karibib=false;if(idx<=2)idx=3;}
+             else if(id==35&&idx==1||id==33&&idx==2)idx++;
+             continue;
