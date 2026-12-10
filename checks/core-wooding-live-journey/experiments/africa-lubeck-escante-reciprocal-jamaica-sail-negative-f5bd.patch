@@ -1,0 +1,24 @@
+# f5bde6b after reciprocal neutral Merida stake patch add --africa-escante-peace-prep-redeclare --africa-escante-redeclare-through-jamaica --africa-escante-reciprocal-redeclare.
+# True Merida neutral stake1 t122610, real return Veracruz t122818 and formal letter due123394. At t122880 before due a real war restart and naval battle occur on exit; no Jamaica berth or buy.
+# Logs print intended Jamaica label although actual port/nav remains at sea off #65; do not mistake the label for real landing.
+# Output SHA256 267e690e4e7980c45efb2dcbb1ed7de7656e9f7f38327910fea2188da26369d6.
+--- a/Program.cs
++++ b/Program.cs
+@@ -4141,10 +4141,14 @@
+                                   Ledger("Escante neutral reciprocal real Merida approach after capital contract");
+                                   if(!Berth(md)||!Keep()||Mode(other)!=0||Total(md)>=100)return;
+                                   if(EnemyShare(md,w.PlayerForceId)==0)GetEmptyShares(md);
+-                                  Ledger("Escante actual both neutral port contracts (read live shares)");
+-                                  return;
++                                  Ledger("Escante actual neutral Merida contract after reciprocal plan");
++                                  if(!args.Contains("--africa-escante-reciprocal-redeclare")||!Berth(md)||Mode(other)!=0||EnemyShare(md,w.PlayerForceId)<=0)return;
++                                  Fill();if(!Berth(md))return;
++                                  SafeHop(vv,"委拉克路斯",new[]{(10080,7599),(10170,7549),(9464,7752),(9320,7816),(9304,7832)});
++                                  Ledger("Escante true neutral Veracruz guild return after Merida stake");
+                                }
+-                               if(!args.Contains("--africa-escante-peace-prep-redeclare")||!Berth(vv)||Mode(other)!=0||EnemyShare(vv,w.PlayerForceId)<=0)return;
++                               if(!args.Contains("--africa-escante-peace-prep-redeclare")||!Berth(vv)||Mode(other)!=0||
++                                  (EnemyShare(vv,w.PlayerForceId)<=0&&(!args.Contains("--africa-escante-reciprocal-redeclare")||EnemyShare(md,w.PlayerForceId)<=0)))return;
+                             }
+                             uint declarationDue=0;
+                             if(args.Contains("--africa-escante-redeclare-through-jamaica")){
