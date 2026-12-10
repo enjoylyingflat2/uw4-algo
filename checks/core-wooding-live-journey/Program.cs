@@ -171,12 +171,92 @@ if(args.Contains("--fund-sea"))
     Hop(50,"雅加達",new[]{(32152,9688),(31880,9960),(31960,10680)},maneuver:true);
     GetEmptyShares(50);
     Log("Rich SEA: Brunei and Jakarta available stakes");
+    if(args.Contains("--long-haul"))
+    {
+        uint when=w.WorldTick, cash=gold.TreasuryGold;
+        Do(new EnterFacility(2));
+        if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==947)Yes();
+        Do(new SelectShipyardMenu(3));
+        foreach(var job in new[]{(1,new[]{16,18,22,23}),(2,new[]{17,24})})
+        {
+            Do(new SelectShipSlot(job.Item1));
+            foreach(int slot in job.Item2)
+            {
+                for(int i=0;i<5&&s.Screen.Remodel!.Rooms[slot]!=9;i++)Do(new RemodelAction(slot));
+                Need(s.Screen.Remodel!.Rooms[slot]==9,"supply refit");
+            }
+            Do(new ConfirmRemodel());
+            if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==1467)Yes();
+            if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
+        }
+        Do(new SelectShipSlot(-1));Do(new LeaveFacility());
+        Console.WriteLine($"Jakarta long-haul refit {when}->{w.WorldTick}; gold {cash}->{gold.TreasuryGold}; supply per ship "+string.Join(",",ships.Select(x=>x.RoomTypes.Count(r=>r==9))));
+    }
     Hop(51,"巴鄰旁",new[]{(31864,10152),(31736,10104),(31608,10152)},maneuver:true);GetEmptyShares(51);
+    if(args.Contains("--turn-east"))
+    {
+        Hop(82,"漢傑魯馬辰",new[]{(31736,10104),(31864,10152),(32328,10440),(32696,10392)},maneuver:true);
+        GetEmptyShares(82);Log("Banjarmasin");
+        if(!args.Contains("--east-loop"))return;
+        if(Try163IfReady()){MughalEastMap();return;}
+        Hop(84,"泗水",new[]{(32728,10808),(32552,10840)},maneuver:true);GetEmptyShares(84);
+        if(Try163IfReady()){MughalEastMap();return;}
+        Hop(83,"馬加撒",new[]{(32728,10808),(32728,10744),(33256,10552)},maneuver:true);GetEmptyShares(83);
+        if(Try163IfReady()){MughalEastMap();return;}
+        Hop(93,"馬納多",new[]{(33096,10456),(33272,9784),(33888,9808)},maneuver:true);GetEmptyShares(93);
+        if(Try163IfReady()){MughalEastMap();return;}
+        Hop(48,"汶萊",new[]{(33496,9416),(32936,9112),(32440,9656)},maneuver:true);
+        if(Try163IfReady()){MughalEastMap();return;}
+        Hop(81,"吉阿丁",new[]{(31944,8840)},maneuver:true);GetEmptyShares(81);
+        if(Try163IfReady()){MughalEastMap();return;}
+        Console.WriteLine($"Eastern loop: SEA {gold.SeaAreaInfluence[4]}, E163={s.PlayedEvents.Contains(163)} t{w.WorldTick}.");
+        return;
+    }
+    if(args.Contains("--reverse-jakarta"))
+    {
+        Hop(50,"雅加達",new[]{(31736,10104),(31864,10152),(31960,10680)},maneuver:true);
+        Log("Palembang alternative to Jakarta");return;
+    }
     Hop(47,"麻六甲",new[]{(31720,10024),(31400,9832),(31320,9736)},maneuver:true);GetEmptyShares(47);
     Hop(80,"阿鎮",new[]{(31224,9720),(30856,9352),(30792,9400)},maneuver:true);GetEmptyShares(80);
     Console.WriteLine($"Fortune branch: SEA {gold.SeaAreaInfluence[4]}, E163 {s.PlayedEvents.Contains(163)}, at t{w.WorldTick}.");
 }
 
+
+void MughalEastMap()
+{
+    if(!args.Contains("--malacca-map"))return;
+    if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==54)Yes();
+    if(s.Pending.Screen==ScreenId.PierMenu)Do(new SelectPierMenu(3));
+    Need(fleet.CurrentTownId==48&&s.Pending.Screen==ScreenId.TownSceneView,"Brunei E163, ready for Malacca");
+    Hop(47,"麻六甲",new[]{(32152,9688),(31720,10024),(31400,9832),(31320,9736)},maneuver:true);
+    Console.WriteLine($"Malacca after E163: E94={s.PlayedEvents.Contains(94)}, t{w.WorldTick}, {s.Pending.Screen}.");
+    Do(new EnterFacility(4));
+    Console.WriteLine("Malacca tavern: "+string.Join("|",s.Pending.MenuOptions?.Select(m=>m.Text)??[]));
+    var answer=s.Pending.MenuOptions?.SingleOrDefault(m=>m.Enabled&&m.Text.Contains("青蛙"));
+    Need(answer!=null&&s.PlayedEvents.Contains(164),"E164 live, Frog choice");
+    Do(new ChooseMenuItem(answer!.Index));
+    Need(Have(168),"Frog granted #168");
+    if(s.Pending.Screen==ScreenId.TavernMenu)Do(new SelectTavernMenu(4));
+    Do(new EnterFacility(11));
+    int[] ruinsChoices={0,0,1,0,0,0,0,1};
+    for(int i=0;i<ruinsChoices.Length&&s.Pending.Screen==ScreenId.EventChoiceMenu;i++)
+    {
+        var pick=s.Pending.MenuOptions!.Single(o=>o.Enabled&&o.Index==ruinsChoices[i]);
+        Console.WriteLine($"E169 step {i+1}: {pick.Text}; #185={Have(185)}");
+        Do(new ChooseMenuItem(pick.Index));
+    }
+    Need(Have(185)&&s.PlayedEvents.Contains(169),"Malacca gives #185");
+    Console.WriteLine($"First SEA material #185 at t{w.WorldTick}; #168={Have(168)}, ruin14={w.RuinStates[14]}, SEA {gold.SeaAreaInfluence[4]}, cash {gold.TreasuryGold}.");
+}
+
+bool Try163IfReady()
+{
+    if(gold.SeaAreaInfluence[4]<1000)return false;
+    Do(new EnterFacility(3));
+    Console.WriteLine($"SEA checkpoint: E163={s.PlayedEvents.Contains(163)}, t{w.WorldTick}, SEA {gold.SeaAreaInfluence[4]}, dock {fleet.CurrentTownId}, cash {gold.TreasuryGold}.");
+    return s.PlayedEvents.Contains(163);
+}
 
 void GetEmptyShares(int id)
 {
@@ -239,7 +319,7 @@ void Hop(int id,string name,(int X,int Y)[] path,bool maneuver=false,bool fromPi
     for(int n=0;n<2200;n++)
     {
         var v=s.Screen.Ocean;
-        Need(v!=null&&v.Water>0&&v.Food>0,$"cannot continue to {name}");
+        Need(v!=null&&v.Water>0&&v.Food>0,$"cannot continue to {name}, at {v?.FleetX}/{v?.FleetY}, waypoint {idx}, stores {v?.Water}/{v?.Food}");
         var o=v!; var p=path[idx];
         if(idx<path.Length-1&&Math.Abs(p.X-o.FleetX)<=radius&&Math.Abs(p.Y-o.FleetY)<=radius)p=path[++idx];
         int heading=(int)Math.Round(Math.Atan2(p.X-o.FleetX,-(p.Y-o.FleetY))*128/Math.PI)&255;
