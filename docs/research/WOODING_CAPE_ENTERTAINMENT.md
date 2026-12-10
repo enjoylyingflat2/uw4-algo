@@ -43,3 +43,5 @@ Core `core-audit` 38fe636，與 98cc6b9 執行程式及資料相同。本回放�
 Linux .NET 10：`bash checks/core-wooding-live-journey/replay-early-six.sh /path/to/uw4-game`。
 
 **B366 重驗：** Core `9b02c7d38b92fed0709c6482fbd89dab3b26c67e` 從標題重跑，#195 仍 t146595，巴斯拉仍 t149181（第 3107.94 天），三艘 178 人，無 #198/E113/E114。首筆有差異的紀錄是真撤退後 t142704 水量 669→679，食物仍 667；終局現金相差 10。
+
+**B367 重驗：** Core `a2668fef546966acc3d43c77a8dc8ed9cfd2bdf7` 仍在 t146595 取得 #195、t149181（3107.94 日）實回巴斯拉；無 #198 或結局，仍是六證回歸。
