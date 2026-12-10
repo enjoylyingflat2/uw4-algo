@@ -1566,6 +1566,93 @@ WestHop(0,"倫敦",new[]{(20936,3992),(20472,3992),(20136,4280)}); Do(new EnterF
         State("Sierra Leone");
         WestHop(29,"聖喬治",new[]{(18488,9160),(19016,9560),(19864,9560),(20440,9304)});
         State("Saint George");
+        if(!args.Contains("--east-of-cape"))return;
+        if(args.Contains("--cape-lean"))
+        {
+            Do(new EnterFacility(2));while(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId is 947 or 99)Answer(s.Pending.MsgId==947);
+            Need(s.Pending.Screen==ScreenId.ShipyardMenu,"Saint George public shipyard");
+            Do(new SelectShipyardMenu(1));
+            for(int i=0;i<4;i++)
+            {
+                Need(s.Pending.Screen==ScreenId.ShipSelectView,"sell non-flagship from public ship list");
+                Do(new SelectShipSlot(0));Need(s.Pending.MsgId==933,"legal sale confirmation");Yes();
+                Need(s.Pending.Screen!=ScreenId.PierCargoView,"empty holds on sales");
+            }
+            if(s.Pending.Screen==ScreenId.ShipSelectView)Do(new SelectShipSlot(-1));
+            if(s.Pending.Screen==ScreenId.ShipyardMenu)Do(new SelectShipyardMenu(5));
+            ships=fleet.ShipInstanceIds.Where(i=>i!=208).Select(i=>w.Ships[i]).ToArray();
+            Need(ships.Length==1,"legal lean fleet");
+            Do(new EnterFacility(2));while(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId is 947 or 99)Answer(s.Pending.MsgId==947);
+            Do(new SelectShipyardMenu(3));Do(new SelectShipSlot(0));
+            foreach(int slot in Enumerable.Range(0,ships[0].RoomTypes.Length).Where(i=>ships[0].RoomTypes[i]==8).ToArray())
+            {
+                for(int t=0;t<10&&s.Screen.Remodel!.Rooms[slot]!=9;t++)Do(new RemodelAction(slot));
+                Need(s.Screen.Remodel!.Rooms[slot]==9,"Saint George expedition replaces guns with provisions");
+            }
+            Do(new ConfirmRemodel());
+            while(s.Pending.Kind==PendingKind.YesNo)Answer(s.Pending.MsgId!=99);
+            if(s.Pending.Screen==ScreenId.ShipSelectView)Do(new SelectShipSlot(-1));
+            if(s.Pending.Screen==ScreenId.ShipyardMenu)Do(new SelectShipyardMenu(5));
+            Do(new OpenCrewAlloc());
+            var crew=s.Screen.CrewAlloc!;
+            foreach(var x in crew.StepsTo(new[]{Math.Min(crew.Rows[0].Count,72)}))Do(x);
+            Do(new ConfirmCrewAlloc());
+            while(s.Pending.Kind==PendingKind.YesNo)Answer(s.Pending.MsgId!=99);
+            Need(ships[0].SailorCount<=72,"normal crew allocation for long sailing");
+            Do(new OpenDeck());
+            var filled=new HashSet<int>(w.FlagshipCabinPersonIds.Where(x=>x!=236).Select(x=>(int)x));
+            foreach(byte type in new byte[]{0,4,15,3,1,14})
+            {
+                int at=Array.IndexOf(ships[0].RoomTypes,type);
+                if(at<0||w.FlagshipCabinPersonIds[at]!=236)continue;
+                Do(new DeckOp(DeckOpKind.Slot,at));
+                if(s.Screen.Panel is RecommendPanel ap)
+                {
+                    var best=ap.Candidates.Select((q,i)=>(q,i)).Where(z=>!filled.Contains(z.q.PersonId)).OrderByDescending(z=>z.q.Value).FirstOrDefault();
+                    if(best.q!=null){filled.Add(best.q.PersonId);Do(new PanelOp(PanelOpKind.Pick,best.i));}
+                }
+                if(s.Pending.Screen==ScreenId.CabinRecommendView)Do(new PanelOp(PanelOpKind.Close));
+            }
+            Do(new DeckOp(DeckOpKind.Leave));
+            State("Saint George single hull");
+        }
+        WestHop(73,"聖多美",new[]{(20744,9976)});
+        State("Sao Tome");
+        WestHop(33,"盧安達",new[]{(20368,10304),(20880,11048),(21448,11064)});
+        State("Luanda");
+        bool SafePort(int po)
+        {
+            var owner=w.Towns[po].ForceShares[0];
+            return owner.SharePercent<100||owner.ForceId>=24||owner.ForceId==w.PlayerForceId||
+                w.Forces[Math.Min(owner.ForceId,w.PlayerForceId)].DiplomaticStates[Math.Max(owner.ForceId,w.PlayerForceId)]!=2;
+        }
+        Console.WriteLine("EAST RETURN east berths "+string.Join("|",new[]{34,36,74,75,37,76}.Select(po=>$"{po}/{SafePort(po)}:"+string.Join(",",w.Towns[po].ForceShares.Select(r=>$"{r.ForceId}:{r.SharePercent}")))));
+        int dst=new[]{34,36,74,75,37,76}.First(SafePort);
+        var points=new List<(int,int)>{(21160,11960),(21592,12560),(21424,12640),(21592,12560),(21555,12800),(21550,13112),(21800,14016),(22400,14112),(22960,13888),(23648,13472),(23984,13112)};
+        if(dst==34)points.AddRange(new[]{(23912,12784),(23896,12744)});
+        else
+        {
+            points.AddRange(new[]{(24384,12352),(24640,11968)});
+            if(dst==36)points.Add((24552,11640));
+            else if(dst==74)points.AddRange(new[]{(24872,11688),(25048,11752)});
+            else
+            {
+                points.AddRange(new[]{(25048,11520),(25176,10192)});
+                if(dst==37)points.AddRange(new[]{(25176,9800),(25016,9800)});
+                else if(dst==75)points.AddRange(new[]{(24440,10544),(24424,10456)});
+                else points.AddRange(new[]{(25176,9800),(25832,8856),(26088,8784),(26100,8576),(26024,8584)});
+            }
+        }
+        if(fleet.Fatigue>0&&args.Contains("--cape-lean"))
+        {
+            Do(new EnterFacility(8));Do(new SelectInnMenu(1));Do(new SelectInnDaysMenu(1));
+            while(s.Pending.Kind==PendingKind.YesNo)Answer(s.Pending.MsgId!=99);
+            Do(new SelectInnMenu(2));
+        }
+        else RestoreEnergy();
+        Hop(dst,w.TownStatics[dst].Name,points.ToArray(),maneuver:true,radius:3,maxTicks:12500,karibib:true);
+        State("east of Cape nonhostile berth");
+
 
     }
 
@@ -2786,7 +2873,7 @@ void RetreatIndia()
     if(s.Screen.Ocean?.Anchored==true)Do(new ToggleAnchor(false));
 }
 
-void Hop(int id,string name,(int X,int Y)[] path,bool maneuver=false,bool fromPier=false,int radius=8,bool atSea=false,int maxTicks=2200,bool azores=false)
+void Hop(int id,string name,(int X,int Y)[] path,bool maneuver=false,bool fromPier=false,int radius=8,bool atSea=false,int maxTicks=2200,bool azores=false,bool karibib=false)
 {
     if(!atSea)
     {
@@ -2923,6 +3010,7 @@ void Hop(int id,string name,(int X,int Y)[] path,bool maneuver=false,bool fromPi
         var v=s.Screen.Ocean;
         Need(v!=null&&v.Water>0&&v.Food>0,$"cannot continue to {name}, at {v?.FleetX}/{v?.FleetY}, waypoint {idx}, stores {v?.Water}/{v?.Food}");
         var o=v!; var p=path[idx];
+        if(karibib&&n%300==0)Console.WriteLine($"CAPE VILLAGE PROGRESS t{w.WorldTick} at {o.FleetX}/{o.FleetY} idx{idx} w/f {o.Water}/{o.Food} fatigue {fleet.Fatigue}");
         if(fiveIndiaActive&&id is 34 or 35 or 36 or 37 or 74 or 75 or 76&&n%240==0)
             Console.WriteLine($"FIVE INDIA cape progress t{w.WorldTick} {o.FleetX}/{o.FleetY} leg {idx} W/F {o.Water}/{o.Food} fatigue {fleet.Fatigue} status {w.PlayerFleetStatus}");
 
@@ -3004,7 +3092,7 @@ void Hop(int id,string name,(int X,int Y)[] path,bool maneuver=false,bool fromPi
             Yes();Need(fleet.CurrentTownId==id&&(fleet.NavigationFlags&8)==0,"named berth");
             Log(name);return;
         }
-        if((id==35||id==33)&&args.Contains("--combine-east-africa")&&s.Pending.Text?.Contains("卡里比布",StringComparison.Ordinal)==true)
+        if((id==35||id==33||karibib)&&args.Contains("--combine-east-africa")&&s.Pending.Text?.Contains("卡里比布",StringComparison.Ordinal)==true)
         {
             Yes();Need(s.Pending.Screen==ScreenId.VillageMenu,"Karibib public supply village");
             foreach(var text in new[]{"補給","修理船","出港"})
@@ -3013,7 +3101,8 @@ void Hop(int id,string name,(int X,int Y)[] path,bool maneuver=false,bool fromPi
                 if(m!=null)Do(new ChooseMenuItem(m.Index));
             }
             Log("COMBINED Karibib public supply and repair");
-            if(id==35&&idx==1||id==33&&idx==2)idx++;
+            if(karibib){Console.WriteLine($"EAST RETURN Karibib refill t{w.WorldTick} at {fleet.PosX}/{fleet.PosY}, waypoint {idx}");karibib=false;if(idx<=2)idx=3;}
+            else if(id==35&&idx==1||id==33&&idx==2)idx++;
             continue;
         }
         if(azores&&s.Pending.Text?.Contains("速亞群島",StringComparison.Ordinal)==true)
