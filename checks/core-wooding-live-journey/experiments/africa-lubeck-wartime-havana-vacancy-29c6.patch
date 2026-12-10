@@ -1,0 +1,141 @@
+# Core 29c6531 same-world wartime Havana vacancy probe
+# Apply after the Africa/Lübeck/E121 and 4ac7e74 Santo shore-market patch stack.
+# Run the existing Santo-first switches plus --africa-lubeck-jamaica-havana.
+# Actual: lawful bid t114320 due114848; at Santo t114896 Havana enemy and occupancy 100->96,
+# #19 still neutral, Santo #18 regained10, no extinction. Outbound #22 remained blocking.
+# Full output SHA256 22fcc3dc3ac10dade126bda2847faf859802756fe3f087f2df31c6e505b5d97a.
+--- a/Program.cs
++++ b/Program.cs
+@@ -3804,6 +3804,132 @@
+         E88EarlySanto();
+         Stop("after single Santo shore-first gate, no second war or blue-water inputs");
+         Console.WriteLine("AFRICA EARLY18 Santo actual encounter exits after market "+string.Join("|",s.EventScans.Skip(battleCount).Where(q=>q.Kind==2).Select(q=>$"{q.W2}/{q.W3}")));
++        if(args.Contains("--africa-lubeck-jamaica-havana"))JamaicaThenHavana();
++    }
++
++    void JamaicaThenHavana(){
++        const int santo=62,jamaica=64;
++        int Total(int t)=>w.Towns[t].ForceShares.Where(q=>q.ForceId!=26).Sum(q=>(int)q.SharePercent);
++        int Sh(int t)=>EnemyShare(t,foe);
++        bool Gone()=>w.Forces[foe].CapitalTownId==98&&!Enumerable.Range(0,w.Towns.Length).Any(t=>Sh(t)>0)
++            &&!w.Fleets.Any(f=>(f.NavigationFlags&1)==0&&f.CommanderPersonId<w.Persons.Length&&w.Persons[f.CommanderPersonId].ForceId==foe);
++        bool Night(int port){
++            if(!Berth(port)||!Keep())return false;
++            uint t=w.WorldTick;
++            Do(new EnterFacility(8));if(s.Pending.Screen!=ScreenId.InnMenu)return false;
++            Do(new SelectInnMenu(0));if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==1387)Yes();
++            if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
++            if(s.Pending.Screen==ScreenId.InnMenu)Do(new SelectInnMenu(2));
++            return w.WorldTick==t+48&&Berth(port)&&Keep();
++        }
++        Uw4.Data.SchemeSlot? PendingRumor(int town)=>w.SchemeSlots.FirstOrDefault(q=>q.Kind==8&&q.ForceA==w.PlayerForceId&&q.ForceB==foe&&q.TargetTownId==town);
++        bool Rumor(int town){
++            if(s.Pending.Screen!=ScreenId.TownSceneView||!Keep()||Sh(town)<=0||PendingRumor(town)!=null)return false;
++            Do(new EnterFacility(4));if(s.Pending.Screen!=ScreenId.TavernMenu)return false;
++            if(s.Pending.MenuOptions?.Any(q=>q.Index==3&&q.Enabled)!=true){Do(new SelectTavernMenu(4));return false;}
++            Do(new SelectTavernMenu(3));if(s.Pending.Screen!=ScreenId.PlanMenu)return false;
++            if(s.Pending.MenuOptions?.Any(q=>q.Index==8&&q.Enabled)!=true){Do(new ChooseMenuItem(10));if(s.Pending.Screen==ScreenId.TavernMenu)Do(new SelectTavernMenu(4));return false;}
++            Do(new ChooseMenuItem(8));if(s.Screen.Panel is not SelectListPanel rs||!rs.Ids.Contains(foe))return false;
++            Do(new ChooseMenuItem(Array.IndexOf(rs.Ids.ToArray(),foe)));
++            if(s.Screen.Panel is not SelectListPanel ts||!ts.Ids.Contains(town))return false;
++            Do(new ChooseMenuItem(Array.IndexOf(ts.Ids.ToArray(),town)));
++            Console.WriteLine($"AFRICA JAMAICA18 public rumor target {town} t{w.WorldTick}, {s.Pending.MsgId}: {s.Pending.Text}");
++            if(s.Pending.Kind!=PendingKind.YesNo)return false;
++            Yes();if(s.Pending.Screen==ScreenId.TavernMenu)Do(new SelectTavernMenu(4));
++            var p=PendingRumor(town);
++            Console.WriteLine($"AFRICA JAMAICA18 real order {town}, due {p?.ExpireTick}, shares {Sh(town)}, cash {gold.TreasuryGold}");
++            return p!=null;
++        }
++        bool Move(int from,int to){
++            if(from<0||to<0||w.FlagshipCabinPersonIds[from]!=21||w.FlagshipCabinPersonIds[to]!=236)return false;
++            Do(new OpenDeck());if(s.Screen.Panel is DeckPanel {Personnel:false})Do(new DeckOp(DeckOpKind.ToggleMode));
++            Do(new DeckOp(DeckOpKind.Slot,from));
++            if(s.Screen.Panel is not DeckPanel d||d.HeldPersonId!=21)return false;
++            Do(new DeckOp(DeckOpKind.Slot,to));Do(new DeckOp(DeckOpKind.Leave));
++            return w.FlagshipCabinPersonIds[to]==21;
++        }
++        void SafeHop(int id,string name,(int,int)[] route){
++            earlyE88SafeSail=true;earlyHavanaVacancy=true;
++            try{Hop(id,name,route,maneuver:true,maxTicks:1800);}
++            finally{earlyHavanaVacancy=false;earlyE88SafeSail=false;}
++        }
++        if(s.Pending.Screen==ScreenId.TradeMenu)Do(new SelectTradeMenu(3));
++        if(!Berth(santo)||!Keep()||Mode(foe)!=2||Sh(sj)!=0||Sh(santo)!=0){Stop("Jamaica starting real zero gates absent");return;}
++        Fill();
++        if(!Berth(santo))return;
++        int nav=Array.IndexOf(w.FlagshipCabinPersonIds.ToArray(),(byte)21),office=Array.IndexOf(w.Ships[fleet.ShipInstanceIds[0]].RoomTypes.ToArray(),(byte)19);
++        if(office<0||nav<0||nav==office||!Move(nav,office)){Stop("no legitimate Santo staff assignment");return;}
++        var rc=new Uw4.Core.Rules.RuleContext(w,data.Texts,null!,GameOptions.Original);
++        int Skill()=>new Uw4.Core.Rules.AbilityRules(rc).GetRoleStat(2,8,0);
++        int Seed(int town){var c=Uw4.Core.Time.Calendar.At(w.WorldTick);var t=w.Towns[town];return (int)((t.EconomyDev+t.MilitaryDev+town*7+47*(w.WorldTick/(48*365)+c.MonthIndex+c.DayInMonth))%600);}
++        if(Skill()>=150&&Skill()<=Seed(santo)&&Seed(santo)>=553&&Night(santo)&&Berth(santo))
++            Console.WriteLine($"SANTO one calendar-bound night t{w.WorldTick}, staff {Skill()}, city threshold {Seed(santo)}");
++        Console.WriteLine($"SANTO public plan preflight t{w.WorldTick}, staff {Skill()}, city menu threshold {Seed(santo)}");
++        if(Skill()>=150&&Skill()>Seed(santo)&&(w.Towns[jamaica].TownFlags&2)!=0)Rumor(jamaica);
++        if(s.Pending.Screen==ScreenId.TownSceneView&&Skill()>=150&&Skill()>Seed(santo)&&(w.Towns[havana].TownFlags&2)!=0)Rumor(havana);
++        if(s.Pending.Screen!=ScreenId.TownSceneView||!Berth(santo)||!Move(office,nav)){Stop("Santo public plan/nav restore stopped");return;}
++        var pending=PendingRumor(havana);
++        if(pending is null){Stop("Santo hold requires the one actual wartime Havana order");return;}
++        var due=pending.ExpireTick;
++        int h0=Sh(havana),total0=Total(havana),count=0;
++        while(PendingRumor(havana)!=null && count<13 && w.WorldTick<=due+48){
++            if(Mode(foe)!=2 || Mode(other)!=0 || !Berth(santo) || !Keep() || !Night(santo)){
++                Stop("Santo real inn hold lost berth, proofs or diplomacy before Havana order resolved");return;
++            }
++            count++;
++        }
++        Ledger($"HAVANA WARTIME SETTLEMENT due {due}, nights {count}, pending {PendingRumor(havana)!=null}, enemy {h0}->{Sh(havana)}, occupancy {total0}->{Total(havana)}, Santo foe {Sh(santo)}");
++        if(PendingRumor(havana)!=null||!Berth(santo)||!Keep()||Mode(foe)!=2||Mode(other)!=0)return;
++        if(Sh(havana)>=h0||Total(havana)>=100){Stop("Havana single real settlement created no current market vacancy; not reissued");return;}
++        Fill();if(!Berth(santo))return;
++        SafeHop(jamaica,"牙買加",new[]{(12296,8016),(12336,8056),(12104,8296),(11752,8312),(11648,8192),(11648,8056),(11512,8056),(11480,8024)});
++        Ledger("after chartsafe southern Jamaica arrival/stop");
++        if(!Berth(jamaica)||!Keep()||EnemyShare(jamaica,other)<=0){Stop("no actual intact neutral Jamaica shore entry");return;}
++        Fill();if(!Berth(jamaica))return;
++        if(!Move(nav,office)){Stop("no legitimate transfer for Charlie's staff");return;}
++        Console.WriteLine($"JAMAICA public plan preflight t{w.WorldTick}, staff {Skill()}, city menu threshold {Seed(jamaica)}, carried plan {PendingRumor(jamaica)!=null}");
++        if(Total(jamaica)==100&&Sh(jamaica)>0){
++            bool issued=PendingRumor(jamaica)!=null||(Skill()>=150&&Skill()>Seed(jamaica)&&Rumor(jamaica));
++            if(!issued){Stop("no lawful Jamaica rumor in bounded first venue window");return;}
++        }
++        // One parallel ordinary order may create a naval-safe non-100 Havana market; no assumed effect.
++        if(Berth(jamaica)&&Sh(havana)>0&&Skill()>=150&&Skill()>Seed(jamaica))Rumor(havana);
++        var jd=PendingRumor(jamaica)?.ExpireTick??0;
++        while(jd!=0&&PendingRumor(jamaica)!=null&&w.WorldTick<=jd+48&&Berth(jamaica)){
++            if(!Night(jamaica)){Stop("Jamaica actual rumor settlement blocked");return;}
++        }
++        Ledger("Jamaica actual settlement (check both recaptures)");
++        if(!Berth(jamaica)||!Keep()||Sh(jamaica)>0&&Total(jamaica)>=100&&EnemyShare(jamaica,w.PlayerForceId)==0){Stop("Jamaica remains closed and has no market foothold");return;}
++        if(EnemyShare(jamaica,w.PlayerForceId)==0&&Total(jamaica)<100)GetEmptyShares(jamaica);
++        if(Berth(jamaica)&&EnemyShare(jamaica,w.PlayerForceId)>0&&Sh(jamaica)>0){
++            int neutralShare=EnemyShare(jamaica,other);
++            var market=SqueezeEnemyAtPort(jamaica,foe,3);
++            if(s.Pending.Screen==ScreenId.TradeMenu)Do(new SelectTradeMenu(3));
++            Console.WriteLine($"AFRICA JAMAICA18 real neutral-preserving market t{w.WorldTick} {market}; #19 {neutralShare}->{EnemyShare(jamaica,other)}");
++            if(neutralShare!=EnemyShare(jamaica,other)){Stop("neutral third share changed while at Jamaica");return;}
++        }
++        Ledger("actual Jamaica clearance and remaining #18");
++        if(!Berth(jamaica)||!Keep()||Sh(jamaica)!=0){Stop("Jamaica is not actually zero");return;}
++        var hd=PendingRumor(havana)?.ExpireTick??0;
++        while(Total(havana)==100&&EnemyShare(havana,w.PlayerForceId)==0&&hd!=0&&PendingRumor(havana)!=null&&w.WorldTick<=hd+48)
++            if(!Night(jamaica)){Stop("Havana pending settlement blocked");return;}
++        Ledger("actual Havana vacancy decision");
++        if(Total(havana)>=100&&EnemyShare(havana,w.PlayerForceId)==0){Stop("Havana has no true foothold or opening after the one rumor");return;}
++        if(!Move(office,nav)){Stop("navigator not restored");return;}
++        Fill();if(!Berth(jamaica))return;
++        SafeHop(havana,"哈瓦那",new[]{(11512,8056),(11648,8056),(11648,7856),(11800,7736),(11224,7432),(10888,7384),(10872,7400),(10856,7416)});
++        if(!Berth(havana)||!Keep()){Stop("Havana approach stopped before any sea fight");return;}
++        if(EnemyShare(havana,w.PlayerForceId)==0&&Total(havana)<100)GetEmptyShares(havana);
++        if(!Berth(havana)||EnemyShare(havana,w.PlayerForceId)==0){Stop("Havana live legal contract absent");return;}
++        var first=SqueezeEnemyAtPort(havana,foe,6);
++        if(s.Pending.Screen==ScreenId.TradeMenu)Do(new SelectTradeMenu(3));
++        Ledger($"Havana genuine first shore squeeze {first}, actually gone {Gone()}");
++        if(Gone()||!Berth(havana)||Sh(havana)>6||Sh(havana)==0||!Move(nav,office))return;
++        bool last=false;for(int n=0;n<=6&&Berth(havana)&&!last;n++){last=Rumor(havana);if(!last&&(n==6||!Night(havana)))break;}
++        if(!last){Stop("Havana final rumor not legitimately available");return;}
++        var end=PendingRumor(havana)?.ExpireTick??0;
++        while(end!=0&&PendingRumor(havana)!=null&&w.WorldTick<=end+48&&Berth(havana))if(!Night(havana))break;
++        Ledger($"one real Havana final pressure outcome, actually gone {Gone()}");
+     }
+ }
+ 
