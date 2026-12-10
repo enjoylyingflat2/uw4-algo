@@ -1,0 +1,73 @@
+# 29c6531. Apply after africa-lubeck-jamaica-isolated-port-surrender-29c6.patch; add --africa-jamaica-allow-one41.
+# t117159 fleet41 intercepts normal close return after t117105 city surrender. One isolated engagement true W2=0/W3=73 t117333.
+# t117393 real Jamaica berth, 5 hulls, our11/#18 12/#19 74. Trade entry returned TownSceneView, no investment.
+# #19 still neutral; no extinction. Runtime SHA256 3bd018e31b9c3800332aa0482722d36570f5e023b1f37d17e498e669e0296522.
+--- a/Program.cs
++++ b/Program.cs
+@@ -3937,10 +3937,34 @@
+                     E88SantoSiege(jamaica,foe,maxFrames:2200,scopedGuard:()=>Keep()&&Mode(other)==0);
+                     Ledger("actual Jamaica one city surrender result");
+                     if(s.Pending.Screen!=ScreenId.OceanSceneView||EnemyShare(jamaica,w.PlayerForceId)<=0||Mode(other)!=0)return;
+-                    if(s.Screen.Ocean?.Anchored==true)Do(new ToggleAnchor(false));
+-                    earlyE88SafeSail=true;
+-                    try{Hop(jamaica,"牙買加",new[]{(11512,8056),(11480,8024)},maneuver:true,atSea:true,maxTicks:650);}
+-                    finally{earlyE88SafeSail=false;}
++                    var jo=s.Screen.Ocean;
++                    Console.WriteLine($"JAMAICA surrender live exit t{w.WorldTick}, {s.Pending.Screen}/{s.Pending.Kind}/{s.Pending.MsgId}, {jo?.FleetX}/{jo?.FleetY}, anchored {jo?.Anchored}, prompt {s.Pending.Text}");
++                    if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId is >=70 and <=76&&s.Pending.Text?.Contains("牙買加")==true)Yes();
++                    if(!Berth(jamaica)&&s.Pending.Screen==ScreenId.OceanSceneView){
++                        if(s.Screen.Ocean?.Anchored==true)Do(new ToggleAnchor(false));
++                        earlyE88SafeSail=true;earlyHavanaVacancy=true;
++                        try{Hop(jamaica,"牙買加",new[]{(11480,8024)},maneuver:true,atSea:true,maxTicks:54);}
++                        finally{earlyHavanaVacancy=false;earlyE88SafeSail=false;}
++                    }
++                    Ledger($"Jamaica post-surrender reberth check at {fleet.PosX}/{fleet.PosY}, pending {s.Pending.Kind}/{s.Pending.MsgId} {s.Pending.Text}, battle "+string.Join("|",s.Screen.NavalBattle?.Ships.Where(q=>q.Side is 2 or 3).Select(q=>$"{q.FleetId}")??[]));
++                    if(!Berth(jamaica)&&args.Contains("--africa-jamaica-allow-one41")&&s.Pending.Screen==ScreenId.NavalBattleView&&w.UnderFireTownId==98&&Mode(other)==0&&Mode(foe)==2){
++                        var es=s.Screen.NavalBattle!.Ships.Where(q=>q.Side is 2 or 3).ToArray();
++                        if(es.Length!=2||es.Any(q=>q.FleetId!=41))return;
++                        int scans=s.EventScans.Count;
++                        FightIsolated23(foeId:41,leadPolicy:true,dismissAccounting:true,jamaica41:true);
++                        for(int n=0;n<24;n++){
++                          if(s.Pending.Kind==PendingKind.EventDialog){Do(new AdvanceDialog());continue;}
++                          if(s.Pending.Kind==PendingKind.YesNo&&(s.Pending.MsgId==99||s.Pending.Text?.Contains("戰利品")==true)){Answer(false);continue;}
++                          break;
++                        }
++                        Ledger("Jamaica isolated fleet41 result before new berth");
++                        if(!s.EventScans.Skip(scans).Any(q=>q.Kind==2&&q.W2==0&&q.W3==73)||s.Pending.Screen!=ScreenId.OceanSceneView||Mode(other)!=0||fleet.ShipInstanceIds.Count(i=>i<100)!=5)return;
++                        if(s.Screen.Ocean?.Anchored==true)Do(new ToggleAnchor(false));
++                        earlyE88SafeSail=true;earlyHavanaVacancy=true;
++                        try{Hop(jamaica,"牙買加",new[]{(11512,8056),(11480,8024)},maneuver:true,atSea:true,maxTicks:420);}
++                        finally{earlyHavanaVacancy=false;earlyE88SafeSail=false;}
++                        Ledger("Jamaica actual reberth following one guarded fight");
++                    }
+                     if(!Berth(jamaica)||!Keep()||Mode(other)!=0)return;
+                     int before19=EnemyShare(jamaica,other);
+                     var jm=SqueezeEnemyAtPort(jamaica,foe,2);
+@@ -6642,7 +6666,7 @@
+     Console.WriteLine($"DOCKED23 uniquely loaded {scene!=null&&w.UnderFireTownId==98&&w.TargetOrRetreatFleetId==w.PlayerFleetId&&enemies.Length==2&&enemies.All(z=>z.FleetId==23)}, {string.Join("|",enemies.Select(z=>$"{z.Side}:{z.FleetId}/{z.ShipSlot}/{z.Durability}/{z.SailorCount}"))}; no steering/shots, scans {s.EventScans.Count-scan}");
+ }
+ 
+-void FightIsolated23(bool forceRetreat=false,int foeId=23,bool leadPolicy=false,bool dismissAccounting=false)
++void FightIsolated23(bool forceRetreat=false,int foeId=23,bool leadPolicy=false,bool dismissAccounting=false,bool jamaica41=false)
+ {
+     var startView=s.Screen.NavalBattle!;
+     var baseline=startView.Ships.Where(q=>q.Side==0).ToDictionary(q=>q.MobileSlot,q=>(q.Durability,q.SailorCount));
+@@ -6651,7 +6675,8 @@
+     var a=new Uw4.Core.Rules.AbilityRules(ctx);
+     var flagship=w.Ships[fleet.ShipInstanceIds[0]];
+     int skill=a.GetRoleStat(9,6,0), maxRange=(data.Texts.Battle.Cannon(flagship.CannonId)?.BaseRange??0)+(skill<=100?-12:skill<=300?skill/75:skill/30);
+-    if(baseline.Count!=5||crew.FindFlagshipRolePerson(9)!=21||maxRange<98)return;
++    if(jamaica41)Console.WriteLine($"JAMAICA #41 ranged entry gunner {crew.FindFlagshipRolePerson(9)} skill {skill} range {maxRange}");
++    if(baseline.Count!=5||(jamaica41?crew.FindFlagshipRolePerson(9)==236:crew.FindFlagshipRolePerson(9)!=21)||maxRange<98)return;
+     var chart=s.Screen.Ocean?.Chart;
+     int seen=s.EventScans.Count,frames=0,escapingFrames=0,lastHit=0,lastEnemyHp=startView.Ships.Where(z=>z.Side is 2 or 3).Sum(z=>z.Durability);
+     uint start=w.WorldTick;int targetCommander=w.Fleets[foeId].CommanderPersonId;
+@@ -6689,7 +6714,7 @@
+       var axes=Enumerable.Range(0,32).Select(j=>j*8).ToArray();
+       var clearEscape=axes.Where(h=>Ray(me.FineX,me.FineY,h,72)).ToArray();
+       if(!withdrawing){
+-        cause=enemies.Any(z=>z.FleetId!=foeId)||w.UnderFireTownId!=98||gold.DiplomaticStates[19]!=2?"additional participant or wrong battle":
++        cause=enemies.Any(z=>z.FleetId!=foeId)||w.UnderFireTownId!=98||(jamaica41?(foeId!=41||gold.DiplomaticStates[18]!=2||gold.DiplomaticStates[19]!=0):gold.DiplomaticStates[19]!=2)?"additional participant or wrong battle":
+               friends.Length!=5||friends.Any(z=>z.BattleState is 4 or 5 or 6)||ownLostHp>=(foeId==38?45:53)||ownLostCrew>=(foeId==38?54:67)?"fleet reserve":
+               me.Durability<=62||me.SailorCount<=80?"flagship reserve":r<57?"nearest below 57":
+               (!leadPolicy&&frames>=1020)||frames-lastHit>=(foeId==38?380:450)?"bounded no progress":clearEscape.Length==0?"no charted retreat ray":"none";
