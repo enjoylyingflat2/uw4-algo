@@ -1,0 +1,73 @@
+# 29c6531. After africa-lubeck-terminal-havana-22-reserve-stop-29c6.patch add --africa-havana-terminal-santo-repair.
+# Real Santo return t117649, repair all five t117697 (780), crew reallocate + refill t117745.
+# One isolated #41 (not #22) t118226->118266 W2=0/W3=73, real Havana berth t118307; market 3->1 t118355.
+# #18 still only Havana1 at market checkpoint, neutral #19, no extinction yet.
+# Runtime SHA256 26e3eafbf614b8b632d9b80a39b87b62818b14797d984f1d6c5f3b2f339f6118.
+--- a/Program.cs
++++ b/Program.cs
+@@ -3886,21 +3886,60 @@
+             bool OnlyHavana()=>Enumerable.Range(0,w.Towns.Length).All(t=>t==havana||Sh(t)==0);
+             if(!Berth(jamaica)||!Keep()||Mode(foe)!=2||!OnlyHavana()||Sh(havana)<=0)return;
+             Fill();if(!Berth(jamaica))return;
+-            SafeHop(havana,"哈瓦那",new[]{(11480,8088),(11336,8120),(10776,7832),(10480,7576),(10448,7464),(10688,7312),(10792,7344),(10840,7400),(10856,7416)});
++            if(args.Contains("--africa-havana-terminal-santo-repair")){
++                SafeHop(santo,"聖多明尼加",new[]{(11512,8056),(11648,8056),(11984,8104),(12336,8056),(12296,8016),(12296,7976)});
++                Ledger("actual Santo repair approach from Jamaica");
++                if(!Berth(santo)||!Keep()||Mode(other)!=0||Mode(foe)!=2||(w.Towns[santo].FacilityBitmask&4)==0||(w.Towns[santo].TownFlags&4)!=0)return;
++                var sh=new Uw4.Core.Rules.ShipRules(new Uw4.Core.Rules.RuleContext(w,data.Texts,null!,GameOptions.Original));
++                var ids=fleet.ShipInstanceIds.Where(i=>i<100).ToArray(); if(ids.Length!=5)return;
++                uint repair0=w.WorldTick; uint cash0=gold.TreasuryGold;
++                Do(new EnterFacility(2));
++                for(int j=0;j<8&&s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId is 947 or 99;j++)Answer(s.Pending.MsgId==947);
++                if(s.Pending.Screen!=ScreenId.ShipyardMenu)return;
++                Do(new SelectShipyardMenu(5));
++                Ledger($"Santo true all-hull repair t{repair0}->{w.WorldTick}, cash {cash0}->{gold.TreasuryGold}, "+string.Join("|",ids.Select(i=>$"{i}:{w.Ships[i].Durability}/{sh.MaxDurability(w.Ships[i])}/{w.Ships[i].SailorCount}")));
++                if(!Berth(santo)||!Keep()||ids.Any(i=>w.Ships[i].Durability!=sh.MaxDurability(w.Ships[i])))return;
++                int[] minimum={105,72,72,72,72};
++                if(ids.Select((i,k)=>w.Ships[i].SailorCount<minimum[k]).Any(q=>q)){
++                    Do(new EnterFacility(4));if(s.Pending.Screen!=ScreenId.TavernMenu)return;
++                    Do(new SelectTavernMenu(2));
++                    if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId!=99)Yes();
++                    for(int j=0;j<8&&s.Pending.Kind==PendingKind.YesNo;j++)Answer(false);
++                    if(s.Pending.Kind==PendingKind.CrewAlloc){
++                        var a=s.Screen.CrewAlloc!;if(a.Rows.Count!=5||a.Target<minimum.Sum()||!a.Rows.Select((row,k)=>row.Capacity>=minimum[k]).All(q=>q))return;
++                        var plan=minimum.ToArray();int left=a.Target-plan.Sum();
++                        for(int z=0;left>0&&z<550;z++)for(int k=0;k<5&&left>0;k++)if(plan[k]<a.Rows[k].Capacity){plan[k]++;left--;}
++                        if(left!=0)return;
++                        foreach(var op in a.StepsTo(plan))Do(op);Do(new ConfirmCrewAlloc());
++                    }
++                    if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
++                    if(s.Pending.Screen==ScreenId.TavernMenu)Do(new SelectTavernMenu(4));
++                }
++                if(!Berth(santo)||!Keep()||ids.Select((i,k)=>w.Ships[i].SailorCount<minimum[k]).Any(q=>q))return;
++                if(Sh(santo)>0&&EnemyShare(santo,w.PlayerForceId)>0){var sm=SqueezeEnemyAtPort(santo,foe,2);if(s.Pending.Screen==ScreenId.TradeMenu)Do(new SelectTradeMenu(3));Ledger($"Santo ordinary resqueeze during repair work {sm}");}
++                if(!OnlyHavana()||!Berth(santo))return;
++                Fill();Ledger("Santo repaired/refilled crew prep complete");
++                if(!Berth(santo))return;
++                SafeHop(havana,"哈瓦那",new[]{(12296,8016),(12336,8056),(12464,8032),(12464,7864),(12464,7608),(11912,7416),(11896,7136),(11224,7136),(11016,7320),(10888,7384),(10872,7400),(10856,7416)});
++            }else{
++                SafeHop(havana,"哈瓦那",new[]{(11480,8088),(11336,8120),(10776,7832),(10480,7576),(10448,7464),(10688,7312),(10792,7344),(10840,7400),(10856,7416)});
++            }
+             Ledger("terminal Havana actual approach from Jamaica");
+             if(s.Pending.Screen==ScreenId.NavalBattleView&&args.Contains("--africa-havana-terminal-one22")){
+                 var b=s.Screen.NavalBattle!;var en=b.Ships.Where(q=>q.Side is 2 or 3).ToArray();
+                 Console.WriteLine($"HAVANA terminal participant check t{w.WorldTick}: "+string.Join("|",b.Ships.Select(q=>$"{q.Side}/{q.FleetId}/{q.Durability}/{q.SailorCount}")));
+-                if(w.UnderFireTownId!=98||en.Length<1||en.Length>5||en.Any(q=>q.FleetId!=22)||b.Ships.Count(q=>q.Side==0)!=5||Mode(foe)!=2||Mode(other)!=0)return;
+-                int seen=s.EventScans.Count;FightIsolated23(foeId:22,leadPolicy:true,dismissAccounting:true,jamaica41:true);
++                int actual=en.Length==0?-1:en[0].FleetId;
++                if(w.UnderFireTownId!=98||en.Length<1||en.Length>5||(actual is not (22 or 41))||en.Any(q=>q.FleetId!=actual)||b.Ships.Count(q=>q.Side==0)!=5||Mode(foe)!=2||Mode(other)!=0)return;
++                int commander=w.Fleets[actual].CommanderPersonId;
++                int seen=s.EventScans.Count;FightIsolated23(foeId:actual,leadPolicy:true,dismissAccounting:true,jamaica41:true);
+                 for(int i=0;i<8;i++){
+                     if(s.Pending.Screen==ScreenId.BootyCargoView)Do(new CancelBootyCargo());
+                     else if(s.Pending.Screen==ScreenId.DeckPersonnelView&&s.Screen.Panel is DeckPanel {VictoryFlash:true})Do(new DeckOp(DeckOpKind.EventAdvance));
+                     else if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
+                     else break;
+                 }
+-                Ledger($"terminal Havana verified #22 resolution: "+string.Join("|",s.EventScans.Skip(seen).Where(x=>x.Kind==2).Select(x=>$"{x.W2}/{x.W3}"))+$" exit {fleet.PosX}/{fleet.PosY}");
+-                if(!s.EventScans.Skip(seen).Any(x=>x.Kind==2&&x.W2==0&&x.W3==53)||!Keep()||Mode(other)!=0)return;
++                Ledger($"terminal Havana verified isolated resolution: "+string.Join("|",s.EventScans.Skip(seen).Where(x=>x.Kind==2).Select(x=>$"{x.W2}/{x.W3}"))+$" exit {fleet.PosX}/{fleet.PosY}");
++                if(!s.EventScans.Skip(seen).Any(x=>x.Kind==2&&x.W2==0&&x.W3==commander)||!Keep()||Mode(other)!=0)return;
+                 if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId is >=70 and <=76&&s.Pending.Text?.Contains("哈瓦那")==true)Yes();
+                 if(!Berth(havana)&&s.Pending.Screen==ScreenId.OceanSceneView){
+                     if(s.Screen.Ocean?.Anchored==true)Do(new ToggleAnchor(false));
