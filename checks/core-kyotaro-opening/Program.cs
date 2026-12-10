@@ -229,17 +229,22 @@ if(seoul)
           "first Hangzhou ruin only: no other gate nor requested material has been completed");
        Send(new OpenRouteMap());Dialogs();
        if(s.Screen.RouteMap?.AreaId!=5){Send(new SwitchRouteMapArea(5));Dialogs();}
-       for(int page=0;page<6;page++)
-       {
-          var frame=s.Screen.RouteMap!.Frame!;
-          if(frame.ForceBarIds.Contains((int)w.PlayerForceId))break;
-          if(!frame.CanScrollForceRight)throw new InvalidOperationException("Own East Asia force still hidden after contract");
-          Send(new ScrollRouteMapForces(1));Dialogs();
+       var seen=new Dictionary<int,(int Score,string? Relation)>();
+       for(int page=0;page<30;page++){
+         var frame=s.Screen.RouteMap!.Frame!;
+         foreach(int id in frame.ForceBarIds.ToArray()) if(!seen.ContainsKey(id)){
+           Send(new SelectRouteMapForce(id));Dialogs();
+           var info=s.Screen.RouteMap!.Frame!.ForceInfo!;
+           seen.Add(id,(info.AreaInfluence,info.RelationText));
+           Console.WriteLine($"PUBLIC EA id={info.ForceId} {info.ForceName}: influence={info.AreaInfluence}, relation={info.RelationText}, intel={info.IntelLevel}, friendly={info.FriendlyValue}");
+           Send(new CloseRouteMapForceInfo());Dialogs();
+         }
+         if(!s.Screen.RouteMap!.Frame!.CanScrollForceRight)break;
+         Send(new ScrollRouteMapForces(1));Dialogs();
        }
-       Send(new SelectRouteMapForce(w.PlayerForceId));Dialogs();
-       var scene=s.Screen.RouteMap?.Frame?.ForceInfo;
-       Check(scene?.ForceId==w.PlayerForceId&&scene.AreaInfluence==43,"public East Asia force window shows actual 43");
-       Send(new CloseRouteMapForceInfo());Dialogs();Send(new CloseRouteMap());Dialogs();
+       Check(seen.Count==4&&seen[17]==(536,"普通")&&seen[23].Score==245&&seen[20].Score==43&&seen[15].Score==0&&!s.PlayedEvents.Contains(51)&&!s.PlayedEvents.Contains(52),"same public East ranking and unplayed gates");
+       Console.WriteLine($"PUBLIC #17 visible={seen.ContainsKey(17)}; E51={s.PlayedEvents.Contains(51)}, E52={s.PlayedEvents.Contains(52)}");
+       Send(new CloseRouteMap());Dialogs();
        Check(w.WorldTick==arrived&&force.TreasuryGold==cash&&s.Pending.Screen==ScreenId.TownSceneView,"public audit and ruin had no time/fees");
        Console.WriteLine($"PASS actual Seoul purchase and Hangzhou #16 at {w.WorldTick}, 1,000 map + {26196-cash} resupply, zero gate fee/time, influence {influence}->{force.SeaAreaInfluence[5]}; #21/#188 retained; no #179/#186/#160/#197.");
     }
