@@ -1,0 +1,86 @@
+# Core 29c6531; apply after wooding-west-market-declaration-aceh-29c6.patch, existing flag --spice-west-buyout.
+# Introduce #15 once before voyage; remain neutral until real t13017 Malacca return.
+# Public declaration sent t13065, due13545; by t14025 war2 and SEA1577.
+# Four normal commercial investments into existing market t14217; #15 66->2, our98, SEA1903.
+# No #196 or complete new route; 97 influence still needed, Brunei 0% all forces at this timestamp.
+# Runtime SHA256 75ba6006dc67b020d084c90e790dc82fe58f26fc67fac87655ecbe0004badd28.
+--- a/Program.cs
++++ b/Program.cs
+@@ -312,6 +312,32 @@
+     Console.WriteLine($"First SEA material #185 at t{w.WorldTick}; #168={Have(168)}, ruin14={w.RuinStates[14]}, SEA {gold.SeaAreaInfluence[4]}, cash {gold.TreasuryGold}, E154={s.PlayedEvents.Contains(154)}.");
+     if(args.Contains("--fund-2k"))
+     {
++
++        if(args.Contains("--spice-west-buyout")){
++          Do(new EnterFacility(4));
++          if(s.Pending.Screen==ScreenId.TavernMenu&&s.Pending.MenuOptions?.Any(o=>o.Index==0&&o.Enabled)==true)Do(new SelectTavernMenu(0));
++          if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==64)Answer(false);
++          if(s.Pending.Screen==ScreenId.TavernMenu)Do(new SelectTavernMenu(4));
++          Console.WriteLine($"WEST MARKET known pretravel leader {w.Persons[50].TalkMark} t{w.WorldTick} {s.Pending.Screen}");
++          if(w.Persons[50].TalkMark==0||s.Pending.Screen!=ScreenId.TownSceneView)return;
++        }
++        RollGrowth(47,8);
++        if(args.Contains("--aceh-first-growth"))
++        {
++            AutoHop(80,"阿鎮");
++            if(args.Contains("--spice-west-buyout")){
++              Console.WriteLine($"WEST MARKET Aceh war {gold.DiplomaticStates[15]} t{w.WorldTick}, owned {EnemyShare(80,w.PlayerForceId)} foe {EnemyShare(80,15)} influence {gold.SeaAreaInfluence[4]}");
++              if(gold.DiplomaticStates[15]==2&&EnemyShare(80,15)>0)Console.WriteLine($"WEST MARKET Aceh buy {SqueezeEnemyAtPort(80,15,1)}");
++              if(s.Pending.Screen==ScreenId.TradeMenu)Do(new SelectTradeMenu(3));
++            }
++            RollGrowth(80,12);
++            var city=w.Towns[80];
++            Console.WriteLine($"Aceh current eco/mil {city.EconomyDev}/{city.MilitaryDev}, pool {city.EconomyInvestAccum}/{city.MilitaryInvestAccum}");
++            if(args.Contains("--aceh-second-cycle"))
++            {
++                if(!args.Contains("--aceh-skip-second-spend")) { RollGrowth(80,8);
++                RollGrowth(80,14,commercial:true); }
++                AutoHop(47,"麻六甲");
+         if(args.Contains("--spice-west-buyout")){
+           Need(s.Pending.Screen==ScreenId.TownSceneView&&fleet.CurrentTownId==47,"western market actual Malacca port");
+           void WM(string stage)=>Console.WriteLine($"WEST MARKET DEBUG {stage} leader {w.Persons[50].TalkMark}, {s.Pending.Screen}, speaker {s.Pending.Text}, menu {string.Join("/",s.Pending.MenuOptions?.Select(x=>$"{x.Index}:{x.Enabled}")??[])}, forcepanel {string.Join("/",(s.Screen.Panel as SelectListPanel)?.Ids??[])}");
+@@ -350,28 +376,25 @@
+           Console.WriteLine($"WEST MARKET actual letter due {d?.ExpireTick}, t{w.WorldTick}, war {gold.DiplomaticStates[15]}, {s.Pending.Screen}");
+           if(d==null||s.Pending.Screen!=ScreenId.TownSceneView)return;
+         }
+-        RollGrowth(47,8);
+-        if(args.Contains("--aceh-first-growth"))
+-        {
+-            AutoHop(80,"阿鎮");
+-            if(args.Contains("--spice-west-buyout")){
+-              Console.WriteLine($"WEST MARKET Aceh war {gold.DiplomaticStates[15]} t{w.WorldTick}, owned {EnemyShare(80,w.PlayerForceId)} foe {EnemyShare(80,15)} influence {gold.SeaAreaInfluence[4]}");
+-              if(gold.DiplomaticStates[15]==2&&EnemyShare(80,15)>0)Console.WriteLine($"WEST MARKET Aceh buy {SqueezeEnemyAtPort(80,15,1)}");
+-              if(s.Pending.Screen==ScreenId.TradeMenu)Do(new SelectTradeMenu(3));
+-            }
+-            RollGrowth(80,12);
+-            var city=w.Towns[80];
+-            Console.WriteLine($"Aceh current eco/mil {city.EconomyDev}/{city.MilitaryDev}, pool {city.EconomyInvestAccum}/{city.MilitaryInvestAccum}");
+-            if(args.Contains("--aceh-second-cycle"))
+-            {
+-                if(!args.Contains("--aceh-skip-second-spend")) { RollGrowth(80,8);
+-                RollGrowth(80,14,commercial:true); }
+-                AutoHop(47,"麻六甲");
+-                if(args.Contains("--spice-west-buyout")){
++                    if(args.Contains("--spice-west-buyout")){
++                  var warDue=w.SchemeSlots.FirstOrDefault(q=>q.Kind==4&&q.ForceA==w.PlayerForceId&&q.ForceB==15)?.ExpireTick??0;
++                  for(int hold=0;hold<13&&warDue!=0&&w.WorldTick<=warDue+48&&gold.DiplomaticStates[15]!=2&&fleet.CurrentTownId==47&&(fleet.NavigationFlags&8)==0;hold++){
++                    if(s.Pending.Screen!=ScreenId.TownSceneView)return;
++                    var hour=w.WorldTick;Do(new EnterFacility(8));
++                    if(s.Pending.Screen!=ScreenId.InnMenu)return;
++                    Do(new SelectInnMenu(1));Do(new SelectInnDaysMenu(1));
++                    while(s.Pending.Kind==PendingKind.YesNo)Answer(s.Pending.MsgId!=99);
++                    if(s.Pending.Screen==ScreenId.InnMenu)Do(new SelectInnMenu(2));
++                    if(w.WorldTick==hour)return;
++                  }
++                  Console.WriteLine($"WEST MARKET late letter after stay at t{w.WorldTick} war {gold.DiplomaticStates[15]} SEA {gold.SeaAreaInfluence[4]}");
+                   if(gold.DiplomaticStates[15]==2&&EnemyShare(47,15)>0)Console.WriteLine($"WEST MARKET Malacca buy {SqueezeEnemyAtPort(47,15,4)}");
+                   if(s.Pending.Screen==ScreenId.TradeMenu)Do(new SelectTradeMenu(3));
+                   Console.WriteLine($"WEST MARKET Malacca t{w.WorldTick}, SEA {gold.SeaAreaInfluence[4]}, owned {EnemyShare(47,w.PlayerForceId)} foe {EnemyShare(47,15)}, cash {gold.TreasuryGold}");
+-                  if(gold.SeaAreaInfluence[4]<2000)return;
++                  if(gold.SeaAreaInfluence[4]<2000){
++                    Console.WriteLine($"WEST MARKET remaining gap {2000-gold.SeaAreaInfluence[4]}, current Brunei shares {string.Join("/",w.Towns[48].ForceShares.Select(q=>$"{q.ForceId}:{q.SharePercent}"))}");
++                    return;
++                  }
+                 }
+                 Console.WriteLine($"After return: SEA {gold.SeaAreaInfluence[4]}, t{w.WorldTick}, Malacca {w.Towns[47].EconomyDev}/{w.Towns[47].MilitaryDev}");
+                 if(args.Contains("--spice-harbors")&&gold.SeaAreaInfluence[4]<2000)
