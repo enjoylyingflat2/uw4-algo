@@ -1,0 +1,42 @@
+# 29c6531. After africa-lubeck-escante-porto-jamaica-intercept-29c6.patch add --africa-escante-porto70-next --africa-escante-porto70-speed-port instead of the Jamaica-next flag.
+# #70 unknown t120585, actually discovered and drew port-only defense, zero opposing ships. Real capitulation t120888->121054 (166 ticks).
+# True Trujillo berth t121130, five ordinary invests 88->0 t121370. #68/#67 kept zero. No new fleet battle on this leg, no E88/finish.
+# Output SHA256 16c1e1b21ebe5ce73f37c97c76db466b2e2423e3b7a9a538fe14cfd9b0f1c2a1.
+--- a/Program.cs
++++ b/Program.cs
+@@ -4041,6 +4041,35 @@
+                   if(!Berth(porto)||EnemyShare(porto,w.PlayerForceId)<=0)return;
+                   var pk=SqueezeEnemyAtPort(porto,other,5);if(s.Pending.Screen==ScreenId.TradeMenu)Do(new SelectTradeMenu(3));
+                   Ledger($"Escante Porto actual early market {pk}");
++                  if(args.Contains("--africa-escante-porto70-next")&&Berth(porto)&&Keep()&&Mode(other)==2&&EnemyShare(porto,other)==0){
++                     const int t70=70;
++                     Console.WriteLine($"Escante #70 preflight known {(w.Towns[t70].TownFlags&2)!=0}, total {Total(t70)}, foe {EnemyShare(t70,other)}, t{w.WorldTick}");
++                     Fill();if(!Berth(porto))return;
++                     earlyE88SafeSail=true;earlyHavanaVacancy=true;
++                     try{Hop(t70,"特盧希優",new[]{(11168,8850),(11088,8624),(10928,8400),(10712,8168),(10520,8180),(10472,8216)},maneuver:true,maxTicks:950);}
++                     finally{earlyHavanaVacancy=false;earlyE88SafeSail=false;}
++                     Ledger($"Escante #70 actual approach at {fleet.PosX}/{fleet.PosY}, known {(w.Towns[t70].TownFlags&2)!=0}, under fire {w.UnderFireTownId}");
++                     if(s.Screen.NavalBattle is {} lv)Console.WriteLine("Escante #70 actual contact "+string.Join("|",lv.Ships.Select(q=>$"{q.Side}/{q.FleetId}/{q.Durability}/{q.SailorCount}")));
++                     if(args.Contains("--africa-escante-porto70-speed-port")&&s.Pending.Screen==ScreenId.NavalBattleView&&w.UnderFireTownId==t70&&s.Screen.NavalBattle?.Ships.Any(q=>q.Side is 2 or 3)==false&&Gone()&&Keep()&&Mode(other)==2){
++                       E88SantoSiege(t70,other,maxFrames:2600,scopedGuard:()=>Gone()&&Keep()&&Mode(other)==2);
++                       Ledger($"Escante #70 actual isolated port result at {fleet.PosX}/{fleet.PosY}");
++                       if(s.Pending.Screen==ScreenId.OceanSceneView&&EnemyShare(t70,w.PlayerForceId)>0){
++                         if(s.Screen.Ocean?.Anchored==true)Do(new ToggleAnchor(false));
++                         earlyE88SafeSail=true;earlyHavanaVacancy=true;
++                         try{Hop(t70,"特盧希優",new[]{(10520,8180),(10472,8216)},maneuver:true,atSea:true,maxTicks:440);}
++                         finally{earlyE88SafeSail=false;earlyHavanaVacancy=false;}
++                         Ledger($"Escante #70 actual berth after city at {fleet.PosX}/{fleet.PosY}");
++                       }
++                     }
++                     if(!Berth(t70)||!Gone()||!Keep()||Mode(other)!=2)return;
++                     if(Total(t70)<100&&EnemyShare(t70,w.PlayerForceId)==0)GetEmptyShares(t70);
++                     if(Berth(t70)&&EnemyShare(t70,w.PlayerForceId)>0){
++                       var rt=SqueezeEnemyAtPort(t70,other,5);
++                       if(s.Pending.Screen==ScreenId.TradeMenu)Do(new SelectTradeMenu(3));
++                       Ledger($"Escante #70 actual market {rt}");
++                     }
++                     return;
++                  }
+                   if(args.Contains("--africa-escante-porto-jamaica-next")&&Berth(porto)&&Keep()&&Mode(other)==2&&EnemyShare(porto,other)==0){
+                      Fill();if(!Berth(porto))return;
+                      earlyE88SafeSail=true;earlyHavanaVacancy=true;
