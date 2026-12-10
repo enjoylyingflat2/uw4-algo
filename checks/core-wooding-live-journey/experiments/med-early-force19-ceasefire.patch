@@ -1,0 +1,117 @@
+# 伍丁 B367 a2668fef：牙買加後另走哈瓦那，重播真停戰。
+# 先套 med-early-force19-island-reclear.patch 及前置；沿用西口路到牙買加清股。
+# 加 --med-fast19-ceasefire --med-fast19-cease-from-jamaica --med-cease-jamaica-east-north。
+# 這是 t131127 牙買加分岔，沒有走 t131405 聖約翰清股，故 #63 保持敵20%。
+# t131584 走北弧真泊哈瓦那，不開戰，寄真停戰文書；t132208 遊戲確認埃斯康特同意停戰，狀態0。
+# 日結前敵方實回補：#62=10、#63=20、#64=10、#65=7、#66=14、#70=10。
+# 五證/E121仍持有，敵方仍活著，未到 E88。中立不等於清股。
+# replay log SHA-256: 8487bb89e750a595c795c83d3d7a4a8e52af841b541b507c896186f83d9904de
+--- a/checks/core-wooding-live-journey/Program.cs
++++ b/checks/core-wooding-live-journey/Program.cs
+@@ -4350,8 +4350,106 @@
+         new[]{(12104,8728),(12136,8664),(12168,8440),(11760,8168),(11640,8104),(11496,8040),(11480,8024)};
+     if(!Go(68,64,"牙買加",jamaicaLane))return;
+     var first=SqueezeEnemyAtPort(64,19,3);Console.WriteLine($"MED ISLANDS true Jamaica market t{w.WorldTick}, {first}");Ledger("Jamaica after market");
++    if(args.Contains("--med-fast19-cease-from-jamaica")&&first.After==0){MedFast19Ceasefire(64);return;}
+     if(first.After!=0||!Go(64,63,"聖約翰",new[]{(11512,8056),(11640,8104),(12328,8040),(12488,7928),(12648,7912),(12664,7928)}))return;
+     var second=SqueezeEnemyAtPort(63,19,3);Console.WriteLine($"MED ISLANDS true Saint John market t{w.WorldTick}, {second}");Ledger("Saint John after market");
++    if(args.Contains("--med-fast19-ceasefire")&&second.After==0)MedFast19Ceasefire();
++}
++
++void MedFast19Ceasefire(int startPort=63)
++{
++    const int f=19, sj=63, havana=61, nav=15;
++    bool Dock(int i)=>fleet.CurrentTownId==i&&(fleet.NavigationFlags&8)==0&&s.Pending.Screen==ScreenId.TownSceneView;
++    bool Stable()=>w.Forces[18].CapitalTownId==98&&ReadyForE88();
++    string Holds()=>string.Join("|",Enumerable.Range(0,w.Towns.Length).Where(i=>EnemyShare(i,f)>0).Select(i=>$"{i}:{EnemyShare(i,f)}/{EnemyShare(i,w.PlayerForceId)}"));
++    string Fleet19()=>string.Join("|",MedActive19().Select(z=>$"{z.i}:{z.f.PosX}/{z.f.PosY}/nav{z.f.NavigationFlags}/m{z.f.ActionOrderMode}->{z.f.ActionTargetTownId}"));
++    bool Night(){
++        if(s.Pending.Screen!=ScreenId.TownSceneView)return false;
++        var t=w.WorldTick;Do(new EnterFacility(8));if(s.Pending.Screen!=ScreenId.InnMenu)return false;
++        Do(new SelectInnMenu(0));if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==1387)Yes();
++        if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==382&&s.Pending.Text?.Contains("埃斯康特")==true){Console.WriteLine($"MED CEASE19 real offered ceasefire t{w.WorldTick}: {s.Pending.Text}");Yes();}
++        if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
++        if(s.Pending.Screen==ScreenId.InnMenu)Do(new SelectInnMenu(2));return w.WorldTick==t+48;
++    }
++    void Fill(){
++        Do(new EnterFacility(3));while(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId is 54 or 962 or 99)Answer(s.Pending.MsgId==54);
++        if(s.Pending.Screen==ScreenId.PierMenu)Do(new SelectPierMenu(3));
++    }
++    if(s.Pending.Screen==ScreenId.TradeMenu)Do(new SelectTradeMenu(3));
++    if(!Stable()||!Dock(startPort)||EnemyShare(startPort,f)!=0||EnemyShare(64,f)!=0||gold.DiplomaticStates[f]!=2)return;
++    if(!args.Contains("--med-fast19-remote-from-sj")){
++        bool SafeAway()=>MedActive19().All(z=>Gap19(z.i,fleet.PosX,fleet.PosY)>=172)&&w.Fleets[23].ActionTargetTownId!=startPort;
++        for(int n=0;n<(startPort==64?1:3)&&Dock(startPort)&&Stable()&&!SafeAway()&&gold.DiplomaticStates[f]==2;n++){
++            if(!Night())return;
++            Console.WriteLine($"MED CEASE19 safe-exit check t{w.WorldTick}, ready {SafeAway()}, {Fleet19()}, holds {Holds()}");
++        }
++        if(SafeAway()&&Dock(startPort)&&Stable()&&gold.DiplomaticStates[f]==2){
++            Fill();medPortoWest=true;earlyHavanaVacancy=true;earlyE88SafeSail=true;
++            var shore=startPort==64?(args.Contains("--med-cease-jamaica-east-north")?
++                new[]{(11512,8056),(11648,8056),(11648,7856),(11800,7736),(11224,7432),(10888,7384),(10872,7400),(10856,7416)}:
++                new[]{(11496,8040),(11464,8040),(11336,8072),(10776,7768),(10536,7544),(10792,7384),(10840,7400),(10856,7416)}):
++                new[]{(12648,7912),(12464,7864),(12464,7608),(11912,7576),(11112,7400),(11016,7384),(10872,7400),(10856,7416)};
++            Console.WriteLine($"MED CEASE19 depart actual port {startPort} t{w.WorldTick}, all #19 {Holds()}");
++            try{Hop(havana,"哈瓦那",shore,maneuver:true,maxTicks:2000);}
++            finally{medPortoWest=false;earlyHavanaVacancy=false;earlyE88SafeSail=false;}
++            Console.WriteLine($"MED CEASE19 actual guild approach t{w.WorldTick} {s.Pending.Screen} {fleet.PosX}/{fleet.PosY}, port {fleet.CurrentTownId}/{fleet.NavigationFlags}, holds {Holds()}.");
++        }
++    }
++    if(Dock(havana)&&Stable()&&gold.DiplomaticStates[f]==2){
++        Do(new EnterFacility(5));if(s.Pending.Screen!=ScreenId.GuildMenu||s.Pending.MenuOptions?.Any(q=>q.Index==2&&q.Enabled)!=true)return;
++        Do(new SelectGuildMenu(2));if(s.Pending.Screen!=ScreenId.LetterMenu||s.Pending.MenuOptions?.Any(q=>q.Index==3&&q.Enabled)!=true)return;
++        Do(new ChooseMenuItem(3));
++        if(s.Pending.Screen!=ScreenId.SelectForceView||s.Screen.Panel is not SelectListPanel chooses||!chooses.Ids.Contains(f))return;
++        Do(new ChooseMenuItem(Array.IndexOf(chooses.Ids.ToArray(),f)));
++        Console.WriteLine($"MED CEASE19 real letter t{w.WorldTick}: {s.Pending.Text}");
++        if(s.Pending.Kind!=PendingKind.YesNo||s.Pending.Text?.Contains("埃斯康特")!=true)return;
++        Yes();if(s.Pending.Screen==ScreenId.LetterMenu)Do(new ChooseMenuItem(6));
++        if(s.Pending.Screen==ScreenId.GuildMenu)Do(new SelectGuildMenu(5));
++        if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
++        var order=w.SchemeSlots.FirstOrDefault(q=>q.Kind==3&&q.ForceA==w.PlayerForceId&&q.ForceB==f);
++        if(order==null)return;
++        uint due=order.ExpireTick;while(order.Kind==3&&w.WorldTick<=due+48&&Dock(havana)&&Stable()&&gold.DiplomaticStates[f]==2)if(!Night())return;
++        Console.WriteLine($"MED CEASE19 real settlement t{w.WorldTick}, due {due}, relation {gold.DiplomaticStates[f]}, holds {Holds()}, fleets {Fleet19()}; "+string.Join("|",s.DialogLog.TakeLast(8).Select(x=>x.Text)));
++    }
++    bool quiet=Dock(havana)&&gold.DiplomaticStates[f]==0, remote=Dock(sj)&&gold.DiplomaticStates[f]==2;
++    if(!Stable()||(!quiet&&!remote)||!args.Contains("--med-fast19-small-rumors"))return;
++    int safePort=fleet.CurrentTownId, supposed=gold.DiplomaticStates[f];
++    int office=Array.IndexOf(w.Ships[fleet.ShipInstanceIds[0]].RoomTypes.ToArray(),(byte)19);
++    if(office<0||w.FlagshipCabinPersonIds[office]!=236||w.FlagshipCabinPersonIds[nav]!=21)return;
++    Do(new OpenDeck());if(s.Screen.Panel is DeckPanel {Personnel:false})Do(new DeckOp(DeckOpKind.ToggleMode));
++    Do(new DeckOp(DeckOpKind.Slot,nav));if(s.Screen.Panel is not DeckPanel hel||hel.HeldPersonId!=21)return;
++    Do(new DeckOp(DeckOpKind.Slot,office));Do(new DeckOp(DeckOpKind.Leave));if(w.FlagshipCabinPersonIds[office]!=21)return;
++    var filed=new Dictionary<int,int>();var beforeCapital=w.Forces[f].CapitalTownId;
++    var targets=remote||startPort==64?new[]{63,64,65,66,70}:new[]{65,66,70};
++    int Pending(int i)=>w.SchemeSlots.Count(q=>q.Kind==8&&q.ForceA==w.PlayerForceId&&q.ForceB==f&&q.TargetTownId==i);
++    for(int d=0;d<(quiet?42:33)&&Dock(safePort)&&Stable()&&w.Forces[f].CapitalTownId!=98&&gold.DiplomaticStates[f] is 0 or 2;d++){
++        supposed=gold.DiplomaticStates[f];
++        var rest=Enumerable.Range(0,w.Towns.Length).Where(i=>EnemyShare(i,f)>0).ToArray();
++        Console.WriteLine($"MED CEASE19 pressure ledger t{w.WorldTick} relation{supposed}, cap {w.Forces[f].CapitalTownId}, holds {Holds()}, fleets {Fleet19()}");
++        if(rest.Any(i=>!targets.Contains(i)||EnemyShare(i,f)>(quiet?26:20)))break;
++        int p=rest.Where(i=>(w.Towns[i].TownFlags&2)!=0&&filed.GetValueOrDefault(i)<(i==beforeCapital?3:quiet?5:4)&&Pending(i)<Math.Min(3,(EnemyShare(i,f)+1)/2))
++                   .OrderBy(i=>filed.GetValueOrDefault(i)).ThenBy(i=>i==beforeCapital?0:1).FirstOrDefault(-1);
++        bool sent=false;
++        if(p>=0){
++            Do(new EnterFacility(4));if(s.Pending.Screen!=ScreenId.TavernMenu)break;
++            if(s.Pending.MenuOptions?.Any(q=>q.Index==3&&q.Enabled)==true){
++                Do(new SelectTavernMenu(3));if(s.Pending.Screen!=ScreenId.PlanMenu||s.Pending.MenuOptions?.Any(q=>q.Index==8&&q.Enabled)!=true)break;
++                Do(new ChooseMenuItem(8));
++                if(s.Pending.Screen!=ScreenId.SelectForceView||s.Screen.Panel is not SelectListPanel fList||!fList.Ids.Contains(f))break;
++                Do(new ChooseMenuItem(Array.IndexOf(fList.Ids.ToArray(),f)));
++                if(s.Pending.Screen!=ScreenId.SelectTownView||s.Screen.Panel is not SelectListPanel ports||!ports.Ids.Contains(p))break;
++                Do(new ChooseMenuItem(Array.IndexOf(ports.Ids.ToArray(),p)));
++                Console.WriteLine($"MED CEASE19 public pressure t{w.WorldTick} #{p}: {s.Pending.Text}");
++                if(s.Pending.Kind!=PendingKind.YesNo||s.Pending.Text?.Contains("埃斯康特")!=true)break;
++                uint t=w.WorldTick;Yes();sent=w.WorldTick==t+48;if(sent)filed[p]=filed.GetValueOrDefault(p)+1;
++            }
++            if(s.Pending.Screen==ScreenId.TavernMenu)Do(new SelectTavernMenu(4));
++        }
++        if(!sent){if(p<0&&targets.Sum(Pending)==0)break;if(!Night())break;}
++    }
++    int live=w.Fleets.Count(z=>z.CommanderPersonId<w.Persons.Length&&w.Persons[z.CommanderPersonId].ForceId==f&&(z.NavigationFlags&1)==0);
++    Console.WriteLine($"MED CEASE19 final t{w.WorldTick}: true gone {w.Forces[f].CapitalTownId==98&&live==0&&Holds()==""}, cap {w.Forces[f].CapitalTownId}, active {live}, holds {Holds()}, at {fleet.CurrentTownId}/{fleet.NavigationFlags}, E121/five {ReadyForE88()}; "+
++        string.Join("|",s.DialogLog.TakeLast(12).Select(x=>x.Text)));
+ }
+ IEnumerable<(Uw4.Data.Fleet f,int i)> MedActive19()=>w.Fleets.Select((f,i)=>(f,i)).Where(z=>(z.f.NavigationFlags&1)==0&&z.f.ActionOrderMode!=6
+      &&z.f.CommanderPersonId<w.Persons.Length&&w.Persons[z.f.CommanderPersonId].ForceId==19);
