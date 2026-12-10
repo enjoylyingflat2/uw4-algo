@@ -1,0 +1,73 @@
+# 伍丁 B367 a2668fef：最快路線的兩場實際海戰與哈瓦那落腳，非免海戰紀錄。
+# 先套 adaptive Cayenne、med-early-two-markets-assertion.patch、med-early-santo-support.patch。
+# 沿用後者參數，加 --med-speed-only-havana；只到靠近哈瓦那遇第二艦隊便停。
+# 若要重播到真哈瓦那市場，再加 --med-speed-only-havana41。
+# t117801 聖多明尼加正常出港，純艦戰：#22 四艘、我方支援#63一艘、無城砲。
+# t118015 實得 W2/W3 0/53，#61敵股100→98。t118850 哈瓦那外遇 #41。
+# t118958 實得 W2/W3 0/73；五艘主艦仍可航，t118986 真泊哈瓦那，
+# 合法買到空股；五次商投 t119274 將 #18 96→1（活艦保底仍1）。牙買加 #18 仍22。
+# #18 仍存在、#19 中立，五證/E121 保留。無通關主張。
+# replay log SHA-256: 58bdffad92402b7abca71fa08783ca5dd8c9c229c505d17311fca4ea6eb2da56
+--- a/checks/core-wooding-live-journey/Program.cs
++++ b/checks/core-wooding-live-journey/Program.cs
+@@ -3829,12 +3829,60 @@
+         Need(EnemyShare(62,18)==0&&EnemyShare(63,18)==0&&ReadyForE88(),"ordinary Santo reclear without a new sortie");
+         Sample("restored early support/market");
+         Console.WriteLine($"MED EARLY SANTO SUPPORT t{w.WorldTick}, station {Station()}, market {r}, #18 active {w.Forces[18].CapitalTownId!=98}, #19 neutral {gold.DiplomaticStates[19]==0}, E121 and five {ReadyForE88()}");
++        if(args.Contains("--med-speed-only-havana"))MedEarlyHavanaSpeed();
+         return;
+     }
+     if(args.Contains("--santo-cover-overlap")&&Station()&&Local()&&w.WorldTick==126771)SantoCoverOverlap();
+ 
+ }
+ 
++void MedEarlyHavanaSpeed()
++{
++    if(!ReadyForE88()||gold.DiplomaticStates[18]!=2||gold.DiplomaticStates[19]!=0||EnemyShare(62,18)!=0||EnemyShare(63,18)!=0
++        ||fleet.CurrentTownId!=62||(fleet.NavigationFlags&8)!=0||s.Pending.Screen!=ScreenId.TownSceneView)return;
++    var own=fleet.ShipInstanceIds.Where(i=>i<100).Select(i=>w.Ships[i]).ToArray();
++    if(own.Length!=5||own.Any(h=>h.Durability<60||h.SailorCount<70)||w.Fleets[22].CurrentTownId!=62||(w.Fleets[22].NavigationFlags&9)!=0)return;
++    Do(new EnterFacility(3));while(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId is 54 or 962 or 99)Answer(s.Pending.MsgId==54);
++    if(s.Pending.Screen!=ScreenId.PierMenu)return;
++    Do(new SelectPierMenu(0));Do(new SelectDepartMenu(0));
++    var b=s.Screen.NavalBattle;
++    Console.WriteLine($"MED SPEED-ONLY ordinary Santo exit t{w.WorldTick}, {s.Pending.Screen} city {w.UnderFireTownId}, loaded "+string.Join("|",b?.Ships.Select(h=>$"{h.Side}:{h.FleetId}/{h.Durability}/{h.SailorCount}")??[]));
++    if(s.Pending.Screen!=ScreenId.NavalBattleView||b==null||w.UnderFireTownId!=98||!b.Ships.Any(h=>h.Side==1&&h.FleetId==63)||!b.Ships.Any(h=>h.Side>=2)||b.Ships.Any(h=>h.Side>=2&&h.FleetId!=22))return;
++    int before=s.EventScans.Count;
++    RunAfricaBattle();
++    bool won22=s.EventScans.Skip(before).Any(z=>z.Kind==2&&z.W2==0&&z.W3==53);
++    Console.WriteLine($"MED SPEED-ONLY actual #22 win {won22} t{w.WorldTick}, W2/W3 "+string.Join("|",s.EventScans.Skip(before).Where(z=>z.Kind==2).Select(z=>$"{z.W2}/{z.W3}"))+$"; #61/#62/#63/#64 {EnemyShare(61,18)}/{EnemyShare(62,18)}/{EnemyShare(63,18)}/{EnemyShare(64,18)}, proofs {ReadyForE88()}");
++    if(!won22||!ReadyForE88()||s.Screen.Ocean is not {} ov||EnemyShare(61,18)>=100||gold.DiplomaticStates[19]!=0||Math.Min(ov.Water,ov.Food)<165)return;
++    static bool Wet(Uw4.Core.Sailing.ISeaChart chart,int x,int y,int ax,int ay){int dx=ax-x,dy=ay-y,n=Math.Max(1,Math.Max(Math.Abs(dx),Math.Abs(dy))/4);return Enumerable.Range(0,n+1).All(j=>chart.CellClass((x+dx*j/n)/16,(y+dy*j/n)/16)!=2);}
++    if(!Wet(ov.Chart,fleet.PosX,fleet.PosY,11976,8088))return;
++    void Approach((int,int)[] way,int horizon){
++        earlyE88SafeSail=true;
++        try{Hop(61,"哈瓦那",way,maneuver:true,atSea:true,maxTicks:horizon);}
++        finally{earlyE88SafeSail=false;}
++    }
++    Approach(new[]{(11976,8088),(11688,7976),(11800,7736),(11224,7432),(10888,7384),(10872,7400),(10856,7416)},2500);
++    Console.WriteLine($"MED SPEED-ONLY Havana approach t{w.WorldTick}, screen {s.Pending.Screen}, city {w.UnderFireTownId}, port {fleet.CurrentTownId}");
++    if(args.Contains("--med-speed-only-havana41")&&s.Pending.Screen==ScreenId.NavalBattleView&&s.Screen.NavalBattle is {} b41&&w.UnderFireTownId==98){
++        var foes=b41.Ships.Where(z=>z.Side is 2 or 3).ToArray();var mine=b41.Ships.Where(z=>z.Side==0).ToArray();
++        if(foes.Length!=2||foes.Any(z=>z.FleetId!=41)||mine.Length<4||mine[0].Durability<55||mine[0].SailorCount<65)return;
++        before=s.EventScans.Count;int commander=w.Fleets[41].CommanderPersonId;
++        RunAfricaBattle();
++        bool won41=s.EventScans.Skip(before).Any(z=>z.Kind==2&&z.W2==0&&z.W3==commander);
++        var live=fleet.ShipInstanceIds.Where(j=>j<100&&w.Ships[j].Durability>0).Select(j=>w.Ships[j]).ToArray();
++        Console.WriteLine($"MED SPEED-ONLY actual #41 win {won41} t{w.WorldTick}, W2/W3 "+string.Join("|",s.EventScans.Skip(before).Where(z=>z.Kind==2).Select(z=>$"{z.W2}/{z.W3}"))+$"; live hulls "+string.Join("|",live.Select(z=>$"{z.Durability}/{z.SailorCount}/{z.Water}/{z.Food}")));
++        if(!won41||s.Screen.Ocean is not {} here||!ReadyForE88()||live.Length<3||live[0].SailorCount<45||Math.Min(here.Water,here.Food)<95)return;
++        bool Clear(int x,int y)=>Wet(here.Chart,fleet.PosX,fleet.PosY,x,y);
++        var final=Clear(10872,7400)?new[]{(10872,7400),(10856,7416)}:Clear(10888,7384)?new[]{(10888,7384),(10872,7400),(10856,7416)}:null;
++        if(final==null)return; Approach(final,650);
++    }
++    if(fleet.CurrentTownId!=61||(fleet.NavigationFlags&8)!=0||s.Pending.Screen!=ScreenId.TownSceneView||!ReadyForE88())return;
++    Console.WriteLine($"MED SPEED-ONLY true Havana berth t{w.WorldTick}, #18 {EnemyShare(61,18)}");
++    GetEmptyShares(61);
++    if(EnemyShare(61,w.PlayerForceId)<=0||w.Forces[18].CapitalTownId!=61)return;
++    var pressed=SqueezeEnemyAtPort(61,18,7);
++    Console.WriteLine($"MED SPEED-ONLY Havana foothold t{w.WorldTick}, market {pressed}, #64 foe {EnemyShare(64,18)}, #18 active {w.Forces[18].CapitalTownId!=98}, #19 neutral {gold.DiplomaticStates[19]==0}, proofs+E121 {ReadyForE88()}");
++}
++
+ void SantoCoverOverlap()
+ {
+     var proxy=w.Fleets[63];var st=w.TownStatics[62];uint from=w.WorldTick;
