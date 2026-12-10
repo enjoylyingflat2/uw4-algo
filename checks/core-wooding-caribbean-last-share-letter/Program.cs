@@ -7,7 +7,8 @@ using Uw4.Core.Rules;
 using Uw4.Data;
 var data=BotSession.GameData.Load(args[0]);
 bool rumorMode=args.Contains("last-share-rumor");
-bool atSeaMode=args.Contains("e88-to-161-at-sea");
+bool bearingMode=args.Contains("e88-to-161-public-bearing");
+bool atSeaMode=bearingMode||args.Contains("e88-to-161-at-sea");
 bool mapMode=atSeaMode||args.Contains("e88-to-161-map");
 bool materialMode=mapMode||args.Contains("e88-to-180");
 foreach(var (fleetPresent,preloaded187) in rumorMode ? new[]{(true,false)} : mapMode ? new[]{(false,false),(false,true)} : new[]{(true,false),(false,false)})
@@ -17,6 +18,13 @@ foreach(var (fleetPresent,preloaded187) in rumorMode ? new[]{(true,false)} : map
     int player=w.PlayerForceId;
     var own=w.Fleets[w.PlayerFleetId];
     own.CurrentTownId=town; own.NavigationFlags&=247;w.CurrentFacilityId=13;
+    if(bearingMode)
+    {
+        // Controlled port placement only: the inherited Basra ship coordinates otherwise survive normal departure.
+        own.PosX=w.TownStatics[town].SeaEntryX;
+        own.PosY=w.TownStatics[town].SeaEntryY;
+        w.CurrentSeaAreaId=w.TownStatics[town].SeaAreaId;
+    }
     w.Towns[town].TownFlags|=3;
     for(int i=0;i<w.Towns.Length;i++)foreach(var x in w.Towns[i].ForceShares)
        if(x.ForceId is enemy or alreadyGone){x.ForceId=26;x.SharePercent=0;}
@@ -202,9 +210,22 @@ foreach(var (fleetPresent,preloaded187) in rumorMode ? new[]{(true,false)} : map
             Check(s.Pending.Text?.Contains("宣戰")!=true&&s.AnswerYesNo(true).Accepted,"normal launch confirmation only");Drain();
         }
         Check(s.Pending.Screen==ScreenId.OceanSceneView,"normally departed before reading map");
-        CheckMap("Ocean before first sail step");
+        var target=CheckMap("Ocean before first sail step");
+        if(!bearingMode)continue;
+        uint beforeChart=w.WorldTick;
+        Send(new OpenRouteMap());Drain();
+        if(s.Screen.RouteMap?.AreaId!=target.AreaId){Send(new SwitchRouteMapArea(target.AreaId));Drain();}
+        var region=s.Screen.RouteMap;
+        var chart=region?.Frame;
+        var marker=chart?.Fleet;
+        Console.WriteLine($"DIAG area {region?.AreaId} frame {chart?.BaseMapFrame} own={marker} ocean public={s.Screen.Ocean?.SeaAreaName}/{s.Screen.Ocean?.LatLonText}, chart public={chart?.LatLonText}, ports={chart?.Ports.Count}");
+        Check(region?.AreaId==6&&chart?.BaseMapFrame==6&&marker is {X:>=16 and <=623,Y:>=64 and <=463},"same area public chart exposes self marker");
+        Console.WriteLine($"PUBLIC BEARING: chart {chart!.BaseMapFrame}; own marker ({marker!.X},{marker.Y}); map#161 marker ({target.MapX},{target.MapY}); delta ({target.MapX-marker.X},{target.MapY-marker.Y}); route polylines={chart.Routes.Count}, public ports={chart.Ports.Count}.");
+        Send(new CloseRouteMap());Drain();
+        Check(s.Pending.Screen==ScreenId.OceanSceneView&&w.WorldTick==beforeChart,"public chart closed without time; no sailing/search");
+        Console.WriteLine($"PASS observable bearing only, no course flown/no exploration, t{beforeChart}->{w.WorldTick}.");
 
-        void CheckMap(string where)
+        HegemonyMapView CheckMap(string where)
         {
             var baseScreen = s.Screen.BaseScreen;
             string before = WorldRequests.ToJson(w);
@@ -235,6 +256,7 @@ foreach(var (fleetPresent,preloaded187) in rumorMode ? new[]{(true,false)} : map
                   !s.DialogLog.Skip(log).Any(x=>x.MsgId==2518)&&WorldRequests.ToJson(w)==before,
                   "open and close do not mutate state, trigger refusal or start search");
             Console.WriteLine($"PASS {where}: area {first!.AreaId}, stable public marker, two openings return to item card, tick {time}, no item/flag/RNG/world changes.");
+            return first;
         }
     }
 
