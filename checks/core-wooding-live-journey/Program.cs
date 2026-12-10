@@ -239,7 +239,7 @@ void MughalEastMap()
     Need(Have(168),"Frog granted #168");
     if(s.Pending.Screen==ScreenId.TavernMenu)Do(new SelectTavernMenu(4));
     Do(new EnterFacility(11));
-    int[] ruinsChoices={0,0,1,0,0,0,0,1};
+    int[] ruinsChoices=args.Contains("--short-ruins")?new[]{0,0,1,0,1,0,1,1}:new[]{0,0,1,0,0,0,0,1};
     for(int i=0;i<ruinsChoices.Length&&s.Pending.Screen==ScreenId.EventChoiceMenu;i++)
     {
         var pick=s.Pending.MenuOptions!.Single(o=>o.Enabled&&o.Index==ruinsChoices[i]);
@@ -247,7 +247,106 @@ void MughalEastMap()
         Do(new ChooseMenuItem(pick.Index));
     }
     Need(Have(185)&&s.PlayedEvents.Contains(169),"Malacca gives #185");
+    Log("Malacca after E169 choices");
     Console.WriteLine($"First SEA material #185 at t{w.WorldTick}; #168={Have(168)}, ruin14={w.RuinStates[14]}, SEA {gold.SeaAreaInfluence[4]}, cash {gold.TreasuryGold}.");
+    if(!args.Contains("--gia-dinh-charlie"))return;
+    Need(s.Pending.Screen==ScreenId.TownSceneView,"after E169 back in town");
+    if(args.Contains("--malacca-prepare"))PrepareMalacca();
+    GetEmptyShares(47);
+    Hop(81,"吉阿丁",new[]{(31400,9832),(31720,10024),(31880,9960),(31944,8840)},maneuver:true);
+    GetEmptyShares(81);
+    Do(new EnterFacility(1));
+    Console.WriteLine($"Gia Dinh E239={s.PlayedEvents.Contains(239)}, #21 force={w.Persons[21].ForceId}, t{w.WorldTick}; {s.Pending.Screen}.");
+    if(s.Pending.Screen==ScreenId.TradeMenu)Do(new SelectTradeMenu(3));
+    Do(new OpenDeck());Do(new DeckOp(DeckOpKind.Slot,7));
+    var candidates=s.Screen.Panel as RecommendPanel;
+    Console.WriteLine($"Gia Dinh survey threshold {candidates?.Threshold}; "+string.Join(",",candidates?.Candidates.Select(x=>$"{x.PersonId}/{x.Value}")??[]));
+    if(!args.Contains("--charlie-auto"))return;
+    int index=Array.FindIndex(candidates!.Candidates.ToArray(),x=>x.PersonId==21);
+    Need(index>=0,"Charlie legally qualifies");
+    Do(new PanelOp(PanelOpKind.Pick,index));Do(new DeckOp(DeckOpKind.Leave));
+    if(args.Contains("--hire-before-auto"))
+    {
+        uint before=gold.TreasuryGold, tt=w.WorldTick;
+        Do(new EnterFacility(4));Do(new SelectTavernMenu(1));
+        if(s.Pending.Kind==PendingKind.YesNo)Yes();
+        if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
+        Do(new SelectTavernMenu(2));Yes();
+        for(int i=0;i<8&&s.Pending.Kind==PendingKind.YesNo;i++)Answer(s.Pending.MsgId!=99&&i<5);
+        Need(s.Pending.Kind==PendingKind.CrewAlloc,"recruited and ready to allocate");
+        int available=s.Pending.CrewTarget;
+        var desired=available>=215?new[]{71,80,64}:new[]{available*71/215,available*80/215,available-available*71/215-available*80/215};
+        for(int i=0;i<desired.Length;i++)Do(new AdjustCrewAlloc(i,desired[i]));
+        Do(new ConfirmCrewAlloc());if(s.Pending.Kind==PendingKind.YesNo)Yes();
+        Do(new SelectTavernMenu(4));
+        Console.WriteLine($"Rich hires at Gia Dinh: t{tt}->{w.WorldTick}, net cost {(long)before-gold.TreasuryGold}, available {available}, deployed "+string.Join("/",ships.Select(x=>x.SailorCount)));
+    }
+    Do(new EnterFacility(3));if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==54)Yes();
+    Do(new SelectPierMenu(0));Do(new SelectDepartMenu(1));Do(new OpenRouteMapTownInfo(47));
+    if(s.Screen.RouteMap?.Frame?.OverlapMenu is not null)Do(new PickRouteMapOverlap(0));
+    Console.WriteLine($"Charlie #{w.FlagshipCabinPersonIds[7]}, start route at t{w.WorldTick}; crew "+string.Join("/",ships.Select(x=>x.SailorCount)));
+    Do(new ConfirmAutoSailMove());
+    for(int i=0;i<1800&&fleet.CurrentTownId!=47;i++)
+    {
+        Do(new SailStep(1));
+        if(s.Pending.Kind==PendingKind.YesNo)
+        {
+            if(s.Pending.Text?.Contains("麻六甲")==true)Yes();
+            else if(s.Pending.MsgId==99||s.Pending.MsgId is >=70 and <=76)Answer(false);
+            else Need(false,"unexpected auto sail prompt");
+        }
+    }
+    Console.WriteLine("After auto test: "+string.Join(" | ",s.DialogLog.TakeLast(13).Select(l=>l.Text))+$"; navigation {fleet.NavigationFlags}; position {fleet.PosX}/{fleet.PosY}; crew "+string.Join("/",ships.Select(x=>x.SailorCount))+"; hull stocks "+string.Join("|",ships.Select(x=>$"{x.Water}/{x.Food}")));
+    Need(fleet.CurrentTownId==47&&(fleet.NavigationFlags&8)==0,"real auto-Malacca berth");
+    Log("Charlie survey auto to Malacca");
+}
+
+void PrepareMalacca()
+{
+    uint before=gold.TreasuryGold,t=w.WorldTick;
+    Do(new EnterFacility(2));
+    if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==947)Yes();
+    Do(new SelectShipyardMenu(3));
+    foreach(var job in new[]{(0,new[]{(9,8),(10,8),(11,8),(16,7),(17,7),(23,7),(24,9),(30,9)}),(1,new[]{(16,9),(18,9),(22,9),(23,9)}),(2,new[]{(17,9),(24,9)})})
+    {
+        Do(new SelectShipSlot(job.Item1));
+        foreach(var change in job.Item2)
+        {
+            for(int i=0;i<5&&s.Screen.Remodel!.Rooms[change.Item1]!=change.Item2;i++)Do(new RemodelAction(change.Item1));
+            Need(s.Screen.Remodel!.Rooms[change.Item1]==change.Item2,"actual preparation room change");
+        }
+        if(job.Item1==0)
+        {
+            Do(new OpenCannonSelect());
+            var most=s.Screen.Remodel!.Cannons.OrderByDescending(o=>o.Power).First();
+            Do(new SelectCannon(most.CannonId));
+        }
+        Do(new ConfirmRemodel());
+        if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==1467)Yes();
+        if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
+    }
+    Do(new SelectShipSlot(-1));Do(new LeaveFacility());
+    Console.WriteLine($"Malacca prep t{t}->{w.WorldTick}, net {before-gold.TreasuryGold}; hull supply/guns/sailors "+
+        string.Join("|",ships.Select(h=>$"{h.RoomTypes.Count(x=>x==9)}/{h.RoomTypes.Count(x=>x==8)}/{h.SailorCount}")));
+    Do(new EnterFacility(4));Do(new SelectTavernMenu(1));
+    if(s.Pending.Kind==PendingKind.YesNo)Yes();
+    if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
+    Do(new SelectTavernMenu(2));Yes();
+    for(int i=0;i<9&&s.Pending.Kind==PendingKind.YesNo;i++)Answer(s.Pending.MsgId!=99&&i<5);
+    Need(s.Pending.Kind==PendingKind.CrewAlloc,"Malacca hiring");
+    int available=s.Pending.CrewTarget;
+    var desired=available>=275?new[]{131,80,64}:new[]{available*131/275,available*80/275,available-available*131/275-available*80/275};
+    for(int i=0;i<desired.Length;i++)Do(new AdjustCrewAlloc(i,desired[i]));
+    Do(new ConfirmCrewAlloc());if(s.Pending.Kind==PendingKind.YesNo)Yes();Do(new SelectTavernMenu(4));
+    Do(new OpenDeck());Do(new DeckOp(DeckOpKind.Slot,18));
+    var rec=s.Screen.Panel as RecommendPanel;
+    Console.WriteLine("Actual gunner options: "+string.Join("|",rec?.Candidates.Select(x=>$"{x.PersonId}/{x.Value}")??[]));
+    int gunner=Array.FindIndex(rec?.Candidates.ToArray()??[],x=>x.PersonId!=w.FlagshipCabinPersonIds[14]);
+    if(gunner>=0)Do(new PanelOp(PanelOpKind.Pick,gunner));
+    else Do(new PanelOp(PanelOpKind.Close));
+    Do(new DeckOp(DeckOpKind.Leave));
+    Log("Malacca after repairs, refit and recruitment");
+    Console.WriteLine($"Captain at 14: {w.FlagshipCabinPersonIds[14]}; gunner at 18: {w.FlagshipCabinPersonIds[18]}; flagship cannon {ships[0].CannonId}");
 }
 
 bool Try163IfReady()
