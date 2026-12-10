@@ -1,0 +1,82 @@
+# Apply after africa-sidepass-north-no-oslo-b9f3.patch and the prerequisite Africa/Copenhagen patches.
+# Add --africa-sidepass-lubeck, Core b9f3ae7. Real Stockholm t87755, area1728.
+# Real Lübeck vacancy37 and physical discovery t87964; public contract acquired
+# 37% t88060 for 61,319, strength1876. 21 public investments, then sail back:
+# E/M6867/7032 and 2002 actual strength on arrival Stockholm t89271, no inn
+# wait; true E123/E218 then E219/E255 in Hamburg. FoundItem #192 t90579 and
+# retained #194/#196/#197; baseline t93633, difference -3054 ticks/63.625 days
+# at that exact proof. Not an overall speed or final replay result.
+# True Alexandria E108 t93778, then ordinary victory over commander44 t94336.
+# On inherited Mediterranean route, later battle at t95111 lost t95256; no E114.
+# SHA-256 631a981aa36401ce2eb6f2a520f2abd890028beac4ac0bcab536d84f3c882d9f.
+--- a/checks/core-wooding-live-journey/Program.cs
++++ b/checks/core-wooding-live-journey/Program.cs
+@@ -963,6 +963,68 @@
+                 Do(new EnterFacility(0));if(s.Pending.Screen==ScreenId.PlazaMenu)Do(new LeaveFacility());
+                 NorthLedger("Stockholm exact post-ruin street");
+             }
++            if(gold.SeaAreaInfluence[0]<2000 && args.Contains("--africa-sidepass-lubeck")) {
++                const int port=6;
++                var tp=w.Towns[port];
++                int Own()=>EnemyShare(port,w.PlayerForceId);
++                int Vac()=>100-tp.ForceShares.Where(q=>q.ForceId!=26).Sum(q=>(int)q.SharePercent);
++                bool Berth(int town)=>fleet.CurrentTownId==town&&(fleet.NavigationFlags&8)==0&&s.Pending.Screen==ScreenId.TownSceneView;
++                void Stop(string why){NorthLedger(why);Environment.Exit(0);}
++                bool Proofs()=>Have(162)&&Have(174)&&Have(194)&&Have(196)&&Have(197)&&s.PlayedEvents.Contains(257);
++                if(!Berth(7)||Vac()<37||!Proofs())Stop("Lübeck capacity precheck did not hold");
++                earlyE88SafeSail=true;
++                try{Hop(6,"盧比克",new[]{(21832,3800),(21592,3944),(21464,3912),(21336,3944),(21256,3976),(21240,3992)},maneuver:true,maxTicks:1800);}
++                finally{earlyE88SafeSail=false;}
++                NorthLedger("truthful Lübeck discovery/berth");
++                if(!Berth(6)||Vac()<37||(tp.TownFlags&2)==0||!Proofs())Stop("Lübeck 37% real vacancy/berth requirement not met");
++                uint cg0=gold.TreasuryGold,ct=w.WorldTick;int before=gold.SeaAreaInfluence[0];
++                GetEmptyShares(6);
++                Console.WriteLine($"AFRICA LUBECK genuine public contract t{ct}->{w.WorldTick}, gold delta {(long)cg0-gold.TreasuryGold}, own {Own()}, remaining {Vac()}, region {before}->{gold.SeaAreaInfluence[0]}");
++                if(!Berth(6)||Own()<35||!Proofs())Stop("Lübeck public contract lost available share");
++                int ModelDev(int val,uint pool){
++                    long a=pool;
++                    while(a>0&&val<9999){int band=val/1000+1,unit=band*20;long n=Math.Min(Math.Max(1,a/unit),band*1000-val);val+=(int)n;a-=n*unit;}
++                    return Math.Min(9999,val);
++                }
++                int PendingCredit()=>Own()*(ModelDev(tp.EconomyDev,tp.EconomyInvestAccum)-tp.EconomyDev+ModelDev(tp.MilitaryDev,tp.MilitaryInvestAccum)-tp.MilitaryDev)/2000;
++                uint maxTick=w.WorldTick+48*31;
++                for(int n=0;n<24&&gold.SeaAreaInfluence[0]<2000&&gold.SeaAreaInfluence[0]+PendingCredit()<2000&&w.WorldTick<maxTick;n++){
++                    if(!Berth(6)||Own()<35||!Proofs())Stop("Lübeck lost real growth access");
++                    int pe=ModelDev(tp.EconomyDev,tp.EconomyInvestAccum),pm=ModelDev(tp.MilitaryDev,tp.MilitaryInvestAccum);
++                    bool economy=pe<=pm&&pe<9999||pm>=9999&&pe<9999;
++                    if(pe>=9999&&pm>=9999)break;
++                    Do(new EnterFacility(economy?1:(tp.FacilityBitmask&(1<<6))!=0?6:7));
++                    if(s.Pending.Screen!=(economy?ScreenId.TradeMenu:ScreenId.PalaceMenu))Stop("Lübeck public growth menu absent");
++                    if(economy)Do(new SelectTradeMenu(1));else Do(new ChooseMenuItem(1));
++                    if(s.Pending.Kind!=PendingKind.Amount||s.Pending.Step<=0||s.Pending.MaxAmount<=0)Stop("Lübeck public growth quote absent");
++                    var pay=s.Pending.MaxAmount/s.Pending.Step*s.Pending.Step;var day=w.WorldTick;
++                    Do(new CommercialInvest(pay));if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
++                    if(economy&&s.Pending.Screen==ScreenId.TradeMenu)Do(new SelectTradeMenu(3));
++                    else if(!economy&&s.Pending.Screen==ScreenId.PalaceMenu)Do(new ChooseMenuItem(7));
++                    Console.WriteLine($"AFRICA LUBECK public { (economy?"eco":"mil") } quote paid {pay}, t{day}->{w.WorldTick} actual area {gold.SeaAreaInfluence[0]}, stocks E/M {tp.EconomyDev}/{tp.MilitaryDev}, development pools {tp.EconomyInvestAccum}/{tp.MilitaryInvestAccum}, pending estimate {PendingCredit()}, own {Own()}");
++                }
++                if(gold.SeaAreaInfluence[0]+PendingCredit()<2000)Stop("Lübeck bounded public contributions insufficient; no speculative wait");
++                NorthRefill();
++                earlyE88SafeSail=true;
++                try{Hop(7,"斯德哥爾摩",new[]{(21256,3976),(21448,3912),(21704,3912),(21944,3656),(22072,3432)},maneuver:true,maxTicks:1800);}
++                finally{earlyE88SafeSail=false;}
++                if(!Berth(7)||!Proofs())Stop("no actual Stockholm return");
++                NorthLedger("Lübeck settlement overlapped genuine Stockholm return");
++                int nights=0;
++                while(gold.SeaAreaInfluence[0]<2000&&PendingCredit()>0&&nights<30&&Berth(7)&&Own()>=35){
++                    var day=w.WorldTick;
++                    Do(new EnterFacility(8));if(s.Pending.Screen!=ScreenId.InnMenu)Stop("Stockholm inn unavailable");
++                    Do(new SelectInnMenu(0));if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==1387)Yes();
++                    if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
++                    if(s.Pending.Screen==ScreenId.InnMenu)Do(new SelectInnMenu(2));nights++;
++                    if(day+48!=w.WorldTick)Stop("Stockholm ordinary schedule did not advance");
++                }
++                Console.WriteLine($"AFRICA LUBECK actual settlement value t{w.WorldTick} from {before}→{gold.SeaAreaInfluence[0]}, own {Own()} and E/M {tp.EconomyDev}/{tp.MilitaryDev}, pools {tp.EconomyInvestAccum}/{tp.MilitaryInvestAccum}, at actual Stockholm, extra nights {nights}");
++                if(Berth(7)&&gold.SeaAreaInfluence[0]>=2000&&!s.PlayedEvents.Contains(123)){
++                    Do(new EnterFacility(0));if(s.Pending.Screen==ScreenId.PlazaMenu)Do(new LeaveFacility());
++                    NorthLedger("same-world real E123 check after Lübeck settlement");
++                }
++            }
+             if(gold.SeaAreaInfluence[0]<2000){
+                 Console.WriteLine("AFRICA NO-OSLO stop: actual lawful Copenhagen/Stockholm short, no substitute for E123");
+                 Environment.Exit(0);
