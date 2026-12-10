@@ -102,7 +102,7 @@ Console.WriteLine($"Portobelo final tick {w.WorldTick}, cash {pf.TreasuryGold}, 
 bool viaHavana=args.Contains("veracruz-via-havana");
 bool veracruz=viaHavana||args.Contains("veracruz-first-gate");
 bool investHome=args.Contains("portobelo-commercial20");
-if(args.Contains("ruin21")||veracruz||investHome)
+if(args.Contains("ruin21")||veracruz||investHome||args.Contains("st-john"))
 {
    Check(w.WorldTick==641 && pf.TreasuryGold==48908 && (w.RuinStates[21]&1)==0&&s.Pending.Screen==ScreenId.TownSceneView,"untouched real homeport fixture");
    uint tick=w.WorldTick, cash=pf.TreasuryGold;
@@ -115,6 +115,27 @@ if(args.Contains("ruin21")||veracruz||investHome)
       Check(found.area==71&&found.total==71&&w.WorldTick==tick&&pf.TreasuryGold==cash,"zero-cost first discovery +30");
       Check(!new[]{147,148,32}.Any(s.PlayedEvents.Contains),"did not trigger unrelated material or E32");
       Console.WriteLine($"Public #21 discovered; regional/world {after.area}/{after.total}->{found.area}/{found.total}; tick {tick}->{w.WorldTick}; gold {cash}->{pf.TreasuryGold}; E147/148/32 all false.");
+      if(args.Contains("st-john"))
+      {
+        Do(new OpenRouteMap());Drain();
+        if(s.Screen.RouteMap!.AreaId!=6){Do(new SwitchRouteMapArea(6));Drain();}
+        var map=s.Screen.RouteMap!;var frame=map.Frame!;
+        var route=frame.Routes.SingleOrDefault(r=>r.RouteId==157);
+        bool visible=route is {Points.Count:>=2}&&route.Points.All(p=>p.X is >=16 and <624&&p.Y is >=64 and <464&&!frame.Fog.Any(z=>p.X>=z.X&&p.X<z.X+z.W&&p.Y>=z.Y&&p.Y<z.Y+z.H));
+        Console.WriteLine($"Public #157 visible={visible} points={string.Join(';',route?.Points??Array.Empty<(int,int)>())}");
+        Do(new CloseRouteMap());Drain();
+        Check(visible,"all current public route points shown");
+        var path=route!.Points.Reverse().Skip(1).Select(p=>(X:map.Left+(int)Math.Round((p.X-16+0.5)*map.Width/608),Y:map.Top+(int)Math.Round((p.Y-64+0.5)*map.Height/400))).ToArray();
+        Do(new EnterFacility(3));Drain();
+        if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==54){Check(s.AnswerYesNo(true).Accepted,"normal refill");Drain();}
+        if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==962){Check(s.AnswerYesNo(false).Accepted,"unchanged ratio");Drain();}
+        Do(new SelectPierMenu(0));Drain();Do(new SelectDepartMenu(0));Drain();
+        bool berth=Leg(63,"聖約翰",path,true);
+        var f=w.Fleets[w.PlayerFleetId];var h=w.Ships[f.ShipInstanceIds[0]];
+        Console.WriteLine($"#157 result berth {berth}, town {f.CurrentTownId}, t{w.WorldTick}, W/F {h.Water}/{h.Food}, C {h.SailorCount}, fatigue {f.Fatigue}, treasury {pf.TreasuryGold}; {s.Pending.Screen}, E32={s.PlayedEvents.Contains(32)}.");
+        Check(!berth&&f.CurrentTownId==67&&w.WorldTick==1242&&h.Water==162&&h.Food==160&&h.SailorCount==31&&f.Fatigue==13&&pf.TreasuryGold==48884&&!s.PlayedEvents.Contains(32),"actual safe stop before Saint John, not docked");
+        return;
+      }
       if(investHome)
       {
          Check(s.Screen.TownInfo?.TownId==67&&s.Screen.TownInfo.EconomyDev==100&&s.Screen.TownInfo.MilitaryDev==200&&
@@ -228,9 +249,9 @@ void ReportStop(string label)
     var o=s.Screen.Ocean; var fleet=w.Fleets[w.PlayerFleetId];
     Console.WriteLine($"{label}: first stop t{w.WorldTick}, screen {s.Pending.Screen}, x/y {o?.FleetX}/{o?.FleetY}, last dock {fleet.CurrentTownId}, navigation {fleet.NavigationFlags}; stores {o?.Water}/{o?.Food}, fatigue {o?.Fatigue}, gold {pf.TreasuryGold}, Jamaica {Share(w,64)}, E32 {s.PlayedEvents.Contains(32)}");
 }
-bool Leg(int dest,string name,(int X,int Y)[] path)
+bool Leg(int dest,string name,(int X,int Y)[] path,bool bounded=false)
 {
- int i=0;
+ int i=0, lastPhase=-1; uint bestAt=w.WorldTick; double best=double.MaxValue;
  for(int n=0;n<(dest is 61 or 65?3000:1900);n++)
  {
    if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.Text?.Contains(name)==true){Check(s.AnswerYesNo(true).Accepted,"formal dock");Drain();return true;}
@@ -238,6 +259,14 @@ bool Leg(int dest,string name,(int X,int Y)[] path)
    if(s.Screen.Ocean is not {} v||v.Water==0||v.Food==0||v.Fatigue>=90) {Console.WriteLine($"Stop to {name}: {s.Pending.Screen}/{s.Pending.MsgId} {s.Pending.Text}, tick {w.WorldTick}.");return false;}
    var p=path[i];
    if(i<path.Length-1&&Math.Abs(p.X-v.FleetX)<=8&&Math.Abs(p.Y-v.FleetY)<=8)p=path[++i];
+   if(bounded)
+   {
+     if(i!=lastPhase){lastPhase=i;bestAt=w.WorldTick;best=double.MaxValue;}
+     double d=Math.Sqrt(Math.Pow(p.X-v.FleetX,2)+Math.Pow(p.Y-v.FleetY,2));
+     if(d+16<best){best=d;bestAt=w.WorldTick;}
+     if(v.Water<35||v.Food<35||v.Fatigue>=80||w.WorldTick-bestAt>=96||n>=900)
+     {Console.WriteLine($"#157 bounded stop phase {i}, stall {w.WorldTick-bestAt}, W/F{v.Water}/{v.Food}, fatigue{v.Fatigue}");return false;}
+   }
    int heading=(int)Math.Round(Math.Atan2(p.X-v.FleetX,-(p.Y-v.FleetY))*128/Math.PI)&255;
    bool turn=Math.Abs(Signed(heading-v.Heading))>=12;
    if(v.HalfSail!=turn)Do(new ToggleHalfSail(turn));

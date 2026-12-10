@@ -69,7 +69,8 @@ bool eastDetourRecover=modeArg=="legal-east-detour-sao-tome-recover";
 bool eastDetourSaoTome=eastDetourRecover||modeArg=="legal-east-detour-sao-tome";
 bool eastDetourWest=eastDetourSaoTome||modeArg=="legal-east-detour-west-anchor";
 bool eastAlex=indiaE254London||eastDetourWest||modeArg=="legal-east-india-return"||modeArg=="legal-east-alexandria";
-bool asiaRuinCape=modeArg=="legal-east-hangzhou-ruin-cape-stop";
+bool asiaRuinShark=modeArg=="legal-east-hangzhou-ruin-shark-separation";
+bool asiaRuinCape=asiaRuinShark||modeArg=="legal-east-hangzhou-ruin-cape-stop";
 bool asiaRuinGeorge=asiaRuinCape||modeArg=="legal-east-hangzhou-ruin-saint-george";
 bool eastGeorge=asiaRuinGeorge||eastAlex||modeArg=="legal-east-george";
 bool eastAfrica=eastGeorge||modeArg=="legal-east-africa";
@@ -407,6 +408,7 @@ foreach(bool buy in new[]{false,true})
                b.Ships.Where(x=>x.Side==0).Sum(x=>x.SailorCount)!=215)
                 throw new InvalidOperationException("Public encounter no longer matches expected category from prior trace.");
             Console.WriteLine($"PASS first public shark encounter at {w.WorldTick} before Cape Verde; crew215, no input after encounter, #176 held and no #175/#37.");
+            if(asiaRuinShark)CheckBoundedSharkSeparation(s,b);
         }
     }
     if(continueWest) ReachSocotra(s,skipKarachi,mogadishu,sofala,george,georgeRefit,skipLuandaRest,north,fullNorth,tackNorth,toIberia,toLisbon,toMed,toAlex,cashProbe,london,atlantic);
@@ -924,6 +926,30 @@ static void ProbeMalaccaStop(GameSession s)
         return;
     }
     throw new InvalidOperationException("Fixed departure unexpectedly reached Malacca: "+Info(s));
+}
+static void CheckBoundedSharkSeparation(GameSession s,NavalBattleViewState initial)
+{
+    var home=initial.Ships.Where(x=>x.Side==0).ToDictionary(x=>x.MobileSlot);
+    var flag=home[0]; var shark=initial.Ships.Single(x=>x.Side==2);
+    static double? Range(BattleShipView? x,BattleShipView? y) =>
+        x?.ScreenX is double ax && x.ScreenY is double ay && y?.ScreenX is double bx && y.ScreenY is double by
+        ? Math.Sqrt(Math.Pow(ax-bx,2)+Math.Pow(ay-by,2)):null;
+    double before=Range(flag,shark)??throw new InvalidOperationException("No visible projections; no frames advanced.");
+    int course=(int)Math.Round(Math.Atan2(flag.ScreenX!.Value-shark.ScreenX!.Value,shark.ScreenY!.Value-flag.ScreenY!.Value)*128/Math.PI)&255;
+    for(int frame=1;frame<=48;frame++)
+    {
+        Send(s,new SailStep(1,Heading:course,BattleFrames:1));Drain(s);
+        var m=s.Screen.NavalBattle;
+        bool lost=m!=null&&(m.Ships.Count(x=>x.Side==0)!=home.Count||m.Ships.Any(x=>x.Side==0&&(!home.TryGetValue(x.MobileSlot,out var start)||x.Durability<start.Durability||x.SailorCount<start.SailorCount)));
+        if(!lost&&s.Pending.Screen==ScreenId.NavalBattleView&&frame<48)continue;
+        var after=Range(m?.Ships.FirstOrDefault(x=>x.MobileSlot==0),m?.Ships.FirstOrDefault(x=>x.Side==2));
+        if(lost||frame!=48||s.World.WorldTick!=23872||s.Pending.Screen!=ScreenId.NavalBattleView||after is null||after>=before||
+           !new[]{167,176,184,186}.All(id=>(s.World.Items[id].Flags&4)!=0))
+            throw new InvalidOperationException("Different bounded outcome; did not sail on after stop.");
+        Console.WriteLine($"PASS bounded passive stop: 48 frames before/after projected range {before:F2}/{after:F2}, t23872. No exit, no damage, materials retained.");
+        return;
+    }
+    throw new InvalidOperationException("No result by safety limit.");
 }
 static void ReachEastAfrica(GameSession s,bool eastGeorge,bool eastAlex,bool detour=false,bool saoTome=false,bool recoverCanary=false,bool earlyE225Alex=false,bool earlyE225Rest=false,bool ruinGeorge=false)
 {
