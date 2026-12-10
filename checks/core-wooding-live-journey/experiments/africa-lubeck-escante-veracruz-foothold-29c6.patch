@@ -1,0 +1,122 @@
+# 29c6531 after africa-lubeck-escante-merida-port-clear-29c6.patch.
+# --africa-escante-merida-veracruz-plan --africa-escante-veracruz-outer-hold: genuine one #65 order due123086 settles without vacancy t123120, no battle/berth.
+# Instead use --africa-escante-merida-veracruz-plan --africa-escante-veracruz-isolated-port for one actual port-only fight at t122768, surrender t123558, owns10 vs rival88, no real reberth via old throat by t123938.
+# Runtime SHA256 hold fcecc7559a8cdeaa205d1121274cd5997fc8091c9f8e923f91fa79cf0f7844f1; speed aed2dadd095d6317c3c2ece72dc73e44b3ce49ba9cc4242ac21a64daacddc64b.
+--- a/Program.cs
++++ b/Program.cs
+@@ -9,6 +9,7 @@
+ 
+ bool first19Scout=false, first19Approach=false, first19TrujilloExterior=false;
+ bool escanteMeridaLiveGuard=false;
++bool escanteVeracruzGuard=false;
+ bool santoDeclareEast62=false; bool santoResume70=false; int resume70LastX=-1,resume70LastY=-1,resume70Stalled=0,resume70Close=0,resume70OldGap=-1; bool santoFinal67=false; int p67FinalX=-1,p67FinalY=-1,p67FinalStill=0; bool santoProbe67=false; int p67LastX=-1,p67LastY=-1,p67Stalled=0; bool santoBerth66After=false; bool santoProbe64From66=false; int j64LastX=-1,j64LastY=-1,j64Still=0; bool santoNorth65=false; int nn65LastX=-1,nn65LastY=-1,nn65Still=0,nn65PrevDx=-1,nn65PrevDy=-1,nn65Separate=0; bool jRepResumeEast=false; int jamaicaRepairPort=-1,jRepPX=-1,jRepPY=-1,jRepStill=0; bool merida68=false; int mStill=0,mX=-1,mY=-1; bool post64Final43=false; bool post64WetExit=false; bool post64CrossGuard=false; int post64X38=-1,post64Y38=-1,post64Dx38=-1,post64Dy38=-1; bool post64AcceptRegain=false; int truePortAfter23=-1, truePortPX=-1, truePortPY=-1, truePortStall=0; bool postThirdKnownBefore=false, postThirdDiscoverLogged=false; bool santoFirst65=false; int p65Stasis=0,p65PrevX=-1,p65PrevY=-1; bool santoProbe66=false; int p66LastX=-1,p66LastY=-1,p66Stalled=0; bool santoNorth70=false; int north70Progress=0,north70LastX=-1,north70LastY=-1; bool santoEastTip70=false; int eastOldX=-1,eastOldY=-1,eastStasis=0; bool santoSequential19=false; bool santoJuly41Approach=false; int julyPriorX=-1,julyPriorY=-1,julyStaticFrames=0; bool santoHigh62=false,santoObservedWest=false; int santoHighOldX=12296,santoHighOldY=7976,santoLastX=12296,santoLastY=7976,santoPrevX=-1,santoPrevY=-1,santoStasis=0; bool santo22Quiet62=false,santo22ObservedLeave=false; bool santo22Approach=false; bool santoJamaicaLane=false; int laneLastX=-1,laneEastTicks=0; bool santoSide1NextGuard=false; int santoStill=0,santoPriorX=-1,santoPriorY=-1; bool saekiActive=false; bool fiveIndiaActive=false; bool neutralSaintJohnStage=false; bool earlyE88SafeSail=false; bool earlySelect41=false; bool earlyHavanaVacancy=false; bool earlySanJuanWindow=false;
+ bool newWorldRetreatActive=false;
+ bool africaSidePass=false, africaKaribibServiced=false, africaCayenneWindReturn=false;
+@@ -3824,22 +3825,22 @@
+             if(s.Pending.Screen==ScreenId.InnMenu)Do(new SelectInnMenu(2));
+             return w.WorldTick==t+48&&Berth(port)&&Keep();
+         }
+-        Uw4.Data.SchemeSlot? PendingRumor(int town)=>w.SchemeSlots.FirstOrDefault(q=>q.Kind==8&&q.ForceA==w.PlayerForceId&&q.ForceB==foe&&q.TargetTownId==town);
+-        bool Rumor(int town){
+-            if(s.Pending.Screen!=ScreenId.TownSceneView||!Keep()||Sh(town)<=0||PendingRumor(town)!=null)return false;
++        Uw4.Data.SchemeSlot? PendingRumor(int town,int planForce=foe)=>w.SchemeSlots.FirstOrDefault(q=>q.Kind==8&&q.ForceA==w.PlayerForceId&&q.ForceB==planForce&&q.TargetTownId==town);
++        bool Rumor(int town,int planForce=foe){
++            if(s.Pending.Screen!=ScreenId.TownSceneView||!Keep()||EnemyShare(town,planForce)<=0||PendingRumor(town,planForce)!=null)return false;
+             Do(new EnterFacility(4));if(s.Pending.Screen!=ScreenId.TavernMenu)return false;
+             if(s.Pending.MenuOptions?.Any(q=>q.Index==3&&q.Enabled)!=true){Do(new SelectTavernMenu(4));return false;}
+             Do(new SelectTavernMenu(3));if(s.Pending.Screen!=ScreenId.PlanMenu)return false;
+             if(s.Pending.MenuOptions?.Any(q=>q.Index==8&&q.Enabled)!=true){Do(new ChooseMenuItem(10));if(s.Pending.Screen==ScreenId.TavernMenu)Do(new SelectTavernMenu(4));return false;}
+-            Do(new ChooseMenuItem(8));if(s.Screen.Panel is not SelectListPanel rs||!rs.Ids.Contains(foe))return false;
+-            Do(new ChooseMenuItem(Array.IndexOf(rs.Ids.ToArray(),foe)));
++            Do(new ChooseMenuItem(8));if(s.Screen.Panel is not SelectListPanel rs||!rs.Ids.Contains(planForce))return false;
++            Do(new ChooseMenuItem(Array.IndexOf(rs.Ids.ToArray(),planForce)));
+             if(s.Screen.Panel is not SelectListPanel ts||!ts.Ids.Contains(town))return false;
+             Do(new ChooseMenuItem(Array.IndexOf(ts.Ids.ToArray(),town)));
+             Console.WriteLine($"AFRICA JAMAICA18 public rumor target {town} t{w.WorldTick}, {s.Pending.MsgId}: {s.Pending.Text}");
+             if(s.Pending.Kind!=PendingKind.YesNo)return false;
+             Yes();if(s.Pending.Screen==ScreenId.TavernMenu)Do(new SelectTavernMenu(4));
+-            var p=PendingRumor(town);
+-            Console.WriteLine($"AFRICA JAMAICA18 real order {town}, due {p?.ExpireTick}, shares {Sh(town)}, cash {gold.TreasuryGold}");
++            var p=PendingRumor(town,planForce);
++            Console.WriteLine($"AFRICA JAMAICA18 real order {town}, due {p?.ExpireTick}, shares {EnemyShare(town,planForce)}, cash {gold.TreasuryGold}");
+             return p!=null;
+         }
+         bool Move(int from,int to){
+@@ -4092,6 +4093,67 @@
+                          if(Berth(md)&&EnemyShare(md,w.PlayerForceId)>0){
+                             var mk2=SqueezeEnemyAtPort(md,other,5);if(s.Pending.Screen==ScreenId.TradeMenu)Do(new SelectTradeMenu(3));
+                             Ledger($"Escante #66 actual market {mk2}");
++                            if(args.Contains("--africa-escante-merida-veracruz-plan")&&Berth(md)&&Keep()&&Gone()&&Mode(other)==2&&EnemyShare(md,other)==0){
++                              const int vera=65;
++                              Console.WriteLine($"ESCANTE Veracruz preflight known {(w.Towns[vera].TownFlags&2)!=0}, #66 anger {(w.Towns[md].TownFlags&4)!=0}, t{w.WorldTick}");
++                              if((w.Towns[vera].TownFlags&2)==0||!Move(nav,office))return;
++                              int staff=Skill(), venue=Seed(md);
++                              Console.WriteLine($"ESCANTE Veracruz actual remote market guard staff {staff} venue {venue}");
++                              if(staff<150||staff<=venue||!Rumor(vera,other)){Ledger("Escante Veracruz remote venue closed");return;}
++                              var deal=PendingRumor(vera,other);
++                              if(deal==null||!Berth(md)||!Move(office,nav))return;
++                              Fill();if(!Berth(md))return;
++                              earlyE88SafeSail=true;earlyHavanaVacancy=true;escanteVeracruzGuard=true;
++                              try{Hop(vera,"韋拉克魯斯",new[]{(10080,7599),(10170,7549),(9464,7752),(9320,7816),(9304,7832)},maneuver:true,maxTicks:1200);}
++                              finally{earlyE88SafeSail=false;earlyHavanaVacancy=false;escanteVeracruzGuard=false;}
++                              Ledger($"Escante Veracruz actual approach at {fleet.PosX}/{fleet.PosY}, pending {PendingRumor(vera,other)!=null}, total {Total(vera)}");
++                              if(args.Contains("--africa-escante-veracruz-isolated-port")&&s.Pending.Screen==ScreenId.OceanSceneView&&Total(vera)>=100&&EnemyShare(vera,other)==100&&Keep()&&Mode(other)==2){
++                                  if(s.Screen.Ocean?.Anchored==true)Do(new ToggleAnchor(false));
++                                  earlyE88SafeSail=true;earlyHavanaVacancy=true;
++                                  try{Hop(vera,"韋拉克魯斯",new[]{(9320,7816),(9304,7832)},maneuver:true,atSea:true,maxTicks:300);}
++                                  finally{earlyE88SafeSail=false;earlyHavanaVacancy=false;}
++                                  Ledger($"Escante Veracruz actual port-only gate at {fleet.PosX}/{fleet.PosY} under fire {w.UnderFireTownId}");
++                                  if(s.Screen.NavalBattle is {} vx)Console.WriteLine("Escante Veracruz actual combat rows "+string.Join("|",vx.Ships.Select(q=>$"{q.Side}/{q.FleetId}/{q.Durability}/{q.SailorCount}")));
++                                  if(s.Pending.Screen!=ScreenId.NavalBattleView||w.UnderFireTownId!=vera||s.Screen.NavalBattle?.Ships.Any(q=>q.Side is 2 or 3)!=false)return;
++                                  E88SantoSiege(vera,other,maxFrames:2500,scopedGuard:()=>Gone()&&Keep()&&Mode(other)==2);
++                                  Ledger($"Escante Veracruz actual isolated port result; player {EnemyShare(vera,w.PlayerForceId)}");
++                                  if(s.Pending.Screen==ScreenId.OceanSceneView&&EnemyShare(vera,w.PlayerForceId)>0){
++                                     if(s.Screen.Ocean?.Anchored==true)Do(new ToggleAnchor(false));
++                                     earlyE88SafeSail=true;earlyHavanaVacancy=true;
++                                     try{Hop(vera,"韋拉克魯斯",new[]{(9320,7816),(9304,7832)},maneuver:true,atSea:true,maxTicks:380);}
++                                     finally{earlyE88SafeSail=false;earlyHavanaVacancy=false;}
++                                     Ledger($"Escante Veracruz actual berth after isolated port at {fleet.PosX}/{fleet.PosY}");
++                                  }
++                              }
++                              if(args.Contains("--africa-escante-veracruz-outer-hold")&&!Berth(vera)&&s.Pending.Screen==ScreenId.OceanSceneView&&PendingRumor(vera,other)!=null){
++                                 if(s.Screen.Ocean?.Anchored==false)Do(new ToggleAnchor(true));
++                                 uint t0=w.WorldTick;
++                                 for(int tick=0;tick<430&&PendingRumor(vera,other)!=null&&w.WorldTick<=deal.ExpireTick+48;tick++){
++                                    if(s.Pending.Kind==PendingKind.YesNo&&(s.Pending.MsgId==99||s.Pending.MsgId==382&&s.Pending.Text?.Contains("埃斯康特軍")==true)){Answer(false);continue;}
++                                    if(s.Pending.Kind==PendingKind.EventDialog){Do(new AdvanceDialog());continue;}
++                                    if(s.Pending.Screen!=ScreenId.OceanSceneView||!Keep()||!Gone()||Mode(other)!=2)return;
++                                    var ocean=s.Screen.Ocean;
++                                    if(ocean==null||ocean.Water<200||ocean.Food<200)return;
++                                    if(w.Fleets.Any(q=>(q.NavigationFlags&1)==0&&q.CommanderPersonId<w.Persons.Length&&w.Persons[q.CommanderPersonId].ForceId==other&&Math.Max(Math.Abs(q.PosX-fleet.PosX),Math.Abs(q.PosY-fleet.PosY))<150)){
++                                       Ledger("Escante Veracruz hold abort on approaching enemy before any new battle");return;
++                                    }
++                                    var step=s.Submit(new SailStep(1));if(!step.Accepted){Ledger("Escante Veracruz public anchored wait refused");return;}
++                                 }
++                                 Ledger($"Escante Veracruz outside-ring actual t{t0}->{w.WorldTick}, pending {PendingRumor(vera,other)!=null}, total {Total(vera)}");
++                                 if(s.Pending.Screen!=ScreenId.OceanSceneView||PendingRumor(vera,other)!=null||Total(vera)>=100||Mode(other)!=2)return;
++                                 if(s.Screen.Ocean?.Anchored==true)Do(new ToggleAnchor(false));
++                                 earlyE88SafeSail=true;earlyHavanaVacancy=true;
++                                 try{Hop(vera,"韋拉克魯斯",new[]{(9320,7816),(9304,7832)},maneuver:true,atSea:true,maxTicks:380);}
++                                 finally{earlyE88SafeSail=false;earlyHavanaVacancy=false;}
++                                 Ledger($"Escante Veracruz after real vacancy actual approach at {fleet.PosX}/{fleet.PosY}");
++                              }
++                              if(!Berth(vera)||!Keep()||!Gone()||Mode(other)!=2||(Total(vera)>=100&&EnemyShare(vera,w.PlayerForceId)==0))return;
++                              if(EnemyShare(vera,w.PlayerForceId)==0)GetEmptyShares(vera);
++                              if(!Berth(vera)||EnemyShare(vera,w.PlayerForceId)<=0)return;
++                              var vc=SqueezeEnemyAtPort(vera,other,6);
++                              if(s.Pending.Screen==ScreenId.TradeMenu)Do(new SelectTradeMenu(3));
++                              Ledger($"Escante Veracruz actual market {vc}");
++                            }
+                          }
+                        }
+                      }
+@@ -7905,6 +7967,9 @@
+           if(d<160){Console.WriteLine($"EARLY E88 SJ-before safely stopped before #22 contact t{w.WorldTick} distance {d}");return;}
+         }
+         if(first19TrujilloExterior&&s.Pending.Screen==ScreenId.OceanSceneView&&Math.Max(Math.Abs(fleet.PosX-10504),Math.Abs(fleet.PosY-8000))<=16)return;
++        if(escanteVeracruzGuard&&s.Pending.Screen==ScreenId.OceanSceneView&&Math.Max(Math.Abs(fleet.PosX-9272),Math.Abs(fleet.PosY-7832))<=175&&EnemyShare(65,19)>=100){
++           Console.WriteLine($"ESCANTE Veracruz full harbor guard t{w.WorldTick}, pos {fleet.PosX}/{fleet.PosY}; no harbor attack");return;
++        }
+         if(escanteMeridaLiveGuard&&s.Pending.Screen==ScreenId.OceanSceneView&&Math.Max(Math.Abs(fleet.PosX-10080),Math.Abs(fleet.PosY-7632))<=172){
+             var nearMerida=w.Fleets.Select((f,idx)=>(f,idx)).Where(q=>(q.f.NavigationFlags&1)==0&&q.f.CommanderPersonId<w.Persons.Length&&w.Persons[q.f.CommanderPersonId].ForceId==19).Where(q=>Math.Max(Math.Abs(q.f.PosX-fleet.PosX),Math.Abs(q.f.PosY-fleet.PosY))<150).ToArray();
+             if(nearMerida.Length!=0){Console.WriteLine($"ESCANTE MERIDA public outer stop t{w.WorldTick}: "+string.Join("|",nearMerida.Select(q=>$"{q.idx}@{q.f.PosX}/{q.f.PosY}")));return;}
