@@ -1,0 +1,43 @@
+--- a/checks/core-wooding-live-journey/Program.cs
++++ b/checks/core-wooding-live-journey/Program.cs
+@@ -2164,8 +2164,20 @@
+             if(east)
+             {
+                 Bridge(41,"荷姆",new[]{(25928,7112),(26200,7112),(26264,7000)});
+-                Bridge(40,"馬斯喀特",new[]{(26344,7176),(26520,7368)});
+-                if((Have(158)&&!args.Contains("--india-goa-direct-after-map"))||args.Contains("--india-all-east-via-karachi"))
++                bool directKarachi=Have(158)&&!Have(195)&&args.Contains("--india-hormuz-direct-karachi");
++                if(!directKarachi) Bridge(40,"馬斯喀特",new[]{(26344,7176),(26520,7368)});
++                if(directKarachi)
++                {
++                    var town=w.Towns[77]; var owner=town.ForceShares[0];
++                    bool fromActualHormuz=fleet.CurrentTownId==41&&(fleet.NavigationFlags&8)==0;
++                    Need(fromActualHormuz&&(town.TownFlags&3)==3,"direct Karachi: actual known public berth");
++                    Need(owner.SharePercent<100||owner.ForceId>=24||w.Forces[Math.Min(owner.ForceId,w.PlayerForceId)].DiplomaticStates[Math.Max(owner.ForceId,w.PlayerForceId)]!=2,"direct Karachi: no war monopoly");
++                    Console.WriteLine($"INDIA DIRECT Karachi t{w.WorldTick} #77 share {string.Join("|",town.ForceShares.Select(q=>$"{q.ForceId}:{q.SharePercent}"))} ships {string.Join("|",fleet.ShipInstanceIds.Where(i=>i!=208).Select(i=>$"{i}:{w.Ships[i].SailorCount}/{w.Ships[i].Water}/{w.Ships[i].Food}"))}");
++                    Hop(77,"喀拉蚩",new[]{(26344,7176),(26744,7272),(27824,7744),(27880,7704)},maneuver:true,maxTicks:1500);
++                    Need(fleet.CurrentTownId==77&&(fleet.NavigationFlags&8)==0,"actual public direct Karachi berth");
++                    Bridge(43,"哥亞",new[]{(27880,7816),(28024,8120),(28248,8424)});
++                }
++                else if((Have(158)&&!args.Contains("--india-goa-direct-after-map"))||args.Contains("--india-all-east-via-karachi"))
+                 {
+                     Bridge(77,"喀拉蚩",new[]{(26744,7400),(27360,7560),(27824,7744),(27880,7704)});
+                     Bridge(43,"哥亞",new[]{(27880,7816),(28024,8120),(28248,8424)});
+@@ -7104,6 +7116,17 @@
+           }
+         }
+ 
++        if(fiveIndiaActive&&id==77&&args.Contains("--india-hormuz-direct-karachi")&&Have(158)&&!Have(195)&&fleet.CurrentTownId==41)
++        {
++            Need(s.Pending.Screen!=ScreenId.NavalBattleView,"direct Karachi unexpectedly into battle; no attack");
++            if(s.Pending.Screen==ScreenId.OceanSceneView)
++            {
++                var az=w.Fleets.FirstOrDefault(f=>f.CommanderPersonId==30&&(f.NavigationFlags&1)==0);
++                var delta=az==null?9999:Math.Max(Math.Abs(az.PosX-fleet.PosX),Math.Abs(az.PosY-fleet.PosY));
++                if(n%48==0||delta<138)Console.WriteLine($"INDIA DIRECT t{w.WorldTick} leg {idx} pos {fleet.PosX}/{fleet.PosY}, Aziza {(az==null?"none":$"{az.PosX}/{az.PosY}/mode{az.ActionOrderMode}->{az.ActionTargetTownId}/nav{az.NavigationFlags}/d{delta}")}, W/F {s.Screen.Ocean?.Water}/{s.Screen.Ocean?.Food}");
++                Need(delta>=138,"direct Karachi guarded real Aziza proximity before engagement");
++            }
++        }
+         if((fiveIndiaActive||args.Contains("--east-india-full")&&Have(158)&&!Have(195))&&s.Pending.Screen==ScreenId.NavalBattleView)RetreatIndia();
+         if(saekiActive&&s.Pending.Screen is ScreenId.NavalBattleView or ScreenId.BoardingView or ScreenId.DuelView) return;
+         if(args.Contains("--proof197")&&saekiActive)while(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId is 54 or 958 or 951 or 957 or 99)Answer(s.Pending.MsgId!=99);
