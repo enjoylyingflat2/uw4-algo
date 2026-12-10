@@ -901,6 +901,7 @@ WestHop(0,"倫敦",new[]{(20936,3992),(20472,3992),(20136,4280)}); Do(new EnterF
             if(n%500==0)Console.WriteLine($"north sea search waypoint {idx}: {fx}/{fy} at t{w.WorldTick}");
         }
         Need(Have(192),"North proof claimed");
+        if(args.Contains("--alex-after-four")){AlexAfterFour();return;}
         if(args.Contains("--atlantic-after-two")){
             Hop(1,"布利斯特",new[]{(19544,4472),(19336,4440),(19464,4312),(19576,4296),(19592,4296),(19608,4296),(19624,4312)},maneuver:true,atSea:true,maxTicks:1300);
             Need(Have(192)&&Have(196),"Bristol retains two true proofs");
@@ -1008,6 +1009,34 @@ WestHop(0,"倫敦",new[]{(20936,3992),(20472,3992),(20136,4280)}); Do(new EnterF
         }
         Console.WriteLine($"New World {port}: t{before}->{w.WorldTick}, net gold {(long)money-gold.TreasuryGold}, influence {area}->{gold.SeaAreaInfluence[6]}, shares {owned()}%; diplomacy 18/19 {gold.DiplomaticStates[18]}/{gold.DiplomaticStates[19]}; E97 {s.PlayedEvents.Contains(97)}.");
     }
+    void AlexAfterFour()
+    {
+        bool Four()=>new[]{192,194,196,197}.All(Have);
+        Need(Four()&&s.Screen.Ocean!=null,"real four-proof surface state");
+        Console.WriteLine($"FOUR BEFORE MED t{w.WorldTick}: E107 {s.PlayedEvents.Contains(107)}, E108 {s.PlayedEvents.Contains(108)}, #189 {Have(189)}, #175 {Have(175)}, #37 {w.Persons[37].ForceId==w.PlayerForceId}.");
+        Hop(1,"布利斯特",new[]{(19544,4472),(19336,4440),(19464,4312),(19576,4296),(19592,4296),(19608,4296),(19624,4312)},maneuver:true,atSea:true,maxTicks:3000);
+        Need(Four(),"four proofs maintained at Bristol");
+        WestHop(4,"南特",new[]{(19352,4296),(19352,4472),(19448,4696),(19864,4936)});
+        WestHop(11,"里斯本",new[]{(18888,5144),(18888,5768),(19016,5752)});
+        Need(Four(),"four proofs maintained at Lisbon");
+        WestHop(12,"休達",new[]{(18952,5800),(18952,5912),(19336,6024),(19384,6040)});
+        WestHop(27,"阿爾及爾",new[]{(20328,5896)});PrepAlex();
+        WestHop(28,"突尼斯",new[]{(20456,5800),(21160,5784),(21144,5880)});
+        WestHop(17,"西拉庫薩",new[]{(21320,5848),(21656,5976),(21736,5880),(21704,5880)});
+        WestHop(20,"克里特",new[]{(22360,6008),(22648,5976),(22808,6056)});
+        WestHop(25,"亞力山卓",new[]{(22872,6008),(23448,6472)});PrepAlex();
+        Do(new EnterFacility(9));
+        foreach(string want in new[]{"三個全都明白","2","8","34"})
+        {
+            var opt=s.Pending.MenuOptions?.Where(x=>x.Enabled&&x.Text.Normalize(System.Text.NormalizationForm.FormKC).Contains(want,StringComparison.Ordinal)).ToArray();
+            Need(s.Pending.Screen==ScreenId.EventChoiceMenu&&opt?.Length==1,$"Alexandria answer {want}");
+            Do(new ChooseMenuItem(opt![0].Index));
+        }
+        Need(Four()&&w.Persons[37].ForceId==w.PlayerForceId&&Have(175)&&s.PlayedEvents.Contains(254),"four proofs retained, Alexandria #37/#175");
+        Console.WriteLine($"FOUR ALEX t{w.WorldTick}: E107 {s.PlayedEvents.Contains(107)}, E108 {s.PlayedEvents.Contains(108)}, E253 {s.PlayedEvents.Contains(253)}, E254 {s.PlayedEvents.Contains(254)}, #37 true, #175 {Have(175)}, #182 {Have(182)}, four proofs {Four()}.");
+        Log("Four proofs Alexandria");
+    }
+
     void PrepAlex()
     {
         if(s.PlayedEvents.Contains(253))return;
