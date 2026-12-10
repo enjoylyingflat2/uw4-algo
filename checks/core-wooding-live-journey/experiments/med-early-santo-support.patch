@@ -1,0 +1,53 @@
+# 伍丁 B367 a2668fef：獨立重播到聖多明尼加支援艦隊及買回敵股。
+# 先套 adaptive Cayenne 與 med-early-two-markets-assertion.patch。
+# 從 med-early-two-markets.md 的參數移除 --med-stop-at-early-two-markets，
+# 加上 --med-early-santo-support --santo-cover-one。
+# t117705 六日造艦期間 #18 把 #62 搶回 10%。真成立 #24 本港支援艦隊一艘，
+# t117753 正常住宿後真水手164，70耐久，cannon5／三砲艙；原導航員#21未被挪走。
+# t117801 單次正常商投 10→0；#62/#63 同局均敵股0，#22 仍同泊，未離港或開新海戰。
+# #18 仍存在，#19 中立，五證與 E121 均在。log SHA-256:
+# 3d09a451ec492b28eda3f32236d48ba5feada1f37beb5ccab6959e9b97fa6086
+--- a/checks/core-wooding-live-journey/Program.cs
++++ b/checks/core-wooding-live-journey/Program.cs
+@@ -3740,7 +3740,8 @@
+ 
+ void SantoCoverOne()
+ {
+-    if(w.WorldTick!=126435||fleet.CurrentTownId!=62||(fleet.NavigationFlags&8)!=0||gold.DiplomaticStates[18]!=2||gold.DiplomaticStates[19]!=0||EnemyShare(62,w.PlayerForceId)!=100||!ReadyForE88())return;
++    bool medEarly=args.Contains("--med-early-santo-support")&&EnemyShare(63,w.PlayerForceId)>0&&EnemyShare(63,18)==0&&EnemyShare(62,18)==0;
++    if((w.WorldTick!=126435&&!medEarly)||fleet.CurrentTownId!=62||(fleet.NavigationFlags&8)!=0||gold.DiplomaticStates[18]!=2||gold.DiplomaticStates[19]!=0||EnemyShare(62,w.PlayerForceId)!=100||!ReadyForE88())return;
+     uint t=w.WorldTick, money=gold.TreasuryGold;
+     var c=new Uw4.Core.Rules.RuleContext(w,data.Texts,null!,GameOptions.Original);
+     var a=new Uw4.Core.Rules.AbilityRules(c);var sh=new Uw4.Core.Rules.ShipRules(c);var cr=new Uw4.Core.Rules.CrewRules(c);
+@@ -3798,6 +3799,7 @@
+     void Check(string m)=>Console.WriteLine($"SANTO ONE actual fleet {m} t{w.WorldTick}: {formed.PosX}/{formed.PosY} home {formed.CurrentTownId}/nav{formed.NavigationFlags}, order {formed.ActionOrderMode}->{formed.ActionTargetTownId}, commander {formed.CommanderPersonId}, ships "+string.Join("|",formed.ShipInstanceIds.Where(j=>j<100).Select(j=>$"{j} {w.Ships[j].Durability}/{w.Ships[j].SailorCount}(req {sh.RequiredCrew(w.Ships[j])}) {w.Ships[j].Water}/{w.Ships[j].Food}, cannon{w.Ships[j].CannonId}/rooms{w.Ships[j].RoomTypes.Count(r=>r==8)}")));
+     Check("formed");
+     if(!Local()||!Station()||s.Pending.Screen!=ScreenId.TownSceneView)return;
++    if(!medEarly){
+     Do(new OpenDeck());
+     void Staff(int slot,int desired,string title){
+       if(slot<0||w.FlagshipCabinPersonIds[slot]!=236||s.Pending.Screen!=ScreenId.DeckPersonnelView)return;
+@@ -3812,6 +3814,7 @@
+     int gunSlot=Enumerable.Range(0,flagship.RoomTypes.Length).FirstOrDefault(k=>flagship.RoomTypes[k]==8&&w.FlagshipCabinPersonIds[k]==236,-1);
+     Staff(gunSlot,21,"gunner");
+     if(s.Pending.Screen is ScreenId.DeckView or ScreenId.DeckPersonnelView)Do(new DeckOp(DeckOpKind.Leave));
++    }
+     Sample("officers set");
+     if(!Local()||!Station()||s.Pending.Screen!=ScreenId.TownSceneView)return;
+     Do(new EnterFacility(8));if(s.Pending.Screen==ScreenId.InnMenu)Do(new SelectInnMenu(0));
+@@ -3819,6 +3822,15 @@
+     if(s.Pending.Screen==ScreenId.InnMenu)Do(new SelectInnMenu(2));
+     Check("one ordinary night");Sample("ready readout");
+     Console.WriteLine($"SANTO ONE outcome stationed={Station()}, main-five={main.SequenceEqual(fleet.ShipInstanceIds)}, same-shares-branch={Local()}, city clock delta={w.WorldTick-t}");
++    if(medEarly){
++        Need(Station()&&Local()&&s.Pending.Screen==ScreenId.TownSceneView&&cr.FindFlagshipRolePerson(1)==21,"actual Santo station and original navigator");
++        var r=SqueezeEnemyAtPort(62,18,5);
++        if(s.Pending.Screen==ScreenId.TradeMenu)Do(new SelectTradeMenu(3));
++        Need(EnemyShare(62,18)==0&&EnemyShare(63,18)==0&&ReadyForE88(),"ordinary Santo reclear without a new sortie");
++        Sample("restored early support/market");
++        Console.WriteLine($"MED EARLY SANTO SUPPORT t{w.WorldTick}, station {Station()}, market {r}, #18 active {w.Forces[18].CapitalTownId!=98}, #19 neutral {gold.DiplomaticStates[19]==0}, E121 and five {ReadyForE88()}");
++        return;
++    }
+     if(args.Contains("--santo-cover-overlap")&&Station()&&Local()&&w.WorldTick==126771)SantoCoverOverlap();
+ 
+ }
