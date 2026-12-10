@@ -3644,6 +3644,149 @@ void LocalAfterWar()
     Report("terminal");
 }
 
+void SantoCoverOne()
+{
+    if(w.WorldTick!=126435||fleet.CurrentTownId!=62||(fleet.NavigationFlags&8)!=0||gold.DiplomaticStates[18]!=2||gold.DiplomaticStates[19]!=0||EnemyShare(62,w.PlayerForceId)!=100||!ReadyForE88())return;
+    uint t=w.WorldTick, money=gold.TreasuryGold;
+    var c=new Uw4.Core.Rules.RuleContext(w,data.Texts,null!,GameOptions.Original);
+    var a=new Uw4.Core.Rules.AbilityRules(c);var sh=new Uw4.Core.Rules.ShipRules(c);var cr=new Uw4.Core.Rules.CrewRules(c);
+    var y=new Uw4.Core.Rules.ShipyardRules(c,null!,a,sh,cr,null!);
+    var q=new Uw4.Core.Rules.ProxyFleetRules(c,a,y,new Uw4.Core.Rules.TownQueries(c));
+    var main=fleet.ShipInstanceIds.ToArray();
+    var orig=main.Select((x,k)=>(x,k)).Where(z=>z.x<100&&z.k>0).Select(z=>z.x).First(x=>w.Ships[x].ShipTypeId==4&&w.Ships[x].CannonId==5&&w.Ships[x].RoomTypes.Count(r=>r==8)==3);
+    void Sample(string mark){
+        string R(int k){var f=w.Fleets[k];return $"{k}@{f.PosX}/{f.PosY}:d{Math.Max(Math.Abs(f.PosX-fleet.PosX),Math.Abs(f.PosY-fleet.PosY))} nav{f.NavigationFlags}→{f.ActionTargetTownId}";}
+        Console.WriteLine($"SANTO ONE {mark} t{w.WorldTick}, {s.Pending.Screen}, berth {fleet.CurrentTownId}/nav{fleet.NavigationFlags}, ours {EnemyShare(62,w.PlayerForceId)}, foe {EnemyShare(62,18)}, shares "+string.Join("|",w.Towns[62].ForceShares.Select(z=>$"{z.ForceId}:{z.SharePercent}"))+$", flags {w.Towns[62].TownFlags}, actual {R(22)} {R(41)}, cost {money-gold.TreasuryGold}, #18/#19 {gold.DiplomaticStates[18]}/{gold.DiplomaticStates[19]}, navigator {cr.FindFlagshipRolePerson(1)}, gunner {cr.FindFlagshipRolePerson(9)}, proofs {ReadyForE88()}");
+    }
+    bool Local()=>fleet.CurrentTownId==62&&(fleet.NavigationFlags&8)==0&&EnemyShare(62,w.PlayerForceId)>0&&gold.DiplomaticStates[18]==2&&gold.DiplomaticStates[19]==0&&ReadyForE88();
+    Sample("before");
+    if(!q.CandidateCommanders().Contains(24)||y.CaptainRefusalLine(24)!=null||q.FreeFleetSlot()!=63||gold.TreasuryGold<350000||main.Count(j=>j<100)!=5)return;
+    if(s.Pending.Screen==ScreenId.TradeMenu)Do(new SelectTradeMenu(3));
+    if(s.Pending.Screen!=ScreenId.TownSceneView)return;
+    Do(new EnterFacility(2));if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId is 947 or 99)Answer(false);
+    if(s.Pending.Screen!=ScreenId.ShipyardMenu)return;
+    var beforeShips=y.DockedShips(62).ToArray();
+    for(int k=0;k<1;k++){
+       if(!Local()||!q.CandidateCommanders().Contains(24)||s.Pending.Screen!=ScreenId.ShipyardMenu||y.CalcCustomPrepDays(orig)!=6)return;
+       Do(new SelectShipyardMenu(0));
+       if(s.Pending.MenuOptions?.Any(x=>x.Index==1&&x.Enabled)!=true)return;
+       Do(new SelectShipyardBuyMenu(1));
+       var choice=s.Screen.ShipSelect?.Rows.FirstOrDefault(x=>x.Enabled&&x.ShipTypeId==4&&x.CannonId==5&&x.GunRooms==3&&x.Name==w.Ships[orig].Name);
+       if(choice==null)return;
+       Do(new SelectShipSlot(choice.Index));
+       if(s.Pending.Kind!=PendingKind.YesNo||s.Pending.MsgId!=948)return;
+       Yes();Need(s.Pending.Kind==PendingKind.Text,"exact paid six-day clone naming");
+       Do(new ConfirmShipName($"聖多明尼加支援{k+1}"));
+       for(int z=0;z<8&&s.Pending.Kind==PendingKind.YesNo;z++)Answer(s.Pending.MsgId!=99&&(s.Pending.Text?.Contains("停戰")!=true));
+       Sample($"cloned {k+1}");
+       if(s.Pending.Screen==ScreenId.ShipSelectView)Do(new SelectShipSlot(-1));
+       if(s.Pending.Screen==ScreenId.ShipyardBuyMenu)Do(new SelectShipyardBuyMenu(2));
+    }
+    var added=y.DockedShips(62).Except(beforeShips).ToArray();
+    Need(added.Length==1&&main.SequenceEqual(fleet.ShipInstanceIds)&&w.WorldTick==t+288&&added.All(j=>w.Ships[j].RoomTypes.Count(x=>x==8)==3&&w.Ships[j].CannonId==5),"one real six-day docked clone; no change to main fleet");
+    if(!Local()||!q.CandidateCommanders().Contains(24)||s.Pending.Screen!=ScreenId.ShipyardMenu)return;
+    Do(new SelectShipyardMenu(4));
+    Console.WriteLine("SANTO ONE dock "+s.Pending.Screen+" "+string.Join("|",s.Pending.MenuOptions?.Select(x=>$"{x.Index}:{x.Text}:{x.Enabled}")??[]));
+    if(s.Pending.Screen!=ScreenId.DockMenu||s.Pending.MenuOptions?.Any(x=>x.Index==3&&x.Enabled)!=true)return;
+    Do(new SelectDockMenu(3));if(s.Pending.Kind!=PendingKind.Person||s.Pending.PersonChoices?.Contains(24)!=true)return;
+    Do(new SelectPerson(24));if(s.Pending.Kind==PendingKind.YesNo)Yes();
+    Need(s.Screen.DockShipSwap!=null,"actual support dock swap");
+    foreach(int j in added)Do(new DockShipSwapOp("dock_to_fleet",s.Screen.DockShipSwap!.DockSlots.Single(x=>x.ShipId==j).Slot));
+    Do(new ConfirmDockShipSwap());if(s.Pending.Kind==PendingKind.YesNo)Yes();
+    if(s.Pending.Screen!=ScreenId.ProxyOrderMenu)return;
+    Do(new ChooseMenuItem(2));
+    if(s.Pending.PortChoices?.Contains(62)!=true)return;
+    Do(new SelectProxyTown(62));
+    if(s.Pending.Screen==ScreenId.DockMenu)Do(new SelectDockMenu(6));
+    if(s.Pending.Screen==ScreenId.ShipyardMenu)Do(new SelectShipyardMenu(5));
+    var formed=w.Fleets[63];
+    bool Station()=>formed.CommanderPersonId==24&&formed.CurrentTownId==62&&(formed.NavigationFlags&9)==0&&formed.ActionOrderMode==3&&formed.ActionTargetTownId==62;
+    void Check(string m)=>Console.WriteLine($"SANTO ONE actual fleet {m} t{w.WorldTick}: {formed.PosX}/{formed.PosY} home {formed.CurrentTownId}/nav{formed.NavigationFlags}, order {formed.ActionOrderMode}->{formed.ActionTargetTownId}, commander {formed.CommanderPersonId}, ships "+string.Join("|",formed.ShipInstanceIds.Where(j=>j<100).Select(j=>$"{j} {w.Ships[j].Durability}/{w.Ships[j].SailorCount}(req {sh.RequiredCrew(w.Ships[j])}) {w.Ships[j].Water}/{w.Ships[j].Food}, cannon{w.Ships[j].CannonId}/rooms{w.Ships[j].RoomTypes.Count(r=>r==8)}")));
+    Check("formed");
+    if(!Local()||!Station()||s.Pending.Screen!=ScreenId.TownSceneView)return;
+    Do(new OpenDeck());
+    void Staff(int slot,int desired,string title){
+      if(slot<0||w.FlagshipCabinPersonIds[slot]!=236||s.Pending.Screen!=ScreenId.DeckPersonnelView)return;
+      Do(new DeckOp(DeckOpKind.Slot,slot));
+      if(s.Screen.Panel is not RecommendPanel panel)return;
+      Console.WriteLine($"SANTO ONE {title} candidates "+string.Join("|",panel.Candidates.Select(x=>$"{x.PersonId}/{x.Value}")));
+      int idx=Enumerable.Range(0,panel.Candidates.Count).FirstOrDefault(k=>panel.Candidates[k].PersonId==desired,-1);
+      if(idx>=0)Do(new PanelOp(PanelOpKind.Pick,idx));
+    }
+    Staff(15,32,"navigator");
+    var flagship=w.Ships[main[0]];
+    int gunSlot=Enumerable.Range(0,flagship.RoomTypes.Length).FirstOrDefault(k=>flagship.RoomTypes[k]==8&&w.FlagshipCabinPersonIds[k]==236,-1);
+    Staff(gunSlot,21,"gunner");
+    if(s.Pending.Screen==ScreenId.DeckPersonnelView)Do(new DeckOp(DeckOpKind.Leave));
+    Sample("officers set");
+    if(!Local()||!Station()||s.Pending.Screen!=ScreenId.TownSceneView)return;
+    Do(new EnterFacility(8));if(s.Pending.Screen==ScreenId.InnMenu)Do(new SelectInnMenu(0));
+    for(int k=0;k<12&&s.Pending.Kind==PendingKind.YesNo;k++)Answer(s.Pending.MsgId!=99&&(s.Pending.Text?.Contains("停戰")!=true));
+    if(s.Pending.Screen==ScreenId.InnMenu)Do(new SelectInnMenu(2));
+    Check("one ordinary night");Sample("ready readout");
+    Console.WriteLine($"SANTO ONE outcome stationed={Station()}, main-five={main.SequenceEqual(fleet.ShipInstanceIds)}, same-shares-branch={Local()}, city clock delta={w.WorldTick-t}");
+    if(args.Contains("--santo-cover-overlap")&&Station()&&Local()&&w.WorldTick==126771)SantoCoverOverlap();
+
+}
+
+void SantoCoverOverlap()
+{
+    var proxy=w.Fleets[63];var st=w.TownStatics[62];uint from=w.WorldTick;
+    int Near(int x,int y,int a,int b)=>Math.Max(Math.Abs(x-a),Math.Abs(y-b));
+    int PD()=>Near(proxy.PosX,proxy.PosY,fleet.PosX,fleet.PosY);
+    int EnemyDist(int id)=>Near(proxy.PosX,proxy.PosY,w.Fleets[id].PosX,w.Fleets[id].PosY);
+    bool Stays()=>proxy.CommanderPersonId==24&&proxy.CurrentTownId==62&&(proxy.NavigationFlags&9)==0&&proxy.ActionOrderMode==3&&EnemyShare(62,w.PlayerForceId)>0&&gold.DiplomaticStates[19]==0;
+    if(!Stays()||s.Pending.Screen!=ScreenId.TownSceneView)return;
+    Do(new EnterFacility(3));while(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId is 54 or 958 or 99)Answer(s.Pending.MsgId!=99);
+    if(s.Pending.Screen!=ScreenId.PierMenu)return;
+    Do(new SelectPierMenu(0));Do(new SelectDepartMenu(0));
+    var chart=s.Screen.Ocean?.Chart;
+    if(s.Pending.Screen!=ScreenId.OceanSceneView||chart==null)return;
+    var targets=new[]{(12296,8008),(12360,8008)};
+    int leg=0;
+    for(int k=0;k<288&&w.WorldTick-from<288;k++){
+      if(s.Pending.Kind==PendingKind.YesNo && (s.Pending.MsgId==99 || s.Pending.Text?.Contains("收支報告")==true)){
+        Console.WriteLine($"SANTO OVERLAP dismiss routine {s.Pending.MsgId} {s.Pending.Text}");Answer(false);
+      }
+      if(s.Pending.Screen!=ScreenId.OceanSceneView||!Stays()||PD()>=96||new[]{41,22}.Any(id=>EnemyDist(id)<96))break;
+      if(k%24==0)Console.WriteLine($"SANTO OVERLAP live t{w.WorldTick}: main {fleet.PosX}/{fleet.PosY} d{PD()}, #41 {w.Fleets[41].PosX}/{w.Fleets[41].PosY} to proxy {EnemyDist(41)}, #22 {w.Fleets[22].PosX}/{w.Fleets[22].PosY} to proxy {EnemyDist(22)}");
+      foreach(int id in new[]{41,22}){
+        var foe=w.Fleets[id];
+        int d=Near(fleet.PosX,fleet.PosY,foe.PosX,foe.PosY);
+        if((foe.NavigationFlags&1)!=0||d is <100 or >=192||EnemyDist(id)<108)continue;
+        Do(new OpenBattleTargetSelect());
+        var targetsUi=s.Screen.BattleTargets??[];
+        var chosen=targetsUi.FirstOrDefault(q=>q.TargetKind=="npc_fleet"&&q.FleetId==id);
+        if(chosen!=null&&targetsUi.All(q=>q.TargetKind!="npc_fleet"||q.FleetId==id)){
+           Console.WriteLine($"SANTO OVERLAP select t{w.WorldTick}: #{id}, player d{d}, proxy d{PD()}, hostile↔proxy d{EnemyDist(id)}");
+           Do(new SelectBattleTarget(chosen.TargetKind,chosen.TargetId));
+           if(s.Pending.Screen==ScreenId.NavalBattleView){Result();return;}
+           if(s.Pending.Kind==PendingKind.YesNo)Answer(false);
+        }
+        if(s.Pending.Screen==ScreenId.IntoBattleView)Do(new CancelBattleTargetSelect());
+        if(s.Pending.Screen!=ScreenId.OceanSceneView){Result();return;}
+      }
+      var o=s.Screen.Ocean!;
+      if(leg<targets.Length&&Near(fleet.PosX,fleet.PosY,targets[leg].Item1,targets[leg].Item2)<=8)leg++;
+      if(leg==targets.Length||(fleet.PosX>=12306&&fleet.PosY>=7988&&PD()>=70&&chart.CellClass(fleet.PosX/16,fleet.PosY/16)==0)){
+         leg=targets.Length;
+         if(!o.Anchored)Do(new ToggleAnchor(true));
+         Do(new SailStep(1));
+      }else{
+         var (dx,dy)=(targets[leg].Item1-fleet.PosX,targets[leg].Item2-fleet.PosY);
+         int heading=(int)Math.Round(Math.Atan2(dx,-dy)*128/Math.PI)&255;
+         if(o.Anchored)Do(new ToggleAnchor(false));
+         int trim=Math.Clamp(Signed(o.WindAngle-heading)/2,-40,40)/4*4;
+         int now=Signed(o.SailAngle);if(trim!=now)Do(new TurnSail(now>trim?-4:4));
+         Do(new SailStep(1,Heading:heading));
+      }
+    }
+    Result();
+    void Result(){
+        var v=s.Screen.NavalBattle;
+        Console.WriteLine($"SANTO OVERLAP end t{from}->{w.WorldTick}, actual UI {s.Pending.Screen} kind {s.Pending.Kind}, message {s.Pending.MsgId} {s.Pending.Text}, main {fleet.PosX}/{fleet.PosY} d{PD()} berth {fleet.CurrentTownId}/nav{fleet.NavigationFlags}; proxy {proxy.PosX}/{proxy.PosY}/nav{proxy.NavigationFlags}, order {proxy.ActionOrderMode}->{proxy.ActionTargetTownId}, home {proxy.CurrentTownId}; #41 {w.Fleets[41].PosX}/{w.Fleets[41].PosY} d{EnemyDist(41)}, #22 {w.Fleets[22].PosX}/{w.Fleets[22].PosY} d{EnemyDist(22)}, town ours {EnemyShare(62,w.PlayerForceId)}, #19 {gold.DiplomaticStates[19]}, target/original {w.TargetOrRetreatFleetId}/{w.PlayerFleetId}, town under fire {w.UnderFireTownId}; loaded "+string.Join("|",v?.Ships.Select(x=>$"{x.Side}:{x.FleetId}/{x.ShipSlot}/{x.Durability}/{x.SailorCount}")??[]));
+    }
+}
 void E88EarlySanto()
 {
     int Total(int t)=>w.Towns[t].ForceShares.Where(x=>x.ForceId!=26).Sum(x=>(int)x.SharePercent);
@@ -3693,6 +3836,7 @@ void E88EarlySanto()
     }
     if(s.Pending.Screen==ScreenId.TownSceneView)Console.WriteLine($"EARLY E88 Santo actual market: {SqueezeEnemyAtPort(62,18,5)}");
     if(args.Contains("--e88-early-ranged41")&&EnemyShare(62,18)==0)E88Ranged41();
+    if(args.Contains("--santo-cover-one")){SantoCoverOne();return;}
     Report("after market");
 }
 
