@@ -535,6 +535,13 @@ void WestAfterProof()
         RestoreEnergy();
         Hop(id,name,points,maneuver:true,maxTicks:4700);
     }
+    if(args.Contains("--combine-east-africa"))
+    {
+        Need(fleet.CurrentTownId==42&&Have(196)&&Have(197),"full bridge entered from actual Calicut with East and SEA proofs");
+        Log("COMBINE starts Africa with both true proofs");
+    }
+    else
+    {
     WestHop(55,"泉州",new[]{(33560,6600),(33656,6600),(33656,6808),(33320,7176)});
     WestHop(56,"澳門",new[]{(33288,7288),(32888,7576),(32680,7544)});
     WestHop(81,"吉阿丁",new[]{(32120,8840),(31944,8840)});
@@ -542,6 +549,7 @@ void WestAfterProof()
     WestHop(80,"阿鎮",new[]{(31224,9720),(30856,9352),(30792,9400)});
     WestHop(44,"錫蘭",new[]{(30856,9352),(29160,9352),(28856,9384),(28856,9256)});
     WestHop(42,"卡利亥特",new[]{(28456,9144),(28440,8853)});
+    }
     WestHop(37,"摩加迪休",new[]{(25928,8536),(25832,8856),(25176,9800),(25016,9800)});
     FundAfrica(37);
     if(args.Contains("--early-africa-2k"))GrowProofPort(37,34);
@@ -561,7 +569,7 @@ void WestAfterProof()
     if(s.Pending.Screen==ScreenId.ItemSelectView)Do(new CancelItemSelect());
     if(s.Pending.Screen==ScreenId.GuildMenu)Do(new SelectGuildMenu(5));
     if(Have(166))Do(new EnterFacility(9));
-    Need(Have(196)&&Have(186)&&Have(169),"carried East and SEA milestones into Africa");
+    Need(Have(196)&&(args.Contains("--combine-east-africa")?Have(197):Have(186)&&Have(169)),"carried East and SEA milestones into Africa");
     Console.WriteLine($"WEST CHECKPOINT t{w.WorldTick}: #166 {Have(166)}, ruin 11 {w.RuinStates[11]}, E154 {s.PlayedEvents.Contains(154)}");
     if(!args.Contains("--west-saint-george"))return;
     Need(Have(166)&&(w.RuinStates[11]&1)!=0,"Sofala checkpoint");
@@ -579,6 +587,16 @@ void WestAfterProof()
     }
     WestHop(73,"聖多美",new[]{(20744,9976)});
     FundAfrica(73);
+    if(args.Contains("--combine-east-africa")&&!s.PlayedEvents.Contains(189))
+    {
+        GrowProofPort(73,12);
+        if(gold.SeaAreaInfluence[2]>=1000)
+        {
+            Do(new EnterFacility(3));while(s.Pending.Kind==PendingKind.YesNo)Answer(false);
+            if(s.Pending.Screen==ScreenId.PierMenu)Do(new SelectPierMenu(3));
+            Console.WriteLine($"COMBINED Africa E189 {s.PlayedEvents.Contains(189)} influence {gold.SeaAreaInfluence[2]} t{w.WorldTick}");
+        }
+    }
     WestHop(29,"聖喬治",new[]{(20440,9304)});
     FundAfrica(29);
     if(args.Contains("--fund-africa")&&s.PlayedEvents.Contains(189))
@@ -626,9 +644,18 @@ void WestAfterProof()
                 if(!args.Contains("--early-africa-2k"))GrowProofPort(29,22);
                 if(args.Contains("--africa-escort"))ArmAfricaEscort();
                 WestHop(73,"聖多美",new[]{(20744,9976)});GrowProofPort(73,24);
-                WestHop(33,"盧安達",new[]{(21448,11064)});GrowProofPort(33,36);
+                if(args.Contains("--combine-east-africa"))WestHop(33,"盧安達",new[]{(20368,10304),(20880,11048),(21448,11064)});else WestHop(33,"盧安達",new[]{(21448,11064)});GrowProofPort(33,36);
                 TriggerAfricaGate();
-                if(args.Contains("--africa-escort"))AutoHop(35,"開普敦");
+                if(args.Contains("--africa-escort")||args.Contains("--combine-east-africa")&&w.Towns[35].ForceShares.Any(f=>f.ForceId==w.PlayerForceId&&f.SharePercent>0))AutoHop(35,"開普敦");
+                else if(args.Contains("--combine-east-africa"))
+                {
+                    Do(new OpenCrewAlloc()); var pane=s.Screen.CrewAlloc!;
+                    var desired=pane.Rows.Select((r,i)=>Math.Min(r.Count,Math.Min(i==0?90:84,r.Capacity))).ToArray();
+                    foreach(var a in pane.StepsTo(desired))Do(a);
+                    Do(new ConfirmCrewAlloc());if(s.Pending.Kind==PendingKind.YesNo)Yes();
+                    Console.WriteLine("COMBINED cruise required crew "+string.Join("/",desired));
+                    Hop(35,"開普敦",new[]{(21160,11960),(21592,12560),(21424,12640),(21960,13832),(22088,13832)},maneuver:true,radius:3,maxTicks:7200);
+                }
                 else WestHop(35,"開普敦",new[]{(21160,11960),(21960,13832),(22088,13832)});
                 GrowProofPort(35,30);
                 TriggerAfricaGate();
@@ -648,7 +675,9 @@ void WestAfterProof()
                 Need(Have(157)&&s.PlayedEvents.Contains(257),"Africa chart #157");
                 Console.WriteLine($"AFRICA MAP t{w.WorldTick}, E221 {s.PlayedEvents.Contains(221)}, E257 {s.PlayedEvents.Contains(257)}, #157 {Have(157)}.");
                 WestHop(35,"開普敦",new[]{(23768,13112),(23048,13816),(22168,13912),(22088,13832)});
-                WestHop(33,"盧安達",new[]{(21960,13832),(21160,11960),(21448,11064)});
+                if(args.Contains("--combine-east-africa"))
+                    Hop(33,"盧安達",new[]{(21960,13832),(21424,12640),(21592,12560),(21160,11960),(21344,11080),(21448,11064)},maneuver:true,radius:3,maxTicks:7200);
+                else WestHop(33,"盧安達",new[]{(21960,13832),(21160,11960),(21448,11064)});
                 WestHop(73,"聖多美",new[]{(20744,9976)});
                 WestHop(29,"聖喬治",new[]{(20440,9304)});
                 WestHop(72,"希拉雷奧湟",new[]{(19864,9560),(19016,9560),(18488,9160),(18488,8968)});
@@ -667,9 +696,9 @@ void WestAfterProof()
                             if(s.Screen.FoundItem!=null)found=s.Screen.FoundItem.ItemId;
                             Need(s.Submit(new AdvanceDialog()).Accepted,"Africa search dialogue");
                         }
-                        Need(Have(194)&&Have(196)&&found==194,"Africa true proof and Southeast Asia proof retained");
+                        Need(Have(194)&&Have(196)&&(!args.Contains("--combine-east-africa")||Have(197))&&found==194,"Africa true proof and other true proofs retained");
                         Need(Have(196),"retained Southeast Asia proof");
-                        Console.WriteLine($"AFRICA TRUE PROOF #194 t{w.WorldTick}, FoundItem {found}, owned 194={Have(194)} 196={Have(196)}, inf {gold.SeaAreaInfluence[2]}, E154 {s.PlayedEvents.Contains(154)}");
+                        Console.WriteLine($"AFRICA TRUE PROOF #194 t{w.WorldTick}, FoundItem {found}, owned 194={Have(194)} 196={Have(196)} 197={Have(197)}, inf {gold.SeaAreaInfluence[2]}, E154 {s.PlayedEvents.Contains(154)}");
                         return;
                     }
                     if(n%90==0)Console.WriteLine($"AFRICA SEARCH t{w.WorldTick}, {o.FleetX}/{o.FleetY}, d2={dx*dx+dy*dy}");
@@ -1255,6 +1284,7 @@ void East197()
             Bridge(80,"阿鎮",new[]{(31224,9720),(30856,9352),(30792,9400)});
             Bridge(44,"錫蘭",new[]{(30856,9352),(29160,9352),(28856,9384),(28856,9256)});
             Bridge(42,"卡利亥特",new[]{(28456,9144),(28440,8853)});
+            if(args.Contains("--combine-east-africa")){WestAfterProof();return;}
             if(args.Contains("--west-alex-full"))
             {
             Bridge(37,"摩加迪休",new[]{(25928,8536),(25832,8856),(25176,9800),(25016,9800)});
@@ -1762,12 +1792,12 @@ void AutoHop(int id,string name)
     Do(new ConfirmAutoSailMove());
     for(int i=0;i<2200&&(fleet.CurrentTownId!=id||(fleet.NavigationFlags&8)!=0);i++)
     {
-        if(id==35&&args.Contains("--africa-escort")&&s.Pending.Screen==ScreenId.NavalBattleView)
+        if((id==35||id==33&&args.Contains("--combine-east-africa"))&&(args.Contains("--africa-escort")||args.Contains("--combine-east-africa"))&&s.Pending.Screen==ScreenId.NavalBattleView)
         {
-            RunAfricaBattle();
+            if(!TryAfricaRetreat())RunAfricaBattle();
             if(fleet.CurrentTownId!=id && s.Screen.Ocean is not null)
             {
-                var pts=new[]{(21160,11960),(21960,13832),(22088,13832)};
+                var pts=id==33?new[]{(21448,11064)}:new[]{(21160,11960),(21960,13832),(22088,13832)};
                 var ocean=s.Screen.Ocean;
                 var index=ocean.FleetY>=13100?1:0;
                 Hop(id,name,pts.Skip(index).ToArray(),maneuver:true,atSea:true,maxTicks:5500);
@@ -2045,18 +2075,32 @@ void RunAfricaBattle()
 bool TryAfricaRetreat()
 {
     var ww=s.World.WorldTick;
-    if(!args.Contains("--fund-africa-proof")||!s.PlayedEvents.Contains(124)||s.Pending.Screen!=ScreenId.NavalBattleView)return false;
-    var start=s.Screen.NavalBattle!.Ships.First(x=>x.FleetId==w.PlayerFleetId);
-    for(int frame=0;frame<2100&&s.Pending.Screen==ScreenId.NavalBattleView;frame++)
+    if(!args.Contains("--fund-africa-proof")||s.Pending.Screen!=ScreenId.NavalBattleView)return false;
+    if(args.Contains("--combine-east-africa"))
     {
+        if(!s.Screen.NavalBattle!.Ships.Any(x=>x.FleetId<w.Fleets.Length&&w.Fleets[x.FleetId].CommanderPersonId==197))return false;
+    }
+    else if(!s.PlayedEvents.Contains(124))return false;
+    var start=s.Screen.NavalBattle!.Ships.First(x=>x.FleetId==w.PlayerFleetId);
+    for(int frame=0;frame<3000;frame++)
+    {
+        if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99){Answer(false);continue;}
+        if(s.Pending.Screen!=ScreenId.NavalBattleView)break;
         var shipsNow=s.Screen.NavalBattle!.Ships;
         var own=shipsNow.FirstOrDefault(x=>x.FleetId==w.PlayerFleetId); if(own is null){Console.WriteLine($"Retreat ends with flagship absent at {w.WorldTick}, frame {frame}");break;}
         var enemy=shipsNow.First(x=>x.Side!=own.Side);
         double dx=own.FineX-enemy.FineX,dy=own.FineY-enemy.FineY; int h=Math.Abs(dx)>Math.Abs(dy)?(dx>0?64:192):(dy>0?128:0);
+        var oo=s.Screen.Ocean;
+        if(oo is not null){
+            if(oo.HalfSail)Need(s.Submit(new ToggleHalfSail(false)).Accepted,"open sails to withdraw");
+            int target=Math.Clamp(Signed(oo.WindAngle-own.Heading)/2,-48,48)/4*4,sail=Signed(oo.SailAngle);
+            if(target!=sail)Need(s.Submit(new TurnSail(sail>target?-4:4)).Accepted,"trim against visible wind");
+        }
         var result=s.Submit(new SailStep(1,Heading:h,BattleFrames:1));
         Need(result.Accepted,"public retreat maneuver");
         for(int n=0;s.Pending.Kind==PendingKind.EventDialog;n++)Need(n<350&&s.Submit(new AdvanceDialog()).Accepted,"retreat dialogue");
     }
+    while(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
     Console.WriteLine($"AFRICA RETREAT {ww}->{w.WorldTick}, initial crew {start.SailorCount}, now {ships.Sum(x=>x.SailorCount)}, screen {s.Pending.Screen}");
     Need(s.Screen.Ocean!=null&&s.Pending.Screen!=ScreenId.NavalBattleView&&s.Pending.Kind==PendingKind.Action,"return to ocean after retreat");
     return true;
@@ -2249,7 +2293,7 @@ void Hop(int id,string name,(int X,int Y)[] path,bool maneuver=false,bool fromPi
         int sail=Signed(o.SailAngle);
         if(sail!=trim)Do(new TurnSail(sail>trim?-4:4));
         Do(new SailStep(1,Heading:heading));
-        if(args.Contains("--africa-escort")&&s.PlayedEvents.Contains(124)&&s.Pending.Screen==ScreenId.NavalBattleView)RunAfricaBattle();
+        if((args.Contains("--africa-escort")||args.Contains("--combine-east-africa"))&&s.Pending.Screen==ScreenId.NavalBattleView&&(s.PlayedEvents.Contains(124)||args.Contains("--combine-east-africa")&&Have(197))){if(!args.Contains("--combine-east-africa")||!TryAfricaRetreat())RunAfricaBattle();}
         else TryAfricaRetreat();
         if(s.Pending.Kind!=PendingKind.YesNo)continue;
         if(id==35&&args.Contains("--east-india-full")&&s.Pending.Text?.Contains("卡里比布")==true)
@@ -2264,6 +2308,18 @@ void Hop(int id,string name,(int X,int Y)[] path,bool maneuver=false,bool fromPi
         {
             Yes();Need(fleet.CurrentTownId==id&&(fleet.NavigationFlags&8)==0,"named berth");
             Log(name);return;
+        }
+        if((id==35||id==33)&&args.Contains("--combine-east-africa")&&s.Pending.Text?.Contains("卡里比布",StringComparison.Ordinal)==true)
+        {
+            Yes();Need(s.Pending.Screen==ScreenId.VillageMenu,"Karibib public supply village");
+            foreach(var text in new[]{"補給","修理船","出港"})
+            {
+                var m=s.Pending.MenuOptions?.FirstOrDefault(x=>x.Text==text&&x.Enabled);
+                if(m!=null)Do(new ChooseMenuItem(m.Index));
+            }
+            Log("COMBINED Karibib public supply and repair");
+            if(id==35&&idx==1||id==33&&idx==2)idx++;
+            continue;
         }
         if(azores&&s.Pending.Text?.Contains("速亞群島",StringComparison.Ordinal)==true)
         {
