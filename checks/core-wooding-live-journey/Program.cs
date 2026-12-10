@@ -16,6 +16,11 @@ if(args.Contains("--cash-rich"))
 }
 
 var ships=fleet.ShipInstanceIds.Where(i=>i!=208).Select(i=>w.Ships[i]).ToArray();
+bool light=args.Contains("--neon-light");
+bool neonEast=light&&args.Contains("--neon-east");
+if(light)SetupLight();
+else
+{
 Do(new OpenCrewAlloc());
 int[] crew={71,80,64};
 for(int i=0;i<crew.Length;i++)Do(new AdjustCrewAlloc(i,crew[i]));
@@ -114,6 +119,7 @@ if(args.Contains("--survey-route"))
     Console.WriteLine($"At berth E38={s.PlayedEvents.Contains(38)} item189={Have(189)}");
     return;
 }
+}
 Hop(41,"荷姆",new[]{(25928,7112),(26200,7112),(26264,7000)},fromPier:true,radius:12);
 Need(s.PlayedEvents.Contains(38)&&Have(189),"Hormuz E38");
 Log("Hormuz E38 #189");
@@ -136,9 +142,12 @@ if(s.Pending.Screen==ScreenId.PlazaMenu)Do(new LeaveFacility());
 Hop(45,"加爾各答",new[]{(29672,7816),(29768,7592)});
 Do(new EnterFacility(4));Need(s.PlayedEvents.Contains(197)&&s.Pending.Kind==PendingKind.Menu,"Calcutta E197");
 Do(new ChooseMenuItem(2));Log("Calcutta E197");
+if(!light||fleet.Fatigue>=30)
+{
 Do(new EnterFacility(8));Do(new SelectInnMenu(1));Do(new SelectInnDaysMenu(1));
 while(s.Pending.Kind==PendingKind.YesNo)Answer(s.Pending.MsgId!=99);
 Do(new SelectInnMenu(2));
+}
 Hop(79,"馬斯利巴丹",new[]{(29672,7816),(29160,8136)});
 Hop(78,"馬德拉斯",new[]{(29160,8200),(28936,8504)});
 Do(new EnterFacility(8));Need(Have(167)&&s.PlayedEvents.Contains(198),"Madras grants #167");Log("Madras E198 #167");
@@ -148,9 +157,11 @@ for(int i=0;i<2&&s.Pending.Screen==ScreenId.TownSceneView&&(!s.PlayedEvents.Cont
 Need(s.PlayedEvents.Contains(224)&&s.PlayedEvents.Contains(118)&&Have(184),"Calicut E224 and #184");Log("Calicut E224 #184");
 Hop(44,"錫蘭",new[]{(28456,9144),(28856,9256)});
 Hop(80,"阿鎮",new[]{(28856,9384),(29160,9352),(30856,9352),(30792,9400)},maneuver:true);
+if(neonEast)GetEmptyShares(80);
 Hop(47,"麻六甲",new[]{(30856,9352),(31224,9720),(31320,9736)},maneuver:true);
 Need(Have(167)&&Have(184)&&s.PlayedEvents.Contains(243),"Malacca opening goals");
 Log("Malacca reached");
+if(neonEast)GetEmptyShares(47);
 if(args.Contains("--malacca-ruin")){Do(new EnterFacility(11));Console.WriteLine($"Malacca ruin14={w.RuinStates[14]}, #168={Have(168)}, area={gold.SeaAreaInfluence[4]}; "+string.Join("|",s.DialogLog.TakeLast(4).Select(x=>x.Text)));return;}
 Console.WriteLine($"SEA at Malacca: {gold.SeaAreaInfluence[4]}; ports: "+string.Join(" | ",new[]{47,48,49,50,51,80,81,82,83,84,85,86,87,93}.Select(t=>$"{t}:{w.Towns[t].EconomyDev}/{w.Towns[t].MilitaryDev} shares "+string.Join(",",w.Towns[t].ForceShares.Where(x=>x.SharePercent>0).Select(x=>$"{x.ForceId}/{x.SharePercent}")))));
 Hop(81,"吉阿丁",new[]{(31400,9832),(31720,10024),(31880,9960),(31944,8840)},maneuver:true);
@@ -159,6 +170,15 @@ Do(new EnterFacility(11));
 Console.WriteLine($"Gia Dinh #24={(w.RuinStates[24]&1)!=0}; SEA {previous}->{gold.SeaAreaInfluence[4]}, time {beforeTick}->{w.WorldTick}, cash {beforeGold}->{gold.TreasuryGold}, events {string.Join(",",s.PlayedEvents)}; {string.Join("|",s.DialogLog.TakeLast(4).Select(x=>x.Text))}");
 
 
+if(neonEast)
+{
+    GetEmptyShares(81);
+    Do(new EnterFacility(1));
+    if(s.Pending.Screen==ScreenId.TradeMenu)Do(new SelectTradeMenu(3));
+    Need(s.PlayedEvents.Contains(239)&&w.Persons[21].ForceId==w.PlayerForceId,"first Gia Dinh Charlie");
+    Do(new OpenDeck());Put(7,21);Do(new DeckOp(DeckOpKind.Leave));
+    Log("First Gia Dinh: Charlie at survey desk");
+}
 Hop(48,"汶萊",new[]{(32440,9656)},maneuver:true);
 Do(new EnterFacility(3));
 Need(s.PlayedEvents.Contains(154),"Brunei actual E154");
@@ -170,6 +190,7 @@ if(args.Contains("--fund-sea"))
     GetEmptyShares(48);
     Hop(50,"雅加達",new[]{(32152,9688),(31880,9960),(31960,10680)},maneuver:true);
     GetEmptyShares(50);
+    if(neonEast)Invest(7,new[]{(1,20),(1,20),(1,20)});
     Log("Rich SEA: Brunei and Jakarta available stakes");
     if(args.Contains("--long-haul"))
     {
@@ -193,6 +214,12 @@ if(args.Contains("--fund-sea"))
         Console.WriteLine($"Jakarta long-haul refit {when}->{w.WorldTick}; gold {cash}->{gold.TreasuryGold}; supply per ship "+string.Join(",",ships.Select(x=>x.RoomTypes.Count(r=>r==9))));
     }
     Hop(51,"巴鄰旁",new[]{(31864,10152),(31736,10104),(31608,10152)},maneuver:true);GetEmptyShares(51);
+    if(neonEast)
+    {
+        if(Try163IfReady())MughalEastMap();
+        else Console.WriteLine($"First E163 reach attempt t{w.WorldTick}: SEA {gold.SeaAreaInfluence[4]}.");
+        return;
+    }
     if(args.Contains("--turn-east"))
     {
         Hop(82,"漢傑魯馬辰",new[]{(31736,10104),(31864,10152),(32328,10440),(32696,10392)},maneuver:true);
@@ -228,8 +255,13 @@ void MughalEastMap()
     if(!args.Contains("--malacca-map"))return;
     if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==54)Yes();
     if(s.Pending.Screen==ScreenId.PierMenu)Do(new SelectPierMenu(3));
-    Need(fleet.CurrentTownId==48&&s.Pending.Screen==ScreenId.TownSceneView,"Brunei E163, ready for Malacca");
-    Hop(47,"麻六甲",new[]{(32152,9688),(31720,10024),(31400,9832),(31320,9736)},maneuver:true);
+    Need(s.Pending.Screen==ScreenId.TownSceneView,"E163, ready for Malacca");
+    if(neonEast)AutoHop(47,"麻六甲");
+    else
+    {
+        Need(fleet.CurrentTownId==48,"Brunei manual route");
+        Hop(47,"麻六甲",new[]{(32152,9688),(31720,10024),(31400,9832),(31320,9736)},maneuver:true);
+    }
     Console.WriteLine($"Malacca after E163: E94={s.PlayedEvents.Contains(94)}, t{w.WorldTick}, {s.Pending.Screen}.");
     Do(new EnterFacility(4));
     Console.WriteLine("Malacca tavern: "+string.Join("|",s.Pending.MenuOptions?.Select(m=>m.Text)??[]));
@@ -299,6 +331,82 @@ void MughalEastMap()
     Console.WriteLine("After auto test: "+string.Join(" | ",s.DialogLog.TakeLast(13).Select(l=>l.Text))+$"; navigation {fleet.NavigationFlags}; position {fleet.PosX}/{fleet.PosY}; crew "+string.Join("/",ships.Select(x=>x.SailorCount))+"; hull stocks "+string.Join("|",ships.Select(x=>$"{x.Water}/{x.Food}")));
     Need(fleet.CurrentTownId==47&&(fleet.NavigationFlags&8)==0,"real auto-Malacca berth");
     Log("Charlie survey auto to Malacca");
+}
+
+void AutoHop(int id,string name)
+{
+    uint start=w.WorldTick;
+    Do(new EnterFacility(3));
+    if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==54)Yes();
+    Do(new SelectPierMenu(0));Do(new SelectDepartMenu(1));
+    Do(new OpenRouteMapTownInfo(id));if(s.Screen.RouteMap?.Frame?.OverlapMenu is not null)Do(new PickRouteMapOverlap(0));
+    Do(new ConfirmAutoSailMove());
+    for(int i=0;i<2200&&(fleet.CurrentTownId!=id||(fleet.NavigationFlags&8)!=0);i++)
+    {
+        Do(new SailStep(1));
+        if(s.Pending.Kind==PendingKind.YesNo)
+        {
+            if(s.Pending.Text?.Contains(name)==true)Yes();
+            else if(s.Pending.MsgId==99||s.Pending.MsgId is >=70 and <=76)Answer(false);
+            else Need(false,"unexpected auto route prompt");
+        }
+    }
+    Need(fleet.CurrentTownId==id&&(fleet.NavigationFlags&8)==0,"named auto berth");
+    Log($"Auto to {name} ({w.WorldTick-start} ticks)");
+}
+
+void SetupLight()
+{
+    uint start=w.WorldTick, cash=gold.TreasuryGold;
+    Do(new EnterFacility(3));
+    if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==54)Answer(false);
+    if(s.Pending.Screen==ScreenId.PierMenu)Do(new SelectPierMenu(3));
+    Need(s.PlayedEvents.Contains(232)&&w.Persons[24].ForceId==w.PlayerForceId,"actual opening Ian E232");
+    Do(new EnterFacility(2));
+    if(s.Pending.Screen==ScreenId.EventChoiceMenu)
+        Do(new ChooseMenuItem(s.Pending.MenuOptions!.Single(x=>x.Enabled&&x.Text=="不，夠了。").Index));
+    if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==947)Yes();
+    Do(new SelectShipyardMenu(1));
+    foreach(int id in new[]{8,9})
+    {
+        int index=Array.FindIndex(s.Pending.ShipChoices?.ToArray()??[],x=>x.ShipId==id&&x.Enabled);
+        Need(index>=0,"sell active escort");
+        Do(new SelectShipSlot(index));Yes();
+    }
+    if(s.Pending.Screen==ScreenId.ShipSelectView)Do(new SelectShipSlot(-1));
+    Need(s.Pending.Screen==ScreenId.ShipyardMenu,"back from sale");
+    Console.WriteLine($"Basra escort sales: +{gold.TreasuryGold-cash} at t{w.WorldTick}");
+    Do(new SelectShipyardMenu(3));Do(new SelectShipSlot(0));
+    foreach(int control in new[]{66,67,68})Do(new RemodelAction(control));
+    foreach(int slot in new[]{9,10,11,16,17,18,22})
+    {
+        for(int i=0;i<5&&s.Screen.Remodel!.Rooms[slot]!=9;i++)Do(new RemodelAction(slot));
+        Need(s.Screen.Remodel!.Rooms[slot]==9,"make all 11 holds supply");
+    }
+    var layout=s.Screen.Remodel!;
+    Console.WriteLine($"Light refit quote {layout.Cost}, days {layout.Days}, sails {string.Join("/",layout.Sail)}, stores {layout.Rooms.Count(x=>x==9)}");
+    Do(new ConfirmRemodel());
+    if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==1467)Yes();
+    if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
+    Do(new SelectShipSlot(-1));Do(new LeaveFacility());
+    ships=fleet.ShipInstanceIds.Where(i=>i!=208).Select(i=>w.Ships[i]).ToArray();
+    Need(ships.Length==1&&ships[0].RoomTypes.Count(r=>r==9)==11,"one supply-packed flagship");
+    Do(new OpenCrewAlloc());Do(new AdjustCrewAlloc(0,56));Do(new ConfirmCrewAlloc());
+    if(s.Pending.Kind==PendingKind.YesNo)Yes();
+    Need(ships[0].SailorCount==56,"assigned 56 to flagship");
+    Do(new OpenDeck());Put(8,35);Put(21,34);Put(3,33);Put(0,24);Do(new DeckOp(DeckOpKind.Leave));
+    Do(new EnterFacility(3));if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==54)Yes();
+    if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==962)Answer(false);
+    Log($"Light setup t{start}");
+}
+void Put(int slot,int person)
+{
+    Do(new DeckOp(DeckOpKind.Slot,slot));
+    var panel=s.Screen.Panel as RecommendPanel;
+    int i=Array.FindIndex(panel?.Candidates.ToArray()??[],x=>x.PersonId==person);
+    Console.WriteLine($"Deck slot {slot}, {panel?.RoomName}/{panel?.Threshold}, candidates "+string.Join(",",panel?.Candidates.Select(x=>$"{x.PersonId}/{x.Value}")??[]));
+    Need(i>=0,$"eligible #{person} in slot {slot}");
+    Do(new PanelOp(PanelOpKind.Pick,i));
 }
 
 void PrepareMalacca()
