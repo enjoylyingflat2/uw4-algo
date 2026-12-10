@@ -334,5 +334,20 @@ void ObserveAndReachMaracaibo()
  if(f.CurrentTownId!=dest||s.Pending.Screen!=ScreenId.TownSceneView||(f.NavigationFlags&8)!=0){Console.WriteLine("No new genuine berth.");return;}
  var infl=PublicInfluence();
  Console.WriteLine($"PASS new named Maracaibo: t{tick}->{w.WorldTick}, cash {cash}->{pf.TreasuryGold}, E32={s.PlayedEvents.Contains(32)}, world influence 84->{infl.total}, own share {Share(w,dest)}, crew {ship.SailorCount}; no new payment or onward route.");
+ if(!args.Contains("quote-pearl"))return;
+ Check(w.WorldTick==1016&&pf.TreasuryGold==47884&&f.CurrentTownId==68&&infl.total==84&&ship.SailorCount==31,"exact current Maracaibo berth");
+ uint quoteTick=w.WorldTick, quoteCash=pf.TreasuryGold;
+ Do(new EnterFacility(1));Drain();Do(new SelectTradeMenu(0));Drain();
+ var market=s.Screen.Trading;
+ Check(s.Pending.Screen==ScreenId.TradingView&&market is not null,"normal public market");
+ var pearl=market!.Offers.SingleOrDefault(x=>x.CommodityId==73);
+ var slots=market.CargoSlots.Where(x=>x.IsRoom).ToArray();
+ int free=slots.Count(x=>!x.CommodityId.HasValue), count=market.Ships.Count(x=>x.HasShip);
+ Check(count==1,"one ship exposes all fleet slots");
+ Console.WriteLine($"PUBLIC Maracaibo t{quoteTick}: pearl present {pearl is not null}, price {pearl?.Price}, grade {pearl?.Grade}, legal visible quota {pearl?.Remaining}, double {pearl?.DoublePrice}; active slots {slots.Length}, empty {free}, slot cargos {string.Join('/',slots.Select(x=>x.CommodityId?.ToString()??"empty"))}; cash {quoteCash}; hull W/F {ship.Water}/{ship.Food}, fatigue {f.Fatigue}.");
+ Console.WriteLine($"Public offers: {string.Join(" | ",market.Offers.Select(o=>$"#{o.CommodityId} {o.Price}, quota {o.Remaining}"))}.");
+ Check(pearl is null&&free==3,"measured offer absent despite free cargo space");
+ Check(w.WorldTick==quoteTick&&pf.TreasuryGold==quoteCash&&market.TotalExpense==0&&market.TotalIncome==0,"read-only quote must change nothing");
+ Console.WriteLine("STOP public quote only; no purchase or new departure.");
 }
 
