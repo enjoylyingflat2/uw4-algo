@@ -68,7 +68,8 @@ bool indiaDirect=modeArg=="legal-east-india-direct";
 bool lateCanary=modeArg=="legal-east-late-e254-visible-canary";
 bool lateSeville=lateCanary||modeArg=="legal-east-late-e254-visible-seville";
 bool lateCeuta=lateSeville||modeArg=="legal-east-late-e254-ceuta";
-bool eastDetourRecover=lateCeuta||modeArg=="legal-east-detour-sao-tome-recover";
+bool canaryContract=modeArg=="legal-east-canary-first-contract";
+bool eastDetourRecover=canaryContract||lateCeuta||modeArg=="legal-east-detour-sao-tome-recover";
 bool eastDetourSaoTome=eastDetourRecover||modeArg=="legal-east-detour-sao-tome";
 bool eastDetourWest=eastDetourSaoTome||modeArg=="legal-east-detour-west-anchor";
 bool eastAlex=indiaE254London||eastDetourWest||modeArg=="legal-east-india-return"||modeArg=="legal-east-alexandria";
@@ -396,7 +397,7 @@ foreach(bool buy in new[]{false,true})
                     throw new InvalidOperationException("Expected the existing active returned Calicut state: "+Info(s));
                 ManualLeg(s,76,"索哥德拉",new[]{(26024,8584)},0,0,0,0,harborManeuver:true);
             }
-            ReachEastAfrica(s,eastGeorge,eastAlex,eastDetourWest||asiaRuinGeorge,eastDetourSaoTome||asiaRuinGeorge,eastDetourRecover,ruinGeorge:asiaRuinGeorge);
+            ReachEastAfrica(s,eastGeorge,eastAlex,eastDetourWest||asiaRuinGeorge,eastDetourSaoTome||asiaRuinGeorge,eastDetourRecover,ruinGeorge:asiaRuinGeorge,canaryContract:canaryContract);
         }
         catch(InvalidOperationException ex) when(eastDetourWest)
         {
@@ -1143,7 +1144,7 @@ static void ObservePublicTrend(GameSession s,int port,uint tick)
         throw new InvalidOperationException("Market inspection unexpectedly changed time or gold.");
 
 }
-static void ReachEastAfrica(GameSession s,bool eastGeorge,bool eastAlex,bool detour=false,bool saoTome=false,bool recoverCanary=false,bool earlyE225Alex=false,bool earlyE225Rest=false,bool ruinGeorge=false)
+static void ReachEastAfrica(GameSession s,bool eastGeorge,bool eastAlex,bool detour=false,bool saoTome=false,bool recoverCanary=false,bool earlyE225Alex=false,bool earlyE225Rest=false,bool ruinGeorge=false,bool canaryContract=false)
 {
     var w=s.World;
     var force=w.Forces[w.PlayerForceId];
@@ -1196,7 +1197,7 @@ static void ReachEastAfrica(GameSession s,bool eastGeorge,bool eastAlex,bool det
             throw new InvalidOperationException("Expected same-world new material without splicing or lost progress.");
         Console.WriteLine("PASS Saint George from true Calicut with #16: four materials, three ruins, unchanged crew, no true proof claimed.");
     }
-    if(eastAlex)ReachCanary(s,true,true,true,false,true,true,eastCase:true,eastDetour:detour,saoTome:saoTome,recoverCanary:recoverCanary,earlyE225Alex:earlyE225Alex);
+    if(eastAlex)ReachCanary(s,true,true,true,false,true,true,eastCase:true,eastDetour:detour,saoTome:saoTome,recoverCanary:recoverCanary,earlyE225Alex:earlyE225Alex,canaryContract:canaryContract);
 
 }
 static void PalaceSpend(GameSession s,int facility,(int menu,int bags,int expectedStep)[] moves)
@@ -1287,7 +1288,36 @@ static void ReachSocotra(GameSession s,bool skipKarachi,bool mogadishu,bool sofa
         }
     }
 }
-static void ReachCanary(GameSession s,bool fullNorth,bool tackNorth,bool toIberia,bool toLisbon,bool toMed,bool toAlex,bool eastCase=false,bool cashProbe=false,bool london=false,bool atlantic=false,bool eastDetour=false,bool saoTome=false,bool recoverCanary=false,bool earlyE225Alex=false)
+static void VerifyCanaryContractBranch(GameSession s)
+{
+    var w=s.World;
+    var f=w.Fleets[w.PlayerFleetId];
+    var money=w.Forces[w.PlayerForceId];
+    var hulls=f.ShipInstanceIds.Where(i=>i!=208).Select(i=>w.Ships[i]).ToArray();
+    int OwnPublic()=>s.Screen.TownInfo?.TopForces.Where(row=>row.IsPlayerForce).Sum(row=>row.SharePercent)??-1;
+    if(w.WorldTick!=27477||money.TreasuryGold!=137828||f.CurrentTownId!=31||f.Fatigue!=0||hulls.Sum(h=>h.SailorCount)!=215||OwnPublic()!=0)
+        throw new InvalidOperationException("Actual recovered Las Palmas anchor changed.");
+    Send(s,new EnterFacility(7));Drain(s);Send(s,new ChooseMenuItem(0));Drain(s);
+    if(s.Pending.Kind!=PendingKind.Amount||s.Pending.Step!=438||s.Pending.MaxAmount<438)throw new InvalidOperationException("Different public minimum contract.");
+    Send(s,new CommercialInvest(438));Drain(s);
+    if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99){if(!s.AnswerYesNo(false).Accepted)throw new InvalidOperationException("Monthly report");Drain(s);}
+    Send(s,new ChooseMenuItem(7));Drain(s);
+    if(w.WorldTick!=27525||money.TreasuryGold!=137390||OwnPublic()!=1||f.Fatigue>=45||hulls.Sum(h=>h.SailorCount)!=215)
+        throw new InvalidOperationException("Expected public positive 1% stake after a single legal payment.");
+    Console.WriteLine("PASS real #31 public first stake paid 438, to t27525, share1%.");
+    ManualLeg(s,13,"塞爾維亞",new[]{(19304,5976)},28013,782,685,8,fullSail:true,stopOnEncounter:true,firstContractGuard:true);
+    if(money.TreasuryGold!=157039||OwnPublic()!=0)throw new InvalidOperationException("Different genuine Seville anchor.");
+    Console.WriteLine($"Seville public town shares: {string.Join(';',s.Screen.TownInfo!.TopForces.Select(q=>$"{q.ForceId}/{q.SharePercent}"))}; Seville contract quote checked after reading only this displayed card.");
+    Send(s,new EnterFacility(6));Drain(s);
+    if(s.Pending.MenuOptions?.Any(x=>x.Index==0&&x.Enabled&&x.Text=="合約")!=true)throw new InvalidOperationException("No visible contract choice.");
+    int start=s.DialogLog.Count;Send(s,new ChooseMenuItem(0));Drain(s);
+    Console.WriteLine("Seville contract public dialogue: "+string.Join(" | ",s.DialogLog.Skip(start).Select(d=>$"{d.MsgId}/{d.Text}")));
+    if(s.Pending.Kind!=PendingKind.Menu||s.Pending.Screen!=ScreenId.PalaceMenu||
+       w.WorldTick!=28013||money.TreasuryGold!=157039)
+        throw new InvalidOperationException("Public no-quote branch changed.");
+    Console.WriteLine("PASS actual Seville no quotation at t28013, no fee or further voyage; auto not established.");
+}
+static void ReachCanary(GameSession s,bool fullNorth,bool tackNorth,bool toIberia,bool toLisbon,bool toMed,bool toAlex,bool eastCase=false,bool cashProbe=false,bool london=false,bool atlantic=false,bool eastDetour=false,bool saoTome=false,bool recoverCanary=false,bool earlyE225Alex=false,bool canaryContract=false)
 {
     if(!eastCase||s.World.Fleets[s.World.PlayerFleetId].Fatigue>=32)Rest(s);
     ManualLeg(s,72,"希拉雷奧湟",new[]{(19864,9560),(19016,9560),(18488,9160),(18488,8968)},eastCase?0u:10377u,416,337,15,harborManeuver:eastCase);
@@ -1302,6 +1332,7 @@ static void ReachCanary(GameSession s,bool fullNorth,bool tackNorth,bool toIberi
             throw new InvalidOperationException("Did not reproduce the observed Las Palmas boundary.");
         if(!recoverCanary)throw new InvalidOperationException("Actual Las Palmas docking confirmed; policy stops for 192 crew and fatigue 80.");
         RecoverCanaryFleet(s);
+        if(canaryContract){VerifyCanaryContractBranch(s);return;}
     }
     if(!toIberia)return;
     if(toLisbon)ManualLeg(s,11,"里斯本",new[]{(19016,5752)},13529,528,530,24,fullSail:true);
@@ -2604,7 +2635,7 @@ static void Rest(GameSession s)
     Send(s,new SelectInnMenu(2)); Drain(s);
     Console.WriteLine($"Ten-day inn rest: {before}->{fleet.Fatigue} fatigue, tick {tick}->{s.World.WorldTick}.");
 }
-static void ManualLeg(GameSession s,int port,string name,(int X,int Y)[] path,uint tick,int water,int food,int fatigue,bool fromPier=false,bool skipSupply=false,bool ready=false,bool stopAtCape=false,bool stopAtGeorge=false,bool stopAtIndia=false,bool stopAtCanary=false,bool fullSail=false,bool harborManeuver=false,bool returnEncounter=false,int expectedArrivalCrew=215,bool stopOnEncounter=false,Action<uint>? onSupply=null)
+static void ManualLeg(GameSession s,int port,string name,(int X,int Y)[] path,uint tick,int water,int food,int fatigue,bool fromPier=false,bool skipSupply=false,bool ready=false,bool stopAtCape=false,bool stopAtGeorge=false,bool stopAtIndia=false,bool stopAtCanary=false,bool fullSail=false,bool harborManeuver=false,bool returnEncounter=false,int expectedArrivalCrew=215,bool stopOnEncounter=false,Action<uint>? onSupply=null,bool firstContractGuard=false)
 {
     var fleet=s.World.Fleets[s.World.PlayerFleetId];
     var ships=fleet.ShipInstanceIds.Where(i=>i!=208).Select(i=>s.World.Ships[i]).ToArray();
@@ -2626,6 +2657,7 @@ static void ManualLeg(GameSession s,int port,string name,(int X,int Y)[] path,ui
     if(fullSail){ Send(s,new ToggleHalfSail(false)); Drain(s); if(s.Screen.Ocean?.HalfSail!=false)throw new InvalidOperationException($"Full sail failed: {Info(s)}"); }
     int stage=0;
     bool arrived=Land(s,port,name,v=>{
+        if(firstContractGuard&&(s.World.WorldTick-depart>=850||v.Fatigue>=55||ships.Sum(h=>h.SailorCount)!=215||ships.Any(h=>h.Water<24||h.Food<24)))throw new InvalidOperationException("Public first-Seville safety stop: "+Info(s));
         if((stopAtCanary||fullSail) && (s.World.WorldTick-depart)%240==0)
             Console.WriteLine($"North trace: tick {s.World.WorldTick}, x/y {v.FleetX}/{v.FleetY}, heading {v.Heading}, sail {v.SailAngle}, half {v.HalfSail}, anchor {v.Anchored}, wind {v.WindAngle}/{v.WindSpeed}, current {v.CurrentDirection}/{v.CurrentSpeed}, speedbar {v.SpeedBar}, supplies {v.Water}/{v.Food}.");
         var p=path[stage];
