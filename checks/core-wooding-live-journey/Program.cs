@@ -692,6 +692,94 @@ WestHop(7,"斯德哥爾摩",new[]{(20696,4104),(20920,3608),(21192,3544),(21400,
 WestHop(0,"倫敦",new[]{(21832,3800),(21592,3944),(21416,3848),(21416,3832),(21416,3816),(21400,3800),(21400,3784),(21144,3528),(20840,3688),(20168,4264),(20152,4280),(20136,4280)}); Guild(177);
 WestHop(5,"漢堡",new[]{(20472,3992),(20936,3992),(21016,4056)}); Guild(179); Need(Have(162),"north map received");
 WestHop(0,"倫敦",new[]{(20936,3992),(20472,3992),(20136,4280)}); Do(new EnterFacility(11));Need(Have(174),"London material after #162"); Log("London #174 after north map #162");
+
+    if(args.Contains("--north-proof"))
+    {
+        void FundGrowth(int town,int rounds)
+        {
+            NorthFund(town);
+            if(gold.SeaAreaInfluence[0]>=2000)return;
+            Do(new EnterFacility(1));Need(s.Pending.Screen==ScreenId.TradeMenu,"North commercial screen");
+            long outlay=0;uint tick=w.WorldTick;
+            for(int i=0;i<rounds&&gold.SeaAreaInfluence[0]<2000;i++)
+            {
+                Do(new SelectTradeMenu(1));
+                Need(s.Pending.Kind==PendingKind.Amount,"North investment decision");
+                var amount=s.Pending.MaxAmount;Do(new CommercialInvest(amount));outlay+=amount;
+                if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
+            }
+            if(s.Pending.Screen==ScreenId.TradeMenu)Do(new SelectTradeMenu(3));
+            Console.WriteLine($"NORTH GROWTH {town} t{tick}->{w.WorldTick} spent {outlay}, North {gold.SeaAreaInfluence[0]}");
+        }
+        WestHop(8,"奧斯陸",new[]{(20152,4280),(20168,4264),(21176,3432),(21176,3416)}); FundGrowth(8,10);
+        WestHop(9,"哥本哈根",new[]{(21176,3432),(21368,3752),(21400,3784),(21400,3800),(21416,3816),(21416,3832),(21416,3864),(21400,3880)}); FundGrowth(9,10);
+        WestHop(7,"斯德哥爾摩",new[]{(21416,3896),(21704,3912),(21944,3656),(22072,3432)}); FundGrowth(7,8);
+        Do(new EnterFacility(10));
+        Console.WriteLine($"Stockholm site #3 {w.RuinStates[3]}, E123/218 {s.PlayedEvents.Contains(123)}/{s.PlayedEvents.Contains(218)}, screen {s.Pending.Screen} texts "+string.Join("|",s.DialogLog.TakeLast(5).Select(x=>x.Text)));
+        if(s.Pending.Screen!=ScreenId.TownSceneView)Do(new LeaveFacility());
+        if(gold.SeaAreaInfluence[0]<2000)
+        {
+            WestHop(6,"盧比克",new[]{(21832,3800),(21592,3944),(21464,3912),(21336,3944),(21256,3976),(21240,3992)}); FundGrowth(6,8);
+            WestHop(7,"斯德哥爾摩",new[]{(21256,3976),(21448,3912),(21704,3912),(21944,3656),(22072,3432)});
+        }
+        if(gold.SeaAreaInfluence[0]<2000)
+        {
+            WestHop(10,"里加",new[]{(22536,3416),(22632,3640),(22648,3656)}); FundGrowth(10,8);
+            WestHop(7,"斯德哥爾摩",new[]{(22632,3640),(22536,3416),(22072,3432)});
+        }
+        if(!s.PlayedEvents.Contains(218)){
+          Need(s.PlayedEvents.Contains(123),"North 2k and E123 actual");
+          Do(new EnterFacility(10));Need(s.PlayedEvents.Contains(218),"Stockholm E218 actual");
+          if(s.Pending.Screen!=ScreenId.TownSceneView)Do(new LeaveFacility());
+        }
+        WestHop(5,"漢堡",new[]{(21832,3800),(21592,3944),(21416,3848),(21416,3832),(21416,3816),(21400,3800),(21400,3784),(21144,3528),(20840,3688),(20904,3992),(21016,4056)});
+        Do(new EnterFacility(10));Need(Have(181)&&s.PlayedEvents.Contains(219),"Hamburg E219 actual");
+        if(s.Pending.Screen!=ScreenId.TownSceneView)Do(new LeaveFacility());
+        Do(new EnterFacility(3));Need(Have(155)&&s.PlayedEvents.Contains(255),"E255 actual map");
+        Console.WriteLine($"NORTH #155 t{w.WorldTick} target #192 pos {w.Items[192].PosX}/{w.Items[192].PosY}");
+        if(s.Pending.Screen==ScreenId.TownSceneView)Do(new EnterFacility(3));
+        if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==54)Yes();
+        Do(new SelectPierMenu(0));Do(new SelectDepartMenu(0));
+        var pathToProof=new[]{(20936,4008),(20520,4024),(20056,4408),(19688,4408),(19672,4392),(19656,4376)};
+        for(int n=0,idx=0;n<4000;n++)
+        {
+            var o=s.Screen.Ocean;
+            Need(o!=null&&o.Food>0&&o.Water>0,"route to north proof");
+            int fx=o!.FleetX,fy=o.FleetY,dx=fx-w.Items[192].PosX,dy=fy-w.Items[192].PosY;
+            if(dx*dx+dy*dy<=28*28)
+            {
+                Do(new OpenExplore());Need(s.Pending.Kind==PendingKind.YesNo,"north search accessible");
+                Need(s.AnswerYesNo(true).Accepted,"north search");
+                int found=-1;
+                for(int j=0;s.Pending.Kind==PendingKind.EventDialog&&j<150;j++){
+                    if(s.Screen.FoundItem!=null)found=s.Screen.FoundItem.ItemId;
+                    Need(s.Submit(new AdvanceDialog()).Accepted,"north search dialog");
+                }
+                Need(found==192&&Have(192)&&Have(196),"two true proofs");
+                Console.WriteLine($"NORTH PROOF #192 t{w.WorldTick}, #196 {Have(196)}, pos {fx}/{fy}, funds {gold.TreasuryGold}; North {gold.SeaAreaInfluence[0]}, W/F {o.Water}/{o.Food}");break;
+            }
+            var p=pathToProof[idx];
+            if(idx+1<pathToProof.Length && Math.Abs(p.Item1-fx)<=6&&Math.Abs(p.Item2-fy)<=6)p=pathToProof[++idx];
+            int h=(int)Math.Round(Math.Atan2(p.Item1-fx,-(p.Item2-fy))*128/Math.PI)&255;
+            bool turn=Math.Abs(Signed(h-o.Heading))>=12;
+            if(turn!=o.HalfSail)Do(new ToggleHalfSail(turn));
+            int trim=turn?64:Math.Clamp(Signed(o.WindAngle-h)/2,-40,40)/4*4;
+            int sail=Signed(o.SailAngle);if(sail!=trim)Do(new TurnSail(sail>trim?-4:4));
+            Do(new SailStep(1,Heading:h));
+            if(s.Pending.Kind==PendingKind.YesNo)Answer(false);
+            if(n%500==0)Console.WriteLine($"north sea search waypoint {idx}: {fx}/{fy} at t{w.WorldTick}");
+        }
+        Need(Have(192),"North proof claimed");
+        if(args.Contains("--atlantic-after-two")){
+            Hop(1,"布利斯特",new[]{(19544,4472),(19336,4440),(19464,4312),(19576,4296),(19592,4296),(19608,4296),(19624,4312)},maneuver:true,atSea:true,maxTicks:1300);
+            Need(Have(192)&&Have(196),"Bristol retains two true proofs");
+            RestoreEnergy();
+            Hop(61,"哈瓦那",new[]{(19352,4296),(16880,5688),(16816,5680),(11560,7160),(11288,7160),(10856,7416)},maneuver:true,maxTicks:8400,azores:true);
+            Need(Have(192)&&Have(196),"Havana retains two true proofs");
+            Log("Atlantic from two proofs to Havana");
+        }
+
+    }
     }
     void PrepAlex()
     {
@@ -827,9 +915,170 @@ void LiveSaeki()
     }
     Console.WriteLine($"SAEKI OUTCOME t{w.WorldTick}: E27={s.PlayedEvents.Contains(27)} E6={s.PlayedEvents.Contains(6)} item188={Have(188)}; scans "+string.Join("|",s.EventScans.Where(a=>a.Kind==2).TakeLast(8).Select(a=>$"{a.W1}/{a.W2}/{a.W3}"))+"; "+string.Join("|",s.DialogLog.TakeLast(9).Select(a=>a.Text)));
     Need(Have(188)&&s.PlayedEvents.Contains(6)&&s.EventScans.Any(k=>k.Kind==2&&k.W2==0&&k.W3==4),"true result0 commander4 E6 + #188");
+    if(args.Contains("--proof197"))East197();
 }
 
 
+
+
+void East197()
+{
+    void ELog(string tag)=>Console.WriteLine($"EA197 {tag}: t{w.WorldTick} {fleet.PosX}/{fleet.PosY} dock {fleet.CurrentTownId}/nav{fleet.NavigationFlags} power {gold.SeaAreaInfluence[5]}, pos/hulls "+string.Join(" | ",fleet.ShipInstanceIds.Where(i=>i!=208).Select(i=>$"{i}:{w.Ships[i].Durability}/{w.Ships[i].SailorCount}/{w.Ships[i].Water}/{w.Ships[i].Food}")));
+    void Stake(int id)
+    {
+        var town=w.Towns[id];
+        int free=100-town.ForceShares.Sum(e=>e.SharePercent);
+        int owned=town.ForceShares.Where(e=>e.ForceId==w.PlayerForceId).Sum(e=>e.SharePercent);
+        int facility=(town.FacilityBitmask&(1<<7))!=0?7:(town.FacilityBitmask&(1<<6))!=0?6:-1;
+        if(free<=0||facility<0)return;
+        Do(new EnterFacility(facility));
+        if(s.Pending.Screen!=ScreenId.PalaceMenu){ELog("stake restricted");return;}
+        for(int n=0;n<6;n++)
+        {
+            free=100-town.ForceShares.Sum(e=>e.SharePercent);
+            owned=town.ForceShares.Where(e=>e.ForceId==w.PlayerForceId).Sum(e=>e.SharePercent);
+            if(free<=0)break;
+            Do(new ChooseMenuItem(owned==0?0:1));
+            if(s.Pending.Kind!=PendingKind.Amount||s.Pending.Step==0)break;
+            Do(new CommercialInvest(s.Pending.Step*Math.Min(free,s.Pending.MaxAmount/s.Pending.Step)));
+            if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
+            if(town.ForceShares.Where(e=>e.ForceId==w.PlayerForceId).Sum(e=>e.SharePercent)<=owned)break;
+        }
+        if(s.Pending.Screen==ScreenId.PalaceMenu)Do(new ChooseMenuItem(7));
+        ELog($"stake {id} held {town.ForceShares.Where(e=>e.ForceId==w.PlayerForceId).Sum(e=>e.SharePercent)}, city {town.EconomyDev}/{town.MilitaryDev}");
+    }
+    void Fund(int days,bool commercial)
+    {
+        var town=w.Towns[fleet.CurrentTownId];
+        Do(new EnterFacility(commercial?1:(town.FacilityBitmask&(1<<7))!=0?7:6));
+        if(s.Pending.Screen!=(commercial?ScreenId.TradeMenu:ScreenId.PalaceMenu)){ELog("fund interrupted "+s.Pending.Screen);return;}
+        for(int n=0;n<days&&gold.SeaAreaInfluence[5]<2000;n++)
+        {
+            if((commercial?town.EconomyDev:town.MilitaryDev)>=9999)break;
+            if(commercial)Do(new SelectTradeMenu(1));else Do(new ChooseMenuItem(1));
+            Need(s.Pending.Kind==PendingKind.Amount&&s.Pending.Step>0,"East fund quote");
+            Do(new CommercialInvest(s.Pending.MaxAmount));
+            if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
+        }
+        if(commercial&&s.Pending.Screen==ScreenId.TradeMenu)Do(new SelectTradeMenu(3));
+        else if(s.Pending.Screen==ScreenId.PalaceMenu)Do(new ChooseMenuItem(7));
+        ELog($"fund {(commercial?"eco":"mil")} {town.EconomyDev}/{town.MilitaryDev} pool {town.EconomyInvestAccum}/{town.MilitaryInvestAccum}");
+    }
+    ELog("battle result");
+    if(s.Pending.Screen==ScreenId.OceanSceneView&&s.Screen.Ocean?.Anchored==true)Do(new ToggleAnchor(false));
+    if(s.Pending.Screen==ScreenId.OceanSceneView)
+        Hop(49,"馬尼拉",new[]{(33379,8442),(33394,8425),(33410,8408),(33416,8392)},maneuver:true,radius:3,atSea:true,maxTicks:400);
+    ELog("after battle dock");
+    Need(fleet.CurrentTownId==49&&s.Pending.Screen==ScreenId.TownSceneView,"postwar Manila supplied");
+    ships=fleet.ShipInstanceIds.Where(i=>i!=208).Select(i=>w.Ships[i]).ToArray();
+    // Retain combat fleet until a yard can fit/retire; use port resupply on short legs.
+    Hop(56,"澳門",new[]{(33272,8392),(32888,7576),(32680,7544)},maneuver:true,maxTicks:2600);
+    Stake(56);
+    ELog("Macau stock");
+    Hop(55,"泉州",new[]{(32888,7576),(33288,7288),(33320,7176)},maneuver:true,maxTicks:2600);
+    Stake(55);
+    Hop(54,"杭州",new[]{(33656,6808),(33656,6600),(33560,6600),(33480,6632)},maneuver:true,maxTicks:2600);
+    Stake(54);
+    ELog("returned Hangzhou");
+    Do(new EnterFacility(2));if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==947)Yes();
+    Do(new SelectShipyardMenu(5));
+    Fund(13,true);
+    Fund(6,false);
+    if(gold.SeaAreaInfluence[5]<2000)
+    {
+        Hop(55,"泉州",new[]{(33560,6600),(33656,6600),(33656,6808),(33320,7176)},maneuver:true,maxTicks:2600);
+        Fund(16,true); Fund(12,false);
+        Hop(56,"澳門",new[]{(33288,7288),(32888,7576),(32680,7544)},maneuver:true,maxTicks:2600);
+        Fund(18,true); Fund(12,false);
+    }
+    ELog($"gates E125={s.PlayedEvents.Contains(125)} E126={s.PlayedEvents.Contains(126)} E127={s.PlayedEvents.Contains(127)}");
+    if(s.PlayedEvents.Contains(125)&&gold.SeaAreaInfluence[5]>=2000)
+    {
+        Hop(55,"泉州",new[]{(32888,7576),(33288,7288),(33320,7176)},maneuver:true,maxTicks:2600);
+        Need(s.PlayedEvents.Contains(126),"E126 Quanzhou");
+        Hop(54,"杭州",new[]{(33656,6808),(33656,6600),(33560,6600),(33480,6632)},maneuver:true,maxTicks:2600);
+        Need(s.PlayedEvents.Contains(127),"E127 Hangzhou");
+        Do(new EnterFacility(11));
+        foreach(int choice in new[]{0,2,1})
+        {
+            if(s.Pending.Screen!=ScreenId.EventChoiceMenu)break;
+            Console.WriteLine("E222 Quiz "+string.Join(" / ",s.Pending.MenuOptions!.Select(m=>m.Index+":"+m.Text)));
+            Do(new ChooseMenuItem(choice));
+        }
+        Need(Have(179)&&s.PlayedEvents.Contains(222),"E222 grants 179");
+        if(s.Pending.Screen!=ScreenId.TownSceneView)Console.WriteLine($"EA after E222 {s.Pending.Screen} {s.Pending.Kind}");
+        Do(new EnterFacility(8));
+        Need(Have(160)&&s.PlayedEvents.Contains(261)&&!Have(197),"E261 gives map #160 only");
+        if(s.Pending.Screen==ScreenId.InnMenu)Do(new SelectInnMenu(2));
+        ELog("E261 live map #160");
+        Do(new EnterFacility(3));if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==54)Yes();
+        while(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId is 947 or 958 or 951 or 957 or 962 or 99)Answer(s.Pending.MsgId!=99&&s.Pending.MsgId!=962);
+        Do(new SelectPierMenu(0));Do(new SelectDepartMenu(0));
+        int leg=0;
+        (int X,int Y)[] path=[(33562,6602),(34032,6480),(34472,6184),(34472,5984),(34460,5762),(34355,5762),(34336,5784)];
+        for(int tick=0;tick<1800;tick++)
+        {
+            var o=s.Screen.Ocean;
+            Need(o!=null&&o.Water>0&&o.Food>0,"East proof open water and supplies");
+            int dx=o!.FleetX-34312,dy=o.FleetY-5800;
+            if(dx*dx+dy*dy<=31*31)
+            {
+                Do(new OpenExplore());
+                Need(s.AnswerYesNo(true).Accepted,"East proof search consent");
+                int found=-1;
+                for(int j=0;s.Pending.Kind==PendingKind.EventDialog&&j<150;j++)
+                {
+                    if(s.Screen.FoundItem!=null)found=s.Screen.FoundItem.ItemId;
+                    Need(s.Submit(new AdvanceDialog()).Accepted,"East proof search dialog");
+                }
+                Need(Have(197)&&found==197,"genuine #197 and discovery screen");
+                ELog($"TRUE PROOF #197 at {o.FleetX}/{o.FleetY}");
+                break;
+            }
+            var wp=path[leg];
+            if(leg<path.Length-1&&Math.Abs(wp.X-o.FleetX)<=6&&Math.Abs(wp.Y-o.FleetY)<=6)wp=path[++leg];
+            int heading=(int)Math.Round(Math.Atan2(wp.X-o.FleetX,-(wp.Y-o.FleetY))*128/Math.PI)&255;
+            bool turning=Math.Abs(Signed(heading-o.Heading))>=12;
+            if(o.HalfSail!=turning)Do(new ToggleHalfSail(turning));
+            int trim=turning?64:Math.Clamp(Signed(o.WindAngle-heading)/2,-40,40)/4*4;
+            int sail=Signed(o.SailAngle);
+            if(sail!=trim)Do(new TurnSail(sail>trim?-4:4));
+            Do(new SailStep(1,Heading:heading));
+            if(s.Pending.Kind==PendingKind.YesNo)Answer(false);
+            if(tick%150==0)ELog($"search approach leg {leg}");
+        }
+        Need(Have(197),"East Asian proof search completed");
+        if(args.Contains("--west-bridge"))
+        {
+            uint start=w.WorldTick;
+            void Bridge(int id,string name,(int X,int Y)[] route,bool fromSea=false)
+            {
+                uint prev=w.WorldTick;
+                if(!fromSea&&fleet.Fatigue>=30&&(w.Towns[fleet.CurrentTownId].FacilityBitmask&(1<<8))!=0)
+                {
+                    Do(new EnterFacility(8));Do(new SelectInnMenu(1));Do(new SelectInnDaysMenu(1));
+                    while(s.Pending.Kind==PendingKind.YesNo)Answer(s.Pending.MsgId!=99);
+                    Do(new SelectInnMenu(2));
+                }
+                Hop(id,name,route,maneuver:true,atSea:fromSea,maxTicks:4400);
+                Need(Have(196)&&Have(197),"both true proofs still held");
+                ELog($"BRIDGE {name} leg {w.WorldTick-prev} from #197 {w.WorldTick-start}");
+            }
+            Bridge(54,"杭州",new[]{(34355,5762),(34460,5762),(34472,5984),(34472,6184),(34032,6480),(33562,6602),(33480,6632)},true);
+            Bridge(55,"泉州",new[]{(33560,6600),(33656,6600),(33656,6808),(33320,7176)});
+            Bridge(56,"澳門",new[]{(33288,7288),(32888,7576),(32680,7544)});
+            Bridge(81,"吉阿丁",new[]{(32120,8840),(31944,8840)});
+            AutoHop(47,"麻六甲");
+            Need(Have(196)&&Have(197),"both proofs after Malacca berth");ELog("BRIDGE Malacca");
+            Bridge(80,"阿鎮",new[]{(31224,9720),(30856,9352),(30792,9400)});
+            Bridge(44,"錫蘭",new[]{(30856,9352),(29160,9352),(28856,9384),(28856,9256)});
+            Bridge(42,"卡利亥特",new[]{(28456,9144),(28440,8853)});
+        }
+
+
+    }
+    Console.WriteLine("EA ports: "+string.Join(" | ",new[]{54,55,56,57,58,59,60,85,94}.Select(i=>$"{i}:{w.Towns[i].EconomyDev}/{w.Towns[i].MilitaryDev}/{w.Towns[i].TownFlags}: {string.Join(",",w.Towns[i].ForceShares.Where(f=>f.SharePercent>0).Select(f=>$"{f.ForceId}/{f.SharePercent}"))}")));
+}
 
 void HireEscort()
 {
@@ -1229,6 +1478,7 @@ void Hop(int id,string name,(int X,int Y)[] path,bool maneuver=false,bool fromPi
     for(int n=0;n<maxTicks;n++)
     {
         if(saekiActive&&s.Pending.Screen is ScreenId.NavalBattleView or ScreenId.BoardingView or ScreenId.DuelView) return;
+        if(args.Contains("--proof197")&&saekiActive)while(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId is 54 or 958 or 951 or 957 or 99)Answer(s.Pending.MsgId!=99);
         if(args.Contains("--north-map")&&s.Pending.Screen==ScreenId.EventChoiceMenu&&s.Pending.MenuOptions?.SingleOrDefault(x=>x.Enabled&&x.Text=="脫離戰線") is {} leave)
         {
             Do(new ChooseMenuItem(leave.Index));
