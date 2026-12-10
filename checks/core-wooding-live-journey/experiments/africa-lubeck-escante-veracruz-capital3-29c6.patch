@@ -1,0 +1,46 @@
+# 29c6531 after africa-lubeck-escante-veracruz-foothold-29c6.patch; use existing --africa-escante-veracruz-isolated-port flag.
+# Correct internal berth prompt text from incorrect localization alias to exact 委拉克路斯; unchanged original throat succeeds without reset.
+# t123606 real berth after actual surrender; five standard investments #19 88->floor3 t123846, player97.
+# Outposts still Jamaica94, Merida10, Trujillo14; not a dissolution or full clear.
+# Output SHA256 61fbecdfb557dc66856b08de79f4d0b2f2c69ce6d0d466949ad7e7edffe9d1fb.
+--- a/Program.cs
++++ b/Program.cs
+@@ -4104,13 +4104,13 @@
+                               if(deal==null||!Berth(md)||!Move(office,nav))return;
+                               Fill();if(!Berth(md))return;
+                               earlyE88SafeSail=true;earlyHavanaVacancy=true;escanteVeracruzGuard=true;
+-                              try{Hop(vera,"韋拉克魯斯",new[]{(10080,7599),(10170,7549),(9464,7752),(9320,7816),(9304,7832)},maneuver:true,maxTicks:1200);}
++                              try{Hop(vera,"委拉克路斯",new[]{(10080,7599),(10170,7549),(9464,7752),(9320,7816),(9304,7832)},maneuver:true,maxTicks:1200);}
+                               finally{earlyE88SafeSail=false;earlyHavanaVacancy=false;escanteVeracruzGuard=false;}
+                               Ledger($"Escante Veracruz actual approach at {fleet.PosX}/{fleet.PosY}, pending {PendingRumor(vera,other)!=null}, total {Total(vera)}");
+                               if(args.Contains("--africa-escante-veracruz-isolated-port")&&s.Pending.Screen==ScreenId.OceanSceneView&&Total(vera)>=100&&EnemyShare(vera,other)==100&&Keep()&&Mode(other)==2){
+                                   if(s.Screen.Ocean?.Anchored==true)Do(new ToggleAnchor(false));
+                                   earlyE88SafeSail=true;earlyHavanaVacancy=true;
+-                                  try{Hop(vera,"韋拉克魯斯",new[]{(9320,7816),(9304,7832)},maneuver:true,atSea:true,maxTicks:300);}
++                                  try{Hop(vera,"委拉克路斯",new[]{(9320,7816),(9304,7832)},maneuver:true,atSea:true,maxTicks:300);}
+                                   finally{earlyE88SafeSail=false;earlyHavanaVacancy=false;}
+                                   Ledger($"Escante Veracruz actual port-only gate at {fleet.PosX}/{fleet.PosY} under fire {w.UnderFireTownId}");
+                                   if(s.Screen.NavalBattle is {} vx)Console.WriteLine("Escante Veracruz actual combat rows "+string.Join("|",vx.Ships.Select(q=>$"{q.Side}/{q.FleetId}/{q.Durability}/{q.SailorCount}")));
+@@ -4120,8 +4120,11 @@
+                                   if(s.Pending.Screen==ScreenId.OceanSceneView&&EnemyShare(vera,w.PlayerForceId)>0){
+                                      if(s.Screen.Ocean?.Anchored==true)Do(new ToggleAnchor(false));
+                                      earlyE88SafeSail=true;earlyHavanaVacancy=true;
+-                                     try{Hop(vera,"韋拉克魯斯",new[]{(9320,7816),(9304,7832)},maneuver:true,atSea:true,maxTicks:380);}
+-                                     finally{earlyE88SafeSail=false;earlyHavanaVacancy=false;}
++                                     try{
++                                         Console.WriteLine($"ESCANTE Veracruz raw exit t{w.WorldTick} at {fleet.PosX}/{fleet.PosY}, anchored {s.Screen.Ocean?.Anchored}, pending {s.Pending.Kind}/{s.Pending.MsgId}");
++                                         if(args.Contains("--africa-escante-veracruz-reset-berth"))Hop(vera,"委拉克路斯",new[]{(9320,7832),(9300,7832)},maneuver:true,atSea:true,radius:2,maxTicks:210);
++                                         else Hop(vera,"委拉克路斯",new[]{(9320,7816),(9304,7832)},maneuver:true,atSea:true,maxTicks:380);
++                                     }finally{earlyE88SafeSail=false;earlyHavanaVacancy=false;}
+                                      Ledger($"Escante Veracruz actual berth after isolated port at {fleet.PosX}/{fleet.PosY}");
+                                   }
+                               }
+@@ -4143,7 +4146,7 @@
+                                  if(s.Pending.Screen!=ScreenId.OceanSceneView||PendingRumor(vera,other)!=null||Total(vera)>=100||Mode(other)!=2)return;
+                                  if(s.Screen.Ocean?.Anchored==true)Do(new ToggleAnchor(false));
+                                  earlyE88SafeSail=true;earlyHavanaVacancy=true;
+-                                 try{Hop(vera,"韋拉克魯斯",new[]{(9320,7816),(9304,7832)},maneuver:true,atSea:true,maxTicks:380);}
++                                 try{Hop(vera,"委拉克路斯",new[]{(9320,7816),(9304,7832)},maneuver:true,atSea:true,maxTicks:380);}
+                                  finally{earlyE88SafeSail=false;earlyHavanaVacancy=false;}
+                                  Ledger($"Escante Veracruz after real vacancy actual approach at {fleet.PosX}/{fleet.PosY}");
+                               }
