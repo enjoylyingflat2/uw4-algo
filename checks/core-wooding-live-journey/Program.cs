@@ -1460,7 +1460,61 @@ WestHop(0,"倫敦",new[]{(20936,3992),(20472,3992),(20136,4280)}); Do(new EnterF
         }
         Fund(63,0);
         Hop(71,"卡恩內",new[]{(12696,7936),(12744,7984),(13240,8728),(14216,9384),(14104,9384)},maneuver:true,radius:6,maxTicks:6200);
-        Fund(71,35);
+        if(args.Contains("--cayenne-early")) {
+            Fund(71,0);
+            var town=w.Towns[71]; uint start=w.WorldTick, cash=gold.TreasuryGold;
+            int invest=0, wait=0; long paid=0;
+            Need(start==106880 && Five() && s.PlayedEvents.Contains(223),"same verified Cayenne prefix, five proofs + E223");
+            void State(string label) => Console.WriteLine($"CAYENNE EARLY {label} t{w.WorldTick} NW {gold.SeaAreaInfluence[6]}, E/M {town.EconomyDev}/{town.MilitaryDev}, pools {town.EconomyInvestAccum}/{town.MilitaryInvestAccum}, investDays {invest}, lodgingDays {wait}, paid {paid}, treasury {gold.TreasuryGold}");
+            void Pay(bool e,int n) {
+                if(n<=0)return;
+                Do(new EnterFacility(e?1:7));
+                Need(s.Pending.Screen==(e?ScreenId.TradeMenu:ScreenId.PalaceMenu),"Cayenne facility");
+                for(int i=0;i<n;i++){
+                    if(gold.SeaAreaInfluence[6]>=1000)break;
+                    if(e)Do(new SelectTradeMenu(1));else Do(new ChooseMenuItem(1));
+                    Need(s.Pending.Kind==PendingKind.Amount&&s.Pending.Step>0,"Cayenne live quote");
+                    int amount=s.Pending.MaxAmount/s.Pending.Step*s.Pending.Step;
+                    uint t=w.WorldTick; Do(new CommercialInvest(amount));
+                    while(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
+                    Need(w.WorldTick==t+48,"one public investment day"); invest++; paid+=amount;
+                }
+                if(e)Do(new SelectTradeMenu(3));else Do(new ChooseMenuItem(7));
+            }
+            void WaitUntil(uint end){
+                if(w.WorldTick>=end)return;
+                Do(new EnterFacility(8)); Need(s.Pending.Screen==ScreenId.InnMenu,"Cayenne public inn");
+                while(w.WorldTick<end&&gold.SeaAreaInfluence[6]<1000){
+                    uint t=w.WorldTick; Do(new SelectInnMenu(0));
+                    while(s.Pending.Kind==PendingKind.YesNo)Answer(s.Pending.MsgId!=99);
+                    Need(w.WorldTick==t+48,"one public lodging day"); wait++;
+                }
+                Do(new SelectInnMenu(2));
+            }
+            static int Convert(int value,long pool) {
+                while(pool>0&&value<9999){
+                    int band=value/1000+1, unit=band*10;
+                    int gain=(int)Math.Min(band*1000-value,Math.Max(1L,pool/unit));
+                    value+=gain; pool-=gain*unit;
+                }
+                return Math.Min(9999,value);
+            }
+            State("start");
+            Pay(true,4); Pay(false,4); State("pre-month1"); WaitUntil(107952); State("month1");
+            Pay(true,6); Pay(false,8); State("pre-month2"); WaitUntil(109440); State("month2");
+            int e=town.EconomyDev,m=town.MilitaryDev,inf=gold.SeaAreaInfluence[6];
+            var last = (from a in Enumerable.Range(0,31) from b in Enumerable.Range(0,31-a)
+                        let te=Convert(e,town.EconomyInvestAccum+a*20L*Math.Max(1,e/2))
+                        let tm=Convert(m,town.MilitaryInvestAccum+b*20L*Math.Max(1,m/2))
+                        let power=inf+(te+tm-e-m)/20
+                        where power>=1000 orderby a+b,power descending select (a,b,power)).First();
+            Console.WriteLine($"CAYENNE EARLY final predicted with fresh pools E{last.a}/M{last.b}: {last.power}");
+            Pay(true,last.a); Pay(false,last.b); State("pre-month3"); WaitUntil(110880); State("first-threshold");
+            Need(Five()&&s.PlayedEvents.Contains(223)&&gold.SeaAreaInfluence[6]>=1000,"true third-month threshold with five proofs");
+            Console.WriteLine($"CAYENNE EARLY SUCCESS elapsed {w.WorldTick-start}, treasury net {cash-gold.TreasuryGold}, E97 {s.PlayedEvents.Contains(97)} (not tested after leaving Cayenne)");
+            if(!args.Contains("--cayenne-early-downstream"))return;
+        }
+        else Fund(71,35);
         for(int n=0;n<3&&gold.SeaAreaInfluence[6]<1000;n++)
         {
             if(w.Towns[71].EconomyDev<9999)RollGrowth(71,18,true,6,1000);
@@ -1488,6 +1542,11 @@ WestHop(0,"倫敦",new[]{(20936,3992),(20472,3992),(20136,4280)}); Do(new EnterF
         Console.WriteLine($"PEACE NEW WORLD gate t{w.WorldTick} influence {gold.SeaAreaInfluence[6]}, E97 {s.PlayedEvents.Contains(97)}, E88 {s.PlayedEvents.Contains(88)}; "+Ports());
         Need(s.PlayedEvents.Contains(97),"verified E97 in the same game after the New World influence threshold");
         Need(Five(),"five proofs retained at verified E97");
+        if(args.Contains("--cayenne-early-downstream"))
+        {
+            Need(gold.DiplomaticStates[18]==0&&gold.DiplomaticStates[19]==0&&!s.PlayedEvents.Contains(88),"kept New World neutral");
+            Console.WriteLine($"EARLY E97 at t{w.WorldTick}, delta from standard t121994 = {(long)w.WorldTick-121994} ticks; five and E223 {Five()}/{s.PlayedEvents.Contains(223)}");
+        }
         if(args.Contains("--veracruz-only"))return;
         TavernStory(181);
         WestHop(67,"波多韋羅",new[]{(9320,7816),(10248,7544),(10472,7672),(11096,8936),(11112,8952)}); TavernStory(183);
@@ -3230,9 +3289,10 @@ void Hop(int id,string name,(int X,int Y)[] path,bool maneuver=false,bool fromPi
         bool turning=maneuver&&Math.Abs(Signed(heading-o.Heading))>=12;
         if(maneuver&&o.HalfSail!=turning)Do(new ToggleHalfSail(turning));
         int trim=turning?64:Math.Clamp(Signed(o.WindAngle-heading)/2,-40,40)/4*4;
-        if(fiveIndiaActive&&id is 34 or 36 or 37 or 74 or 75 or 76&&args.Contains("--india-fresh-trim")&&!turning)
+        bool cayenneTrim=args.Contains("--cayenne-fast-trim")&&id==63&&Have(193)&&w.WorldTick>=110912&&!s.PlayedEvents.Contains(97);
+        if(!turning&&(cayenneTrim||(fiveIndiaActive&&id is 34 or 36 or 37 or 74 or 75 or 76&&args.Contains("--india-fresh-trim"))))
         {
-            var ship=ships[0];
+            var ship=cayenneTrim?w.Ships[fleet.ShipInstanceIds[0]]:ships[0];
             int Bit(int b)=>(ship.EquipmentFlags>>b)&1;
             int Sq(int p)=>((ship.SailConfig[p]&3)==3?7:0)+((ship.SailConfig[p]&4)!=0?3:0);
             int Tri(int p)=>((ship.SailConfig[p]&3)==1?8:0)+((ship.SailConfig[p]&8)!=0?4:0);
