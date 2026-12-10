@@ -8,7 +8,7 @@ using Uw4.Core.Flow;
 using Uw4.Core.Persistence;
 
 bool first19Scout=false, first19Approach=false, first19TrujilloExterior=false;
-bool santoSequential19=false; bool santoJuly41Approach=false; int julyPriorX=-1,julyPriorY=-1,julyStaticFrames=0; bool santoHigh62=false,santoObservedWest=false; int santoHighOldX=12296,santoHighOldY=7976,santoLastX=12296,santoLastY=7976,santoPrevX=-1,santoPrevY=-1,santoStasis=0; bool santo22Quiet62=false,santo22ObservedLeave=false; bool santo22Approach=false; bool santoJamaicaLane=false; int laneLastX=-1,laneEastTicks=0; bool santoSide1NextGuard=false; int santoStill=0,santoPriorX=-1,santoPriorY=-1; bool saekiActive=false; bool fiveIndiaActive=false; bool neutralSaintJohnStage=false; bool earlyE88SafeSail=false; bool earlySelect41=false; bool earlyHavanaVacancy=false; bool earlySanJuanWindow=false;
+bool santoDeclareEast62=false; bool santoResume70=false; int resume70LastX=-1,resume70LastY=-1,resume70Stalled=0,resume70Close=0,resume70OldGap=-1; bool santoNorth70=false; int north70Progress=0,north70LastX=-1,north70LastY=-1; bool santoSequential19=false; bool santoJuly41Approach=false; int julyPriorX=-1,julyPriorY=-1,julyStaticFrames=0; bool santoHigh62=false,santoObservedWest=false; int santoHighOldX=12296,santoHighOldY=7976,santoLastX=12296,santoLastY=7976,santoPrevX=-1,santoPrevY=-1,santoStasis=0; bool santo22Quiet62=false,santo22ObservedLeave=false; bool santo22Approach=false; bool santoJamaicaLane=false; int laneLastX=-1,laneEastTicks=0; bool santoSide1NextGuard=false; int santoStill=0,santoPriorX=-1,santoPriorY=-1; bool saekiActive=false; bool fiveIndiaActive=false; bool neutralSaintJohnStage=false; bool earlyE88SafeSail=false; bool earlySelect41=false; bool earlyHavanaVacancy=false; bool earlySanJuanWindow=false;
 bool newWorldRetreatActive=false;
 bool newWorldReturning=false;
 var data=BotSession.GameData.Load(args[0]);
@@ -4766,6 +4766,117 @@ void SantoSequential19()
     var due=w.SchemeSlots.Where(x=>x.Kind==4&&x.ForceA==w.PlayerForceId&&x.ForceB==19).Select(x=>x.ExpireTick).DefaultIfEmpty().Min();
     Console.WriteLine($"SEQUENTIAL19 public notice t{t}->{w.WorldTick}, due {due}, relation {gold.DiplomaticStates[19]}, UI {s.Pending.Screen}");
     Sample("notice sent");
+    if(args.Contains("--santo-sequential19-declare-santo")){
+      if(w.WorldTick!=132488||due==0||s.Pending.Screen!=ScreenId.TownSceneView||!Gone18()||EnemyShare(62,w.PlayerForceId)!=100)return;
+      var ally=w.Fleets[63];
+      santoDeclareEast62=true;earlyE88SafeSail=true;earlyHavanaVacancy=true;
+      try{
+        Hop(62,"聖多明尼加",new[]{(10872,7400),(11016,7384),(11112,7400),(11912,7576),(12464,7608),(12464,7864),(12464,8032),(12336,8056),(12296,8016),(12296,7976)},maneuver:true,maxTicks:1260);
+      }catch(InvalidOperationException ex) when(ex.Message.Contains("no arrival")){Console.WriteLine(ex.Message);}
+      finally{santoDeclareEast62=false;earlyE88SafeSail=false;earlyHavanaVacancy=false;}
+      Sample("declared direct Santo stop");
+      Console.WriteLine($"DECLARED DIRECT SANTO #63 ally live commander{ally.CommanderPersonId} port{ally.CurrentTownId}/nav{ally.NavigationFlags} mode{ally.ActionOrderMode}->{ally.ActionTargetTownId} x/y{ally.PosX}/{ally.PosY}; hull17 {w.Ships[17].Durability}/{w.Ships[17].SailorCount}(req{shiprules.RequiredCrew(w.Ships[17])}); #62 named berth {fleet.CurrentTownId==62&&(fleet.NavigationFlags&8)==0&&s.Pending.Screen==ScreenId.TownSceneView}; current shares {EnemyShare(62,w.PlayerForceId)}/{EnemyShare(62,19)}, war19={gold.DiplomaticStates[19]}, due={due}");
+
+      if(args.Contains("--santo-sequential19-observe-santo")&&w.WorldTick==133745&&fleet.CurrentTownId==62&&(fleet.NavigationFlags&8)==0&&s.Pending.Screen==ScreenId.TownSceneView&&gold.DiplomaticStates[19]==2&&Gone18()){
+        int D(int x,int y,int ax,int ay)=>Math.Max(Math.Abs(x-ax),Math.Abs(y-ay));
+        bool Active(int i)=>(w.Fleets[i].NavigationFlags&1)==0&&F(w.Fleets[i])==19;
+        string FT(int i){var z=w.Fleets[i];var e=BattleFleetEstimator.EstimateActualBattleFleet(w,data.Texts,shiprules,i);return $"#{i}({z.PosX},{z.PosY}) p{z.CurrentTownId}/nav{z.NavigationFlags}/mode{z.ActionOrderMode}->{z.ActionTargetTownId}/{e?.IsLive}:{e?.Count}:{e?.Hull}:{e?.Crew}"; }
+        void Observe(string m){
+          Console.WriteLine($"SANTO-OBS {m} t{w.WorldTick} main {s.Pending.Screen}/{fleet.CurrentTownId}/nav{fleet.NavigationFlags} {Ships()} fatigue{fleet.Fatigue}, ally {ally.PosX}/{ally.PosY} p{ally.CurrentTownId}/nav{ally.NavigationFlags}/mode{ally.ActionOrderMode}->{ally.ActionTargetTownId} ship17 {w.Ships[17].Durability}/{w.Ships[17].SailorCount}; {FT(23)} {FT(38)} {FT(40)}");
+          foreach(int id in new[]{67,68,70}){
+            var z=w.Towns[id];var p=w.TownStatics[id];
+            int T=z.ForceShares.Where(x=>x.ForceId!=26).Sum(x=>(int)x.SharePercent);
+            Console.WriteLine($"SANTO-OBS market{id} known{(z.TownFlags&2)!=0} total{T}, own {EnemyShare(id,w.PlayerForceId)} hostile {EnemyShare(id,19)} facility{z.FacilityBitmask} arm{z.MilitaryDev} sea{p.SeaEntryX}/{p.SeaEntryY}; #19 d "+string.Join("|",new[]{23,38,40}.Where(Active).Select(i=>$"{i}={D(p.SeaEntryX,p.SeaEntryY,w.Fleets[i].PosX,w.Fleets[i].PosY)}")));
+          }
+        }
+        bool Possible(){
+          var q=w.Fleets[23];
+          return Active(23)&&(ally.NavigationFlags&9)==0&&ally.CurrentTownId==62&&ally.ActionOrderMode!=6&&w.Ships[17].SailorCount>=109
+             &&D(q.PosX,q.PosY,ally.PosX,ally.PosY) is >=100 and <275&&new[]{38,40}.Where(Active).All(i=>D(q.PosX,q.PosY,w.Fleets[i].PosX,w.Fleets[i].PosY)>=330);
+        }
+        bool Stationary()=>fleet.CurrentTownId==62&&(fleet.NavigationFlags&8)==0&&gold.DiplomaticStates[19]==2&&Gone18()&&EnemyShare(62,w.PlayerForceId)>0;
+        Observe("arrival");
+        Do(new EnterFacility(2));while(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId is 947 or 99)Answer(s.Pending.MsgId==947);
+        if(s.Pending.Screen==ScreenId.ShipyardMenu)Do(new SelectShipyardMenu(5));
+        Observe("repair");
+        if(s.Pending.Screen!=ScreenId.TownSceneView||!Stationary())return;
+        Do(new EnterFacility(3));while(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId is 54 or 958 or 99)Answer(s.Pending.MsgId!=99);
+        if(s.Pending.Screen==ScreenId.PierMenu)Do(new SelectPierMenu(3));
+        Observe("filled");
+        if(s.Pending.Screen!=ScreenId.TownSceneView||!Stationary())return;
+        if(!Possible())Do(new EnterFacility(8));
+        for(int n=1;n<=4&&!Possible()&&Stationary()&&s.Pending.Screen==ScreenId.InnMenu;n++){
+          uint tick=w.WorldTick;Do(new SelectInnMenu(0));
+          if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==1387&&s.Pending.Text?.Contains("１枚金幣")==true)Yes();
+          if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99&&s.Pending.Text?.Contains("收支報告")==true)Answer(false);
+          Observe($"night{n}");
+          if(w.WorldTick-tick!=48)break;
+        }
+        if(s.Pending.Screen==ScreenId.InnMenu)Do(new SelectInnMenu(2));
+        Console.WriteLine($"SANTO-OBS stop t{w.WorldTick}, possible current geometric overlap {Possible()}, docked {Stationary()}, no contact input");
+        if(args.Contains("--santo-sequential19-santo-north70")&&w.WorldTick==133985&&s.Pending.Screen==ScreenId.TownSceneView&&Stationary()){
+          int Total70()=>w.Towns[70].ForceShares.Where(x=>x.ForceId!=26).Sum(x=>(int)x.SharePercent);
+          bool Vacancy70()=>Total70()<100&&w.Towns[70].ForceShares.Any(x=>x.ForceId==26);
+          if(!Vacancy70())return;
+          santoNorth70=true;earlyE88SafeSail=true;earlyHavanaVacancy=true;
+          try{
+            Hop(70,"特盧希優",new[]{(12296,8016),(12336,8056),(12464,8032),(12464,7864),(12464,7608),(11912,7576),(11928,7592),(11928,7672),(11880,7720),(11848,7736),(11784,7800),(11768,7816),(11288,7864),(11280,7856),(10984,7904),(10504,8000),(10488,8200),(10472,8216)},maneuver:true,radius:6,maxTicks:2200);
+          }catch(InvalidOperationException ex) when(ex.Message.Contains("no arrival")){Console.WriteLine(ex.Message);}
+          finally{santoNorth70=false;earlyE88SafeSail=false;earlyHavanaVacancy=false;}
+
+          if(args.Contains("--santo-sequential19-santo-north70-resume")&&w.WorldTick==134870&&s.Pending.Screen==ScreenId.OceanSceneView&&fleet.PosX==11267&&fleet.PosY==7862&&Vacancy70()&&Gone18()){
+            santoResume70=true;earlyE88SafeSail=true;earlyHavanaVacancy=true;
+            try{
+              Hop(70,"特盧希優",new[]{(11160,7856),(10984,7904),(10504,8000),(10488,8200),(10472,8216)},maneuver:true,atSea:true,maxTicks:830);
+            }catch(InvalidOperationException ex) when(ex.Message.Contains("no arrival")){Console.WriteLine(ex.Message);}
+            finally{santoResume70=false;earlyE88SafeSail=false;earlyHavanaVacancy=false;}
+          }
+          Observe("north70 actual stop");
+          Console.WriteLine($"SANTO NORTH70 end t{w.WorldTick}, selected #70, real {fleet.CurrentTownId}/nav{fleet.NavigationFlags}, current x/y {fleet.PosX}/{fleet.PosY}, {s.Pending.Screen}, vacancy {Vacancy70()}, whole #18 gone {Gone18()}");
+          if(fleet.CurrentTownId!=70||(fleet.NavigationFlags&8)!=0||s.Pending.Screen!=ScreenId.TownSceneView||!Vacancy70()||!Gone18()||gold.DiplomaticStates[19]!=2)return;
+          int mask=(int)w.Towns[70].FacilityBitmask;
+          int access=(mask&128)!=0?7:(mask&64)!=0?6:-1;
+          if(access<0)return;
+          Do(new EnterFacility(access));
+          Console.WriteLine($"SANTO NORTH70 government {s.Pending.Screen}, options "+string.Join("|",s.Pending.MenuOptions?.Select(x=>$"{x.Index}:{x.Text}:{x.Enabled}")??[]));
+          if(s.Pending.Screen==ScreenId.PalaceMenu&&s.Pending.MenuOptions?.Any(x=>x.Index==0&&x.Enabled)==true){
+            Do(new ChooseMenuItem(0));
+            Console.WriteLine($"SANTO NORTH70 real quote t{w.WorldTick}, {s.Pending.Kind}/{s.Pending.MsgId} range {s.Pending.MinAmount}/{s.Pending.MaxAmount} {s.Pending.Text}, total{Total70()} before signing");
+            if(args.Contains("--santo-sequential19-santo-north70-resume")&&s.Pending.Kind==PendingKind.Amount&&s.Pending.MaxAmount>0&&s.Pending.MaxAmount<=gold.TreasuryGold&&Vacancy70()&&EnemyShare(70,w.PlayerForceId)==0){
+              Do(new CommercialInvest(s.Pending.MaxAmount));
+              if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
+              Console.WriteLine($"SANTO NORTH70 true contract t{w.WorldTick}, own {EnemyShare(70,w.PlayerForceId)}, enemy {EnemyShare(70,19)}, total{Total70()}, current {fleet.CurrentTownId}/nav{fleet.NavigationFlags} {s.Pending.Screen}, #18 gone {Gone18()}, #19 war {gold.DiplomaticStates[19]}, same proof5+#187 {ReadyForE88()}");
+              Observe("actual after first contract only");
+              if(args.Contains("--santo-sequential19-santo-north70-clear")&&w.WorldTick==135322&&fleet.CurrentTownId==70&&(fleet.NavigationFlags&8)==0&&EnemyShare(70,w.PlayerForceId)==20&&EnemyShare(70,19)==70&&Gone18()&&gold.DiplomaticStates[19]==2&&s.Pending.Screen==ScreenId.PalaceMenu){
+                var st=w.TownStatics[70];
+                bool SafeMarket()=>fleet.CurrentTownId==70&&(fleet.NavigationFlags&8)==0&&EnemyShare(70,w.PlayerForceId)>0&&Gone18()&&gold.DiplomaticStates[19]==2
+                  &&!w.Fleets.Select((z,i)=>(z,i)).Any(x=>Active(x.i)&&D(x.z.PosX,x.z.PosY,st.SeaEntryX,st.SeaEntryY)<290);
+                Do(new ChooseMenuItem(7));
+                int panels=s.EventScans.Count;
+                for(int k70=1;k70<=4&&EnemyShare(70,19)>0&&SafeMarket()&&s.Pending.Screen is ScreenId.TownSceneView or ScreenId.TradeMenu;k70++){
+                  int old=EnemyShare(70,19), own=EnemyShare(70,w.PlayerForceId), mil=w.Towns[70].MilitaryDev;uint tick=w.WorldTick, cash=gold.TreasuryGold;
+                  var result=SqueezeEnemyAtPort(70,19,1);
+                  Console.WriteLine($"SANTO NORTH70 commerce #{k70} t{tick}->{w.WorldTick}, cash {cash}->{gold.TreasuryGold}, #19 {old}->{EnemyShare(70,19)}, own {own}->{EnemyShare(70,w.PlayerForceId)}, military {mil}->{w.Towns[70].MilitaryDev}, stable {SafeMarket()}, result {result}");
+                  Observe($"one commercial {k70}");
+                  if(result.Investments!=1||EnemyShare(70,19)>=old||EnemyShare(70,w.PlayerForceId)<own||mil!=w.Towns[70].MilitaryDev||s.EventScans.Skip(panels).Any(z=>z.Kind==2))break;
+                }
+                Console.WriteLine($"SANTO NORTH70 current #18 really gone {Gone18()}, #19 diplomacy {gold.DiplomaticStates[19]} capital {w.Forces[19].CapitalTownId}, treasury {w.Forces[19].TreasuryGold}, whole holdings "+string.Join("|",w.Towns.Select((_,i)=>i).Where(i=>EnemyShare(i,19)>0||i==70).Select(i=>$"{i}:ours{EnemyShare(i,w.PlayerForceId)}/rival{EnemyShare(i,19)}/total{w.Towns[i].ForceShares.Where(q=>q.ForceId!=26).Sum(q=>(int)q.SharePercent)}"))+"; whole active "+string.Join("|",w.Fleets.Select((_,i)=>i).Where(Active).Select(FT)));
+                foreach(int id in new[]{66,67,68}){
+                  var st2=w.TownStatics[id];var c2=w.Towns[id];
+                  int tt=c2.ForceShares.Where(q=>q.ForceId!=26).Sum(q=>(int)q.SharePercent);
+                  Console.WriteLine($"SANTO NORTH70 next#{id} known{(c2.TownFlags&2)!=0}, own/rival/total {EnemyShare(id,w.PlayerForceId)}/{EnemyShare(id,19)}/{tt}, arm {c2.MilitaryDev}, yard{(c2.FacilityBitmask&4)!=0}, shore {st2.SeaEntryX}/{st2.SeaEntryY}, dPlayer{D(fleet.PosX,fleet.PosY,st2.SeaEntryX,st2.SeaEntryY)}; enemy distances "+string.Join("|",w.Fleets.Select((_,j)=>j).Where(Active).Select(j=>$"{j}:{D(w.Fleets[j].PosX,w.Fleets[j].PosY,st2.SeaEntryX,st2.SeaEntryY)}")));
+                }
+              }
+
+            }
+
+          }
+        }
+
+      }
+      return;
+    }
+
     if(due==0||s.Pending.Screen!=ScreenId.TownSceneView||!Gone18()||EnemyShare(64,w.PlayerForceId)!=20)return;
     santoSequential19=true;earlyE88SafeSail=true;earlyHavanaVacancy=true;
     try{
@@ -4818,6 +4929,43 @@ void Hop(int id,string name,(int X,int Y)[] path,bool maneuver=false,bool fromPi
     int idx=0;
     for(int n=0;n<maxTicks;n++)
     {
+        if(santoDeclareEast62&&s.Pending.Screen==ScreenId.OceanSceneView){
+            int D(Uw4.Data.Fleet f)=>Math.Max(Math.Abs(f.PosX-fleet.PosX),Math.Abs(f.PosY-fleet.PosY));
+            var q=w.Fleets[23];var h=w.Fleets[38];var m=w.Fleets[40];
+            var risks=new[]{q,h,m}.Where(z=>(z.NavigationFlags&1)==0).ToArray();
+            bool safe=w.Forces[18].CapitalTownId==98&&EnemyShare(62,w.PlayerForceId)>0&&(gold.DiplomaticStates[19]!=2||risks.All(z=>D(z)>=188));
+            if(n%72==0||!safe)Console.WriteLine($"DECLARED DIRECT SANTO sail t{w.WorldTick} leg{idx} {fleet.PosX}/{fleet.PosY}, #23 d{D(q)}, #38 d{D(h)}, #40 d{D(m)}, war19={gold.DiplomaticStates[19]}, safe {safe}");
+            if(!safe)return;
+        }
+        if(santoResume70&&s.Pending.Screen==ScreenId.OceanSceneView){
+            int D(Uw4.Data.Fleet f)=>Math.Max(Math.Abs(f.PosX-fleet.PosX),Math.Abs(f.PosY-fleet.PosY));
+            var q=w.Fleets[23];var h=w.Fleets[38];var m=w.Fleets[40];
+            int market=w.Towns[70].ForceShares.Where(x=>x.ForceId!=26).Sum(x=>(int)x.SharePercent);
+            resume70Stalled=fleet.PosX==resume70LastX&&fleet.PosY==resume70LastY?resume70Stalled+1:0;
+            resume70LastX=fleet.PosX;resume70LastY=fleet.PosY;
+            int gap=D(m);
+            bool docked40=m.CurrentTownId==64&&(m.NavigationFlags&8)==0;
+            if(gap<resume70OldGap)resume70Close++;else if(gap>resume70OldGap)resume70Close=0;
+            resume70OldGap=gap;
+            bool canTurn=(docked40&&m.PosX>=fleet.PosX+144)|| gap>=240&&resume70Close<8;
+            bool earlyTurn=idx==0&&Math.Abs(fleet.PosX-11160)<=radius&&Math.Abs(fleet.PosY-7856)<=radius;
+            bool safe=w.Forces[18].CapitalTownId==98&&gold.DiplomaticStates[19]==2&&market<100&&resume70Stalled<56
+                      &&((q.NavigationFlags&1)!=0||D(q)>=144)&&((h.NavigationFlags&1)!=0||D(h)>=144)&&((m.NavigationFlags&1)!=0||gap>=144)
+                      &&(!earlyTurn||canTurn)&&!(resume70Close>=12&&gap<174&&idx>0);
+            if(n%12==0||!safe||earlyTurn)Console.WriteLine($"SANTO RESUME70 t{w.WorldTick} leg{idx} x/y{fleet.PosX}/{fleet.PosY}, #23 {q.PosX}/{q.PosY} d{D(q)}, #38 {h.PosX}/{h.PosY} d{D(h)}, #40 {m.PosX}/{m.PosY} axes {Math.Abs(m.PosX-fleet.PosX)}/{Math.Abs(m.PosY-fleet.PosY)} d{gap}, docked64={docked40}, closing{resume70Close}; market {market}, wind {s.Screen.Ocean?.WindAngle}/{s.Screen.Ocean?.WindSpeed}, stalled{resume70Stalled}, turn {canTurn}, safe{safe}");
+            if(!safe)return;
+        }
+        if(santoNorth70&&s.Pending.Screen==ScreenId.OceanSceneView){
+            int D(Uw4.Data.Fleet f)=>Math.Max(Math.Abs(f.PosX-fleet.PosX),Math.Abs(f.PosY-fleet.PosY));
+            var q=w.Fleets[23];var h=w.Fleets[38];var m=w.Fleets[40];
+            int market=w.Towns[70].ForceShares.Where(x=>x.ForceId!=26).Sum(x=>(int)x.SharePercent);
+            north70Progress=fleet.PosX==north70LastX&&fleet.PosY==north70LastY?north70Progress+1:0;
+            north70LastX=fleet.PosX;north70LastY=fleet.PosY;
+            bool safe=w.Forces[18].CapitalTownId==98&&gold.DiplomaticStates[19]==2&&market<100&&north70Progress<72
+                      &&((q.NavigationFlags&1)!=0||D(q)>=172)&&((h.NavigationFlags&1)!=0||D(h)>=238)&&((m.NavigationFlags&1)!=0||D(m)>=238);
+            if(n%24==0||!safe)Console.WriteLine($"SANTO NORTH70 sail t{w.WorldTick} leg{idx} x/y{fleet.PosX}/{fleet.PosY}, #23 {q.PosX}/{q.PosY} d{D(q)}, #38 {h.PosX}/{h.PosY} d{D(h)}, #40 {m.PosX}/{m.PosY} d{D(m)}; market {market}, wind {s.Screen.Ocean?.WindAngle}/{s.Screen.Ocean?.WindSpeed}, stalled{north70Progress}, safe{safe}");
+            if(!safe)return;
+        }
         if(santoSequential19&&s.Pending.Screen==ScreenId.OceanSceneView){
             int Force(Uw4.Data.Fleet z)=>z.CommanderPersonId<w.Persons.Length?w.Persons[z.CommanderPersonId].ForceId:26;
             var near=w.Fleets.Select((f,k)=>(f,k)).Where(z=>Force(z.f)==19&&(z.f.NavigationFlags&1)==0).Select(z=>(z.k,z.f,d:Math.Max(Math.Abs(z.f.PosX-fleet.PosX),Math.Abs(z.f.PosY-fleet.PosY)))).OrderBy(z=>z.d).ToArray();
