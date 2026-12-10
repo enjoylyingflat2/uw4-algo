@@ -1,0 +1,40 @@
+# f5bde6b official baseline. Add --lisbon-short-real-rest to the rolling replay with --india-hormuz-direct-karachi.
+# Lisbon actual 4 nights t154274->154466 (fatigue44->11), 288 local ticks shorter; reaches Las Palmas t154800.
+# Later actual GameOver t167137; cannot count a finish or saved total. Stop on this negative, do not repeat calendar tweaks.
+# Output SHA256 333dd13503000ab13c9c8d79dd9d2189dcf3e4b55c059518481ec4ba9574d5f7.
+--- a/Program.cs
++++ b/Program.cs
+@@ -1760,11 +1760,22 @@
+             var live=fleet.ShipInstanceIds.Where(x=>x!=208).Select(i=>w.Ships[i]);
+             Console.WriteLine($"EAST RETURN {label} t{w.WorldTick} {fleet.PosX}/{fleet.PosY} dock {fleet.CurrentTownId} " + string.Join("|",live.Select(x=>$"{x.Durability}/{x.SailorCount}/{x.Water}/{x.Food}")));
+         }
+-        void Service()
++        void Service(bool lisbonShort=false)
+         {
+             Do(new EnterFacility(2));while(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId is 947 or 99)Answer(s.Pending.MsgId==947);
+             if(s.Pending.Screen==ScreenId.ShipyardMenu)Do(new SelectShipyardMenu(5));
+-            RestoreEnergy();
++            if(!lisbonShort){RestoreEnergy();return;}
++            uint before=w.WorldTick;int fatigue0=fleet.Fatigue;
++            for(int day=0;day<10&&fleet.Fatigue>12;day++){
++                Need(s.Pending.Screen==ScreenId.TownSceneView&&fleet.CurrentTownId==11&&(fleet.NavigationFlags&8)==0,"Lisbon official rest while berthed");
++                uint nt=w.WorldTick;Do(new EnterFacility(8));Do(new SelectInnMenu(0));
++                if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==1387)Yes();
++                if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
++                if(s.Pending.Screen==ScreenId.InnMenu)Do(new SelectInnMenu(2));
++                Need(w.WorldTick==nt+48,"one genuine Lisbon night");
++            }
++            Need(fleet.Fatigue<=12,"finished actual short Lisbon rest");
++            Console.WriteLine($"LISBON SHORT actual rest {before}->{w.WorldTick}, fatigue {fatigue0}->{fleet.Fatigue}");
+         }
+         State(trueNewWorldReturn?$"verified #198 handoff at port #{fleet.CurrentTownId}":"Veracruz");
+         if(s.Pending.Screen!=ScreenId.TownSceneView)
+@@ -1782,7 +1793,7 @@
+         Hop(11,"里斯本",new[]{(12680,7864),(12776,7752),(16816,5656),(16880,5656),(16880,5688),(16880,5656),(16936,5608),(17064,5592),(18912,5752),(19016,5752)},maneuver:true,maxTicks:14000,azores:true);
+         State("Lisbon arrived");
+         if(!args.Contains("--west-africa-after-lisbon"))return;
+-        Service();
++        Service(args.Contains("--lisbon-short-real-rest"));
+         State("Lisbon ready for western Africa");
+         WestHop(31,"拉斯帕馬斯",new[]{(18912,5752),(18152,6824)});
+         State("Las Palmas");
