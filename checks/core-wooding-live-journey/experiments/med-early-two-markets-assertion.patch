@@ -1,0 +1,16 @@
+--- a/checks/core-wooding-live-journey/Program.cs
++++ b/checks/core-wooding-live-journey/Program.cs
+@@ -6363,6 +6363,13 @@
+        if(s.Pending.Screen==ScreenId.PalaceMenu)Do(new ChooseMenuItem(7));
+     }
+     if(s.Pending.Screen==ScreenId.TownSceneView)Console.WriteLine($"EARLY E88 Santo actual market: {SqueezeEnemyAtPort(62,18,5)}");
++    if(args.Contains("--med-stop-at-early-two-markets")){
++        Need(ReadyForE88()&&fleet.CurrentTownId==62&&(fleet.NavigationFlags&8)==0&&gold.DiplomaticStates[18]==2&&gold.DiplomaticStates[19]==0
++             &&EnemyShare(62,18)==0&&EnemyShare(63,18)==0&&EnemyShare(62,w.PlayerForceId)>0&&EnemyShare(63,w.PlayerForceId)>0,
++             "true #18 war and immediate Santo/Saint John double zero with five proofs and E121");
++        Console.WriteLine($"MED EARLY TWO MARKETS t{w.WorldTick}: #62 and #63 foe0, #18 still active {w.Forces[18].CapitalTownId!=98}, #19 neutral, proofs/E121 {ReadyForE88()}");
++        return;
++    }
+     if(args.Contains("--e88-early-ranged41")&&EnemyShare(62,18)==0)E88Ranged41();
+     if(args.Contains("--santo-cover-one")){SantoCoverOne();return;}
+     if(args.Contains("--santo-cover-stock")){SantoCoverStock();return;}
