@@ -1,9 +1,13 @@
+using System;
+using System.IO;
+using System.Collections.Generic;
+using System.Linq;
 using Uw4.Bot.Harness;
 using Uw4.Core;
 using Uw4.Core.Flow;
 using Uw4.Core.Persistence;
 
-bool saekiActive=false;
+bool saekiActive=false; bool fiveIndiaActive=false;
 bool newWorldRetreatActive=false;
 bool newWorldReturning=false;
 var data=BotSession.GameData.Load(args[0]);
@@ -1090,6 +1094,7 @@ WestHop(0,"倫敦",new[]{(20936,3992),(20472,3992),(20136,4280)}); Do(new EnterF
                     for(int k=0;s.Pending.Kind==PendingKind.EventDialog&&k<200;k++){if(s.Screen.FoundItem!=null)seen=s.Screen.FoundItem.ItemId;Need(s.Submit(new AdvanceDialog()).Accepted,"advance Mediterranean found item");}
                     Need(seen==193&&Four()&&Have(193),"same-world five true proofs");
                     Console.WriteLine($"MED TRUE PROOF t{w.WorldTick} FoundItem {seen} proofs {string.Join(",",new[]{192,193,194,196,197}.Select(x=>$"{x}:{Have(x)}"))}");
+                    if(args.Contains("--india-after-five"))ContinueIndia();
                     if(args.Contains("--atlantic-after-five"))AtlanticAfterFive();
                     return;
                 }
@@ -1102,6 +1107,279 @@ WestHop(0,"倫敦",new[]{(20936,3992),(20472,3992),(20136,4280)}); Do(new EnterF
                 Do(new SailStep(1,Heading:h));while(s.Pending.Kind==PendingKind.YesNo)Answer(false);
             }
             Need(false,"Mediterranean chart coast search timeout");
+        void ContinueIndia()
+        {
+            fiveIndiaActive=true;
+            bool Five()=>Four()&&Have(193);
+            Need(Five(),"five proof India departure");
+            Need(s.PlayedEvents.Contains(223)&&s.PlayedEvents.Contains(224)&&Have(166)&&Have(167)&&Have(184),"four proof India real prerequisites");
+            void IndiaLog(string tag)=>Console.WriteLine($"FIVE INDIA t{w.WorldTick} {tag} {fleet.PosX}/{fleet.PosY}, crew {ships.Sum(h=>h.SailorCount)}, proofs "+string.Join(",",new[]{192,193,194,195,196,197}.Where(Have)));
+            void Bridge(int id,string name,(int X,int Y)[] points)
+            {
+                if(id==35&&fleet.CurrentTownId==33)
+                {
+                    RestoreEnergy();
+                    var share=w.Towns[35].ForceShares.Where(x=>x.ForceId==w.PlayerForceId).Sum(x=>x.SharePercent);
+                    Console.WriteLine($"FIVE INDIA Cape approach, Cape stake {share}, measurement {w.FlagshipCabinPersonIds[7]}, diplomacy {w.Forces[12].DiplomaticStates[w.PlayerForceId]}");
+                    if(share>0&&w.FlagshipCabinPersonIds[7]!=236&&args.Contains("--india-cape-auto"))AutoHop(id,name);
+                    else Hop(id,name,points,maneuver:true,maxTicks:7600);
+                }
+                else WestHop(id,name,points);
+                Need(Five()&&fleet.CurrentTownId==id&&(fleet.NavigationFlags&8)==0,"4 proofs and actual port "+name);
+            }
+                Console.WriteLine($"INDIA early gates E223={s.PlayedEvents.Contains(223)} E224={s.PlayedEvents.Contains(224)} items map160={Have(160)}/179={Have(179)}/167={Have(167)}/184={Have(184)}");
+                Hop(28,"突尼斯",new[]{(21252,6200),(21288,6162),(21272,5848),(21176,5848),(21144,5880)},maneuver:true,atSea:true,maxTicks:1800);
+                Need(Five()&&fleet.CurrentTownId==28&&(fleet.NavigationFlags&8)==0,"all five proofs from live Mediterranean search coast to Tunis");
+                ships=fleet.ShipInstanceIds.Where(i=>i!=208&&w.Ships[i].Durability>0).Select(i=>w.Ships[i]).ToArray();
+                IndiaLog("returned Tunis from real #193 coast");
+                Console.WriteLine("FIVE INDIA actual fleet at Tunis "+string.Join(" | ",ships.Select(h=>$"{h.ShipTypeId}/{h.Durability}/{h.SailorCount}/{h.RoomTypes.Count(r=>r==9)}/{h.Water}/{h.Food}")));
+                if(args.Contains("--india-tunis-expedition"))
+                {
+                    Do(new EnterFacility(2));while(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId is 947 or 99)Answer(s.Pending.MsgId==947);
+                    Do(new SelectShipyardMenu(3));Do(new SelectShipSlot(0));
+                    foreach(int slot in Enumerable.Range(0,ships[0].RoomTypes.Length).Where(i=>ships[0].RoomTypes[i]==8).ToArray())
+                    {
+                        for(int t=0;t<10&&s.Screen.Remodel!.Rooms[slot]!=9;t++)Do(new RemodelAction(slot));
+                        Need(s.Screen.Remodel!.Rooms[slot]==9,"Tunis replaces broadside with provisions");
+                    }
+                    Do(new ConfirmRemodel());
+                    while(s.Pending.Kind==PendingKind.YesNo)Answer(s.Pending.MsgId!=99);
+                    if(s.Pending.Screen==ScreenId.ShipSelectView)Do(new SelectShipSlot(-1));
+                    if(s.Pending.Screen==ScreenId.ShipyardMenu)Do(new SelectShipyardMenu(5));
+                    Do(new EnterFacility(4));
+                    if(s.Pending.Screen==ScreenId.TownSceneView)Do(new EnterFacility(4));
+                    Do(new SelectTavernMenu(1));if(s.Pending.Kind==PendingKind.YesNo)Yes();
+                    if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
+                    Do(new SelectTavernMenu(2));if(s.Pending.Kind==PendingKind.YesNo)Yes();
+                    for(int t=0;t<16&&s.Pending.Kind==PendingKind.YesNo;t++)Answer(s.Pending.MsgId!=99&&t<5);
+                    if(s.Pending.Screen==ScreenId.CrewAllocView&&s.Screen.CrewAlloc is {} cp)
+                    {
+                        var plan=cp.Rows.Select((r,i)=>i==0?Math.Min(r.Capacity,Math.Min(args.Contains("--india-lean-crew")?72:104,cp.Target)):0).ToArray();
+                        foreach(var x in cp.StepsTo(plan))Do(x);
+                        Do(new ConfirmCrewAlloc());if(s.Pending.Kind==PendingKind.YesNo)Yes();
+                    }
+                    if(s.Pending.Screen==ScreenId.TavernMenu)Do(new SelectTavernMenu(4));
+                    ships=fleet.ShipInstanceIds.Where(i=>i!=208&&w.Ships[i].Durability>0).Select(i=>w.Ships[i]).ToArray();
+                    Console.WriteLine("FIVE INDIA expedition fleet "+string.Join(" | ",ships.Select(h=>$"{h.ShipTypeId}/{h.Durability}/{h.SailorCount}/{h.RoomTypes.Count(r=>r==9)}")));
+                    if(args.Contains("--india-lean-crew"))
+                    {
+                        Do(new OpenDeck());
+                        var used=new HashSet<int>();
+                        foreach(byte type in new byte[]{0,4,15,3,1,14})
+                        {
+                            int at=Array.IndexOf(ships[0].RoomTypes,type);
+                            if(at<0)continue;
+                            if(w.FlagshipCabinPersonIds[at]!=236){used.Add(w.FlagshipCabinPersonIds[at]);continue;}
+                            Do(new DeckOp(DeckOpKind.Slot,at));
+                            if(s.Screen.Panel is RecommendPanel ap)
+                            {
+                                var best=ap.Candidates.Select((p,i)=>(p,i)).Where(z=>!used.Contains(z.p.PersonId)).OrderByDescending(z=>z.p.Value).FirstOrDefault();
+                                if(best.p!=null)
+                                {
+                                    used.Add(best.p.PersonId);Do(new PanelOp(PanelOpKind.Pick,best.i));Console.WriteLine($"INDIA sea role {type} -> {best.p.PersonId}/{best.p.Value}");
+                                }
+                            }
+                        }
+                            if(s.Pending.Screen==ScreenId.CabinRecommendView)Do(new PanelOp(PanelOpKind.Close));
+                        Do(new DeckOp(DeckOpKind.Leave));
+                    }
+                    Need(Five(),"port preparation did not lose proofs");
+                }
+
+                Bridge(27,"阿爾及爾",new[]{(21160,5784),(20456,5800),(20328,5896)});
+                Bridge(12,"休達",new[]{(19384,6040)});
+                Bridge(13,"塞爾維亞",new[]{(19336,6016),(19248,6016),(19304,5976)});
+                Bridge(31,"拉斯帕馬斯",new[]{(18152,6824)});
+                Bridge(32,"綠角",new[]{(18056,6824),(17792,7024),(18056,7288),(17792,7560),(18056,7824),(18056,8376)});
+                Bridge(72,"希拉雷奧湟",new[]{(18136,8856),(18488,8968)});
+                Bridge(29,"聖喬治",new[]{(18488,9160),(19016,9560),(19864,9560),(20440,9304)});
+                if(args.Contains("--india-cape-truce"))
+                {
+                    int beforeState=w.Forces[12].DiplomaticStates[w.PlayerForceId];
+                    Console.WriteLine($"FIVE INDIA Cape diplomatic state {beforeState}; Cape shares "+string.Join("|",w.Towns[35].ForceShares.Select(f=>$"{f.ForceId}/{f.SharePercent}")));
+                    if(beforeState==2)
+                    {
+                        int slot=Array.IndexOf(ships[0].RoomTypes,(byte)6);
+                        if(slot>=0&&w.FlagshipCabinPersonIds[slot]==236)
+                        {
+                            Do(new OpenDeck());Do(new DeckOp(DeckOpKind.Slot,slot));
+                            if(s.Screen.Panel is RecommendPanel ap&&ap.Candidates.Count>0)
+                            {
+                                var pick=ap.Candidates.Select((p,i)=>(p,i)).OrderByDescending(x=>x.p.Value).First();
+                                Do(new PanelOp(PanelOpKind.Pick,pick.i));
+                                Console.WriteLine($"FIVE INDIA truce diplomat {pick.p.PersonId}/{pick.p.Value}");
+                            }
+                            Do(new DeckOp(DeckOpKind.Leave));
+                        }
+                        Do(new EnterFacility(5));
+                        if(s.Pending.Screen==ScreenId.GuildMenu&&s.Pending.MenuOptions!.Any(m=>m.Index==2&&m.Enabled))
+                        {
+                            Do(new SelectGuildMenu(2));
+                            if(s.Pending.Screen==ScreenId.LetterMenu)
+                            {
+                                Console.WriteLine("FIVE INDIA Cape letters "+string.Join("|",s.Pending.MenuOptions!.Select(q=>$"{q.Index}/{q.Text}")));
+                                if(s.Pending.MenuOptions!.Any(m=>m.Index==3&&m.Enabled))
+                                {
+                                    Do(new ChooseMenuItem(3));
+                                    if(s.Screen.Panel is SelectListPanel li&&li.Ids.Contains(12))
+                                    {
+                                        Do(new ChooseMenuItem(li.Ids.ToList().IndexOf(12)));
+                                        if(s.Pending.Kind==PendingKind.YesNo)Yes();
+                                        if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
+                                        Console.WriteLine("FIVE INDIA sent Cape truce t"+w.WorldTick);
+                                    }
+                                    else if(s.Pending.Screen==ScreenId.SelectForceView)Do(new ChooseMenuItem(-1));
+                                }
+                                if(s.Pending.Screen==ScreenId.LetterMenu)Do(new ChooseMenuItem(6));
+                            }
+                        }
+                        if(s.Pending.Screen==ScreenId.GuildMenu)Do(new SelectGuildMenu(5));
+                    }
+                }
+
+                Bridge(73,"聖多美",new[]{(20744,9976)});
+                Bridge(33,"盧安達",new[]{(21448,11064)});
+
+                if(args.Contains("--india-cape-bypass")&&w.Forces[12].DiplomaticStates[w.PlayerForceId]==2)
+                {
+                    if(fleet.Fatigue>0)
+                    {
+                        Do(new EnterFacility(8));Do(new SelectInnMenu(1));Do(new SelectInnDaysMenu(1));
+                        while(s.Pending.Kind==PendingKind.YesNo)Answer(s.Pending.MsgId!=99);
+                        Do(new SelectInnMenu(2));Log("Cape bypass rested in Luanda");
+                    }
+                    bool SafePort(int po)
+                    {
+                        var t=w.Towns[po];
+                        var owner=t.ForceShares[0];
+                        return owner.SharePercent<100||owner.ForceId>=24||owner.ForceId==w.PlayerForceId||
+                            w.Forces[Math.Min(owner.ForceId,w.PlayerForceId)].DiplomaticStates[Math.Max(owner.ForceId,w.PlayerForceId)]!=2;
+                    }
+                    Console.WriteLine("FIVE INDIA east berths "+string.Join(" | ",new[]{34,36,74,75,37,76}.Select(po=>$"{po}/{SafePort(po)}:"+string.Join(",",w.Towns[po].ForceShares.Select(r=>$"{r.ForceId}:{r.SharePercent}")))));
+                    int dst=new[]{34,36,74,75,37,76}.First(SafePort);
+                    var points=new List<(int,int)>{(21160,11960),(21480,12460),(21594,12560),(21555,12800),(21550,13112),(21800,14016),(22400,14112),(22960,13888),(23648,13472),(23984,13112)};
+                    if(dst==34)points.AddRange(new[]{(23912,12784),(23896,12744)});
+                    else
+                    {
+                        points.AddRange(new[]{(24384,12352),(24640,11968)});
+                        if(dst==36)points.Add((24552,11640));
+                        else if(dst==74)points.AddRange(new[]{(24872,11688),(25048,11752)});
+                        else
+                        {
+                            points.AddRange(new[]{(25048,11520),(25176,10192)});
+                            if(dst==37)points.AddRange(new[]{(25176,9800),(25016,9800)});
+                            else if(dst==75)points.AddRange(new[]{(24440,10544),(24424,10456)});
+                            else points.AddRange(new[]{(25176,9800),(25832,8856),(26088,8784),(26100,8576),(26024,8584)});
+                        }
+                    }
+                    Hop(dst,w.TownStatics[dst].Name,points.ToArray(),maneuver:true,maxTicks:9000);
+                    Need(Five()&&fleet.CurrentTownId==dst&&(fleet.NavigationFlags&8)==0,"five proof bypass hostile Cape");
+
+                }
+                else
+                {
+                Bridge(35,"開普敦",new[]{(21160,11960),(21480,12460),(21594,12560),(21576,12660),(21496,12984),(21624,13576),(21960,13832),(22088,13832)});
+                Bridge(34,"索法拉",new[]{(22168,13912),(23048,13816),(23768,13112),(23912,12784),(23896,12744)});
+                }
+                if(fleet.CurrentTownId==34)Bridge(36,"莫三比克",new[]{(23912,12784),(24016,12792),(24584,11864),(24552,11640)});
+                if(fleet.CurrentTownId==36)Bridge(37,"摩加迪休",new[]{(25016,9800)});
+                if(fleet.CurrentTownId==37)Bridge(76,"索哥德拉",new[]{(25176,9800),(25832,8856),(26088,8784),(26100,8576),(26024,8584)});
+                if(fleet.CurrentTownId==74)Bridge(76,"索哥德拉",new[]{(24920,11656),(25176,10192),(25832,8856),(26088,8784),(26100,8576),(26024,8584)});
+                if(fleet.CurrentTownId==75)Bridge(76,"索哥德拉",new[]{(25040,10408),(25176,9800),(25832,8856),(26088,8784),(26100,8576),(26024,8584)});
+                Bridge(40,"馬斯喀特",new[]{(26140,8550),(26920,7792),(26912,7416),(26744,7400),(26520,7368)});
+                Bridge(41,"荷姆",new[]{(26344,7176),(26264,7000)});
+                Bridge(38,"巴斯拉",new[]{(26200,7112),(25928,7112),(25368,6712)});
+                Do(new EnterFacility(11));
+                Need(s.PlayedEvents.Contains(225),"genuine E225");
+                IndiaLog("INDIA E225 Basra");
+                if(args.Contains("--india-stop-e225"))return;
+                Console.WriteLine($"E228={s.PlayedEvents.Contains(228)} choice "+string.Join(" / ",(s.Pending.MenuOptions??[]).Select(m=>m.Index+":"+m.Text)));
+                if(s.Pending.Screen==ScreenId.EventChoiceMenu)Do(new ChooseMenuItem(0));
+                IndiaBetween(true);
+                Do(new EnterFacility(11));
+                if(s.Pending.Screen==ScreenId.EventChoiceMenu)
+                {
+                    var choice=s.Pending.MenuOptions!.First(x=>x.Enabled&&x.Text.Contains("知道")&&!x.Text.Contains("不"));
+                    Do(new ChooseMenuItem(choice.Index));
+                }
+                Need(s.PlayedEvents.Contains(226),"genuine E226 with #37 active");
+                IndiaLog("INDIA E226 Calicut");
+                IndiaBetween(false);
+                if(!Have(177))
+                {
+                    Do(new EnterFacility(11));
+                    if(s.Pending.Screen==ScreenId.EventChoiceMenu)Do(new ChooseMenuItem(s.Pending.MenuOptions!.Single(x=>x.Enabled&&x.Text.Contains("拜託謝爾")).Index));
+                }
+                Need(Have(177),"genuine E228 awarded #177");
+                IndiaLog("INDIA Basra #177");
+                Do(new EnterFacility(3));if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==54)Yes();
+                Need(Have(158)&&s.PlayedEvents.Contains(258),"genuine Indian map #158");
+                IndiaLog("INDIA E258 map #158");
+                if(args.Contains("--india-map-only"))return;
+                if(s.Pending.Screen==ScreenId.PierMenu)Do(new SelectPierMenu(3));
+                IndiaBetween(true);
+                if(s.Pending.Screen==ScreenId.PierMenu)Do(new SelectPierMenu(3));
+                Bridge(44,"錫蘭",new[]{(28456,9144),(28856,9384),(28856,9256)});
+                Bridge(78,"馬德拉斯",new[]{(28728,9144),(28968,8728),(28936,8504)});
+                Bridge(79,"馬斯利巴丹",new[]{(29160,8200),(29160,8136)});
+                Do(new EnterFacility(3));while(s.Pending.Kind==PendingKind.YesNo)Answer(s.Pending.MsgId!=99);
+                Do(new SelectPierMenu(0));Do(new SelectDepartMenu(0));
+                for(int n=0;n<700;n++)
+                {
+                    var o=s.Screen.Ocean;
+                    Need(o!=null&&o.Water>0&&o.Food>0,"Indian proof safe approach");
+                    int dx=o!.FleetX-w.Items[195].PosX,dy=o.FleetY-w.Items[195].PosY;
+                    if(dx*dx+dy*dy<=33*33)
+                    {
+                        Do(new OpenExplore());
+                        Need(s.AnswerYesNo(true).Accepted,"Indian proof search consent");
+                        int found=-1;
+                        for(int j=0;s.Pending.Kind==PendingKind.EventDialog&&j<150;j++)
+                        {
+                            if(s.Screen.FoundItem!=null)found=s.Screen.FoundItem.ItemId;
+                            Need(s.Submit(new AdvanceDialog()).Accepted,"Indian proof search dialog");
+                        }
+                        Need(Have(195)&&found==195&&Five(),"six genuine proofs #192/193/194/195/196/197");
+                        IndiaLog($"TRUE PROOF #195 at {o.FleetX}/{o.FleetY}");
+                        break;
+                    }
+                    int h=(int)Math.Round(Math.Atan2(29246-o.FleetX,-(8066-o.FleetY))*128/Math.PI)&255;
+                    bool turn=Math.Abs(Signed(h-o.Heading))>=12;
+                    if(turn!=o.HalfSail)Do(new ToggleHalfSail(turn));
+                    int target=turn?64:Math.Clamp(Signed(o.WindAngle-h)/2,-40,40)/4*4;
+                    int sail=Signed(o.SailAngle);
+                    if(sail!=target)Do(new TurnSail(sail>target?-4:4));
+                    Do(new SailStep(1,Heading:h));
+                    if(s.Pending.Kind==PendingKind.YesNo)Answer(false);
+                }
+                Need(Have(195),"Indian #195 happened");
+                void IndiaBetween(bool east)
+                {
+                    if(east)
+                    {
+                        Bridge(41,"荷姆",new[]{(25928,7112),(26200,7112),(26264,7000)});
+                        Bridge(40,"馬斯喀特",new[]{(26344,7176),(26520,7368)});
+                        if(Have(158)||args.Contains("--india-all-east-via-karachi"))
+                        {
+                            Bridge(77,"喀拉蚩",new[]{(26744,7400),(27360,7560),(27824,7744),(27880,7704)});
+                            Bridge(43,"哥亞",new[]{(27880,7816),(28024,8120),(28248,8424)});
+                        }
+                        else
+                        {
+                            Bridge(43,"哥亞",new[]{(26744,7400),(28248,8424)});
+                        }
+                        Bridge(42,"卡利亥特",new[]{(28248,8728),(28440,8853)});
+                    }
+                    else
+                    {
+                        Bridge(43,"哥亞",new[]{(28248,8728),(28248,8424)});
+                        Bridge(40,"馬斯喀特",new[]{(26744,7400),(26520,7368)});
+                        Bridge(41,"荷姆",new[]{(26344,7176),(26264,7000)});
+                        Bridge(38,"巴斯拉",new[]{(26200,7112),(25928,7112),(25368,6712)});
+                    }
+                }
+
+        }
         }
     }
 
@@ -1430,7 +1708,7 @@ void East197()
         Need(s.PlayedEvents.Contains(126),"E126 Quanzhou");
         Hop(54,"杭州",new[]{(33656,6808),(33656,6600),(33560,6600),(33480,6632)},maneuver:true,maxTicks:2600);
         Need(s.PlayedEvents.Contains(127),"E127 Hangzhou");
-        if(args.Contains("--east-india-full"))
+        if(args.Contains("--east-india-full")||args.Contains("--india-prep-before-E222"))
         {
             Do(new EnterFacility(3));
             while(s.Pending.Kind==PendingKind.YesNo)Answer(s.Pending.MsgId!=99);
@@ -2374,19 +2652,50 @@ void Invest(int facility,(int menu,int bags)[] moves)
 }
 void RetreatIndia()
 {
-    uint start=w.WorldTick;
-    for(int frame=0;frame<2100&&s.Pending.Screen==ScreenId.NavalBattleView;frame++)
+    uint start=w.WorldTick;bool mapNow=Have(158);
+    Console.WriteLine($"INDIA retreat encounter t{start}, E31={s.PlayedEvents.Contains(31)}, E12={s.PlayedEvents.Contains(12)}; opponents "+string.Join("|",s.Screen.NavalBattle!.Ships.Where(x=>x.FleetId!=w.PlayerFleetId).Select(x=>$"{w.Fleets[x.FleetId].CommanderPersonId}:{x.Durability}/{x.SailorCount}")));
+    for(int frame=0;frame<4500;frame++)
     {
+        if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99){Answer(false);continue;}
+        if(s.Pending.Screen!=ScreenId.NavalBattleView)break;
         var ss=s.Screen.NavalBattle!.Ships;
         var me=ss.FirstOrDefault(x=>x.FleetId==w.PlayerFleetId);
         Need(me!=null,"flagship exists before retreat");
-        var near=ss.Where(x=>x.Side!=me!.Side).OrderBy(x=>Math.Pow(me!.FineX-x.FineX,2)+Math.Pow(me.FineY-x.FineY,2)).First();
+        var near=ss.Where(x=>x.Side is 2 or 3&&x.Durability>0).OrderBy(x=>Math.Pow(me!.FineX-x.FineX,2)+Math.Pow(me.FineY-x.FineY,2)).FirstOrDefault();
+        if(near==null)
+        {
+            Do(new SailStep(1,BattleFrames:1));
+            continue;
+        }
         double dx=me!.FineX-near.FineX,dy=me.FineY-near.FineY;
         int h=Math.Abs(dx)>Math.Abs(dy)?(dx>0?64:192):(dy>0?128:0);
+        if(s.Screen.Ocean is {} so)
+        {
+            if(so.Anchored)Do(new ToggleAnchor(false));
+            if(so.HalfSail)Do(new ToggleHalfSail(false));
+            int trim=Math.Clamp(Signed(so.WindAngle-h)/2,-60,60)/4*4,sail=Signed(so.SailAngle);
+            if(trim!=sail)Do(new TurnSail(sail>trim?-4:4));
+        }
         Do(new SailStep(1,Heading:h,BattleFrames:1));
     }
-    Console.WriteLine($"INDIA true retreat {start}->{w.WorldTick}, screen {s.Pending.Screen}, hull {ships[0].Durability}");
-    Need(s.Pending.Screen==ScreenId.OceanSceneView&&Have(195)==false&&Have(158)&&Have(196)&&Have(197),"India retreat preserved all actual proofs");
+    if(s.Pending.Screen==ScreenId.CrewAllocView&&s.Screen.CrewAlloc is {} ca)
+    {
+        int remaining=s.Pending.CrewTarget;var counts=new int[ca.Rows.Count];
+        for(int i=0;i<counts.Length;i++)
+        {
+            counts[i]=Math.Min(remaining,Math.Min(ca.Rows[i].Capacity,i==0?85:60));
+            remaining-=counts[i];
+        }
+        foreach(var a in ca.StepsTo(counts))Do(a);
+        Do(new ConfirmCrewAlloc());
+        if(s.Pending.Kind==PendingKind.YesNo)Answer(true);
+    }
+    while(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
+    Console.WriteLine($"INDIA true retreat {start}->{w.WorldTick}, screen {s.Pending.Screen}, hull {ships[0].Durability}, fatigue {fleet.Fatigue}; "+string.Join("|",s.DialogLog.TakeLast(6).Select(q=>q.Text)));
+    ships=fleet.ShipInstanceIds.Where(i=>i!=208).Select(i=>w.Ships[i]).ToArray();
+    Console.WriteLine($"INDIA battle close #182={Have(182)}, E12={s.PlayedEvents.Contains(12)}, results "+string.Join("|",s.EventScans.Where(x=>x.Kind==2).TakeLast(5).Select(x=>$"{x.W2}/{x.W3}")));
+
+    Need(s.Pending.Screen==ScreenId.OceanSceneView&&!Have(195)&&Have(158)==mapNow&&Have(196)&&Have(197)&&(!fiveIndiaActive||Have(192)&&Have(193)&&Have(194)),"India retreat preserved all actual proofs");
     if(s.Screen.Ocean?.Anchored==true)Do(new ToggleAnchor(false));
 }
 
@@ -2411,7 +2720,7 @@ void Hop(int id,string name,(int X,int Y)[] path,bool maneuver=false,bool fromPi
     int idx=0;
     for(int n=0;n<maxTicks;n++)
     {
-        if(args.Contains("--east-india-full")&&Have(158)&&!Have(195)&&s.Pending.Screen==ScreenId.NavalBattleView)RetreatIndia();
+        if((fiveIndiaActive||args.Contains("--east-india-full")&&Have(158)&&!Have(195))&&s.Pending.Screen==ScreenId.NavalBattleView)RetreatIndia();
         if(saekiActive&&s.Pending.Screen is ScreenId.NavalBattleView or ScreenId.BoardingView or ScreenId.DuelView) return;
         if(args.Contains("--proof197")&&saekiActive)while(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId is 54 or 958 or 951 or 957 or 99)Answer(s.Pending.MsgId!=99);
         if((args.Contains("--north-map")||args.Contains("--north-after-three"))&&s.Pending.Screen==ScreenId.EventChoiceMenu&&s.Pending.MenuOptions?.SingleOrDefault(x=>x.Enabled&&x.Text=="脫離戰線") is {} leave)
@@ -2527,19 +2836,50 @@ void Hop(int id,string name,(int X,int Y)[] path,bool maneuver=false,bool fromPi
         var v=s.Screen.Ocean;
         Need(v!=null&&v.Water>0&&v.Food>0,$"cannot continue to {name}, at {v?.FleetX}/{v?.FleetY}, waypoint {idx}, stores {v?.Water}/{v?.Food}");
         var o=v!; var p=path[idx];
+        if(fiveIndiaActive&&id is 34 or 35 or 36 or 37 or 74 or 75 or 76&&n%240==0)
+            Console.WriteLine($"FIVE INDIA cape progress t{w.WorldTick} {o.FleetX}/{o.FleetY} leg {idx} W/F {o.Water}/{o.Food} fatigue {fleet.Fatigue} status {w.PlayerFleetStatus}");
+
         if((id==56||args.Contains("--atlantic-after-five")&&Have(193)&&id is 27 or 63)&&n%300==0)Console.WriteLine($"Macau progress t{w.WorldTick}, pos {o.FleetX}/{o.FleetY}, leg {idx}, water {o.Water}/{o.Food}");
         if(idx<path.Length-1&&Math.Abs(p.X-o.FleetX)<=radius&&Math.Abs(p.Y-o.FleetY)<=radius)p=path[++idx];
         int heading=(int)Math.Round(Math.Atan2(p.X-o.FleetX,-(p.Y-o.FleetY))*128/Math.PI)&255;
         bool turning=maneuver&&Math.Abs(Signed(heading-o.Heading))>=12;
         if(maneuver&&o.HalfSail!=turning)Do(new ToggleHalfSail(turning));
         int trim=turning?64:Math.Clamp(Signed(o.WindAngle-heading)/2,-40,40)/4*4;
+        if(fiveIndiaActive&&id is 34 or 36 or 37 or 74 or 75 or 76&&args.Contains("--india-fresh-trim")&&!turning)
+        {
+            var ship=ships[0];
+            int Bit(int b)=>(ship.EquipmentFlags>>b)&1;
+            int Sq(int p)=>((ship.SailConfig[p]&3)==3?7:0)+((ship.SailConfig[p]&4)!=0?3:0);
+            int Tri(int p)=>((ship.SailConfig[p]&3)==1?8:0)+((ship.SailConfig[p]&8)!=0?4:0);
+            int weight=4+Bit(2)+Bit(3)+2*Bit(4)+2*Bit(5);
+            int front=Math.Max(0,(Sq(1)+2*Bit(0))*8-weight),main=Math.Max(0,(Sq(0)+Sq(2))*5-weight);
+            int mizzen=Math.Max(0,(3*Bit(1)+Tri(1))*8-weight),lateen=Math.Max(0,(Tri(0)+Tri(2))*6-weight);
+            var delta=Math.Abs(heading-o.WindAngle);
+            int sq=delta<32?main*delta/32+front:main+front;
+            int tri=delta<32?lateen*delta/32+mizzen:lateen+mizzen;
+            int Dir(int signed)=>(int)Math.Round(256*Math.Sin(signed*Math.PI/128.0));
+            long Progress(int angle)
+            {
+                int a=angle&255,d1=Dir(a+64),d2=Dir(a+heading-o.WindAngle+64);
+                return (a>42&&a<214?(long)d1*d2*tri:((long)d1*sq+((long)tri<<7))*d2)*o.WindSpeed;
+            }
+            trim=Enumerable.Range(-20,41).Select(a=>a*4).OrderByDescending(Progress).ThenBy(a=>Math.Abs(a-Signed(o.SailAngle))).First();
+        }
+
         int sail=Signed(o.SailAngle);
         if(sail!=trim)Do(new TurnSail(sail>trim?-4:4));
         Do(new SailStep(1,Heading:heading));
+        if(fiveIndiaActive&&s.Pending.Screen==ScreenId.NavalBattleView)
+        {
+            if(!TryAfricaRetreat())RetreatIndia();
+            Need(s.Pending.Screen==ScreenId.OceanSceneView&&new[]{192,193,194,196,197}.All(Have),"five proofs preserved after genuine encounter");
+            if(s.Screen.Ocean?.Anchored==true)Do(new ToggleAnchor(false));
+            continue;
+        }
         if((args.Contains("--africa-escort")||args.Contains("--combine-east-africa"))&&s.Pending.Screen==ScreenId.NavalBattleView&&(s.PlayedEvents.Contains(124)||args.Contains("--combine-east-africa")&&Have(197))){if(!args.Contains("--combine-east-africa")||!TryAfricaRetreat())RunAfricaBattle();}
         else TryAfricaRetreat();
         if(s.Pending.Kind!=PendingKind.YesNo)continue;
-        if(id==35&&args.Contains("--east-india-full")&&s.Pending.Text?.Contains("卡里比布")==true)
+        if((id==35||fiveIndiaActive&&id is 34 or 36 or 37 or 74 or 75 or 76&&args.Contains("--india-cape-bypass"))&&(args.Contains("--east-india-full")||fiveIndiaActive)&&s.Pending.Text?.Contains("卡里比布")==true)
         {
             Yes();
             Need(s.Pending.Screen==ScreenId.VillageMenu,"real Benguela coast supply village");
