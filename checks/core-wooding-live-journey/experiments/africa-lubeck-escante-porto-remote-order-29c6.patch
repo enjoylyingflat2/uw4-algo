@@ -1,0 +1,50 @@
+# 29c6531. After africa-lubeck-escante-maracaibo-first-29c6.patch add --africa-escante-porto-next.
+# #67 was already actually discovered, full stock. In actual berth #68, staff175 and threshold64 valid, normal wartime #19 rumor on #67 was queued due120304.
+# No #67 berth or transfer, only one pending order. Output SHA256 3c65dfef7ccd86bb47442dbbf886da8adcbf14e389572fe727f337ac825309f3.
+--- a/Program.cs
++++ b/Program.cs
+@@ -3993,7 +3993,43 @@
+                   if(!Berth(mara)||!Keep()||Mode(other)!=2||EnemyShare(mara,w.PlayerForceId)<=0)return;
+                   var mk=SqueezeEnemyAtPort(mara,other,5);
+                   if(s.Pending.Screen==ScreenId.TradeMenu)Do(new SelectTradeMenu(3));
+-                  Ledger($"Escante #68 actual commercial result {mk}");return;
++                  Ledger($"Escante #68 actual commercial result {mk}");
++                  if(!args.Contains("--africa-escante-porto-next")||!Berth(mara)||!Keep()||Mode(other)!=2||EnemyShare(mara,other)!=0)return;
++                  const int porto=67;
++                  var screenstart=s.Pending.Screen; bool known=(w.Towns[porto].TownFlags&2)!=0;
++                  Console.WriteLine($"ESCANTE PORTO begin t{w.WorldTick}, known {known}, total {Total(porto)}, #40 {w.Fleets[40].PosX}/{w.Fleets[40].PosY} target {w.Fleets[40].ActionTargetTownId}, {screenstart}");
++                  if(known&&Total(porto)>=100&&Move(nav,office)){
++                     if(Skill()>=150&&Skill()>Seed(mara)){
++                        Do(new EnterFacility(4));
++                        if(s.Pending.Screen==ScreenId.TavernMenu&&s.Pending.MenuOptions?.Any(q=>q.Index==3&&q.Enabled)==true)Do(new SelectTavernMenu(3));
++                        if(s.Pending.Screen==ScreenId.PlanMenu&&s.Pending.MenuOptions?.Any(q=>q.Index==8&&q.Enabled)==true){
++                           Do(new ChooseMenuItem(8));
++                           if(s.Pending.Screen==ScreenId.SelectForceView&&s.Screen.Panel is SelectListPanel ef&&ef.Ids.Contains(other)){
++                              Do(new ChooseMenuItem(Array.IndexOf(ef.Ids.ToArray(),other)));
++                              if(s.Screen.Panel is SelectListPanel towns&&towns.Ids.Contains(porto)){
++                                 Do(new ChooseMenuItem(Array.IndexOf(towns.Ids.ToArray(),porto)));if(s.Pending.Kind==PendingKind.YesNo)Yes();
++                              }
++                           }
++                        }
++                        if(s.Pending.Screen==ScreenId.PlanMenu)Do(new ChooseMenuItem(10));
++                        if(s.Pending.Screen==ScreenId.TavernMenu)Do(new SelectTavernMenu(4));
++                     }
++                     var order=w.SchemeSlots.FirstOrDefault(q=>q.Kind==8&&q.ForceA==w.PlayerForceId&&q.ForceB==other&&q.TargetTownId==porto);
++                     Console.WriteLine($"ESCANTE PORTO first remote real order due {order?.ExpireTick}, active town {fleet.CurrentTownId}, staff {Skill()}, seed {Seed(mara)}, {s.Pending.Screen}");
++                     if(!Berth(mara)||!Move(office,nav))return;
++                     if(order!=null)return;
++                  }
++                  Fill();if(!Berth(mara))return;
++                  earlyE88SafeSail=true;earlyHavanaVacancy=true;
++                  try{Hop(porto,"波多韋羅",new[]{(12104,8728),(12136,8664),(12136,8584),(11880,8568),(11432,8608),(11168,8850),(11112,8952)},maneuver:true,maxTicks:1200);}
++                  finally{earlyHavanaVacancy=false;earlyE88SafeSail=false;}
++                  Ledger($"Escante Porto actual first approach at {fleet.PosX}/{fleet.PosY}, known {(w.Towns[porto].TownFlags&2)!=0}");
++                  if(s.Screen.NavalBattle is {} pv)Console.WriteLine("Escante Porto actual contact "+string.Join("|",pv.Ships.Select(q=>$"{q.Side}/{q.FleetId}/{q.Durability}/{q.SailorCount}")));
++                  if(!Berth(porto)||!Keep()||!Gone()||Mode(other)!=2)return;
++                  if(Total(porto)<100&&EnemyShare(porto,w.PlayerForceId)==0)GetEmptyShares(porto);
++                  if(!Berth(porto)||EnemyShare(porto,w.PlayerForceId)<=0)return;
++                  var pk=SqueezeEnemyAtPort(porto,other,5);if(s.Pending.Screen==ScreenId.TradeMenu)Do(new SelectTradeMenu(3));
++                  Ledger($"Escante Porto actual early market {pk}");return;
+                }
+                SafeHop(jamaica,"牙買加",new[]{(10840,7400),(10792,7344),(10688,7312),(10448,7464),(10480,7576),(10776,7832),(11336,8120),(11480,8088),(11480,8024)});
+                Ledger("Escante actual approach to existing Jamaica market");
