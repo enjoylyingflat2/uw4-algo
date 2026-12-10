@@ -1,0 +1,102 @@
+# Apply after africa-lubeck-saint-john-refill-e121-b9f3.patch and its prerequisites.
+# Pinned 4e0aa922663a20d19cbedeb3ab9e9813abce66b4; add --africa-lubeck-early18.
+# Independently replayed actual #192 t90579, #193 t95688, E97 t108157, E121 t112348.
+# Genuine neutral Havana t112608, public displayed #18 war letter once; t112656
+# sent, due113088. True Saint John before war t112990; five normal public
+# investments after relation2 reduce #18 86→0 at t113374. #19 stays neutral;
+# remaining #18 is #61=100/#62=100/#64=20. Both near fleets moving Havana in
+# actual logged ledger. No forced naval encounter after E121, no second market,
+# no #18 elimination, no E88 or full completion. h=-1 is not a direction: slot
+# has no active tactical heading, so use observed positions and route orders.
+# SHA-256 46c1f726a8ada981d67679398d8f5258e2404a3a0dd6136e99a300e03d0ac21f.
+--- a/checks/core-wooding-live-journey/Program.cs
++++ b/checks/core-wooding-live-journey/Program.cs
+@@ -1814,6 +1814,7 @@
+         Console.WriteLine($"PEACE #187 t{w.WorldTick}: #173={Have(173)} E97={s.PlayedEvents.Contains(97)} E121={s.PlayedEvents.Contains(121)} E88={s.PlayedEvents.Contains(88)} #180={Have(180)} E223={s.PlayedEvents.Contains(223)}, five={Five()}");
+         if(args.Contains("--africa-lubeck-post-refit-fill")){
+             Console.WriteLine($"AFRICA E121 exact five true proof + #187 endpoint t{w.WorldTick}, neutral {gold.DiplomaticStates[18]}/{gold.DiplomaticStates[19]}, hulls "+string.Join("|",fleet.ShipInstanceIds.Where(i=>i<100).Select(i=>$"{i}:{w.Ships[i].Durability}/{w.Ships[i].SailorCount}/{w.Ships[i].Water}/{w.Ships[i].Food}/{w.Ships[i].CannonId}")));
++            if(args.Contains("--africa-lubeck-early18"))AfricaEarly18();
+             Environment.Exit(0);
+         }
+         if(args.Contains("--cayenne-early-sj-stage")){
+@@ -3717,6 +3718,80 @@
+ 
+ bool ReadyForE88()=>Have(187)&&s.PlayedEvents.Contains(121)&&new[]{192,193,194,196,197}.All(Have);
+ 
++void AfricaEarly18()
++{
++    const int foe=18,other=19,havana=61,sj=63;
++    bool Berth(int p)=>fleet.CurrentTownId==p&&(fleet.NavigationFlags&8)==0&&s.Pending.Screen==ScreenId.TownSceneView;
++    bool Keep()=>ReadyForE88()&&s.PlayedEvents.Contains(223)&&gold.DiplomaticStates[other]==0&&!s.PlayedEvents.Contains(88);
++    int Mode(int f)=>gold.DiplomaticStates[f];
++    void Ledger(string label){
++        string Hold(int f)=>string.Join("|",Enumerable.Range(0,w.Towns.Length).Where(t=>EnemyShare(t,f)>0).Select(t=>$"{t}:{EnemyShare(t,f)}/{EnemyShare(t,w.PlayerForceId)}/total{w.Towns[t].ForceShares.Where(x=>x.ForceId!=26).Sum(x=>(int)x.SharePercent)}"));
++        int H(Uw4.Data.Fleet f)=>f.MobileShipIds[0]<w.MobileShips.Length?w.MobileShips[f.MobileShipIds[0]].Heading:-1;
++        Console.WriteLine($"AFRICA EARLY18 {label} t{w.WorldTick} actual port{fleet.CurrentTownId}/nav{fleet.NavigationFlags}, screen {s.Pending.Screen}, E121/five/E223 {Keep()}, diplomacy {Mode(foe)}/{Mode(other)}, #18 cap{w.Forces[foe].CapitalTownId}: {Hold(foe)}, #19 cap{w.Forces[other].CapitalTownId}: {Hold(other)}, fleets "+string.Join("|",w.Fleets.Select((v,i)=>(v,i)).Where(x=>(x.v.NavigationFlags&1)==0&&x.v.CommanderPersonId<w.Persons.Length&&w.Persons[x.v.CommanderPersonId].ForceId is foe or other).Select(x=>$"{x.i}/cmd{x.v.CommanderPersonId}@{x.v.PosX}/{x.v.PosY}/nav{x.v.NavigationFlags}/h{H(x.v)}/o{x.v.ActionOrderMode}->{x.v.ActionTargetTownId}")));
++    }
++    void Stop(string why){
++        Ledger(why);
++        if(s.Screen.NavalBattle is {} v)Console.WriteLine($"AFRICA EARLY18 actual locked encounter t{w.WorldTick} UnderFire {w.UnderFireTownId}: "+string.Join("|",v.Ships.Select(h=>$"{h.Side}/{h.FleetId}/{w.Fleets[h.FleetId].CommanderPersonId}/{h.ShipSlot}")));
++    }
++    void Fill(){
++        Do(new EnterFacility(3));while(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId is 54 or 962 or 99)Answer(s.Pending.MsgId==54);
++        if(s.Pending.Screen==ScreenId.PierMenu)Do(new SelectPierMenu(3));
++    }
++    Ledger("initial true Veracruz E121 read, before any letters");
++    if(!Berth(65)||!Keep()||Mode(foe)!=0||EnemyShare(sj,w.PlayerForceId)<=0||EnemyShare(sj,foe)<=0){Stop("no immediately supported neutral eastern market");return;}
++    earlyE88SafeSail=true;
++    try{Hop(havana,"哈瓦那",new[]{(9320,7816),(9464,7752),(10840,7400),(10856,7416)},maneuver:true,maxTicks:2400);}
++    finally{earlyE88SafeSail=false;}
++    if(!Berth(havana)||!Keep()||Mode(foe)!=0){Stop("Havana public neutral guild berth unavailable");return;}
++    Fill();
++    int office=Array.IndexOf(w.Ships[fleet.ShipInstanceIds[0]].RoomTypes.ToArray(),(byte)6);
++    if(office<0||!Berth(havana)){Stop("no ordinary diplomat room/Havana docking");return;}
++    if(w.FlagshipCabinPersonIds[office]==236){
++        Do(new OpenDeck());
++        if(s.Screen.Panel is DeckPanel {Personnel:false})Do(new DeckOp(DeckOpKind.ToggleMode));
++        Do(new DeckOp(DeckOpKind.Slot,office));
++        if(s.Screen.Panel is RecommendPanel menu){
++            int pick=Enumerable.Range(0,menu.Candidates.Count).Where(i=>!menu.Candidates[i].Assigned&&menu.Candidates[i].PersonId!=w.ProtagonistId).OrderByDescending(i=>menu.Candidates[i].Value).FirstOrDefault(-1);
++            if(pick>=0)Do(new PanelOp(PanelOpKind.Pick,pick));
++        }
++        if(s.Pending.Screen is ScreenId.DeckView or ScreenId.DeckPersonnelView)Do(new DeckOp(DeckOpKind.Leave));
++    }
++    Ledger("true Havana refreshed live before exactly one letter");
++    if(!Berth(havana)||!Keep()||Mode(foe)!=0||w.SchemeSlots.Any(x=>x.Kind==4&&x.ForceA==w.PlayerForceId&&(x.ForceB==foe||x.ForceB==other))){Stop("existing hostilities or letter");return;}
++    Do(new EnterFacility(5));
++    if(s.Pending.Screen!=ScreenId.GuildMenu||s.Pending.MenuOptions?.Any(x=>x.Index==2&&x.Enabled)!=true){Stop("guild has no public send-letter option");return;}
++    Do(new SelectGuildMenu(2));
++    if(s.Pending.Screen!=ScreenId.LetterMenu||s.Pending.MenuOptions?.Any(x=>x.Index==4&&x.Enabled)!=true){Stop("ordinary declaration unavailable");return;}
++    Do(new ChooseMenuItem(4));
++    if(s.Screen.Panel is not SelectListPanel rows||!rows.Ids.Contains(foe)){Stop("#18 not a displayed target");return;}
++    Do(new ChooseMenuItem(Array.IndexOf(rows.Ids.ToArray(),foe)));
++    if(s.Pending.Kind!=PendingKind.YesNo||s.Pending.Text?.Contains("瑪爾德納德")!=true){Stop("#18 declaration confirmation not identified");return;}
++    uint sent=w.WorldTick;Console.WriteLine($"AFRICA EARLY18 displayed confirmation {s.Pending.Text}");
++    Yes();
++    if(s.Pending.Screen==ScreenId.LetterMenu)Do(new ChooseMenuItem(6));
++    if(s.Pending.Screen==ScreenId.GuildMenu)Do(new SelectGuildMenu(5));
++    if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
++    var order=w.SchemeSlots.FirstOrDefault(q=>q.Kind==4&&q.ForceA==w.PlayerForceId&&q.ForceB==foe);
++    if(order is null||!Keep()||!Berth(havana)){Stop("no actual exclusively #18 pending letter");return;}
++    uint due=order.ExpireTick;Console.WriteLine($"AFRICA EARLY18 one lawful #18 letter t{sent}->{w.WorldTick}, due {due}");
++    earlyE88SafeSail=true;neutralSaintJohnStage=true;
++    try{Hop(sj,"聖約翰",new[]{(10864,7408),(10872,7400),(11448,7400),(12648,7912),(12664,7928)},maneuver:true,maxTicks:2350);}
++    finally{earlyE88SafeSail=false;neutralSaintJohnStage=false;}
++    Ledger("actual nearest initial shore market after #18 letter");
++    if(!Berth(sj)||!Keep()||EnemyShare(sj,w.PlayerForceId)<=0){Stop("no real Saint John market berth/foothold");return;}
++    for(int n=0;Mode(foe)!=2&&w.WorldTick<=due+48&&n<12&&Berth(sj);n++){
++        Do(new EnterFacility(8));if(s.Pending.Screen!=ScreenId.InnMenu)break;
++        Do(new SelectInnMenu(0));if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==1387)Yes();
++        if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
++        if(s.Pending.Screen==ScreenId.InnMenu)Do(new SelectInnMenu(2));
++    }
++    if(!Berth(sj)||!Keep()||Mode(foe)!=2){Stop("public #18 declaration did not actually activate");return;}
++    int old=EnemyShare(sj,foe);
++    var market=SqueezeEnemyAtPort(sj,foe,5);
++    if(s.Pending.Screen==ScreenId.TradeMenu)Do(new SelectTradeMenu(3));
++    Ledger($"actual #18-only first shore market {old}->{EnemyShare(sj,foe)}, {market}");
++}
++
+ void E88EarlyMarket()
+ {
+     int Sh(int t,int force)=>w.Towns[t].ForceShares.Where(x=>x.ForceId==force).Sum(x=>(int)x.SharePercent);
