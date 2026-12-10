@@ -7,7 +7,8 @@ using Uw4.Core.Rules;
 using Uw4.Data;
 var data=BotSession.GameData.Load(args[0]);
 bool rumorMode=args.Contains("last-share-rumor");
-bool bearingMode=args.Contains("e88-to-161-public-bearing");
+bool shortLeg=args.Contains("short-leg");
+bool bearingMode=args.Contains("e88-to-161-public-bearing")||shortLeg;
 bool atSeaMode=bearingMode||args.Contains("e88-to-161-at-sea");
 bool mapMode=atSeaMode||args.Contains("e88-to-161-map");
 bool materialMode=mapMode||args.Contains("e88-to-180");
@@ -201,7 +202,12 @@ foreach(var (fleetPresent,preloaded187) in rumorMode ? new[]{(true,false)} : map
     {
         CheckMap("Port");
         if(s.Pending.Screen==ScreenId.TownSceneView){Send(new EnterFacility(3));Drain();}
-        if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==54){Check(s.AnswerYesNo(false).Accepted,"decline optional refill");Drain();}
+        if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId is 54 or 958){
+          uint refillTime=w.WorldTick, beforeRefill=w.Forces[player].TreasuryGold;
+          Console.WriteLine("PUBLIC refill offer: "+s.Pending.Text);
+          Check(s.AnswerYesNo(args.Contains("refill")).Accepted,"public refill decision");Drain();
+          Console.WriteLine($"PUBLIC refill settled cash {beforeRefill}->{w.Forces[player].TreasuryGold}, time {refillTime}->{w.WorldTick}.");
+        }
         if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==962){Check(s.AnswerYesNo(false).Accepted,"keep ratio");Drain();}
         Check(s.Pending.Screen==ScreenId.PierMenu,"public pier departure after E263");
         Send(new SelectPierMenu(0));Drain();Send(new SelectDepartMenu(0));Drain();
@@ -223,6 +229,46 @@ foreach(var (fleetPresent,preloaded187) in rumorMode ? new[]{(true,false)} : map
         Console.WriteLine($"PUBLIC BEARING: chart {chart!.BaseMapFrame}; own marker ({marker!.X},{marker.Y}); map#161 marker ({target.MapX},{target.MapY}); delta ({target.MapX-marker.X},{target.MapY-marker.Y}); route polylines={chart.Routes.Count}, public ports={chart.Ports.Count}.");
         Send(new CloseRouteMap());Drain();
         Check(s.Pending.Screen==ScreenId.OceanSceneView&&w.WorldTick==beforeChart,"public chart closed without time; no sailing/search");
+        if(shortLeg){
+            var line=chart.Routes.Single(r=>r.RouteId==160);
+            int cx=marker.X+8,cy=marker.Y+8;
+            Check(line.Points[0]==(cx,cy),"line160 starts at center of displayed own port marker");
+            var next=line.Points[1];
+            int h=(int)Math.Round(Math.Atan2((next.X-cx)*region!.Width/608.0,-(next.Y-cy)*region.Height/400.0)*128/Math.PI)&255;
+            (int W,int F)[] Supplies(){
+                Send(new OpenInfo());Drain();Send(new ChooseMenuItem(1));Drain();
+                var panel=s.Screen.Panel as FleetInfoPanel;
+                Check(panel!=null,"public Fleet Info details");
+                var res=panel!.Ships.Select(q=>(q.Water,q.Food)).ToArray();
+                Console.WriteLine("public individual stores: "+string.Join(";",res));
+                Send(new PanelOp(PanelOpKind.Close));Drain();
+                Send(new ChooseMenuItem(7));Drain();
+                return res;
+            }
+            if(Supplies().Any(q=>q.W<=0||q.F<=0)){Console.WriteLine("STOP initial publicly observed per-ship shortage"); continue;}
+            Console.WriteLine($"First displayed leg: center ({cx},{cy}) to ({next.X},{next.Y}), heading {h}; max96 ticks, no angle sweep.");
+            int consecutiveStall=0;
+            for(int n=0;n<96;n++){
+                var v=s.Screen.Ocean;
+                if(v==null||s.Pending.Screen!=ScreenId.OceanSceneView){Console.WriteLine("STOP Ocean interrupted "+s.Pending.Screen);break;}
+                if(v.Water==0||v.Food==0){Console.WriteLine("STOP general shortfall");break;}
+                var t0=w.WorldTick;
+                var result=s.Submit(new SailStep(1,Heading:h));Drain();
+                if(!result.Accepted||s.Pending.Kind==PendingKind.YesNo||s.Pending.Screen!=ScreenId.OceanSceneView){Console.WriteLine($"STOP public boundary: {result.Reason} {s.Pending.Screen} {s.Pending.Text}");break;}
+                var nextView=s.Screen.Ocean!;
+                bool moved=nextView.FleetX!=v.FleetX||nextView.FleetY!=v.FleetY;
+                consecutiveStall=moved?0:consecutiveStall+1;
+                if(consecutiveStall>=8){Console.WriteLine($"STOP observed eight consecutive frames with no public displacement, t{w.WorldTick} (do not infer cause).");break;}
+                if(w.WorldTick/48>t0/48&&Supplies().Any(q=>q.W<=0||q.F<=0)){Console.WriteLine("STOP publicly observed per-ship shortage");break;}
+            }
+            if(s.Pending.Screen==ScreenId.OceanSceneView&&s.Pending.Kind!=PendingKind.YesNo){
+              Supplies();
+              Send(new OpenRouteMap());Drain(); if(s.Screen.RouteMap?.AreaId!=6){Send(new SwitchRouteMapArea(6));Drain();}
+              Console.WriteLine($"Leg ends t{w.WorldTick}, own marker {s.Screen.RouteMap?.Frame?.Fleet}, proof not searched.");
+              Send(new CloseRouteMap());Drain();
+            }
+            continue;
+        }
         Console.WriteLine($"PASS observable bearing only, no course flown/no exploration, t{beforeChart}->{w.WorldTick}.");
 
         HegemonyMapView CheckMap(string where)
