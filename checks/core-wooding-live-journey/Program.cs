@@ -777,9 +777,76 @@ WestHop(0,"倫敦",new[]{(20936,3992),(20472,3992),(20136,4280)}); Do(new EnterF
             Hop(61,"哈瓦那",new[]{(19352,4296),(16880,5688),(16816,5680),(11560,7160),(11288,7160),(10856,7416)},maneuver:true,maxTicks:8400,azores:true);
             Need(Have(192)&&Have(196),"Havana retains two true proofs");
             Log("Atlantic from two proofs to Havana");
+            if(args.Contains("--two-proof-newworld")) {
+            FundNewWorld(61,0);
+                WestHop(64,"牙買加",new[]{(10840,7400),(10616,7464),(10536,7576),(11432,8072),(11464,8040),(11480,8024)});
+                FundNewWorld(64,8);
+                if(gold.SeaAreaInfluence[6]>=1000)Console.WriteLine($"New World threshold seen at {{fleet.CurrentTownId}} t{{w.WorldTick}}");
+                WestHop(67,"波多韋羅",new[]{(11480,8040),(11096,8936),(11112,8952)});
+                FundNewWorld(67,8);
+                if(gold.SeaAreaInfluence[6]>=1000)Console.WriteLine($"New World threshold seen at {{fleet.CurrentTownId}} t{{w.WorldTick}}");
+                WestHop(68,"馬拉開波",new[]{(11128,8936),(12088,8568),(12136,8696),(12088,8744),(12072,8760)});
+                FundNewWorld(68,45);
+                if(gold.SeaAreaInfluence[6]>=1000)Console.WriteLine($"New World threshold seen at {{fleet.CurrentTownId}} t{{w.WorldTick}}");
+                WestHop(63,"聖約翰",new[]{(12088,8744),(12536,7880),(12648,7912),(12664,7928)});
+                FundNewWorld(63,45);
+                if(gold.SeaAreaInfluence[6]>=1000)Console.WriteLine($"New World threshold seen at {{fleet.CurrentTownId}} t{{w.WorldTick}}");
+                WestHop(62,"聖多明尼加",new[]{(12648,7912),(12488,7928),(12344,8040),(12296,7992),(12296,7976)});
+                FundNewWorld(62,8);
+                if(gold.SeaAreaInfluence[6]>=1000)Console.WriteLine($"New World threshold seen at {{fleet.CurrentTownId}} t{{w.WorldTick}}");
+                WestHop(61,"哈瓦那",new[]{(12280,7992),(11976,8088),(11688,7976),(11800,7736),(11224,7432),(10888,7384),(10872,7400),(10856,7416)});
+                if(gold.SeaAreaInfluence[6]>=1000)Console.WriteLine($"New World threshold seen at {{fleet.CurrentTownId}} t{{w.WorldTick}}");
+                WestHop(65,"委拉克路斯",new[]{(10840,7400),(9464,7752),(9320,7816),(9304,7832)});
+                FundNewWorld(65,8);
+                if(gold.SeaAreaInfluence[6]>=1000)Console.WriteLine($"New World threshold seen at {{fleet.CurrentTownId}} t{{w.WorldTick}}");
+                Do(new EnterFacility(4));
+                Console.WriteLine($"Veracruz E97 after the south loop: t{w.WorldTick}, region {gold.SeaAreaInfluence[6]}, played {s.PlayedEvents.Contains(97)}");
+                if(args.Contains("--newworld-map")) {
+                  Need(s.PlayedEvents.Contains(181),"Veracruz tavern E181");
+                  WestHop(67,"波多韋羅",new[]{(9320,7816),(10248,7544),(10472,7672),(11096,8936),(11112,8952)}); TavernStory(183);
+                  WestHop(63,"聖約翰",new[]{(11128,8936),(12600,7880),(12648,7912),(12664,7928)}); TavernStory(185);
+                  WestHop(65,"委拉克路斯",new[]{(12648,7912),(11896,7704),(11640,7848),(11176,7800),(10088,7528),(9320,7816),(9304,7832)}); TavernStory(187);
+                  if(!Have(173)){WestHop(67,"波多韋羅",new[]{(9320,7816),(10248,7544),(10472,7672),(11096,8936),(11112,8952)}); TavernStory(188);}
+                  Need(Have(173)&&Have(192)&&Have(196),"New World region map and preserved proofs");
+                  Log("New World #173 map in full two-proof journey");
+                  if(args.Contains("--newworld-material")) {
+                    WestHop(65,"委拉克路斯",new[]{(11096,8936),(10472,7672),(10248,7544),(9320,7816),(9304,7832)});
+                    Do(new EnterFacility(11));
+                    Need(Have(187)&&s.PlayedEvents.Contains(121)&&Have(192)&&Have(196),"Veracruz #187, two proofs retained");
+                    Log("New World #187 after map");
+                  }
+
+                }
+
+
+            }
         }
 
     }
+    }
+    void TavernStory(int ev)
+    {
+        Do(new EnterFacility(4));
+        for(int choices=0;choices<12 && s.Pending.Screen==ScreenId.EventChoiceMenu;choices++){
+            Console.WriteLine("NW OPTIONS: "+string.Join("|",s.Pending.MenuOptions!.Select(x=>x.Text))); var reply=s.Pending.MenuOptions!.FirstOrDefault(x=>x.Enabled&&x.Text=="朋友")??s.Pending.MenuOptions!.First(x=>x.Enabled);
+            Do(new ChooseMenuItem(reply.Index));
+        }
+        if(s.Pending.Screen==ScreenId.TavernMenu)Do(new SelectTavernMenu(4));
+        Console.WriteLine($"NW Tavern t{w.WorldTick} {fleet.CurrentTownId}; wanted {ev}, played {s.PlayedEvents.Contains(ev)}, #173 {Have(173)}. "+string.Join("|",s.DialogLog.TakeLast(7).Select(x=>x.Text)));
+        Need(s.PlayedEvents.Contains(ev),"correct tavern story");
+    }
+    void FundNewWorld(int port,int actions)
+    {
+        Need(fleet.CurrentTownId==port&&s.Pending.Screen==ScreenId.TownSceneView,"actual Caribbean port");
+        int owned()=>w.Towns[port].ForceShares.Where(x=>x.ForceId==w.PlayerForceId).Sum(x=>(int)x.SharePercent);
+        uint before=w.WorldTick;uint money=gold.TreasuryGold;int area=gold.SeaAreaInfluence[6];
+        GetEmptyShares(port);
+        if(owned()>=25 && actions>0)
+        {
+            RollGrowth(port,actions,false,6,1000);
+            RollGrowth(port,actions,true,6,1000);
+        }
+        Console.WriteLine($"New World {port}: t{before}->{w.WorldTick}, net gold {(long)money-gold.TreasuryGold}, influence {area}->{gold.SeaAreaInfluence[6]}, shares {owned()}%; diplomacy 18/19 {gold.DiplomaticStates[18]}/{gold.DiplomaticStates[19]}; E97 {s.PlayedEvents.Contains(97)}.");
     }
     void PrepAlex()
     {
@@ -1073,6 +1140,91 @@ void East197()
             Bridge(80,"阿鎮",new[]{(31224,9720),(30856,9352),(30792,9400)});
             Bridge(44,"錫蘭",new[]{(30856,9352),(29160,9352),(28856,9384),(28856,9256)});
             Bridge(42,"卡利亥特",new[]{(28456,9144),(28440,8853)});
+            if(args.Contains("--west-alex-full"))
+            {
+            Bridge(37,"摩加迪休",new[]{(25928,8536),(25832,8856),(25176,9800),(25016,9800)});
+            Bridge(36,"莫三比克",new[]{(24552,11640)});
+            Bridge(34,"索法拉",new[]{(24584,11864),(24016,12792),(23912,12784),(23896,12744)});
+            Do(new EnterFacility(5));Do(new SelectGuildMenu(0));
+            Console.WriteLine($"Sofala #166 home {w.Items[166].HomeTownId} flags {w.Items[166].Flags}; shop " + string.Join(",",s.Pending.ItemIds??[]));
+            if(s.Pending.ItemIds?.Contains(166)==true)
+            {
+                Do(new SelectItemSlot(166));Do(new ConfirmItemInfo()); var cash=gold.TreasuryGold;
+                Yes();Need(Have(166),"bought #166 at Sofala");
+                Console.WriteLine($"Sofala bought #166: t{w.WorldTick}, cash {cash-gold.TreasuryGold}");
+            }
+            if(s.Pending.Screen==ScreenId.ItemSelectView)Do(new CancelItemSelect());
+            if(s.Pending.Screen==ScreenId.GuildMenu)Do(new SelectGuildMenu(5));
+            if(Have(166))Do(new EnterFacility(9));
+            Need(Have(196)&&Have(197),"carried East and SEA milestones into Africa");
+            Console.WriteLine($"WEST CHECKPOINT t{w.WorldTick}: #166 {Have(166)}, ruin 11 {w.RuinStates[11]}, E154 {s.PlayedEvents.Contains(154)}");
+            
+            Need(Have(166)&&(w.RuinStates[11]&1)!=0,"Sofala checkpoint");
+            Bridge(35,"開普敦",new[]{(23768,13112),(23048,13816),(22168,13912),(22088,13832)});
+            Bridge(33,"盧安達",new[]{(21960,13832),(21160,11960),(21448,11064)});
+            Bridge(73,"聖多美",new[]{(20744,9976)});
+            Bridge(29,"聖喬治",new[]{(20440,9304)});
+            Do(new EnterFacility(11));
+            Console.WriteLine($"Saint George: t{w.WorldTick}, #176 {Have(176)}, #165 {Have(165)}, E107 {s.PlayedEvents.Contains(107)}, E117 {s.PlayedEvents.Contains(117)}, Africa {gold.SeaAreaInfluence[2]}; "+string.Join("|",s.DialogLog.TakeLast(5).Select(x=>x.Text)));
+            
+            if(args.Contains("--alex-light"))
+            {
+                Do(new EnterFacility(2));if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==947)Yes();
+                Do(new SelectShipyardMenu(1));
+                foreach(var id in fleet.ShipInstanceIds.Where(x=>x!=208).Skip(1).ToArray())
+                {
+                    int index=Array.FindIndex(s.Pending.ShipChoices?.ToArray()??[],x=>x.ShipId==id&&x.Enabled);
+                    Need(index>=0,"sell depleted escort before long westbound sailing");
+                    Do(new SelectShipSlot(index));Yes();
+                }
+                if(s.Pending.Screen==ScreenId.ShipSelectView)Do(new SelectShipSlot(-1));
+                Do(new SelectShipyardMenu(3));Do(new SelectShipSlot(0));
+                foreach(int slot in new[]{9,10,11,18})
+                {
+                    for(int n=0;n<8&&s.Screen.Remodel!.Rooms[slot]!=9;n++)Do(new RemodelAction(slot));
+                    Need(s.Screen.Remodel!.Rooms[slot]==9,"make flagship broadside into supplies for westbound legs");
+                }
+                Do(new ConfirmRemodel());if(s.Pending.Kind==PendingKind.YesNo)Yes();
+                if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
+                if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==947)Yes();
+                if(s.Pending.Screen==ScreenId.ShipyardMenu)Do(new SelectShipyardMenu(5));
+                ships=fleet.ShipInstanceIds.Where(i=>i!=208).Select(i=>w.Ships[i]).ToArray();
+                if(s.Pending.Screen==ScreenId.ShipSelectView)Do(new SelectShipSlot(-1));
+                if(s.Pending.Screen==ScreenId.ShipyardMenu)Do(new SelectShipyardMenu(5));
+                ELog("reverted expedition to single supply flagship");
+            }
+            Do(new EnterFacility(8));Do(new SelectInnMenu(1));Do(new SelectInnDaysMenu(args.Contains("--alex-rest-30")?2:1));
+            while(s.Pending.Kind==PendingKind.YesNo)Answer(s.Pending.MsgId!=99);
+            Do(new SelectInnMenu(2));Log("Saint George rest before long westbound leg");
+            Bridge(72,"希拉雷奧湟",new[]{(19864,9560),(19016,9560),(18488,9160),(18488,8968)});
+            Bridge(32,"綠角",new[]{(18136,8856),(18056,8376)});
+            Bridge(31,"拉斯帕馬斯",new[]{(18056,7824),(17792,7560),(18056,7288),(17792,7024),(18056,6824),(18152,6824)});
+            Bridge(13,"塞爾維亞",new[]{(19304,5976)});
+            Bridge(12,"休達",new[]{(19248,6016),(19336,6016),(19384,6040)});
+            Bridge(27,"阿爾及爾",new[]{(20328,5896)});
+            PrepAlex();
+            Bridge(28,"突尼斯",new[]{(20456,5800),(21160,5784),(21144,5880)});
+            Bridge(17,"西拉庫薩",new[]{(21320,5848),(21656,5976),(21736,5880),(21704,5880)});
+            Bridge(20,"克里特",new[]{(22360,6008),(22648,5976),(22808,6056)});
+            Bridge(25,"亞力山卓",new[]{(22872,6008),(23448,6472)});
+            PrepAlex();
+            Do(new EnterFacility(9));
+            foreach(string want in new[]{"三個全都明白","2","8","34"})
+            {
+                var opt=s.Pending.MenuOptions?.Where(x=>x.Enabled&&x.Text.Normalize(System.Text.NormalizationForm.FormKC).Contains(want,StringComparison.Ordinal)).ToArray();
+                Need(s.Pending.Screen==ScreenId.EventChoiceMenu&&opt?.Length==1,$"Alexandria answer {want}");
+                Do(new ChooseMenuItem(opt![0].Index));
+            }
+            Need(w.Persons[37].ForceId==w.PlayerForceId&&Have(175)&&s.PlayedEvents.Contains(254),"Alexandria #37/#175");
+            Log("Alexandria #37 and #175; #166 held for Indian Ocean");
+            void PrepAlex()
+            {
+                if(s.PlayedEvents.Contains(253))return;
+                Do(new EnterFacility(4));
+                if(s.Pending.Screen==ScreenId.TavernMenu)Do(new SelectTavernMenu(4));
+                Console.WriteLine($"E253={s.PlayedEvents.Contains(253)} at {fleet.CurrentTownId} t{w.WorldTick}");
+            }
+            }
         }
 
 
@@ -1254,14 +1406,14 @@ void FundAfrica(int id)
     Console.WriteLine($"AFRICA FUND {id}: t{tick}->{w.WorldTick}, cash {cash}->{gold.TreasuryGold}, paid {publicCost}, inf {start}->{Before()}, own {Owned()}, E/M {town.EconomyDev}/{town.MilitaryDev}, pools {town.EconomyInvestAccum}/{town.MilitaryInvestAccum}, E189 {s.PlayedEvents.Contains(189)}, {s.Pending.Screen}");
 }
 
-void RollGrowth(int id,int days,bool commercial=false)
+void RollGrowth(int id,int days,bool commercial=false,int area=4,int threshold=2000)
 {
     var port=w.Towns[id]; int Dev()=>commercial?port.EconomyDev:port.MilitaryDev;
     uint Pool()=>commercial?port.EconomyInvestAccum:port.MilitaryInvestAccum;
     var initial=Dev();uint dt=w.WorldTick, paid=0;
-    int prior=gold.SeaAreaInfluence[4];
+    int prior=gold.SeaAreaInfluence[area];
     Do(new EnterFacility(commercial?1:7));Need(s.Pending.Screen==(commercial?ScreenId.TradeMenu:ScreenId.PalaceMenu),"investment menu open");
-    for(int n=0;n<days&&gold.SeaAreaInfluence[4]<2000;n++)
+    for(int n=0;n<days&&gold.SeaAreaInfluence[area]<threshold;n++)
     {
         if(commercial)Do(new SelectTradeMenu(1));else Do(new ChooseMenuItem(1));
         Need(s.Pending.Kind==PendingKind.Amount&&s.Pending.Step>0,"fund quote");
@@ -1272,7 +1424,7 @@ void RollGrowth(int id,int days,bool commercial=false)
     }
     if(commercial&&s.Pending.Screen==ScreenId.TradeMenu)Do(new SelectTradeMenu(3));
     else if(s.Pending.Screen==ScreenId.PalaceMenu)Do(new ChooseMenuItem(7));
-    Console.WriteLine($"Growth at {id}: t{dt}->{w.WorldTick}, paid {paid}; {(commercial?"eco":"mil")} {initial}->{Dev()}, pool {Pool()}; SEA {prior}->{gold.SeaAreaInfluence[4]}");
+    Console.WriteLine($"Growth at {id}: t{dt}->{w.WorldTick}, paid {paid}; {(commercial?"eco":"mil")} {initial}->{Dev()}, pool {Pool()}; area {area}: {prior}->{gold.SeaAreaInfluence[area]}");
 }
 
 void AutoHop(int id,string name)
