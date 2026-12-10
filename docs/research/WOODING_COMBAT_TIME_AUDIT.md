@@ -1,0 +1,52 @@
+# 伍丁首次通關時間帳：戰鬥、回港、補員
+
+以已發布的 [同局七證完成帶](WOODING_FIRST_CLEAR.md) 重跑。只增加時鐘觀測，不增加、更換或跳過任何動作；重跑仍 t180561、E114、標題與伍丁通關位元。入戰可操作畫面開始，到返回一般場景為止；交戰前航行不算在內。按是否有城鎮交戰目標與敵方實載艦分開記，不重複算白刃或單挑。48 ticks 是一遊戲日。
+
+| 範圍 | 次數 | ticks | 遊戲日 |
+|---|---:|---:|---:|
+| 海戰（含勝、敗及撤退） | 23 | 5,412 | 112.75 |
+| 港戰 | 8 | 2,351 | 48.98 |
+| 只將海戰時鐘設為零，其他原樣 | | 175,149 | 3,648.94 |
+| 海戰與港戰時鐘均設為零，其他原樣 | | 172,798 | 3,599.96 |
+
+後兩行只是同一條帶的帳面對照，不是另一場打完的成績，也不是全局理論最短。提前到港會改 NPC／風況／月結；更重要的是，省略戰鬥動作會拿不到真劇情結果。伍丁的佐伯勝利（E6）是真材料 #188 必經；巴夏 #182 另有伊斯坦堡 E112 的解散／臣服分支，未實跑出這個替代。
+
+- **敗局與後段不要混在一起。** 成功帶中可核 W2=1 的海戰 t96966→97120，154 ticks（3.21日）。其後到克里特 t97617 的 497 ticks（10.35日）含另一次港戰376和正常航行，不能全說是因戰敗耽誤。要用無敗對照才能量淨成本。
+- **打贏也可有巨額戰損。** 最後一場海戰 t146559→146861；到港 t147057 只剩22人，返岸196 ticks（4.08日）。t148545→148785 公開募集補到525人，240 ticks（5日）。中間的投資、停戰、改艙及計謀不同於補員。
+- **路線遠大於戰鬥調快。** 既有帶 t121165 材料 #187→t149670 E88 593.85日；同一局可辨識的東南亞／非洲投資與週期共367日，都不是海戰或補員。先集中試改買股、外交、補給與進港順序，保留劇情硬仗。
+
+## 戰鬥時鐘節錄
+
+```text
+TIME AUDIT END 1 Sea 26225 27448 1223 outcomes 0/4 OceanSceneView
+TIME AUDIT END 2 Sea 54768 54795 27 outcomes 2/197 OceanSceneView
+TIME AUDIT END 3 Port 61375 61487 112 outcomes  OceanSceneView
+TIME AUDIT END 4 Port 62722 62777 55 outcomes  OceanSceneView
+TIME AUDIT END 5 Port 63056 63231 175 outcomes  OceanSceneView
+TIME AUDIT END 6 Port 63264 63323 59 outcomes  OceanSceneView
+TIME AUDIT END 7 Port 63567 63753 186 outcomes  OceanSceneView
+TIME AUDIT END 8 Sea 64766 64879 113 outcomes 0/47 OceanSceneView
+TIME AUDIT END 9 Sea 65667 66080 413 outcomes 0/59 OceanSceneView
+TIME AUDIT END 10 Sea 84096 84691 595 outcomes 2/197 OceanSceneView
+TIME AUDIT END 11 Sea 96562 96789 227 outcomes 0/44 OceanSceneView
+TIME AUDIT END 12 Sea 96966 97120 154 outcomes 1/65 OceanSceneView
+TIME AUDIT END 13 Port 97122 97498 376 outcomes  OceanSceneView
+TIME AUDIT END 14 Sea 117396 117643 247 outcomes 0/54 OceanSceneView
+TIME AUDIT END 15 Port 125019 125884 865 outcomes  OceanSceneView
+TIME AUDIT END 16 Sea 125895 125944 49 outcomes 2/73 OceanSceneView
+TIME AUDIT END 17 Sea 127029 127177 148 outcomes 0/73 OceanSceneView
+TIME AUDIT END 18 Sea 132052 132245 193 outcomes 0/73 OceanSceneView
+TIME AUDIT END 19 Port 135846 136369 523 outcomes  OceanSceneView
+TIME AUDIT END 20 Sea 136773 136996 223 outcomes 0/54 OceanSceneView
+TIME AUDIT END 21 Sea 137355 137515 160 outcomes 0/54 OceanSceneView
+TIME AUDIT END 22 Sea 138028 138184 156 outcomes 0/54 OceanSceneView
+TIME AUDIT END 23 Sea 139123 139559 436 outcomes 3/70 OceanSceneView
+TIME AUDIT END 24 Sea 140208 140260 52 outcomes 2/197 OceanSceneView
+TIME AUDIT END 25 Sea 143016 143321 305 outcomes 0/70 OceanSceneView
+TIME AUDIT END 26 Sea 145769 145941 172 outcomes 0/54 OceanSceneView
+TIME AUDIT END 27 Sea 146559 146861 302 outcomes 0/54 OceanSceneView
+TIME AUDIT END 28 Sea 170389 170413 24 outcomes 2/30 OceanSceneView
+TIME AUDIT END 29 Sea 172399 172468 69 outcomes 2/30 OceanSceneView
+TIME AUDIT END 30 Sea 173073 173127 54 outcomes 2/30 OceanSceneView
+TIME AUDIT END 31 Sea 174102 174172 70 outcomes 2/30 OceanSceneView
+```
