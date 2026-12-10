@@ -87,7 +87,8 @@ bool asiaSaekiMap=modeArg=="legal-east-seoul-saeki-map";
 bool asiaSeoul=asiaSaekiMap||asiaSeoulGate||asiaMacau||asiaReturn||modeArg=="legal-east-seoul";
 bool asia=asiaSeoul||modeArg is "legal-east-aceh" or "legal-east-brunei";
 bool asiaBrunei=asiaSeoul||modeArg=="legal-east-brunei";
-bool earlyE225Rest=modeArg=="legal-east-e225-alexandria-rest";
+bool earlyE225Recovery=modeArg=="legal-east-e225-las-palmas-recovery";
+bool earlyE225Rest=earlyE225Recovery||modeArg=="legal-east-e225-alexandria-rest";
 bool earlyE225Alex=earlyE225Rest||modeArg=="legal-east-e225-alexandria";
 bool earlyE225=earlyE225Alex||modeArg=="legal-east-e225-socotra";
 bool earlyE225Control=modeArg=="legal-east-e225-socotra-control";
@@ -339,6 +340,32 @@ foreach(bool buy in new[]{false,true})
             !s.PlayedEvents.Contains(254) && w.Persons[37].ForceId!=w.PlayerForceId)
         {
             Console.WriteLine("PASS E225 Sofala rest first safety stop: real Las Palmas dock at t19231, 58 crew, water/food 113/106, fatigue 80, treasury 121740. E225 and #167/#176/#184 retained; no #37 or E254.");
+            if(earlyE225Recovery)
+            {
+                Rest(s);
+                if(w.WorldTick!=19711||gold.TreasuryGold!=121730||fleet.Fatigue!=0||ships.Sum(x=>x.SailorCount)!=58)
+                    throw new InvalidOperationException("One public inn rest did not match real anchor.");
+                Send(s,new EnterFacility(4));Drain(s);
+                if(s.Pending.Screen!=ScreenId.TavernMenu)throw new InvalidOperationException("Expected public tavern.");
+                Send(s,new SelectTavernMenu(2));Drain(s);
+                if(s.Pending.Kind!=PendingKind.YesNo||s.Pending.MsgId!=1053)throw new InvalidOperationException("Expected a single lawful crew quote.");
+                Yes(s);
+                if(s.Pending.Kind==PendingKind.YesNo&&s.Screen.CrewAlloc==null){if(!s.AnswerYesNo(false).Accepted)throw new InvalidOperationException("Could not decline more recruiting.");Drain(s);}
+                var alloc=s.Screen.CrewAlloc??throw new InvalidOperationException("No visible crew assignment.");
+                if(alloc.Target!=72||alloc.Unassigned!=14||alloc.Rows[2].Count!=17)
+                    throw new InvalidOperationException("The public count did not match the previously measured recruitment.");
+                Send(s,new AdjustCrewAlloc(2,31));Drain(s);Send(s,new ConfirmCrewAlloc());Drain(s);
+                if(s.Pending.Kind==PendingKind.YesNo)Yes(s);
+                if(s.Pending.Screen==ScreenId.TavernMenu){Send(s,new SelectTavernMenu(4));Drain(s);}
+                if(w.WorldTick!=19759||gold.TreasuryGold!=121029||!ships.Select(x=>(int)x.SailorCount).SequenceEqual(new[]{19,22,31})||
+                   fleet.Fatigue!=0||ships.Sum(x=>x.Water)!=113||ships.Sum(x=>x.Food)!=106||
+                   !new[]{167,176,184}.All(x=>(w.Items[x].Flags&4)!=0)||!s.PlayedEvents.Contains(225)||s.PlayedEvents.Contains(254))
+                    throw new InvalidOperationException("The bounded town recovery differs from the measured state.");
+                Send(s,new EnterFacility(3));Drain(s);
+                if(s.Pending.Kind!=PendingKind.YesNo||s.Pending.MsgId!=54||w.WorldTick!=19759||gold.TreasuryGold!=121029)
+                    throw new InvalidOperationException("Expected refill quote only.");
+                Console.WriteLine($"PASS recovery t19759, 72 crew, gold121029, W/F113/106, fatigue0; publicly quoted {s.Pending.Text}; no payment or departure.");
+            }
         }
         catch(InvalidOperationException)
         {

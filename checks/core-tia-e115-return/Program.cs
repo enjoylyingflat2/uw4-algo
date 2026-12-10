@@ -102,7 +102,7 @@ Console.WriteLine($"Portobelo final tick {w.WorldTick}, cash {pf.TreasuryGold}, 
 bool viaHavana=args.Contains("veracruz-via-havana");
 bool veracruz=viaHavana||args.Contains("veracruz-first-gate");
 bool investHome=args.Contains("portobelo-commercial20");
-if(args.Contains("ruin21")||veracruz||investHome||args.Contains("st-john"))
+if(args.Contains("ruin21")||veracruz||investHome||(args.Contains("st-john")||args.Contains("st-john-live-icon")))
 {
    Check(w.WorldTick==641 && pf.TreasuryGold==48908 && (w.RuinStates[21]&1)==0&&s.Pending.Screen==ScreenId.TownSceneView,"untouched real homeport fixture");
    uint tick=w.WorldTick, cash=pf.TreasuryGold;
@@ -115,7 +115,7 @@ if(args.Contains("ruin21")||veracruz||investHome||args.Contains("st-john"))
       Check(found.area==71&&found.total==71&&w.WorldTick==tick&&pf.TreasuryGold==cash,"zero-cost first discovery +30");
       Check(!new[]{147,148,32}.Any(s.PlayedEvents.Contains),"did not trigger unrelated material or E32");
       Console.WriteLine($"Public #21 discovered; regional/world {after.area}/{after.total}->{found.area}/{found.total}; tick {tick}->{w.WorldTick}; gold {cash}->{pf.TreasuryGold}; E147/148/32 all false.");
-      if(args.Contains("st-john"))
+      if((args.Contains("st-john")||args.Contains("st-john-live-icon")))
       {
         Do(new OpenRouteMap());Drain();
         if(s.Screen.RouteMap!.AreaId!=6){Do(new SwitchRouteMapArea(6));Drain();}
@@ -130,7 +130,7 @@ if(args.Contains("ruin21")||veracruz||investHome||args.Contains("st-john"))
         if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==54){Check(s.AnswerYesNo(true).Accepted,"normal refill");Drain();}
         if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==962){Check(s.AnswerYesNo(false).Accepted,"unchanged ratio");Drain();}
         Do(new SelectPierMenu(0));Drain();Do(new SelectDepartMenu(0));Drain();
-        bool berth=Leg(63,"聖約翰",path,true);
+        bool berth=Leg(63,"聖約翰",path,true,args.Contains("st-john-live-icon"));
         var f=w.Fleets[w.PlayerFleetId];var h=w.Ships[f.ShipInstanceIds[0]];
         Console.WriteLine($"#157 result berth {berth}, town {f.CurrentTownId}, t{w.WorldTick}, W/F {h.Water}/{h.Food}, C {h.SailorCount}, fatigue {f.Fatigue}, treasury {pf.TreasuryGold}; {s.Pending.Screen}, E32={s.PlayedEvents.Contains(32)}.");
         Check(!berth&&f.CurrentTownId==67&&w.WorldTick==1242&&h.Water==162&&h.Food==160&&h.SailorCount==31&&f.Fatigue==13&&pf.TreasuryGold==48884&&!s.PlayedEvents.Contains(32),"actual safe stop before Saint John, not docked");
@@ -249,8 +249,9 @@ void ReportStop(string label)
     var o=s.Screen.Ocean; var fleet=w.Fleets[w.PlayerFleetId];
     Console.WriteLine($"{label}: first stop t{w.WorldTick}, screen {s.Pending.Screen}, x/y {o?.FleetX}/{o?.FleetY}, last dock {fleet.CurrentTownId}, navigation {fleet.NavigationFlags}; stores {o?.Water}/{o?.Food}, fatigue {o?.Fatigue}, gold {pf.TreasuryGold}, Jamaica {Share(w,64)}, E32 {s.PlayedEvents.Contains(32)}");
 }
-bool Leg(int dest,string name,(int X,int Y)[] path,bool bounded=false)
+bool Leg(int dest,string name,(int X,int Y)[] path,bool bounded=false,bool liveIcon=false)
 {
+ uint? firstIcon=null;
  int i=0, lastPhase=-1; uint bestAt=w.WorldTick; double best=double.MaxValue;
  for(int n=0;n<(dest is 61 or 65?3000:1900);n++)
  {
@@ -265,7 +266,12 @@ bool Leg(int dest,string name,(int X,int Y)[] path,bool bounded=false)
      double d=Math.Sqrt(Math.Pow(p.X-v.FleetX,2)+Math.Pow(p.Y-v.FleetY,2));
      if(d+16<best){best=d;bestAt=w.WorldTick;}
      if(v.Water<35||v.Food<35||v.Fatigue>=80||w.WorldTick-bestAt>=96||n>=900)
-     {Console.WriteLine($"#157 bounded stop phase {i}, stall {w.WorldTick-bestAt}, W/F{v.Water}/{v.Food}, fatigue{v.Fatigue}");return false;}
+     {if(liveIcon&&firstIcon!=1143)throw new InvalidOperationException("Expected first live icon at t1143 in this mode.");Console.WriteLine($"#157 bounded stop phase {i}, stall {w.WorldTick-bestAt}, W/F{v.Water}/{v.Food}, fatigue{v.Fatigue}, first visible target icon {firstIcon}.");return false;}
+   }
+   if(liveIcon&&i==path.Length-1&&v.Scene is {} scene&&scene.GroundIcons.FirstOrDefault(x=>x.TownId==dest) is {} icon)
+   {
+       firstIcon??=w.WorldTick;
+       p=scene.TexelToWorld(icon.Left+16,icon.Top+16);
    }
    int heading=(int)Math.Round(Math.Atan2(p.X-v.FleetX,-(p.Y-v.FleetY))*128/Math.PI)&255;
    bool turn=Math.Abs(Signed(heading-v.Heading))>=12;
