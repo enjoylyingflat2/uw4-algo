@@ -334,6 +334,45 @@ void ObserveAndReachMaracaibo()
  if(f.CurrentTownId!=dest||s.Pending.Screen!=ScreenId.TownSceneView||(f.NavigationFlags&8)!=0){Console.WriteLine("No new genuine berth.");return;}
  var infl=PublicInfluence();
  Console.WriteLine($"PASS new named Maracaibo: t{tick}->{w.WorldTick}, cash {cash}->{pf.TreasuryGold}, E32={s.PlayedEvents.Contains(32)}, world influence 84->{infl.total}, own share {Share(w,dest)}, crew {ship.SailorCount}; no new payment or onward route.");
+ if(args.Contains("public-personnel"))
+ {
+  Check(w.WorldTick==1016&&pf.TreasuryGold==47884&&f.CurrentTownId==68&&infl.total==84&&ship.SailorCount==31,"exact current Maracaibo berth");
+  const int room=7;
+  uint start=w.WorldTick,c0=pf.TreasuryGold;
+  var before=w.FlagshipCabinPersonIds.ToArray();
+  Do(new OpenDeck());Drain();
+  Do(new DeckOp(DeckOpKind.Slot,room));Drain();
+  var recommendation=s.Screen.Panel as RecommendPanel;
+  Console.WriteLine($"Maracaibo public slot7 recommendation shown={recommendation is not null}, UI {s.Pending.Screen}, threshold {recommendation?.Threshold}; qualified={string.Join(';',recommendation?.Candidates.Select(c=>$"{c.PersonId}/{c.Value}/{c.Assigned}")??Array.Empty<string>())}.");
+  if(recommendation is not null)Do(new PanelOp(PanelOpKind.Cancel));
+  else if(s.Pending.Screen!=ScreenId.DeckView)throw new InvalidOperationException($"Unknown public panel: {s.Pending.Screen}.");
+  Drain();
+  Do(new DeckOp(DeckOpKind.Leave));Drain();
+  Check(s.Pending.Screen==ScreenId.TownSceneView&&w.FlagshipCabinPersonIds.SequenceEqual(before),"read-only captain/roster unchanged");
+  Do(new EnterFacility(3));Drain();
+  for(int n=0;n<3&&s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId is 54 or 962;n++){Check(s.AnswerYesNo(false).Accepted,"decline optional resupply or ratio");Drain();}
+  Check(s.Pending.Screen==ScreenId.PierMenu,"ordinary public pier");
+  Do(new SelectPierMenu(0));Drain();Do(new SelectDepartMenu(1));Drain();
+  var pick=s.Screen.RouteMap?.Frame?.Picks.FirstOrDefault(x=>x.TownId==67);
+  Console.WriteLine($"#159 from #68 public auto target #67 present {pick is not null} enabled {pick?.Enabled} named {pick?.Tooltip.Contains("波多韋羅")}; existing measurement occupant {before[7]}, captain occupant {before[14]}. No target selected.");
+  Do(new CloseAutoSailTarget());Drain();Check(s.Pending.Screen==ScreenId.PierMenu,"stay in pier after cancelling auto");
+  Do(new SelectPierMenu(3));Drain();Check(s.Pending.Screen==ScreenId.TownSceneView,"still same town");
+  if(recommendation?.Candidates.Any(c=>!c.Assigned&&c.Value>=recommendation.Threshold)!=true||pick?.Enabled!=true){
+     Do(new OpenRouteMap());Drain();Do(new SwitchRouteMapArea(6));Drain();
+     var ff2=s.Screen.RouteMap!.Frame!;
+     var x=ff2.Ports.SingleOrDefault(v=>v.TownId==68);var y=ff2.Ports.SingleOrDefault(v=>v.TownId==71);
+     var l=ff2.Routes.SingleOrDefault(v=>v.RouteId==92);
+     bool V((int X,int Y) p)=>p.X is >=16 and <624&&p.Y is >=64 and <464&&!ff2.Fog.Any(r=>p.X>=r.X&&p.X<r.X+r.W&&p.Y>=r.Y&&p.Y<r.Y+r.H);
+     int Dist((int X,int Y) p,int x1,int y1)=>Math.Abs(p.X-x1)+Math.Abs(p.Y-y1);
+     bool centered=l is {Points.Count:>=2}&&x is not null&&y is not null&&
+        ((Dist(l.Points[0],x.X+8,x.Y+8)<=3&&Dist(l.Points[^1],y.X+8,y.Y+8)<=3)||(Dist(l.Points[^1],x.X+8,x.Y+8)<=3&&Dist(l.Points[0],y.X+8,y.Y+8)<=3));
+     Console.WriteLine($"Public #92 points {l?.Points.Count}, all visible {l is not null&&l.Points.All(V)}, centered endpoints {centered}, origin {x?.Tooltip}, destination {y?.Tooltip}.");
+     Do(new CloseRouteMap());Drain();
+  }
+  Check(w.WorldTick==start&&pf.TreasuryGold==c0&&f.CurrentTownId==68&&(f.NavigationFlags&8)==0&&w.FlagshipCabinPersonIds.SequenceEqual(before),"no time/cash/travel/assignment");
+  Console.WriteLine($"STOP t{w.WorldTick}, cash{pf.TreasuryGold}, crew{ship.SailorCount}, at Maracaibo; no assignment/expense/departure.");
+  return;
+ }
  if(!args.Contains("quote-pearl"))return;
  Check(w.WorldTick==1016&&pf.TreasuryGold==47884&&f.CurrentTownId==68&&infl.total==84&&ship.SailorCount==31,"exact current Maracaibo berth");
  uint quoteTick=w.WorldTick, quoteCash=pf.TreasuryGold;
