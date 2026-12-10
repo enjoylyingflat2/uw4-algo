@@ -542,8 +542,10 @@ void WestAfterProof()
     WestHop(42,"卡利亥特",new[]{(28456,9144),(28440,8853)});
     WestHop(37,"摩加迪休",new[]{(25928,8536),(25832,8856),(25176,9800),(25016,9800)});
     FundAfrica(37);
+    if(args.Contains("--early-africa-2k"))GrowProofPort(37,34);
     WestHop(36,"莫三比克",new[]{(24552,11640)});
     FundAfrica(36);
+    if(args.Contains("--early-africa-2k"))GrowProofPort(36,28);
     WestHop(34,"索法拉",new[]{(24584,11864),(24016,12792),(23912,12784),(23896,12744)});
     FundAfrica(34);
     Do(new EnterFacility(5));Do(new SelectGuildMenu(0));
@@ -565,6 +567,14 @@ void WestAfterProof()
     FundAfrica(35);
     WestHop(33,"盧安達",new[]{(21960,13832),(21160,11960),(21448,11064)});
     FundAfrica(33);
+    if(args.Contains("--early-africa-2k")){
+        GrowProofPort(33,36);
+        if(!s.PlayedEvents.Contains(189)&&gold.SeaAreaInfluence[2]>=1000)
+        {
+            Do(new EnterFacility(3));while(s.Pending.Kind==PendingKind.YesNo)Answer(false);
+            if(s.Pending.Screen==ScreenId.PierMenu)Do(new SelectPierMenu(3));
+        }
+    }
     WestHop(73,"聖多美",new[]{(20744,9976)});
     FundAfrica(73);
     WestHop(29,"聖喬治",new[]{(20440,9304)});
@@ -609,6 +619,69 @@ void WestAfterProof()
             Do(new EnterFacility(11));if(s.Pending.Screen!=ScreenId.TownSceneView)Do(new LeaveFacility());
             Console.WriteLine($"MASK SAINT GEORGE t{w.WorldTick}: E196 {s.PlayedEvents.Contains(196)}, #165 {Have(165)}, ruin10 {w.RuinStates[10]}, #176 {Have(176)}, E117 {s.PlayedEvents.Contains(117)}.");
             Need(Have(176),"Africa first material obtained");
+            if(args.Contains("--fund-africa-proof"))
+            {
+                if(!args.Contains("--early-africa-2k"))GrowProofPort(29,22);
+                if(args.Contains("--africa-escort"))ArmAfricaEscort();
+                WestHop(73,"聖多美",new[]{(20744,9976)});GrowProofPort(73,24);
+                WestHop(33,"盧安達",new[]{(21448,11064)});GrowProofPort(33,36);
+                TriggerAfricaGate();
+                if(args.Contains("--africa-escort"))AutoHop(35,"開普敦");
+                else WestHop(35,"開普敦",new[]{(21160,11960),(21960,13832),(22088,13832)});
+                GrowProofPort(35,30);
+                TriggerAfricaGate();
+                Console.WriteLine($"CAPE pre-Sofala E124 {s.PlayedEvents.Contains(124)}; auto candidates {string.Join("/",w.FlagshipCabinPersonIds)}; Cape/Sofala shares {string.Join(";",new[]{35,34}.Select(i=>string.Join(",",w.Towns[i].ForceShares.Select(f=>$"{f.ForceId}:{f.SharePercent}"))))}"); RestoreEnergy(); Hop(34,"索法拉",new[]{(22080,14070),(22400,14150),(23048,13816),(23768,13112),(23912,12784),(23896,12744)},maneuver:true,maxTicks:6500);
+                if(!s.PlayedEvents.Contains(124))
+                {
+                    WestHop(36,"莫三比克",new[]{(23912,12784),(24016,12792),(24584,11864),(24552,11640)});
+                    GrowProofPort(36,36);
+                    TriggerAfricaGate();
+                    WestHop(34,"索法拉",new[]{(24584,11864),(24016,12792),(23912,12784),(23896,12744)});
+                }
+                Need(s.PlayedEvents.Contains(124),"current Africa 2000 E124");
+                Do(new EnterFacility(9));Need(Have(183),"Sofala E221 #183");
+                if(s.Pending.Screen!=ScreenId.TownSceneView)Do(new LeaveFacility());
+                Do(new EnterFacility(3));while(s.Pending.Kind==PendingKind.YesNo)Answer(false);
+                if(s.Pending.Screen==ScreenId.PierMenu)Do(new SelectPierMenu(3));
+                Need(Have(157)&&s.PlayedEvents.Contains(257),"Africa chart #157");
+                Console.WriteLine($"AFRICA MAP t{w.WorldTick}, E221 {s.PlayedEvents.Contains(221)}, E257 {s.PlayedEvents.Contains(257)}, #157 {Have(157)}.");
+                WestHop(35,"開普敦",new[]{(23768,13112),(23048,13816),(22168,13912),(22088,13832)});
+                WestHop(33,"盧安達",new[]{(21960,13832),(21160,11960),(21448,11064)});
+                WestHop(73,"聖多美",new[]{(20744,9976)});
+                WestHop(29,"聖喬治",new[]{(20440,9304)});
+                WestHop(72,"希拉雷奧湟",new[]{(19864,9560),(19016,9560),(18488,9160),(18488,8968)});
+                Do(new EnterFacility(3));if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==54)Yes();
+                Do(new SelectPierMenu(0));Do(new SelectDepartMenu(0));
+                for(int n=0;n<1500;n++)
+                {
+                    var o=s.Screen.Ocean!;Need(o!=null&&o.Water>0&&o.Food>0,"African map coastal approach");
+                    int dx=o!.FleetX-18408,dy=o.FleetY-8872;
+                    if(dx*dx+dy*dy<=28*28)
+                    {
+                        Do(new OpenExplore());Need(s.AnswerYesNo(true).Accepted,"search Africa");
+                        int found=-1;
+                        for(int j=0;s.Pending.Kind==PendingKind.EventDialog&&j<150;j++)
+                        {
+                            if(s.Screen.FoundItem!=null)found=s.Screen.FoundItem.ItemId;
+                            Need(s.Submit(new AdvanceDialog()).Accepted,"Africa search dialogue");
+                        }
+                        Need(Have(194)&&Have(196)&&found==194,"Africa true proof and Southeast Asia proof retained");
+                        Need(Have(196),"retained Southeast Asia proof");
+                        Console.WriteLine($"AFRICA TRUE PROOF #194 t{w.WorldTick}, FoundItem {found}, owned 194={Have(194)} 196={Have(196)}, inf {gold.SeaAreaInfluence[2]}, E154 {s.PlayedEvents.Contains(154)}");
+                        return;
+                    }
+                    if(n%90==0)Console.WriteLine($"AFRICA SEARCH t{w.WorldTick}, {o.FleetX}/{o.FleetY}, d2={dx*dx+dy*dy}");
+                    bool northern=o.FleetX<18420||o.FleetY<8945;
+                    int h=(int)Math.Round(Math.Atan2(18408-o.FleetX,-((northern?8896:8975)-o.FleetY))*128/Math.PI)&255;
+                    bool turn=Math.Abs(Signed(h-o.Heading))>=12;
+                    if(o.HalfSail!=turn)Do(new ToggleHalfSail(turn));
+                    int trim=turn?64:Math.Clamp(Signed(o.WindAngle-h)/2,-40,40)/4*4,sail=Signed(o.SailAngle);
+                    if(trim!=sail)Do(new TurnSail(sail>trim?-4:4));
+                    Do(new SailStep(1,Heading:h));
+                    while(s.Pending.Kind==PendingKind.YesNo)Answer(false);
+                }
+                Need(false,"Africa coastal search timed out");
+            }
             return;
         }
         if(!args.Contains("--west-alexandria"))return;
@@ -1351,6 +1424,37 @@ void WarDeck54()
     Console.WriteLine($"WAR READY t{start}->{w.WorldTick}; net {(long)before-gold.TreasuryGold}; captain {w.FlagshipCabinPersonIds[14]}, gunner {w.FlagshipCabinPersonIds[18]}, helm {w.FlagshipCabinPersonIds[8]}, navigator {w.FlagshipCabinPersonIds[7]}; crew {h.SailorCount}/{available}, cannon {h.CannonId}, water/food {h.Water}/{h.Food}; E154 {s.PlayedEvents.Contains(154)}.");
 }
 
+void TriggerAfricaGate()
+{
+    if(s.PlayedEvents.Contains(124)||gold.SeaAreaInfluence[2]<2000)return;
+    Do(new EnterFacility(0));if(s.Pending.Screen==ScreenId.PlazaMenu)Do(new LeaveFacility());
+    Console.WriteLine($"AFRICA 2K port {fleet.CurrentTownId}, t{w.WorldTick} inf {gold.SeaAreaInfluence[2]}, E124 {s.PlayedEvents.Contains(124)}.");
+}
+void GrowProofPort(int id,int num)
+{
+    var town=w.Towns[id];var t=w.WorldTick;var prior=gold.SeaAreaInfluence[2];int paid=0;
+    foreach(bool eco in new[]{true,false})
+    {
+        if(gold.SeaAreaInfluence[2]>=2000)break;
+        Do(new EnterFacility(eco?1:7));
+        if(s.Pending.Screen!=(eco?ScreenId.TradeMenu:ScreenId.PalaceMenu))continue;
+        for(int n=0;n<num && gold.SeaAreaInfluence[2]<2000;n++)
+        {
+            int d=eco?town.EconomyDev:town.MilitaryDev;
+            uint p=eco?town.EconomyInvestAccum:town.MilitaryInvestAccum;
+            if(d>=9999 || p>=20*(10000-d)*(d/1000+10)/2)break;
+            if(eco)Do(new SelectTradeMenu(1));else Do(new ChooseMenuItem(1));
+            if(s.Pending.Kind!=PendingKind.Amount)break;
+            int fee=s.Pending.MaxAmount/s.Pending.Step*s.Pending.Step;
+            Do(new CommercialInvest(fee));paid+=fee;
+            if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
+        }
+        if(eco&&s.Pending.Screen==ScreenId.TradeMenu)Do(new SelectTradeMenu(3));
+        else if(s.Pending.Screen==ScreenId.PalaceMenu)Do(new ChooseMenuItem(7));
+    }
+    Console.WriteLine($"PROOF GROWTH {id} t{t}->{w.WorldTick}, paid {paid}, inf {prior}->{gold.SeaAreaInfluence[2]}, E/M {town.EconomyDev}/{town.MilitaryDev}, pools {town.EconomyInvestAccum}/{town.MilitaryInvestAccum}");
+}
+
 void FundAfrica(int id)
 {
     if(!args.Contains("--fund-africa"))return;
@@ -1437,6 +1541,18 @@ void AutoHop(int id,string name)
     Do(new ConfirmAutoSailMove());
     for(int i=0;i<2200&&(fleet.CurrentTownId!=id||(fleet.NavigationFlags&8)!=0);i++)
     {
+        if(id==35&&args.Contains("--africa-escort")&&s.Pending.Screen==ScreenId.NavalBattleView)
+        {
+            RunAfricaBattle();
+            if(fleet.CurrentTownId!=id && s.Screen.Ocean is not null)
+            {
+                var pts=new[]{(21160,11960),(21960,13832),(22088,13832)};
+                var ocean=s.Screen.Ocean;
+                var index=ocean.FleetY>=13100?1:0;
+                Hop(id,name,pts.Skip(index).ToArray(),maneuver:true,atSea:true,maxTicks:5500);
+                return;
+            }
+        }
         Do(new SailStep(1));
         if(s.Pending.Kind==PendingKind.YesNo)
         {
@@ -1585,6 +1701,145 @@ void GetEmptyShares(int id)
 bool Have(int id)=>(w.Items[id].Flags&4)!=0;
 void Need(bool condition,string tag)
 {if(!condition)throw new InvalidOperationException($"{tag}: t{s.World.WorldTick}, {s.Pending.Screen}/{s.Pending.Kind}/{s.Pending.MsgId} {s.Pending.Text}");}
+void ArmAfricaEscort()
+{
+    uint start=w.WorldTick;
+    var town=w.Towns[29]; var money=gold.TreasuryGold;
+    Do(new EnterFacility(7));
+    for(int n=0;n<40 && town.MilitaryDev<7000;n++)
+    {
+        Do(new ChooseMenuItem(1));Need(s.Pending.Kind==PendingKind.Amount,"Saint George arms quote");
+        Do(new CommercialInvest(s.Pending.MaxAmount/s.Pending.Step*s.Pending.Step));
+        if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
+    }
+    Do(new ChooseMenuItem(7));Need(town.MilitaryDev>=7000,"Saint George artillery development available");
+    Do(new EnterFacility(2));if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==947)Yes();
+    int count=4;
+    for(int i=0;i<count;i++)
+    {
+        Do(new SelectShipyardMenu(0));Do(new SelectShipyardBuyMenu(0));
+        int idx=s.Screen.ShipSelect!.Rows.Single(x=>x.ShipTypeId==4&&x.Enabled).Index;
+        Do(new SelectShipSlot(idx));Yes();Do(new ConfirmShipName($"伍丁護航{i+1}"));
+        if(s.Pending.Kind==PendingKind.YesNo)Yes();
+        if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
+        if(s.Pending.Screen==ScreenId.ShipyardBuyMenu)Do(new SelectShipyardBuyMenu(2));
+    }
+    ships=fleet.ShipInstanceIds.Where(i=>i!=208).Select(i=>w.Ships[i]).ToArray();
+    Need(ships.Length==count+1,"named new escorts activated");
+    Do(new SelectShipyardMenu(3));
+    for(int i=0;i<ships.Length;i++)
+    {
+        Do(new SelectShipSlot(i));
+        if(i!=0)foreach(int control in new[]{66,67,68})Do(new RemodelAction(control));
+        foreach(var spec in i==0?new[]{(9,8),(10,8),(16,8),(17,8),(18,7)}:new[]{(9,8),(10,8),(16,8),(18,7),(22,9),(23,9),(24,9),(25,9),(26,9),(30,9)})
+        {
+            for(int j=0;j<5&&s.Screen.Remodel!.Rooms[spec.Item1]!=spec.Item2;j++)Do(new RemodelAction(spec.Item1));
+            Need(s.Screen.Remodel!.Rooms[spec.Item1]==spec.Item2,"escort room selected");
+        }
+        Do(new OpenCannonSelect());Do(new SelectCannon(5));Do(new RemodelAction(98));
+        Do(new ConfirmRemodel());
+        if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==1467)Yes();
+        if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
+    }
+    Do(new SelectShipSlot(-1));Do(new LeaveFacility());
+    Do(new EnterFacility(4));
+    if(s.Pending.Screen==ScreenId.TownSceneView)Do(new EnterFacility(4));
+    Do(new SelectTavernMenu(1));if(s.Pending.Kind==PendingKind.YesNo)Yes();
+    if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
+    Do(new SelectTavernMenu(2));Yes();
+    int extra=0;
+    for(int i=0;i<25&&s.Pending.Kind==PendingKind.YesNo;i++)
+    {
+        if(s.Pending.MsgId==99)Answer(false);
+        else Answer(extra++<count*2);
+    }
+    int cap=s.Pending.CrewTarget;
+    Need(s.Pending.Kind==PendingKind.CrewAlloc&&cap>=134+120*count,"public recruits for escorts");
+    var panel=s.Screen.CrewAlloc!;
+    var allocation=panel.Rows.Select((r,i)=>Math.Min(r.Capacity,i==0?100:90)).ToArray();
+    Console.WriteLine("AFRICA recruited " + cap + "; crew capacities " + string.Join(",",panel.Rows.Select(r=>r.Capacity))+" goals "+string.Join(",",allocation));
+    foreach(var step in panel.StepsTo(allocation))Do(step);
+    Do(new ConfirmCrewAlloc());if(s.Pending.Kind==PendingKind.YesNo)Yes();Do(new SelectTavernMenu(4));
+    Console.WriteLine($"AFRICA FLEET READY {start}->{w.WorldTick}, net {money-gold.TreasuryGold}, "+string.Join(" | ",ships.Select(h=>$"{h.ShipTypeId}/{h.CannonId}/{h.SailorCount}/{h.RoomTypes.Count(r=>r==9)}/{h.Durability}")));
+}
+
+void RunAfricaBattle()
+{
+    int orbit=0;var t=w.WorldTick;
+    double Dist(double x,double y)=>Math.Sqrt(x*x+y*y);
+    int Bearing(double x,double y)=>(int)Math.Round(Math.Atan2(x,-y)*128/Math.PI)&255;
+    for(int n=0;n<8500;n++)
+    {
+        PlayerAction? action=null;
+        if(s.Pending.Kind==PendingKind.YesNo){Answer(false);continue;}
+        if(s.Pending.Screen==ScreenId.BootyCargoView)action=new CancelBootyCargo();
+        else if(s.Pending.Screen==ScreenId.DeckPersonnelView&&s.Screen.Panel is DeckPanel {VictoryFlash:true})action=new DeckOp(DeckOpKind.EventAdvance);
+        else if(s.Pending.Screen==ScreenId.BoardingView)action=new ContinueBoarding();
+        else if(s.Pending.Screen==ScreenId.DuelView)action=new ContinueDuel();
+        else if(s.Pending.Kind==PendingKind.CrewAlloc)
+        {
+            var count=s.Pending.CrewTarget;
+            for(int j=0;j<ships.Length;j++){int q=count/(ships.Length-j);Need(s.Submit(new AdjustCrewAlloc(j,q)).Accepted,"redistribute surviving crew");count-=q;}
+            action=new ConfirmCrewAlloc();
+        }
+        else if(s.Pending.Screen==ScreenId.NavalBattleView)
+        {
+            var v=s.Screen.NavalBattle!;
+            var me=v.Ships.FirstOrDefault(a=>a.FleetId==w.PlayerFleetId);
+            var enemies=v.Ships.Where(a=>a.Side is 2 or 3 && a.Durability>0&&a.BattleState is not(4 or 5 or 6)).ToArray();
+            if(me!=null && enemies.Length!=0)
+            {
+                var foe=enemies.FirstOrDefault(a=>a.MobileSlot%5==0)??enemies[0];
+                var near=enemies.MinBy(a=>Dist(a.FineX-me.FineX,a.FineY-me.FineY))!;
+                var r=Dist(foe.FineX-me.FineX,foe.FineY-me.FineY);
+                int b=Bearing(foe.FineX-me.FineX,foe.FineY-me.FineY), off=r>82?24:r<62?90:64;
+                if(orbit==0)orbit=Math.Abs(Signed(b+off-me.Heading))<=Math.Abs(Signed(b-off-me.Heading))?1:-1;
+                int ideal=r>103?b:(b+orbit*off)&255;
+                if(Dist(near.FineX-me.FineX,near.FineY-me.FineY)<31)ideal=(Bearing(near.FineX-me.FineX,near.FineY-me.FineY)+128)&255;
+                int steer=Enumerable.Range(0,32).Select(i=>i*8).Append(ideal).MinBy(h=>{
+                    double an=h*Math.PI/128,dx=16*Math.Sin(an),dy=-16*Math.Cos(an);
+                    var closest=enemies.Min(a=>Dist(a.FineX-me.FineX-dx,a.FineY-me.FineY-dy));
+                    return Math.Abs(Signed(h-ideal))+Math.Abs(Signed(h-me.Heading))/4+(closest<19?180:closest<31?60:0);
+                });
+                if(n%150==0)Console.WriteLine($"AFRICA FIGHT n{n} t{w.WorldTick}, flagship {me.Durability}/{me.SailorCount}, foe {foe.Durability}/{foe.SailorCount}, r{r:F1}");
+                var o=s.Screen.Ocean;
+                if(o!=null)
+                {
+                    if(o.HalfSail)Need(s.Submit(new ToggleHalfSail(false)).Accepted,"combat open sails");
+                    int trim=Math.Clamp(Signed(o.WindAngle-me.Heading)/2,-48,48)/4*4,sail=Signed(o.SailAngle);
+                    if(trim!=sail)Need(s.Submit(new TurnSail(sail>trim?-4:4)).Accepted,"combat sail trim");
+                }
+                action=new SailStep(1,Heading:steer,BattleFrames:1);
+            } else action=new SailStep(1,BattleFrames:1);
+        }
+        if(action==null)break;
+        var submit=s.Submit(action);Need(submit.Accepted,$"live cape battle {action}: {submit.Reason}");
+        for(int j=0;s.Pending.Kind==PendingKind.EventDialog;j++)Need(j<350&&s.Submit(new AdvanceDialog()).Accepted,"live battle dialogue");
+    }
+    var scans=string.Join("|",s.EventScans.Where(x=>x.Kind==2).TakeLast(4).Select(x=>$"{x.W2}/{x.W3}"));
+    Console.WriteLine($"AFRICA BATTLE OUTCOME {t}->{w.WorldTick}; {s.Pending.Screen}, {scans}, crew {ships.Sum(h=>h.SailorCount)}");
+    Need(s.Screen.Ocean!=null&&s.Pending.Screen!=ScreenId.NavalBattleView&&s.Pending.Kind==PendingKind.Action,"battle closed and ocean available");
+}
+
+bool TryAfricaRetreat()
+{
+    var ww=s.World.WorldTick;
+    if(!args.Contains("--fund-africa-proof")||!s.PlayedEvents.Contains(124)||s.Pending.Screen!=ScreenId.NavalBattleView)return false;
+    var start=s.Screen.NavalBattle!.Ships.First(x=>x.FleetId==w.PlayerFleetId);
+    for(int frame=0;frame<2100&&s.Pending.Screen==ScreenId.NavalBattleView;frame++)
+    {
+        var shipsNow=s.Screen.NavalBattle!.Ships;
+        var own=shipsNow.FirstOrDefault(x=>x.FleetId==w.PlayerFleetId); if(own is null){Console.WriteLine($"Retreat ends with flagship absent at {w.WorldTick}, frame {frame}");break;}
+        var enemy=shipsNow.First(x=>x.Side!=own.Side);
+        double dx=own.FineX-enemy.FineX,dy=own.FineY-enemy.FineY; int h=Math.Abs(dx)>Math.Abs(dy)?(dx>0?64:192):(dy>0?128:0);
+        var result=s.Submit(new SailStep(1,Heading:h,BattleFrames:1));
+        Need(result.Accepted,"public retreat maneuver");
+        for(int n=0;s.Pending.Kind==PendingKind.EventDialog;n++)Need(n<350&&s.Submit(new AdvanceDialog()).Accepted,"retreat dialogue");
+    }
+    Console.WriteLine($"AFRICA RETREAT {ww}->{w.WorldTick}, initial crew {start.SailorCount}, now {ships.Sum(x=>x.SailorCount)}, screen {s.Pending.Screen}");
+    Need(s.Screen.Ocean!=null&&s.Pending.Screen!=ScreenId.NavalBattleView&&s.Pending.Kind==PendingKind.Action,"return to ocean after retreat");
+    return true;
+}
 void Do(PlayerAction a)
 {
     if(s.World.WorldTick==17520&&a is SailStep)Console.WriteLine($"D365: position {s.World.Fleets[s.World.PlayerFleetId].PosX}/{s.World.Fleets[s.World.PlayerFleetId].PosY}; cash {s.World.Forces[s.World.PlayerForceId].TreasuryGold}; SEA {s.World.Forces[s.World.PlayerForceId].SeaAreaInfluence[4]}; items "+string.Join(",",new[]{167,178,184,185,192,193,194,195,196,197,198}.Where(i=>(s.World.Items[i].Flags&4)!=0)));
@@ -1648,6 +1903,8 @@ void Hop(int id,string name,(int X,int Y)[] path,bool maneuver=false,bool fromPi
         int sail=Signed(o.SailAngle);
         if(sail!=trim)Do(new TurnSail(sail>trim?-4:4));
         Do(new SailStep(1,Heading:heading));
+        if(args.Contains("--africa-escort")&&s.PlayedEvents.Contains(124)&&s.Pending.Screen==ScreenId.NavalBattleView)RunAfricaBattle();
+        else TryAfricaRetreat();
         if(s.Pending.Kind!=PendingKind.YesNo)continue;
         if(s.Pending.Text?.Contains(name,StringComparison.Ordinal)==true)
         {
