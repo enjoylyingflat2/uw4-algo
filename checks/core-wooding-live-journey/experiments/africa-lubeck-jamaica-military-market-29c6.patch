@@ -1,0 +1,27 @@
+# 29c6531. Apply after africa-lubeck-jamaica-one-fleet-win-29c6.patch, add --africa-jamaica-military-market.
+# Actual town remained angry, exchange couldn't open. Governor ordinary military investment t117393->117441 cost15240.
+# #18 Jamaica12->0, #19 retained74 and neutral, our11->26. #18 only Havana5. No extinction yet.
+# Runtime SHA256 714449e150e106523d65173f6a7023b07de95802af05c8fc983255d693700806.
+--- a/Program.cs
++++ b/Program.cs
+@@ -3966,6 +3966,20 @@
+                         Ledger("Jamaica actual reberth following one guarded fight");
+                     }
+                     if(!Berth(jamaica)||!Keep()||Mode(other)!=0)return;
++                    if(args.Contains("--africa-jamaica-military-market")){
++                        int rivalBefore=Sh(jamaica),neutralBefore=EnemyShare(jamaica,other),ownBefore=EnemyShare(jamaica,w.PlayerForceId);uint tick=w.WorldTick;
++                        Console.WriteLine($"JAMAICA exchange open {(w.Towns[jamaica].FacilityBitmask&2)!=0}, angry {(w.Towns[jamaica].TownFlags&4)!=0}");
++                        Do(new EnterFacility(7));
++                        if(s.Pending.Screen!=ScreenId.PalaceMenu||s.Pending.MenuOptions?.Any(q=>q.Index==1&&q.Enabled)!=true){Ledger("Jamaica governor military menu absent");return;}
++                        Do(new ChooseMenuItem(1));
++                        if(s.Pending.Kind!=PendingKind.Amount||s.Pending.MaxAmount<=0)return;
++                        int spend=s.Pending.MaxAmount;
++                        Do(new CommercialInvest(spend));
++                        if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
++                        if(s.Pending.Screen==ScreenId.PalaceMenu)Do(new ChooseMenuItem(7));
++                        Ledger($"Jamaica actual military market t{tick}->{w.WorldTick}, paid {spend}, #18 {rivalBefore}->{Sh(jamaica)}, neutral #19 {neutralBefore}->{EnemyShare(jamaica,other)}, own {ownBefore}->{EnemyShare(jamaica,w.PlayerForceId)}, angry {(w.Towns[jamaica].TownFlags&4)!=0}, whole extinction {Gone()}");
++                        return;
++                    }
+                     int before19=EnemyShare(jamaica,other);
+                     var jm=SqueezeEnemyAtPort(jamaica,foe,2);
+                     if(s.Pending.Screen==ScreenId.TradeMenu)Do(new SelectTradeMenu(3));
