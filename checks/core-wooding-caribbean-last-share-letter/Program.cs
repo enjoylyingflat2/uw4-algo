@@ -191,7 +191,7 @@ foreach(var (fleetPresent,preloaded187) in rumorMode ? new[]{(true,false)} : map
 
     if(atSeaMode&&awarded)
     {
-        // Continue from the fixed, publicly combined map; do not sail/search or inspect item coordinates.
+        CheckMap("Port");
         if(s.Pending.Screen==ScreenId.TownSceneView){Send(new EnterFacility(3));Drain();}
         if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==54){Check(s.AnswerYesNo(false).Accepted,"decline optional refill");Drain();}
         if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==962){Check(s.AnswerYesNo(false).Accepted,"keep ratio");Drain();}
@@ -202,17 +202,40 @@ foreach(var (fleetPresent,preloaded187) in rumorMode ? new[]{(true,false)} : map
             Check(s.Pending.Text?.Contains("宣戰")!=true&&s.AnswerYesNo(true).Accepted,"normal launch confirmation only");Drain();
         }
         Check(s.Pending.Screen==ScreenId.OceanSceneView,"normally departed before reading map");
-        uint time=w.WorldTick,money=w.Forces[player].TreasuryGold;
-        Send(new OpenInfo());Drain();Send(new ChooseMenuItem(5));Drain();
-        Send(new PanelOp(PanelOpKind.Tab,5));Drain();Send(new PanelOp(PanelOpKind.Pick,161));Drain();
-        Check(s.Screen.Panel is ItemDetailPanel {CanUse:true,Item.ItemId:161},"the actually combined #161 in at-sea detail");
-        int log=s.DialogLog.Count;
-        Send(new PanelOp(PanelOpKind.UseItem));Drain();
-        var seaUse=s.DialogLog.Skip(log).Select(line=>line.MsgId).ToArray();
-        Check(seaUse.SequenceEqual(new int?[]{2518})&&s.Screen.Panel is ItemDetailPanel {Item.ItemId:161}&&
-              time==w.WorldTick&&money==w.Forces[player].TreasuryGold&&(w.Items[161].Flags&4)!=0&&(w.Items[198].Flags&4)==0,
-              "at-sea map use is a no-clock/no-new-map control, not real sea search");
-        Console.WriteLine("PASS #161 used after normal departure from publicly combined fixture: 2518 and same detail; no plot, time, cost, or sea research.");
+        CheckMap("Ocean before first sail step");
+
+        void CheckMap(string where)
+        {
+            var baseScreen = s.Screen.BaseScreen;
+            string before = WorldRequests.ToJson(w);
+            uint rng=w.RngState, time=w.WorldTick;
+            byte proofFlags=w.Items[198].Flags;
+            var eventList=s.PlayedEvents.ToArray();
+            Check((proofFlags&1)==1&&(proofFlags&4)==0,"E263 enabled search but did not award proof");
+            Send(new OpenInfo());Drain();Send(new ChooseMenuItem(5));Drain();
+            Send(new PanelOp(PanelOpKind.Tab,5));Drain();Send(new PanelOp(PanelOpKind.Pick,161));Drain();
+            Check(s.Screen.Panel is ItemDetailPanel {CanUse:true,Item.ItemId:161,HegemonyMap:null},"actual E263 map item card");
+            HegemonyMapView? first=null;
+            int log=s.DialogLog.Count;
+            foreach(var close in new[]{PanelOpKind.Close,PanelOpKind.Cancel})
+            {
+                Send(new PanelOp(PanelOpKind.UseItem));Drain();
+                var shown=(s.Screen.Panel as ItemDetailPanel)?.HegemonyMap;
+                Check(shown is {AreaId:6,MapX:>=16 and <=623,MapY:>=64 and <=463}&&(first==null||shown==first),
+                     "public New World map supplies a stable marker within map texture bounds");
+                first=shown;
+                Check(!s.Submit(new PanelOp(PanelOpKind.UseItem)).Accepted,"reentrant use correctly rejected");
+                Send(new PanelOp(close));Drain();
+                Check(s.Screen.Panel is ItemDetailPanel {CanUse:true,Item.ItemId:161,HegemonyMap:null},"close returns to same #161 detail card");
+                Check(WorldRequests.ToJson(w)==before,"open and close do not alter serialized world");
+            }
+            Send(new PanelOp(PanelOpKind.Close));Drain();Send(new PanelOp(PanelOpKind.Close));Drain();Send(new ChooseMenuItem(7));Drain();
+            Check(s.Screen.BaseScreen==baseScreen&&w.RngState==rng&&w.WorldTick==time&&w.Items[198].Flags==proofFlags&&
+                  (w.Items[161].Flags&4)==4&&s.PlayedEvents.SequenceEqual(eventList)&&
+                  !s.DialogLog.Skip(log).Any(x=>x.MsgId==2518)&&WorldRequests.ToJson(w)==before,
+                  "open and close do not mutate state, trigger refusal or start search");
+            Console.WriteLine($"PASS {where}: area {first!.AreaId}, stable public marker, two openings return to item card, tick {time}, no item/flag/RNG/world changes.");
+        }
     }
 
 }
