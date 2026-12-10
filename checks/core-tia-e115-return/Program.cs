@@ -152,6 +152,7 @@ if(args.Contains("ruin21")||veracruz||investHome||(args.Contains("st-john")||arg
          Check(s.PlayedEvents.Contains(115)&&!s.PlayedEvents.Contains(32)&&!s.PlayedEvents.Contains(116)&&w.Persons[36].ForceId!=w.PlayerForceId,
               "tested growth is not a #36 recruitment or E32/E116");
          Console.WriteLine($"PASS one actual Portobelo commercial payment 1000: t{tick}->{w.WorldTick}, treasury {cash}->{pf.TreasuryGold}, shares 20->40%, region/world {found.area}/{found.total}->{gained.area}/{gained.total}; E32 false, #36 absent.");
+         if(args.Contains("one-maracaibo")) ObserveAndReachMaracaibo();
       }
    }
 }
@@ -283,3 +284,55 @@ bool Leg(int dest,string name,(int X,int Y)[] path,bool bounded=false,bool liveI
  }
  return false;
 }
+
+void ObserveAndReachMaracaibo()
+{
+ const int origin=67, dest=68;
+ uint tick=w.WorldTick,cash=pf.TreasuryGold;
+ Check(tick==689&&cash==47908&&Share(w,67)==40&&Share(w,68)==20,"exact measured lawful opening anchor");
+ Do(new OpenRouteMap());Drain();Do(new SwitchRouteMapArea(6));Drain();
+ var map=s.Screen.RouteMap!;var ff=map.Frame!;
+ var a=ff.Ports.FirstOrDefault(x=>x.TownId==origin);var b=ff.Ports.FirstOrDefault(x=>x.TownId==dest);
+ var line=ff.Routes.FirstOrDefault(x=>x.RouteId==159);
+ bool Visible((int X,int Y) p)=>p.X is >=16 and <624 && p.Y is >=64 and <464 && !ff.Fog.Any(r=>p.X>=r.X&&p.X<r.X+r.W&&p.Y>=r.Y&&p.Y<r.Y+r.H);
+ Console.WriteLine($"Public route #159, named endpoints {a?.Tooltip} / {b?.Tooltip}; points {string.Join(';',line?.Points??Array.Empty<(int,int)>())}; share67/68 {Share(w,67)}/{Share(w,68)}.");
+ bool ready=a is not null&&b is not null&&a.Tooltip.Contains("波多韋羅")&&b.Tooltip.Contains("馬拉開波")&&line is not null&&line.Points.Count>=2&&Visible((a.X+8,a.Y+8))&&Visible((b.X+8,b.Y+8))&&line.Points.All(Visible);
+ var points=line?.Points.ToArray()??Array.Empty<(int X,int Y)>();
+ if(ready){
+    int D((int X,int Y) p,int x,int y)=>Math.Abs(p.X-x)+Math.Abs(p.Y-y);
+    if(D(points[0],a!.X+8,a.Y+8)>D(points[^1],a.X+8,a.Y+8))Array.Reverse(points);
+    ready=D(points[0],a.X+8,a.Y+8)<=3&&D(points[^1],b!.X+8,b.Y+8)<=3;
+ }
+ var path=points.Skip(1).Select(q=>(X:map.Left+(int)Math.Round((q.X-16+0.5)*map.Width/608),Y:map.Top+(int)Math.Round((q.Y-64+0.5)*map.Height/400))).ToArray();
+ Do(new CloseRouteMap());Drain();
+ if(!ready){Console.WriteLine("STOP read-only: previous/new named overseas harbor not both charted with route 159; no new sailing or spend.");return;}
+ Check(w.WorldTick==tick&&pf.TreasuryGold==cash&&w.Fleets[w.PlayerFleetId].CurrentTownId==origin,"chart must not change state");
+ Do(new EnterFacility(3));Drain();
+ if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==54){Check(s.AnswerYesNo(true).Accepted,"ordinary refill");Drain();}
+ Check(s.Pending.Screen==ScreenId.PierMenu,"ordinary pier departure");
+ Do(new SelectPierMenu(0));Drain();Do(new SelectDepartMenu(0));Drain();
+ var f=w.Fleets[w.PlayerFleetId];var ship=w.Ships[f.ShipInstanceIds[0]];
+ uint depart=w.WorldTick, progress=depart;int best=int.MaxValue,stage=0;int crew=ship.SailorCount;
+ for(int j=0;j<950;j++){
+    if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.Text?.Contains("馬拉開波")==true){Check(s.AnswerYesNo(true).Accepted,"named Maracaibo docking");Drain();break;}
+    if(s.Screen.Ocean is not {} v||s.Pending.Screen!=ScreenId.OceanSceneView||w.WorldTick-depart>=900||w.WorldTick-progress>=96||ship.SailorCount!=crew||v.Water<30||v.Food<30||v.Fatigue>=60){
+      Console.WriteLine($"STOP route159 first public safety guard t{w.WorldTick}, last {f.CurrentTownId}, resources {ship.Water}/{ship.Food}, crew {ship.SailorCount}, cash {pf.TreasuryGold}, {s.Pending.Screen}; no second try.");return;
+    }
+    var target=path[stage];int dist=Math.Abs(target.X-v.FleetX)+Math.Abs(target.Y-v.FleetY);
+    if(stage<path.Length-1&&dist<=16){stage++;best=int.MaxValue;progress=w.WorldTick;target=path[stage];}
+    var mark=v.Scene?.GroundIcons.FirstOrDefault(h=>h.TownId==dest);
+    if(stage==path.Length-1&&mark is not null)target=v.Scene!.TexelToWorld(mark.Left+16,mark.Top+16);
+    dist=Math.Abs(target.X-v.FleetX)+Math.Abs(target.Y-v.FleetY);
+    if(dist+4<=best){best=dist;progress=w.WorldTick;}
+    int heading=(int)Math.Round(Math.Atan2(target.X-v.FleetX,-(target.Y-v.FleetY))*128/Math.PI)&255;
+    bool turn=Math.Abs(Signed(heading-v.Heading))>=12;
+    if(v.HalfSail!=turn)Do(new ToggleHalfSail(turn));
+    int trim=turn?64:Math.Clamp(Signed(v.WindAngle-heading)/2,-40,40)/4*4;
+    int sail=Signed(v.SailAngle);if(sail!=trim)Do(new TurnSail(sail>trim?-4:4));
+    Do(new SailStep(1,Heading:heading));Drain();
+ }
+ if(f.CurrentTownId!=dest||s.Pending.Screen!=ScreenId.TownSceneView||(f.NavigationFlags&8)!=0){Console.WriteLine("No new genuine berth.");return;}
+ var infl=PublicInfluence();
+ Console.WriteLine($"PASS new named Maracaibo: t{tick}->{w.WorldTick}, cash {cash}->{pf.TreasuryGold}, E32={s.PlayedEvents.Contains(32)}, world influence 84->{infl.total}, own share {Share(w,dest)}, crew {ship.SailorCount}; no new payment or onward route.");
+}
+

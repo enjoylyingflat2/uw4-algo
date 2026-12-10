@@ -210,6 +210,47 @@ foreach(var (fleetPresent,preloaded187) in rumorMode ? new[]{(true,false)} : map
         }
         if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==962){Check(s.AnswerYesNo(false).Accepted,"keep ratio");Drain();}
         Check(s.Pending.Screen==ScreenId.PierMenu,"public pier departure after E263");
+        if(args.Contains("auto-access"))
+        {
+            var autoBaseline=w.WorldTick;
+            Send(new SelectPierMenu(0));Drain();Send(new SelectDepartMenu(1));Drain();
+            Check(s.Screen.RouteMap?.Frame?.IsAutoSail==true,"public auto-sail chart");
+            if(s.Screen.RouteMap?.AreaId!=6){Send(new SwitchRouteMapArea(6));Drain();}
+            var chartAuto=s.Screen.RouteMap!.Frame!;
+            Console.WriteLine($"Public auto destination {string.Join(" | ",s.Screen.AutoSailTargets??[])}");
+            Check(s.Screen.AutoSailTargets?.Count==0,"no legal auto destination in this controlled prefix");
+            var spot=chartAuto.PortSpots.FirstOrDefault(x=>x.TownId==70);
+            Console.WriteLine($"Public Trujillo spot {spot}, marker={chartAuto.Ports.FirstOrDefault(x=>x.TownId==70)}; Route160 visible={chartAuto.Routes.Any(x=>x.RouteId==160)}");
+            Check(spot==null&&chartAuto.Routes.Any(x=>x.RouteId==160),"line present but no public destination hotspot");
+            if(spot!=null){
+              var res=s.Submit(new OpenRouteMapTownInfo(70));Drain();
+              var info=s.Screen.RouteMap?.Frame?.TownPanel;
+              Console.WriteLine($"Public Trujillo open {res.Accepted}/{res.Reason}; can auto={info?.CanAutoMove}; share rows {string.Join(" | ",info?.Info.TopForces??[])}");
+              if(info!=null){Send(new CloseRouteMapTownInfo());Drain();}
+            }
+            Send(new OpenDeck());Drain();
+            var deck=s.Screen.Panel as DeckPanel;
+            Check(deck!=null,"public deck");
+            foreach(var room in deck!.Slots.Where(x=>x.RoomType is 3 or 5)) Console.WriteLine($"Public auto staffing slot {room.Slot}, {room.RoomName}: {room.PersonName??"empty"}, person {room.PersonId}, placeable={room.Placeable}");
+            if(!deck.Personnel){Send(new DeckOp(DeckOpKind.ToggleMode));Drain();deck=(DeckPanel)s.Screen.Panel!;}
+            var survey=deck.Slots.FirstOrDefault(x=>x.RoomType==3);
+            Check(survey is {PersonId:236}&&deck.Personnel,"survey room empty");
+            if(survey is {PersonId:236}&&deck.Personnel){
+                Send(new DeckOp(DeckOpKind.Slot,survey.Slot));Drain();
+                if(s.Screen.Panel is RecommendPanel rr){
+                  Check(rr.Threshold==120&&rr.Candidates.Count==0,"current public roster has no qualifying survey person");
+                  Console.WriteLine($"Recommend {rr.RoomName}/{rr.AbilityName} threshold {rr.Threshold}: {string.Join(" | ",rr.Candidates)}");
+                  Send(new PanelOp(PanelOpKind.Cancel));Drain();
+                }
+                else throw new InvalidOperationException("Expected public recommendation panel");
+            }
+            Check(s.Screen.Panel is DeckPanel,"return to deck without assignment");
+            Send(new DeckOp(DeckOpKind.Leave));Drain();
+            Send(new CloseAutoSailTarget());Drain();
+            Check(w.WorldTick==autoBaseline&&own.CurrentTownId==67&&(own.NavigationFlags&8)==0,"no departure or time");
+            Console.WriteLine($"PASS public auto access audit t{autoBaseline}->{w.WorldTick}, docked at #67, no assignment or sailing.");
+            continue;
+        }
         Send(new SelectPierMenu(0));Drain();Send(new SelectDepartMenu(0));Drain();
         for(int i=0;i<6&&s.Pending.Kind==PendingKind.YesNo;i++)
         {
@@ -247,11 +288,22 @@ foreach(var (fleetPresent,preloaded187) in rumorMode ? new[]{(true,false)} : map
             }
             if(Supplies().Any(q=>q.W<=0||q.F<=0)){Console.WriteLine("STOP initial publicly observed per-ship shortage"); continue;}
             Console.WriteLine($"First displayed leg: center ({cx},{cy}) to ({next.X},{next.Y}), heading {h}; max96 ticks, no angle sweep.");
+            bool trim=args.Contains("wind-trim");
             int consecutiveStall=0;
+            static int Signed(int a)=>((a+128)&255)-128;
+            double Distance(int x,int y)=>Math.Sqrt(Math.Pow(x-next.X,2)+Math.Pow(y-next.Y,2));
+            Console.WriteLine($"Arm wind-trim={trim}; start distance {Distance(cx,cy):F3}px; displayed wind={s.Screen.Ocean?.WindAngle}, sail={s.Screen.Ocean?.SailAngle}, heading={h}.");
+            int trimInputs=0;
             for(int n=0;n<96;n++){
                 var v=s.Screen.Ocean;
                 if(v==null||s.Pending.Screen!=ScreenId.OceanSceneView){Console.WriteLine("STOP Ocean interrupted "+s.Pending.Screen);break;}
                 if(v.Water==0||v.Food==0){Console.WriteLine("STOP general shortfall");break;}
+                if(trim){
+                    // One policy: half displayed wind angle relative to ordered course, capped ±40° on the game's 256-unit gauge.
+                    int wanted=Math.Clamp(Signed(v.WindAngle-h)/2,-40,40)/4*4;
+                    int delta=Signed(wanted-Signed(v.SailAngle));
+                    if(delta!=0){Send(new TurnSail(Math.Sign(delta)*4));trimInputs++;}
+                }
                 var t0=w.WorldTick;
                 var result=s.Submit(new SailStep(1,Heading:h));Drain();
                 if(!result.Accepted||s.Pending.Kind==PendingKind.YesNo||s.Pending.Screen!=ScreenId.OceanSceneView){Console.WriteLine($"STOP public boundary: {result.Reason} {s.Pending.Screen} {s.Pending.Text}");break;}
@@ -264,7 +316,9 @@ foreach(var (fleetPresent,preloaded187) in rumorMode ? new[]{(true,false)} : map
             if(s.Pending.Screen==ScreenId.OceanSceneView&&s.Pending.Kind!=PendingKind.YesNo){
               Supplies();
               Send(new OpenRouteMap());Drain(); if(s.Screen.RouteMap?.AreaId!=6){Send(new SwitchRouteMapArea(6));Drain();}
-              Console.WriteLine($"Leg ends t{w.WorldTick}, own marker {s.Screen.RouteMap?.Frame?.Fleet}, proof not searched.");
+              var ownAfter=s.Screen.RouteMap?.Frame?.Fleet;
+              Check(ownAfter!=null,"same region still shows fleet");
+              Console.WriteLine($"Leg ends t{w.WorldTick}, center ({ownAfter!.X+8},{ownAfter.Y+8}), distance {Distance(ownAfter.X+8,ownAfter.Y+8):F3}px; trim inputs {trimInputs}; proof not searched.");
               Send(new CloseRouteMap());Drain();
             }
             continue;
