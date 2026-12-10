@@ -1,0 +1,70 @@
+# 29c6531. After africa-lubeck-maldonado-true-extinction-29c6.patch, add --africa-escante-after-real18 --africa-escante-one40.
+# True #18 disbandment remains t119075. Actual Jamaica approach at t119444 intercepted by isolated #40 with five loaded hulls.
+# One guarded fight ended BoardingView t119760, no victory event, no Jamaica market. Negative control, not recommended to repeat.
+# Runtime SHA256 06877c49962dc2a0b9303d22f207632b1a94fc91fcbe05e19395192bf4b3ec3f.
+--- a/Program.cs
++++ b/Program.cs
+@@ -3976,6 +3976,45 @@
+                 else if(!Night(havana))break;
+             }
+             Ledger($"single genuine last-share settlement, pending {PendingRumor(havana)!=null}, true extinct {Gone()}, recent "+string.Join("|",s.DialogLog.TakeLast(6).Select(x=>x.Text)));
++            if(args.Contains("--africa-escante-after-real18")&&Gone()&&Berth(havana)&&Keep()&&Mode(other)==2){
++               if(!Move(office,nav))return;
++               Fill();if(!Berth(havana))return;
++               SafeHop(jamaica,"牙買加",new[]{(10840,7400),(10792,7344),(10688,7312),(10448,7464),(10480,7576),(10776,7832),(11336,8120),(11480,8088),(11480,8024)});
++               Ledger("Escante actual approach to existing Jamaica market");
++               if(!Berth(jamaica)&&args.Contains("--africa-escante-one40")&&s.Pending.Screen==ScreenId.NavalBattleView){
++                  var v=s.Screen.NavalBattle!;var es=v.Ships.Where(q=>q.Side is 2 or 3).ToArray();
++                  Console.WriteLine($"Escante initial live participants "+string.Join("|",v.Ships.Select(q=>$"{q.Side}/{q.FleetId}/{q.Durability}/{q.SailorCount}")));
++                  if(w.UnderFireTownId!=98||!Gone()||!Keep()||Mode(other)!=2||v.Ships.Count(q=>q.Side==0)!=5||es.Length<1||es.Length>5||es.Any(q=>q.FleetId!=40))return;
++                  int seen=s.EventScans.Count;FightIsolated23(foeId:40,leadPolicy:true,dismissAccounting:true,escante40:true);
++                  for(int i=0;i<8;i++){
++                    if(s.Pending.Screen==ScreenId.BootyCargoView)Do(new CancelBootyCargo());
++                    else if(s.Pending.Screen==ScreenId.DeckPersonnelView&&s.Screen.Panel is DeckPanel {VictoryFlash:true})Do(new DeckOp(DeckOpKind.EventAdvance));
++                    else if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
++                    else break;
++                  }
++                  if(!s.EventScans.Skip(seen).Any(x=>x.Kind==2&&x.W2==0&&x.W3==72)||!Gone()||!Keep())return;
++                  if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId is >=70 and <=76&&s.Pending.Text?.Contains("牙買加")==true)Yes();
++                  if(!Berth(jamaica)&&s.Pending.Screen==ScreenId.OceanSceneView){
++                     if(s.Screen.Ocean?.Anchored==true)Do(new ToggleAnchor(false));
++                     earlyE88SafeSail=true;earlyHavanaVacancy=true;
++                     try{Hop(jamaica,"牙買加",new[]{(11512,8056),(11480,8024)},maneuver:true,atSea:true,maxTicks:500);}
++                     finally{earlyHavanaVacancy=false;earlyE88SafeSail=false;}
++                  }
++                  Ledger("Escante actual return following one isolated #40");
++               }
++               if(!Berth(jamaica)||!Gone()||!Keep()||Mode(other)!=2||EnemyShare(jamaica,w.PlayerForceId)<=0)return;
++               for(int i=0;i<5&&EnemyShare(jamaica,other)>0;i++){
++                  int rivalBefore=EnemyShare(jamaica,other);uint bt=w.WorldTick;
++                  Do(new EnterFacility(7));
++                  if(s.Pending.Screen!=ScreenId.PalaceMenu||s.Pending.MenuOptions?.Any(q=>q.Index==1&&q.Enabled)!=true)return;
++                  Do(new ChooseMenuItem(1));if(s.Pending.Kind!=PendingKind.Amount||s.Pending.MaxAmount<=0)return;
++                  int spend=s.Pending.MaxAmount;Do(new CommercialInvest(spend));
++                  if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
++                  if(s.Pending.Screen==ScreenId.PalaceMenu)Do(new ChooseMenuItem(7));
++                  Ledger($"Escante Jamaica public military market t{bt}->{w.WorldTick}, payment {spend}, enemy {rivalBefore}->{EnemyShare(jamaica,other)}, own {EnemyShare(jamaica,w.PlayerForceId)}");
++                  if(!Berth(jamaica)||!Gone()||!Keep()||Mode(other)!=2||EnemyShare(jamaica,other)>=rivalBefore)return;
++               }
++            }
+         }
+         if(args.Contains("--africa-havana-immediate")){
+             if(!Berth(santo)||Mode(foe)!=2||Mode(other)!=0||Sh(havana)<=0||Total(havana)>=100)return;
+@@ -6776,7 +6815,7 @@
+     Console.WriteLine($"DOCKED23 uniquely loaded {scene!=null&&w.UnderFireTownId==98&&w.TargetOrRetreatFleetId==w.PlayerFleetId&&enemies.Length==2&&enemies.All(z=>z.FleetId==23)}, {string.Join("|",enemies.Select(z=>$"{z.Side}:{z.FleetId}/{z.ShipSlot}/{z.Durability}/{z.SailorCount}"))}; no steering/shots, scans {s.EventScans.Count-scan}");
+ }
+ 
+-void FightIsolated23(bool forceRetreat=false,int foeId=23,bool leadPolicy=false,bool dismissAccounting=false,bool jamaica41=false)
++void FightIsolated23(bool forceRetreat=false,int foeId=23,bool leadPolicy=false,bool dismissAccounting=false,bool jamaica41=false,bool escante40=false)
+ {
+     var startView=s.Screen.NavalBattle!;
+     var baseline=startView.Ships.Where(q=>q.Side==0).ToDictionary(q=>q.MobileSlot,q=>(q.Durability,q.SailorCount));
+@@ -6786,7 +6825,7 @@
+     var flagship=w.Ships[fleet.ShipInstanceIds[0]];
+     int skill=a.GetRoleStat(9,6,0), maxRange=(data.Texts.Battle.Cannon(flagship.CannonId)?.BaseRange??0)+(skill<=100?-12:skill<=300?skill/75:skill/30);
+     if(jamaica41)Console.WriteLine($"JAMAICA #41 ranged entry gunner {crew.FindFlagshipRolePerson(9)} skill {skill} range {maxRange}");
+-    if(baseline.Count!=5||(jamaica41?crew.FindFlagshipRolePerson(9)==236:crew.FindFlagshipRolePerson(9)!=21)||maxRange<98)return;
++    if(baseline.Count!=5||(jamaica41||escante40?crew.FindFlagshipRolePerson(9)==236:crew.FindFlagshipRolePerson(9)!=21)||maxRange<98)return;
+     var chart=s.Screen.Ocean?.Chart;
+     int seen=s.EventScans.Count,frames=0,escapingFrames=0,lastHit=0,lastEnemyHp=startView.Ships.Where(z=>z.Side is 2 or 3).Sum(z=>z.Durability);
+     uint start=w.WorldTick;int targetCommander=w.Fleets[foeId].CommanderPersonId;
