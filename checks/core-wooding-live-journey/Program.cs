@@ -8,7 +8,7 @@ using Uw4.Core.Flow;
 using Uw4.Core.Persistence;
 
 bool first19Scout=false, first19Approach=false, first19TrujilloExterior=false;
-bool santoSide1NextGuard=false; int santoStill=0,santoPriorX=-1,santoPriorY=-1; bool saekiActive=false; bool fiveIndiaActive=false; bool neutralSaintJohnStage=false; bool earlyE88SafeSail=false; bool earlySelect41=false; bool earlyHavanaVacancy=false; bool earlySanJuanWindow=false;
+bool santoJamaicaLane=false; int laneLastX=-1,laneEastTicks=0; bool santoSide1NextGuard=false; int santoStill=0,santoPriorX=-1,santoPriorY=-1; bool saekiActive=false; bool fiveIndiaActive=false; bool neutralSaintJohnStage=false; bool earlyE88SafeSail=false; bool earlySelect41=false; bool earlyHavanaVacancy=false; bool earlySanJuanWindow=false;
 bool newWorldRetreatActive=false;
 bool newWorldReturning=false;
 var data=BotSession.GameData.Load(args[0]);
@@ -3871,6 +3871,71 @@ void SantoSupportedNext()
     if(fleet.CurrentTownId!=63||(fleet.NavigationFlags&8)!=0||s.Pending.Screen!=ScreenId.TownSceneView||gold.DiplomaticStates[19]!=0||EnemyShare(63,w.PlayerForceId)<=0)return;
     Console.WriteLine($"SANTO WIN NEXT actual #63 commerce {SqueezeEnemyAtPort(63,18,1)}, proofs {ReadyForE88()}");
     Sample("settled");
+    if(args.Contains("--santo-supported-jamaica"))SantoSupportedJamaica();
+}
+void SantoSupportedJamaica()
+{
+    if(w.WorldTick!=127333||fleet.CurrentTownId!=63||(fleet.NavigationFlags&8)!=0||EnemyShare(63,w.PlayerForceId)!=100||EnemyShare(62,w.PlayerForceId)!=100||gold.DiplomaticStates[18]!=2||gold.DiplomaticStates[19]!=0||!ReadyForE88())return;
+    int Total(int k)=>w.Towns[k].ForceShares.Where(z=>z.ForceId!=26).Sum(z=>(int)z.SharePercent);
+    bool Vacancy()=>Total(64)<100&&w.Towns[64].ForceShares.Any(z=>z.ForceId==26)&&(w.Towns[64].FacilityBitmask&192)!=0;
+    var st=w.TownStatics[64];var e=w.Fleets[22];
+    void Sample(string marker){Console.WriteLine($"SANTO WIN JAMAICA {marker} t{w.WorldTick}, main at {fleet.PosX}/{fleet.PosY}, screen {s.Pending.Screen}, berth {fleet.CurrentTownId}/nav{fleet.NavigationFlags}, #22 {e.PosX}/{e.PosY} order {e.ActionOrderMode}->{e.ActionTargetTownId}, #64 known {(w.Towns[64].TownFlags&2)!=0}, total {Total(64)}, shares "+string.Join("|",w.Towns[64].ForceShares.Select(z=>$"{z.ForceId}:{z.SharePercent}"))+$"; #18/#19 {gold.DiplomaticStates[18]}/{gold.DiplomaticStates[19]}, proofs {ReadyForE88()}");}
+    Sample("start");
+    if(!Vacancy()||Math.Max(Math.Abs(e.PosX-st.SeaEntryX),Math.Abs(e.PosY-st.SeaEntryY))<430||(w.Fleets[41].NavigationFlags&1)==0)return;
+    if(s.Pending.Screen==ScreenId.TradeMenu)Do(new SelectTradeMenu(3));
+    if(s.Pending.Screen!=ScreenId.TownSceneView)return;
+    santoStill=0;santoPriorX=-1;santoPriorY=-1;santoSide1NextGuard=true;earlyE88SafeSail=true;earlyHavanaVacancy=true;
+    try {Hop(64,"牙買加",new[]{(12648,7912),(12488,7928),(12328,8040),(11640,8104),(11496,8040),(11480,8024)},maneuver:true,maxTicks:850);}
+    catch(InvalidOperationException ex) when(ex.Message.Contains("no arrival")){Console.WriteLine(ex.Message);}
+    finally {santoSide1NextGuard=false;earlyE88SafeSail=false;earlyHavanaVacancy=false;}
+    if(args.Contains("--santo-jamaica-clearance")&&w.WorldTick==127746&&fleet.PosX==11680&&fleet.PosY==8101&&s.Pending.Screen==ScreenId.OceanSceneView&&Vacancy()&&gold.DiplomaticStates[19]==0){
+        laneLastX=e.PosX;laneEastTicks=0;santoJamaicaLane=true;earlyE88SafeSail=true;earlyHavanaVacancy=true;
+        try {Hop(64,"牙買加",new[]{(11688,8256),(11496,8256),(11496,8040),(11480,8024)},maneuver:true,atSea:true,maxTicks:420);}
+        catch(InvalidOperationException ex) when(ex.Message.Contains("no arrival")){Console.WriteLine(ex.Message);}
+        finally {santoJamaicaLane=false;earlyE88SafeSail=false;earlyHavanaVacancy=false;}
+    }
+    Sample("arrival");
+    if(fleet.CurrentTownId!=64||(fleet.NavigationFlags&8)!=0||s.Pending.Screen!=ScreenId.TownSceneView||!Vacancy()||gold.DiplomaticStates[19]!=0)return;
+    Do(new EnterFacility((w.Towns[64].FacilityBitmask&128)!=0?7:6));
+    if(s.Pending.Screen!=ScreenId.PalaceMenu||s.Pending.MenuOptions?.Any(z=>z.Index==0&&z.Enabled)!=true)return;
+    Do(new ChooseMenuItem(0));Console.WriteLine($"SANTO WIN JAMAICA public contract quote {s.Pending.MsgId} {s.Pending.Text}, min {s.Pending.MinAmount}, max {s.Pending.MaxAmount}, screen {s.Pending.Screen}");
+    if(s.Pending.Kind!=PendingKind.Amount||s.Pending.MaxAmount<=0)return;
+    Do(new CommercialInvest(s.Pending.MaxAmount));
+    if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
+    if(s.Pending.Screen==ScreenId.PalaceMenu)Do(new ChooseMenuItem(7));
+    Sample("contract");
+    if(EnemyShare(64,w.PlayerForceId)<=0||gold.DiplomaticStates[19]!=0||s.Pending.Screen!=ScreenId.TownSceneView)return;
+    Console.WriteLine($"SANTO WIN JAMAICA normal #18 squeeze {SqueezeEnemyAtPort(64,18,2)}");
+    Sample("settled");
+    if(args.Contains("--santo-jamaica-havana"))SantoJamaicaHavana();
+}
+void SantoJamaicaHavana()
+{
+    uint start=w.WorldTick;
+    int Total(int i)=>w.Towns[i].ForceShares.Where(z=>z.ForceId!=26).Sum(z=>(int)z.SharePercent);
+    string FleetRead(int i){var x=w.Fleets[i];return $"{i}@{x.PosX}/{x.PosY}, cur {x.CurrentTownId}, nav{x.NavigationFlags}, mode{x.ActionOrderMode}→{x.ActionTargetTownId}";}
+    void Sample(string mark)=>Console.WriteLine($"JAMAICA HAVANA {mark} t{w.WorldTick}, main {fleet.PosX}/{fleet.PosY} #{fleet.CurrentTownId}/nav{fleet.NavigationFlags} {s.Pending.Screen}, {FleetRead(22)} {FleetRead(41)}; "+string.Join(" ",new[]{61,62,63,64}.Select(k=>$"{k} known{(w.Towns[k].TownFlags&2)!=0} total{Total(k)} "+string.Join("|",w.Towns[k].ForceShares.Select(z=>$"{z.ForceId}:{z.SharePercent}"))))+$"; wars {gold.DiplomaticStates[18]}/{gold.DiplomaticStates[19]}, proofs {ReadyForE88()}");
+    Sample("same-current");
+    bool Allowed()=>gold.DiplomaticStates[18]==2&&gold.DiplomaticStates[19]==0&&ReadyForE88()&&EnemyShare(61,w.PlayerForceId)==0&&Total(61)==98&&EnemyShare(61,18)==98&&w.Towns[61].ForceShares.Any(q=>q.ForceId==26);
+    var e=w.Fleets[22];
+    if(start!=128143||s.Pending.Screen!=ScreenId.TownSceneView||fleet.CurrentTownId!=64||(fleet.NavigationFlags&8)!=0||!Allowed()||e.CurrentTownId!=62||(e.NavigationFlags&8)!=0||e.ActionTargetTownId!=62||(w.Fleets[41].NavigationFlags&1)==0)return;
+    santoStill=0;santoPriorX=-1;santoPriorY=-1;santoSide1NextGuard=true;earlyE88SafeSail=true;earlyHavanaVacancy=true;
+    try{Hop(61,"哈瓦那",new[]{(11464,8040),(11336,8072),(10776,7768),(10536,7544),(10792,7384),(10840,7400),(10856,7416)},maneuver:true,maxTicks:1450);}
+    catch(InvalidOperationException ex) when(ex.Message.Contains("no arrival")){Console.WriteLine(ex.Message);}
+    finally{santoSide1NextGuard=false;earlyE88SafeSail=false;earlyHavanaVacancy=false;}
+    Sample("actual arrival");
+    if(fleet.CurrentTownId!=61||(fleet.NavigationFlags&8)!=0||s.Pending.Screen!=ScreenId.TownSceneView||!Allowed())return;
+    Do(new EnterFacility(7));
+    if(s.Pending.Screen!=ScreenId.PalaceMenu||s.Pending.MenuOptions?.Any(x=>x.Index==0&&x.Enabled)!=true)return;
+    Do(new ChooseMenuItem(0));Console.WriteLine($"JAMAICA HAVANA actual public contract quote {s.Pending.MinAmount}/{s.Pending.MaxAmount} {s.Pending.Screen}");
+    if(s.Pending.Kind!=PendingKind.Amount||s.Pending.MaxAmount<=0)return;
+    Do(new CommercialInvest(s.Pending.MaxAmount));
+    if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
+    if(s.Pending.Screen==ScreenId.PalaceMenu)Do(new ChooseMenuItem(7));
+    Sample("contract");
+    if(s.Pending.Screen!=ScreenId.TownSceneView||gold.DiplomaticStates[19]!=0||EnemyShare(61,w.PlayerForceId)<=0)return;
+    Console.WriteLine($"JAMAICA HAVANA normal commerce {SqueezeEnemyAtPort(61,18,5)}");
+    Sample("settled");
 }
 
 void E88EarlySanto()
@@ -4297,7 +4362,25 @@ void Hop(int id,string name,(int X,int Y)[] path,bool maneuver=false,bool fromPi
     int idx=0;
     for(int n=0;n<maxTicks;n++)
     {
+        if(santoJamaicaLane&&s.Pending.Screen==ScreenId.OceanSceneView){
+            var foe=w.Fleets[22];var other=w.Fleets[41];
+            int xgap=Math.Abs(fleet.PosX-foe.PosX),ygap=Math.Abs(fleet.PosY-foe.PosY);
+            if(foe.PosX<laneLastX)laneEastTicks=0;
+            else if(foe.PosX>laneLastX)laneEastTicks++;
+            laneLastX=foe.PosX;
+            string read=$"t{w.WorldTick}, leg {idx}, main {fleet.PosX}/{fleet.PosY}, #22 {foe.PosX}/{foe.PosY}, Δaxes {xgap}/{ygap}, east observed {laneEastTicks}, #41 {other.PosX}/{other.PosY}/nav{other.NavigationFlags}";
+            if(n%16==0)Console.WriteLine($"JAMAICA CLEARANCE live {read}");
+            bool otherThreat=(other.NavigationFlags&1)==0&&Math.Max(Math.Abs(fleet.PosX-other.PosX),Math.Abs(fleet.PosY-other.PosY))<144;
+            bool nearWestStart=idx==0&&Math.Max(Math.Abs(fleet.PosX-11688),Math.Abs(fleet.PosY-8256))<=10;
+            bool nearNorthStart=idx==1&&Math.Max(Math.Abs(fleet.PosX-11496),Math.Abs(fleet.PosY-8256))<=10;
+            if(Math.Max(xgap,ygap)<144||otherThreat||gold.DiplomaticStates[19]!=0||w.Towns[64].ForceShares.Where(z=>z.ForceId!=26).Sum(z=>(int)z.SharePercent)>=100||
+                (nearWestStart||idx==1)&&ygap<144||(nearNorthStart||idx>=2)&&(foe.PosX<11640||laneEastTicks<3||xgap<144)){
+                Console.WriteLine($"JAMAICA CLEARANCE stop {read}");return;
+            }
+        }
         if(santoSide1NextGuard&&s.Pending.Screen==ScreenId.OceanSceneView){
+            if(id==64&&w.Towns[64].ForceShares.Where(z=>z.ForceId!=26).Sum(z=>(int)z.SharePercent)>=100){Console.WriteLine($"SANTO WIN JAMAICA vacancy closed at sea t{w.WorldTick}");return;}
+
             santoStill=fleet.PosX==santoPriorX&&fleet.PosY==santoPriorY?santoStill+1:0;
             santoPriorX=fleet.PosX;santoPriorY=fleet.PosY;
             if(santoStill>=64){Console.WriteLine($"SANTO WIN NEXT stop: 64 unchanged public movement samples at {fleet.PosX}/{fleet.PosY}, t{w.WorldTick}");return;}
