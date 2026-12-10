@@ -1,0 +1,135 @@
+# 伍丁 B367 a2668fef：波多韋羅後的速度比較，不是無海戰路線。
+# 先套 med-early-force19-porto-clear.patch 與前置；加 --med-fast19-porto-west。
+# 加 --med-fast19-porto-west-deep 使用真正避開 #23 的西繞；不加下方速度旗會在 #38 接近時停。
+# 加 --med-fast19-speed-only38 才走單場隔離海戰。t128459 真載入 #38 五艘，無城砲／其他艦隊。
+# t128616 真勝 W2/W3=0/70，五艘主艦及五證/E121保存，#65/#70 敌股100→98。
+# 正常真泊並買韋拉克路斯空股，五次商投至 t129388 #19 98→3、我方97，保底3。
+# 同局 #63/#64 各敵16%，#66/#67 敵0，#68 未發現且滿，#70 未發現且候選空位2。
+# 未觸發 E88 或通關。replay log SHA-256: 608c0d9e3f99ba925e96a5e973128ac4ef9a6583382926bfd456e216da191ed1
+--- a/checks/core-wooding-live-journey/Program.cs
++++ b/checks/core-wooding-live-journey/Program.cs
+@@ -8,6 +8,7 @@
+ using Uw4.Core.Persistence;
+ 
+ bool first19Scout=false, first19Approach=false, first19TrujilloExterior=false;
++bool medPortoWest = false, medAllowOnly38 = false;
+ bool santoDeclareEast62=false; bool santoResume70=false; int resume70LastX=-1,resume70LastY=-1,resume70Stalled=0,resume70Close=0,resume70OldGap=-1; bool santoFinal67=false; int p67FinalX=-1,p67FinalY=-1,p67FinalStill=0; bool santoProbe67=false; int p67LastX=-1,p67LastY=-1,p67Stalled=0; bool santoBerth66After=false; bool santoProbe64From66=false; int j64LastX=-1,j64LastY=-1,j64Still=0; bool santoNorth65=false; int nn65LastX=-1,nn65LastY=-1,nn65Still=0,nn65PrevDx=-1,nn65PrevDy=-1,nn65Separate=0; bool jRepResumeEast=false; int jamaicaRepairPort=-1,jRepPX=-1,jRepPY=-1,jRepStill=0; bool merida68=false; int mStill=0,mX=-1,mY=-1; bool post64Final43=false; bool post64WetExit=false; bool post64CrossGuard=false; int post64X38=-1,post64Y38=-1,post64Dx38=-1,post64Dy38=-1; bool post64AcceptRegain=false; int truePortAfter23=-1, truePortPX=-1, truePortPY=-1, truePortStall=0; bool postThirdKnownBefore=false, postThirdDiscoverLogged=false; bool santoFirst65=false; int p65Stasis=0,p65PrevX=-1,p65PrevY=-1; bool santoProbe66=false; int p66LastX=-1,p66LastY=-1,p66Stalled=0; bool santoNorth70=false; int north70Progress=0,north70LastX=-1,north70LastY=-1; bool santoEastTip70=false; int eastOldX=-1,eastOldY=-1,eastStasis=0; bool santoSequential19=false; bool santoJuly41Approach=false; int julyPriorX=-1,julyPriorY=-1,julyStaticFrames=0; bool santoHigh62=false,santoObservedWest=false; int santoHighOldX=12296,santoHighOldY=7976,santoLastX=12296,santoLastY=7976,santoPrevX=-1,santoPrevY=-1,santoStasis=0; bool santo22Quiet62=false,santo22ObservedLeave=false; bool santo22Approach=false; bool santoJamaicaLane=false; int laneLastX=-1,laneEastTicks=0; bool santoSide1NextGuard=false; int santoStill=0,santoPriorX=-1,santoPriorY=-1; bool saekiActive=false; bool fiveIndiaActive=false; bool neutralSaintJohnStage=false; bool earlyE88SafeSail=false; bool earlySelect41=false; bool earlyHavanaVacancy=false; bool earlySanJuanWindow=false;
+ bool newWorldRetreatActive=false;
+ bool newWorldReturning=false;
+@@ -3307,13 +3308,14 @@
+     Console.WriteLine($"AFRICA FLEET READY {start}->{w.WorldTick}, net {money-gold.TreasuryGold}, "+string.Join(" | ",ships.Select(h=>$"{h.ShipTypeId}/{h.CannonId}/{h.SailorCount}/{h.RoomTypes.Count(r=>r==9)}/{h.Durability}")));
+ }
+ 
+-void RunAfricaBattle()
++void RunAfricaBattle(int maxFrames=8500,Func<bool>? activeFightGuard=null)
+ {
+     int orbit=0;var t=w.WorldTick;
+     double Dist(double x,double y)=>Math.Sqrt(x*x+y*y);
+     int Bearing(double x,double y)=>(int)Math.Round(Math.Atan2(x,-y)*128/Math.PI)&255;
+-    for(int n=0;n<8500;n++)
++    for(int n=0;n<maxFrames;n++)
+     {
++        if(s.Pending.Screen==ScreenId.NavalBattleView&&activeFightGuard!=null&&!activeFightGuard())break;
+         PlayerAction? action=null;
+         if(s.Pending.Kind==PendingKind.YesNo){Answer(false);continue;}
+         if(s.Pending.Screen==ScreenId.BootyCargoView)action=new CancelBootyCargo();
+@@ -3370,6 +3372,7 @@
+     }
+     var scans=string.Join("|",s.EventScans.Where(x=>x.Kind==2).TakeLast(4).Select(x=>$"{x.W2}/{x.W3}"));
+     Console.WriteLine($"AFRICA BATTLE OUTCOME {t}->{w.WorldTick}; {s.Pending.Screen}, {scans}, crew {ships.Sum(h=>h.SailorCount)}");
++    if(activeFightGuard!=null&&s.Pending.Screen!=ScreenId.OceanSceneView)return;
+     Need(s.Screen.Ocean!=null&&s.Pending.Screen!=ScreenId.NavalBattleView&&s.Pending.Kind==PendingKind.Action,"battle closed and ocean available");
+ }
+ 
+@@ -4164,9 +4167,63 @@
+         Console.WriteLine($"MED FAST19 Porto after known market t{w.WorldTick}: actual positions "+
+             string.Join("|",new[]{23,38,40}.Select(i=>$"{i}:{w.Fleets[i].PosX}/{w.Fleets[i].PosY}/nav{w.Fleets[i].NavigationFlags}/mode{w.Fleets[i].ActionOrderMode}->{w.Fleets[i].ActionTargetTownId}"))+
+             "; holdings "+string.Join("|",Enumerable.Range(0,w.Towns.Length).Where(i=>EnemyShare(i,foe)>0).Select(i=>$"{i}:{EnemyShare(i,foe)}/{EnemyShare(i,w.PlayerForceId)}/total{w.Towns[i].ForceShares.Sum(q=>(int)q.SharePercent)}/known{(w.Towns[i].TownFlags&2)!=0}")));
++        if(args.Contains("--med-fast19-porto-west")&&r.After==0)MedFast19Quay65();
+     }
+ }
+ 
++void MedFast19Quay65()
++{
++    if(s.Pending.Screen==ScreenId.TradeMenu)Do(new SelectTradeMenu(3));
++    if(fleet.CurrentTownId!=67||(fleet.NavigationFlags&8)!=0||s.Pending.Screen!=ScreenId.TownSceneView||
++        w.Forces[18].CapitalTownId!=98||gold.DiplomaticStates[19]!=2||!ReadyForE88()||EnemyShare(67,19)!=0)return;
++    if(MedActive19().Any(z=>Gap19(z.i,fleet.PosX,fleet.PosY)<155))return;
++    Do(new EnterFacility(3));while(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId is 54 or 962 or 99)Answer(s.Pending.MsgId==54);
++    if(s.Pending.Screen==ScreenId.PierMenu)Do(new SelectPierMenu(3));
++    medPortoWest=true;earlyE88SafeSail=true;earlyHavanaVacancy=true;
++    var route=args.Contains("--med-fast19-porto-west-deep")?
++        new[]{(11128,8936),(11120,8896),(10856,8792),(10776,8184),(10488,7560),(10200,7512),(9464,7752),(9320,7816),(9304,7832)}:
++        new[]{(11128,8936),(11120,8896),(10488,7560),(10200,7512),(9464,7752),(9320,7816),(9304,7832)};
++    medAllowOnly38=args.Contains("--med-fast19-speed-only38");
++    try{Hop(65,"委拉克路斯",route,maneuver:true,maxTicks:2900);}
++    finally{medPortoWest=false;medAllowOnly38=false;earlyE88SafeSail=false;earlyHavanaVacancy=false;}
++    var battle=s.Screen.NavalBattle;
++    if(args.Contains("--med-fast19-speed-only38")&&s.Pending.Screen==ScreenId.NavalBattleView&&battle!=null&&w.UnderFireTownId==98&&gold.DiplomaticStates[19]==2&&ReadyForE88()){
++        var rival=battle.Ships.Where(q=>q.Side is 2 or 3).ToArray();
++        var friendly=battle.Ships.Where(q=>q.Side==0).ToArray();
++        Console.WriteLine($"MED SPEED38 actual contact t{w.WorldTick}, own {string.Join("|",friendly.Select(j=>$"{j.Durability}/{j.SailorCount}"))}; foe: "+string.Join("|",rival.Select(j=>$"{j.FleetId}/{j.Durability}/{j.SailorCount}")));
++        if(rival.Length==0||rival.Any(j=>j.FleetId!=38)||friendly.Length!=5||friendly[0].Durability<70||friendly[0].SailorCount<78)return;
++        int before=s.EventScans.Count,cmd=w.Fleets[38].CommanderPersonId;
++        bool Control()=>s.Screen.NavalBattle is {} v&&w.UnderFireTownId==98&&v.Ships.Where(h=>h.Side is 2 or 3).All(h=>h.FleetId==38)&&
++            v.Ships.FirstOrDefault(h=>h.Side==0&&h.MobileSlot==0) is {Durability:>=53,SailorCount:>=62}&&v.Ships.Count(h=>h.Side==0&&h.Durability>=42&&h.SailorCount>=42)>=4;
++        RunAfricaBattle(1800,Control);
++        bool won=s.EventScans.Skip(before).Any(j=>j.Kind==2&&j.W2==0&&j.W3==cmd);
++        Console.WriteLine($"MED SPEED38 outcome t{w.WorldTick}, true win {won}, screen {s.Pending.Screen}, main {fleet.PosX}/{fleet.PosY}, actual W2/W3 "+string.Join("|",s.EventScans.Skip(before).Where(j=>j.Kind==2).Select(j=>$"{j.W2}/{j.W3}"))+
++            $"; #65 foe {EnemyShare(65,19)}, same proofs {ReadyForE88()}.");
++        if(!won||s.Pending.Screen!=ScreenId.OceanSceneView||s.Screen.Ocean is not {} o||Math.Min(o.Water,o.Food)<175||!ReadyForE88())return;
++        bool Wet(int x,int y){int dx=x-fleet.PosX,dy=y-fleet.PosY,n=Math.Max(1,Math.Max(Math.Abs(dx),Math.Abs(dy))/4);return Enumerable.Range(0,n+1).All(j=>o.Chart.CellClass((fleet.PosX+dx*j/n)/16,(fleet.PosY+dy*j/n)/16)!=2);}
++        var first=Wet(10488,7560)?new[]{(10488,7560)}:Wet(10776,8184)?new[]{(10776,8184),(10488,7560)}:null;
++        if(first==null)return;
++        medPortoWest=true;earlyE88SafeSail=true;earlyHavanaVacancy=true;
++        try{Hop(65,"委拉克路斯",first.Concat(new[]{(10200,7512),(9464,7752),(9320,7816),(9304,7832)}).ToArray(),maneuver:true,atSea:true,maxTicks:2000);}
++        finally{medPortoWest=false;earlyE88SafeSail=false;earlyHavanaVacancy=false;}
++        battle=s.Screen.NavalBattle;
++    }
++    if(args.Contains("--med-fast19-speed-only38")&&fleet.CurrentTownId==65&&(fleet.NavigationFlags&8)==0&&s.Pending.Screen==ScreenId.TownSceneView&&gold.DiplomaticStates[19]==2&&ReadyForE88()){
++        int occupied=w.Towns[65].ForceShares.Where(q=>q.ForceId<24).Sum(q=>(int)q.SharePercent);
++        if(occupied<100&&EnemyShare(65,w.PlayerForceId)==0)GetEmptyShares(65);
++        if(EnemyShare(65,w.PlayerForceId)>0){
++            var inPort=SqueezeEnemyAtPort(65,19,7);Console.WriteLine($"MED SPEED38 actual Veracruz market {inPort} t{w.WorldTick}, five+E121 {ReadyForE88()}");
++        }
++    }
++    Console.WriteLine($"MED FAST19 Veracruz approach t{w.WorldTick}, {fleet.PosX}/{fleet.PosY}, port {fleet.CurrentTownId}/{fleet.NavigationFlags}, UI {s.Pending.Screen}, city {w.UnderFireTownId}; opponents "+
++        string.Join("|",battle?.Ships.Where(q=>q.Side is 2 or 3).Select(q=>$"{q.FleetId}/{q.Durability}/{q.SailorCount}")??[])+
++        "; shares "+string.Join("|",new[]{63,64,65,66,67,68,70}.Select(i=>$"{i}:{EnemyShare(i,19)}/{EnemyShare(i,w.PlayerForceId)}"))+
++        $"; same proofs+E121 {ReadyForE88()}");
++}
++IEnumerable<(Uw4.Data.Fleet f,int i)> MedActive19()=>w.Fleets.Select((f,i)=>(f,i)).Where(z=>(z.f.NavigationFlags&1)==0&&z.f.ActionOrderMode!=6
++     &&z.f.CommanderPersonId<w.Persons.Length&&w.Persons[z.f.CommanderPersonId].ForceId==19);
++int Gap19(int i,int x,int y)=>Math.Max(Math.Abs(w.Fleets[i].PosX-x),Math.Abs(w.Fleets[i].PosY-y));
++
+ void SantoCoverOverlap()
+ {
+     var proxy=w.Fleets[63];var st=w.TownStatics[62];uint from=w.WorldTick;
+@@ -7142,6 +7199,18 @@
+     int idx=0;
+     for(int n=0;n<maxTicks;n++)
+     {
++        if(medPortoWest&&s.Pending.Screen==ScreenId.OceanSceneView){
++            var foes=MedActive19().ToArray();
++            var sea=s.Screen.Ocean;
++            bool stores=sea!=null&&Math.Min(sea.Water,sea.Food)>=100&&sea.Fatigue<70;
++            bool isolated38=medAllowOnly38&&foes.Any(z=>z.i==38)&&foes.Where(z=>z.i!=38).All(z=>Gap19(z.i,fleet.PosX,fleet.PosY)>=230)&&
++                fleet.ShipInstanceIds.Where(i=>i<100).All(i=>w.Ships[i].Durability>=63&&w.Ships[i].SailorCount>=65&&Math.Min(w.Ships[i].Water,w.Ships[i].Food)>=145);
++            bool ready=stores&&foes.All(z=>Gap19(z.i,fleet.PosX,fleet.PosY)>=132||z.i==38&&isolated38)&&ReadyForE88()&&gold.DiplomaticStates[19]==2;
++            if(n%60==0||!ready)Console.WriteLine($"MED FAST19 westbound live range t{w.WorldTick}, {fleet.PosX}/{fleet.PosY}, leg {idx}, safe {ready}, stores {sea?.Water}/{sea?.Food}, wind {sea?.WindAngle}/{sea?.WindSpeed}; "+
++                string.Join("|",foes.Select(z=>$"{z.i}:{z.f.PosX}/{z.f.PosY}/d{Gap19(z.i,fleet.PosX,fleet.PosY)}->{z.f.ActionTargetTownId}")));
++            if(!ready)return;
++        }
++
+         if(santoDeclareEast62&&s.Pending.Screen==ScreenId.OceanSceneView){
+             int D(Uw4.Data.Fleet f)=>Math.Max(Math.Abs(f.PosX-fleet.PosX),Math.Abs(f.PosY-fleet.PosY));
+             var q=w.Fleets[23];var h=w.Fleets[38];var m=w.Fleets[40];
+@@ -7767,7 +7836,7 @@
+             azores=false;if(id==63&&args.Contains("--atlantic-after-five"))idx=5;else if(idx==1)idx++;
+             continue;
+         }
+-        if(args.Contains("--med-fast19-porto-foothold")&&id==67&&s.Pending.MsgId==382&&s.Pending.Text?.Contains("埃斯康特")==true)
++        if(args.Contains("--med-fast19-porto-foothold")&&(id==67||medPortoWest)&&s.Pending.MsgId==382&&s.Pending.Text?.Contains("埃斯康特")==true)
+         {Console.WriteLine($"MED FAST19 Porto actual optional truce declined t{w.WorldTick}: {s.Pending.Text}");Answer(false);continue;}
+         if((saekiActive&&s.Pending.Text?.Contains("馬尼拉")==true)||s.Pending.MsgId==99||s.Pending.MsgId is >=70 and <=76||id==41&&s.Pending.Text?.Contains("巴斯拉")==true)
+         {Answer(false);continue;}
