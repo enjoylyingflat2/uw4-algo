@@ -65,7 +65,8 @@ bool sofala=george||modeArg=="legal-west-sofala";
 bool mogadishu=sofala||modeArg=="legal-west-mogadishu";
 bool continueWest=skipKarachi||mogadishu||modeArg=="legal-west-africa";
 bool indiaDirect=modeArg=="legal-east-india-direct";
-bool lateSeville=modeArg=="legal-east-late-e254-visible-seville";
+bool lateCanary=modeArg=="legal-east-late-e254-visible-canary";
+bool lateSeville=lateCanary||modeArg=="legal-east-late-e254-visible-seville";
 bool lateCeuta=lateSeville||modeArg=="legal-east-late-e254-ceuta";
 bool eastDetourRecover=lateCeuta||modeArg=="legal-east-detour-sao-tome-recover";
 bool eastDetourSaoTome=eastDetourRecover||modeArg=="legal-east-detour-sao-tome";
@@ -488,7 +489,8 @@ foreach(bool buy in new[]{false,true})
             Console.WriteLine($"Actual Seville berth t{w.WorldTick} cash {gold.TreasuryGold}, crew 215, fatigue {fleet.Fatigue}, w/f {ships.Sum(h=>h.Water)}/{ships.Sum(h=>h.Food)}.");
             var south=ObserveLeg(13,31);
             if(south?.Length!=1)throw new InvalidOperationException("Expected visible route #23 with no intermediate.");
-            Console.WriteLine("PASS public Seville-to-Las-Palmas chart #23 complete. No Canary departure.");
+            if(lateCanary) ProbeCanaryRoute23(s,south[0]);
+            else Console.WriteLine("PASS public Seville-to-Las-Palmas chart #23 complete. No Canary departure.");
             
             (int X,int Y)[]? ObserveLeg(int a,int b)
             {
@@ -607,6 +609,57 @@ if(cargoAB)
        lateA.CashGold!=167712 || lateB.CashGold!=177050 || floorB.Stop!=FixedHorizonTradeComparison.ObservedStop.CashFloor)
         throw new Exception("Observed route gate comparison failed");
     Console.WriteLine("PASS observed comparison: deadline 722 only A finishes; cutoff 858 both finish, B +9338; B rejected with protected floor 164251. No second observation used.");
+}
+static void ProbeCanaryRoute23(GameSession s,(int X,int Y) chartTarget)
+{
+    var w=s.World;
+    var f=w.Fleets[w.PlayerFleetId];
+    var own=w.Forces[w.PlayerForceId];
+    var ships=f.ShipInstanceIds.Where(i=>i!=208).Select(i=>w.Ships[i]).ToArray();
+    uint start=w.WorldTick,cash=own.TreasuryGold;
+    if(start!=31042||cash!=148486||ships.Any(h=>h.Water<80||h.Food<80))
+        throw new InvalidOperationException("Expected the real Seville anchor with reserves.");
+    Send(s,new EnterFacility(3));Drain(s);
+    if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==54){if(!s.AnswerYesNo(false).Accepted)throw new Exception("Decline optional refill");Drain(s);}
+    if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==962){if(!s.AnswerYesNo(false).Accepted)throw new Exception("Leave supply mix");Drain(s);}
+    Send(s,new SelectPierMenu(0));Drain(s);Send(s,new SelectDepartMenu(1));Drain(s);
+    var target=s.Screen.RouteMap?.Frame?.Picks.FirstOrDefault(x=>x.TownId==31);
+    if(target is not {Enabled:false}||target.Tooltip?.Contains("拉斯帕馬斯")!=true)
+        throw new InvalidOperationException("Expected named but disabled public auto target.");
+    Send(s,new CloseAutoSailTarget());Drain(s);
+    Send(s,new SelectPierMenu(0));Drain(s);Send(s,new SelectDepartMenu(0));Drain(s);
+    if(w.WorldTick!=start||own.TreasuryGold!=cash||s.Screen.Ocean is null)throw new InvalidOperationException("Expected normal zero-time manual departure.");
+    uint lastProgress=start;uint? firstIcon=null;int best=int.MaxValue;
+    var crew=ships.Select(h=>h.SailorCount).ToArray();
+    try
+    {
+        bool reached=Land(s,31,"拉斯帕馬斯",v=>{
+            if(w.WorldTick-start>=950||w.WorldTick-lastProgress>=96||v.Fatigue>=65||v.Water<140||v.Food<140||
+               !crew.SequenceEqual(ships.Select(h=>h.SailorCount))||ships.Any(h=>h.Water<24||h.Food<24))
+                throw new InvalidOperationException("Route #23 bounded progress/safety stop.");
+            var goal=chartTarget;
+            var scene=v.Scene;
+            var icon=scene?.GroundIcons.FirstOrDefault(i=>i.TownId==31);
+            if(scene is not null&&icon is not null)
+            {
+                goal=scene.TexelToWorld(icon.Left+16,icon.Top+16);
+                if(firstIcon is null){firstIcon=w.WorldTick;lastProgress=w.WorldTick;best=int.MaxValue;}
+            }
+            int d=Math.Abs(goal.X-v.FleetX)+Math.Abs(goal.Y-v.FleetY);
+            if(d+4<=best){best=d;lastProgress=w.WorldTick;}
+            int heading=(int)Math.Round(Math.Atan2(goal.X-v.FleetX,-(goal.Y-v.FleetY))*128/Math.PI)&255;
+            Trim(s,v,heading);return new SailStep(1,Heading:heading);
+        },stopOnEncounter:true);
+        throw new InvalidOperationException($"Expected bounded result, not berth or unclassified end ({reached}).");
+    }
+    catch(InvalidOperationException ex) when(ex.Message=="Route #23 bounded progress/safety stop.")
+    {
+        if(w.WorldTick!=31361||firstIcon!=31256||w.WorldTick-lastProgress!=96||f.CurrentTownId!=13||s.Pending.Screen!=ScreenId.OceanSceneView||
+           f.Fatigue!=8||!crew.SequenceEqual(ships.Select(h=>h.SailorCount))||ships.Min(h=>h.Water)!=44||ships.Min(h=>h.Food)!=41||
+           own.TreasuryGold!=cash||s.PlayedEvents.Contains(31)||s.PlayedEvents.Contains(12))
+            throw new InvalidOperationException("The public near-harbor result changed; don't continue blind.");
+        Console.WriteLine("PASS #23 bounded t31361, visible port since t31256, no named berth; crew215, minimum per-hull water/food44/41, fatigue8; no spend or fight.");
+    }
 }
 static void ReachLondonFromAlexandriaSouth(GameSession s,bool ceutaOnly=false)
 {
