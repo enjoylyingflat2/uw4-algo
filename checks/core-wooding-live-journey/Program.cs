@@ -1674,6 +1674,20 @@ WestHop(0,"倫敦",new[]{(20936,3992),(20472,3992),(20136,4280)}); Do(new EnterF
                 for(int t=0;t<10&&s.Screen.Remodel!.Rooms[slot]!=9;t++)Do(new RemodelAction(slot));
                 Need(s.Screen.Remodel!.Rooms[slot]==9,"Saint George expedition replaces guns with provisions");
             }
+            if(args.Contains("--cape-entertainer"))
+            {
+                var deck=s.Screen.Remodel!;
+                Console.WriteLine("CAPE entertainment shipyard original slots "+string.Join(",",deck.Rooms.Select((r,i)=>$"{i}/{r}/{w.FlagshipCabinPersonIds[i]}")));
+                if(!deck.Rooms.Contains(16))
+                {
+                    int chosen=Enumerable.Range(0,deck.Rooms.Count).Where(i=>i<31&&i!=4&&w.FlagshipCabinPersonIds[i]==236&&deck.Rooms[i] is 12 or 13 or 17 or 19 or 20)
+                        .OrderBy(i=>deck.Rooms[i]==12?0:deck.Rooms[i]==13?1:deck.Rooms[i]==19?2:3).DefaultIfEmpty(-1).First();
+                    Need(chosen>=0,"public entertainment room conversion preserves forecast and supplies");
+                    for(int j=0;j<12&&s.Screen.Remodel!.Rooms[chosen]!=16;j++)Do(new RemodelAction(chosen));
+                    Need(s.Screen.Remodel!.Rooms[chosen]==16,"legal type16 selected");
+                }
+                Need(s.Screen.Remodel!.Rooms.Count(r=>r==9)==13,"confirmed 13 provision rooms before changing room type");
+            }
             Do(new ConfirmRemodel());
             while(s.Pending.Kind==PendingKind.YesNo)Answer(s.Pending.MsgId!=99);
             if(s.Pending.Screen==ScreenId.ShipSelectView)Do(new SelectShipSlot(-1));
@@ -1697,6 +1711,22 @@ WestHop(0,"倫敦",new[]{(20936,3992),(20472,3992),(20136,4280)}); Do(new EnterF
                     if(best.q!=null){filled.Add(best.q.PersonId);Do(new PanelOp(PanelOpKind.Pick,best.i));}
                 }
                 if(s.Pending.Screen==ScreenId.CabinRecommendView)Do(new PanelOp(PanelOpKind.Close));
+            }
+            if(args.Contains("--cape-entertainer"))
+            {
+                int room=Array.IndexOf(ships[0].RoomTypes,(byte)16);
+                Need(room>=0&&ships[0].RoomTypes.Count(r=>r==9)==13,"runtime installed type16 and still 13 supply rooms");
+                if(w.FlagshipCabinPersonIds[room]==236)
+                {
+                    Do(new DeckOp(DeckOpKind.Slot,room));
+                    Need(s.Screen.Panel is PersonSelectPanel,"public entertainer role with no stat threshold");
+                    var picker=(PersonSelectPanel)s.Screen.Panel!;
+                    var pick=picker.People.FirstOrDefault(x=>!x.Assigned&&x.PersonId!=w.ProtagonistId);
+                    Need(pick!=null,"unassigned public entertainer available");
+                    Do(new PanelOp(PanelOpKind.Pick,pick!.PersonId));
+                }
+                Need(w.FlagshipCabinPersonIds[room]!=236,"flagship entertainer staffed");
+                Console.WriteLine($"CAPE entertained departure t{w.WorldTick}, room {room}, actor {w.FlagshipCabinPersonIds[room]}, crew {ships[0].SailorCount}, stores {ships[0].RoomTypes.Count(r=>r==9)}");
             }
             Do(new DeckOp(DeckOpKind.Leave));
             State("Saint George single hull");
@@ -1735,6 +1765,12 @@ WestHop(0,"倫敦",new[]{(20936,3992),(20472,3992),(20136,4280)}); Do(new EnterF
             Do(new SelectInnMenu(2));
         }
         else RestoreEnergy();
+        if(dst==74&&args.Contains("--cape-entertainer-offshore"))
+        {
+            int k=points.IndexOf((23648,13472));Need(k>=0,"offshore departure anchor present");
+            points.RemoveRange(k+1,points.Count-k-1);
+            points.AddRange(new[]{(24560,12680),(24592,12160),(24768,11740),(24872,11688),(25048,11752)});
+        }
         Hop(dst,w.TownStatics[dst].Name,points.ToArray(),maneuver:true,radius:3,maxTicks:12500,karibib:true);
         State("east of Cape nonhostile berth");
         if(!args.Contains("--safe-socotra-after-cape"))return;
@@ -1776,6 +1812,7 @@ WestHop(0,"倫敦",new[]{(20936,3992),(20472,3992),(20136,4280)}); Do(new EnterF
             State($"after port {po} recovery");
         }
         Recover(74);
+        if(args.Contains("--cape-entertainer-recovery-only"))return;
         var actual=w.Ships[fleet.ShipInstanceIds[0]];
         Need(actual.SailorCount>=60&&actual.Durability>=70&&actual.Water>=430&&actual.Food>=430&&fleet.Fatigue<20,"only attempt Socotra after sufficient true preparation");
         var dep=w.WorldTick;
@@ -3182,6 +3219,7 @@ void Hop(int id,string name,(int X,int Y)[] path,bool maneuver=false,bool fromPi
         Console.WriteLine($"MED FROM PIER t{w.WorldTick}, E31 {s.PlayedEvents.Contains(31)}, commanders "+string.Join(",",s.Screen.NavalBattle!.Ships.Where(x=>x.Side!=0).Select(x=>(int)w.Fleets[x.FleetId].CommanderPersonId).Distinct()));
         RunAfricaBattle();
     }
+    bool watchCape=karibib&&args.Contains("--cape-entertainer");
     int idx=0;
     for(int n=0;n<maxTicks;n++)
     {
@@ -3301,6 +3339,13 @@ void Hop(int id,string name,(int X,int Y)[] path,bool maneuver=false,bool fromPi
         var v=s.Screen.Ocean;
         Need(v!=null&&v.Water>0&&v.Food>0,$"cannot continue to {name}, at {v?.FleetX}/{v?.FleetY}, waypoint {idx}, stores {v?.Water}/{v?.Food}");
         var o=v!; var p=path[idx];
+        if(watchCape)
+        {
+            int idm=fleet.MobileShipIds[0];
+            int living=idm<w.MobileShips.Length?w.MobileShips[idm].SailorCount:w.Ships[fleet.ShipInstanceIds[0]].SailorCount;
+            if(n%240==0||living<8)Console.WriteLine($"CAPE TYPE16 t{w.WorldTick} {o.FleetX}/{o.FleetY} leg {idx} crew {living} fatigue {o.Fatigue} W/F{o.Water}/{o.Food}");
+            Need(living>=8,"type16 Cape comparator stops before loss of voyage-capable crew");
+        }
         if(karibib&&n%300==0)Console.WriteLine($"CAPE VILLAGE PROGRESS t{w.WorldTick} at {o.FleetX}/{o.FleetY} idx{idx} w/f {o.Water}/{o.Food} fatigue {fleet.Fatigue}");
         if(fiveIndiaActive&&id is 34 or 35 or 36 or 37 or 74 or 75 or 76&&n%240==0)
             Console.WriteLine($"FIVE INDIA cape progress t{w.WorldTick} {o.FleetX}/{o.FleetY} leg {idx} W/F {o.Water}/{o.Food} fatigue {fleet.Fatigue} status {w.PlayerFleetStatus}");
@@ -3344,6 +3389,14 @@ void Hop(int id,string name,(int X,int Y)[] path,bool maneuver=false,bool fromPi
             continue;
         }
         bool foughtHere=s.Pending.Screen==ScreenId.NavalBattleView;
+        if(watchCape&&foughtHere)
+        {
+            var bb=s.Screen.NavalBattle!;
+            Console.WriteLine($"CAPE TYPE16 CONTACT t{w.WorldTick} {fleet.PosX}/{fleet.PosY} leg {idx} fatigue {fleet.Fatigue} own "+
+                string.Join("|",bb.Ships.Where(x=>x.FleetId==w.PlayerFleetId).Select(x=>$"{x.SailorCount}/{x.Durability}"))+" enemy "+
+                string.Join("|",bb.Ships.Where(x=>x.FleetId!=w.PlayerFleetId).Select(x=>$"{w.Fleets[x.FleetId].CommanderPersonId}@{w.Fleets[x.FleetId].PosX}/{w.Fleets[x.FleetId].PosY}:{x.SailorCount}/{x.Durability}")));
+        }
+
         if((args.Contains("--africa-escort")||args.Contains("--combine-east-africa"))&&s.Pending.Screen==ScreenId.NavalBattleView&&(s.PlayedEvents.Contains(124)||args.Contains("--combine-east-africa")&&Have(197))){if(!args.Contains("--combine-east-africa")||!TryAfricaRetreat())RunAfricaBattle();}
         else TryAfricaRetreat();
         if(!fiveIndiaActive&&foughtHere&&args.Contains("--carib-peace-escort")&&Have(193))
@@ -3393,7 +3446,7 @@ void Hop(int id,string name,(int X,int Y)[] path,bool maneuver=false,bool fromPi
                 if(m!=null)Do(new ChooseMenuItem(m.Index));
             }
             Log("COMBINED Karibib public supply and repair");
-            if(karibib){Console.WriteLine($"EAST RETURN Karibib refill t{w.WorldTick} at {fleet.PosX}/{fleet.PosY}, waypoint {idx}");karibib=false;if(idx<=2)idx=3;}
+            if(karibib){Console.WriteLine($"EAST RETURN Karibib refill t{w.WorldTick} at {fleet.PosX}/{fleet.PosY}, waypoint {idx}, fatigue {fleet.Fatigue}, live "+(fleet.MobileShipIds[0]<w.MobileShips.Length?w.MobileShips[fleet.MobileShipIds[0]].SailorCount:w.Ships[fleet.ShipInstanceIds[0]].SailorCount));karibib=false;if(idx<=2)idx=3;}
             else if(id==35&&idx==1||id==33&&idx==2)idx++;
             continue;
         }
