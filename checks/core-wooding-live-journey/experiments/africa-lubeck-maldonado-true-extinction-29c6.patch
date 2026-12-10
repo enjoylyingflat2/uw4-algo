@@ -1,0 +1,42 @@
+# 29c6531; apply after africa-lubeck-santo-repair-havana-floor1-29c6.patch, add --africa-havana-terminal-observe-natural19.
+# At terminal floor #18 share1 t118355, allow actual #19 independent war t118499 (no player letter); preserve story checks.
+# Genuine Havana wartime rumor t118595 due119027. At t119075 game says disbanded, no active #18 fleets or holdings, capital98.
+# At comparable original gate t132245: 13170 ticks earlier (274.375d). No #198, E88 or E114 claimed.
+# Runtime SHA256 bfc302ded25679da19f75cdb659b361be4004717edd3a436b5955b8cb05d3c2d.
+--- a/Program.cs
++++ b/Program.cs
+@@ -3722,7 +3722,8 @@
+ {
+     const int foe=18,other=19,havana=61,sj=63;
+     bool Berth(int p)=>fleet.CurrentTownId==p&&(fleet.NavigationFlags&8)==0&&s.Pending.Screen==ScreenId.TownSceneView;
+-    bool Keep()=>ReadyForE88()&&s.PlayedEvents.Contains(223)&&gold.DiplomaticStates[other]==0&&!s.PlayedEvents.Contains(88);
++    bool terminalNaturalWar=false;
++    bool Keep()=>ReadyForE88()&&s.PlayedEvents.Contains(223)&&(gold.DiplomaticStates[other]==0||terminalNaturalWar&&gold.DiplomaticStates[other]==2)&&!s.PlayedEvents.Contains(88);
+     int Mode(int f)=>gold.DiplomaticStates[f];
+     void Ledger(string label){
+         string Hold(int f)=>string.Join("|",Enumerable.Range(0,w.Towns.Length).Where(t=>EnemyShare(t,f)>0).Select(t=>$"{t}:{EnemyShare(t,f)}/{EnemyShare(t,w.PlayerForceId)}/total{w.Towns[t].ForceShares.Where(x=>x.ForceId!=26).Sum(x=>(int)x.SharePercent)}"));
+@@ -3952,13 +3953,22 @@
+             if(!Berth(havana)||!Keep()||Mode(foe)!=2||!OnlyHavana()||EnemyShare(havana,w.PlayerForceId)<=0)return;
+             void Floor(){var m=SqueezeEnemyAtPort(havana,foe,2);if(s.Pending.Screen==ScreenId.TradeMenu)Do(new SelectTradeMenu(3));Ledger($"Havana terminal current market {m}, true extinct {Gone()}");}
+             Floor();if(Gone()||!Berth(havana)||!Keep()||Sh(havana)>2||!Move(nav,office))return;
++            terminalNaturalWar=args.Contains("--africa-havana-terminal-observe-natural19")&&OnlyHavana();
++            if(terminalNaturalWar)Console.WriteLine($"HAVANA confirm real proofs {ReadyForE88()} E223={s.PlayedEvents.Contains(223)}; no #19 letter will be sent in this test");
+             int Venue(uint at){var c=Uw4.Core.Time.Calendar.At(at);var t=w.Towns[havana];return (int)((t.EconomyDev+t.MilitaryDev+havana*7+47*(at/(48*365)+c.MonthIndex+c.DayInMonth))%600);}
+             int first=Enumerable.Range(0,11).Where(i=>Uw4.Core.Time.Calendar.At(w.WorldTick+(uint)(i*48)).MonthIndex==Uw4.Core.Time.Calendar.At(w.WorldTick).MonthIndex&&Skill()>Venue(w.WorldTick+(uint)(i*48))).DefaultIfEmpty(-1).First();
+             Console.WriteLine($"HAVANA final live venue staff {Skill()}, threshold {Seed(havana)}, opening delay {first}, angry {(w.Towns[havana].TownFlags&4)!=0}");
+             if(first<0||Skill()<150||(w.Towns[havana].TownFlags&4)!=0)return;
+-            for(int i=0;i<first;i++)if(!Berth(havana)||!Keep()||!Night(havana))return;
++            for(int i=0;i<first;i++){
++                uint nt=w.WorldTick;
++                bool held=Berth(havana)&&Keep()&&Night(havana);
++                Console.WriteLine($"HAVANA venue real overnight {i+1}/{first} t{nt}->{w.WorldTick}, {s.Pending.Screen}/{s.Pending.Kind}/{s.Pending.MsgId}, {s.Pending.Text}, skill {Skill()} seed {Seed(havana)}, holds {held}, capital share {Sh(havana)}");
++                if(!held){Ledger("Havana overnight actual interruption");return;}
++            }
+             if(Sh(havana)>2){Floor();if(Gone())return;}
+-            if(!Berth(havana)||!Keep()||!OnlyHavana()||Sh(havana)>2||Skill()<=Seed(havana)||!Rumor(havana))return;
++            Ledger($"Havana before public last-share venue, only {OnlyHavana()}, staff {Skill()}, seed {Seed(havana)}");
++            if(!Berth(havana)||!Keep()||!OnlyHavana()||Sh(havana)>2||Skill()<=Seed(havana))return;
++            if(!Rumor(havana)){Ledger($"Havana actual last-share plan unavailable {s.Pending.Kind}/{s.Pending.MsgId} {s.Pending.Text}");return;}
+             var due=PendingRumor(havana)?.ExpireTick??0;
+             for(int i=0;i<13&&due!=0&&PendingRumor(havana)!=null&&w.WorldTick<=due+48&&!Gone();i++){
+                 if(!Berth(havana)||!Keep()||!OnlyHavana())return;
