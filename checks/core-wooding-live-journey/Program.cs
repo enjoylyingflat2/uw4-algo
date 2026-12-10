@@ -22,6 +22,7 @@ if(args.Contains("--cash-rich"))
     gold.TreasuryGold=99990000;
 }
 
+int caribRecoveries=0;
 var ships=fleet.ShipInstanceIds.Where(i=>i!=208).Select(i=>w.Ships[i]).ToArray();
 bool light=args.Contains("--neon-light");
 bool neonEast=light&&args.Contains("--neon-east");
@@ -1470,16 +1471,53 @@ WestHop(0,"倫敦",new[]{(20936,3992),(20472,3992),(20136,4280)}); Do(new EnterF
             WestHop(71,"卡恩內",new[]{(16184,10824),(16184,10600),(14216,9384),(14104,9384)});
         }
         Need(gold.SeaAreaInfluence[6]>=1000,"actual peaceful influence reached");
-        WestHop(68,"馬拉開波",new[]{(13240,8728),(12552,8728),(12136,8664),(12136,8696),(12088,8744),(12072,8760)});
-        WestHop(67,"波多韋羅",new[]{(12088,8744),(12136,8696),(12088,8568),(11128,8936),(11112,8952)});
-        WestHop(65,"委拉克路斯",new[]{(11096,8936),(10472,7672),(10248,7544),(9320,7816),(9304,7832)});
+        WestHop(63,"聖約翰",new[]{(14216,9384),(13240,8728),(12744,7984),(12696,7936),(12664,7928)});
+        WestHop(62,"聖多明尼加",new[]{(12648,7912),(12488,7928),(12344,8040),(12296,7992),(12296,7976)});
+        WestHop(61,"哈瓦那",new[]{(12280,7992),(11976,8088),(11688,7976),(11800,7736),(11224,7432),(10888,7384),(10872,7400),(10856,7416)});
+        var hull=w.Ships[fleet.ShipInstanceIds.First(x=>x!=208)];
+        Console.WriteLine($"PEACE Havana checkpoint t{w.WorldTick} {hull.Durability}/{hull.SailorCount}/{hull.Water}/{hull.Food}, five {Five()}");
+        Do(new EnterFacility(2));while(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId is 947 or 99)Answer(s.Pending.MsgId==947);
+        if(s.Pending.Screen==ScreenId.ShipyardMenu)Do(new SelectShipyardMenu(5));
+        if(args.Contains("--carib-peace-escort"))ArmAfricaEscort(61);
+        WestHop(65,"委拉克路斯",new[]{(10840,7400),(9464,7752),(9320,7816),(9304,7832)});
         Fund(65,14);
         Console.WriteLine($"PEACE NEW WORLD gate t{w.WorldTick} influence {gold.SeaAreaInfluence[6]}, E97 {s.PlayedEvents.Contains(97)}, E88 {s.PlayedEvents.Contains(88)}; "+Ports());
         Need(s.PlayedEvents.Contains(97),"verified E97 in the same game after the New World influence threshold");
+        Need(Five(),"five proofs retained at verified E97");
+        if(args.Contains("--veracruz-only"))return;
         TavernStory(181);
         WestHop(67,"波多韋羅",new[]{(9320,7816),(10248,7544),(10472,7672),(11096,8936),(11112,8952)}); TavernStory(183);
         WestHop(63,"聖約翰",new[]{(11128,8936),(12600,7880),(12648,7912),(12664,7928)}); TavernStory(185);
-        WestHop(65,"委拉克路斯",new[]{(12648,7912),(11896,7704),(11640,7848),(11176,7800),(10088,7528),(9320,7816),(9304,7832)}); TavernStory(187);
+        Do(new EnterFacility(2));
+        while(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId is 947 or 99)Answer(s.Pending.MsgId==947);
+        if(s.Pending.Screen==ScreenId.ShipyardMenu)
+        {
+            Do(new SelectShipyardMenu(3));
+            var alive=fleet.ShipInstanceIds.Where(x=>x!=208).ToArray();
+            for(int i=0;i<alive.Length;i++)
+            {
+                Do(new SelectShipSlot(i));var initial=s.Screen.Remodel!.Rooms.Count(x=>x==9);
+                foreach(var slot in new[]{22,23,24,25,26,27,28,29,30,16,17,18})
+                {
+                    if(s.Screen.Remodel!.Rooms.Count(x=>x==9)>=initial+2)break;
+                    int old=s.Screen.Remodel.Rooms[slot];
+                    if(old is not (10 or 11 or 7))continue;
+                    for(int k=0;k<9;k++)
+                    {
+                        Do(new RemodelAction(slot));int type=s.Screen.Remodel!.Rooms[slot];
+                        if(type==9||type==old)break;
+                    }
+                }
+                Console.WriteLine($"CARIB STJOHN refit hull {alive[i]}, stores {initial}->{s.Screen.Remodel!.Rooms.Count(x=>x==9)}, guns {s.Screen.Remodel.Rooms.Count(x=>x==8)}");
+                Do(new ConfirmRemodel());while(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId is 1467 or 99)Answer(s.Pending.MsgId==1467);
+            }
+            if(s.Pending.Screen==ScreenId.ShipSelectView)Do(new SelectShipSlot(-1));
+            if(s.Pending.Screen==ScreenId.ShipyardMenu)Do(new SelectShipyardMenu(5));
+        }
+        WestHop(61,"哈瓦那",new[]{(12656,7920),(12648,7912),(11448,7400),(10872,7400),(10864,7408),(10856,7416)});
+        Do(new EnterFacility(2));while(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId is 947 or 99)Answer(s.Pending.MsgId==947);
+        if(s.Pending.Screen==ScreenId.ShipyardMenu)Do(new SelectShipyardMenu(5));
+        WestHop(65,"委拉克路斯",new[]{(10840,7400),(9464,7752),(9320,7816),(9304,7832)});TavernStory(187);
         if(!Have(173))
         {
             WestHop(67,"波多韋羅",new[]{(9320,7816),(10248,7544),(10472,7672),(11096,8936),(11112,8952)}); TavernStory(188);
@@ -2463,12 +2501,12 @@ void GetEmptyShares(int id)
 bool Have(int id)=>(w.Items[id].Flags&4)!=0;
 void Need(bool condition,string tag)
 {if(!condition)throw new InvalidOperationException($"{tag}: t{s.World.WorldTick}, {s.Pending.Screen}/{s.Pending.Kind}/{s.Pending.MsgId} {s.Pending.Text}");}
-void ArmAfricaEscort()
+void ArmAfricaEscort(int port=29)
 {
     uint start=w.WorldTick;
-    var town=w.Towns[29]; var money=gold.TreasuryGold;
+    var town=w.Towns[port]; var money=gold.TreasuryGold;
     Do(new EnterFacility(7));
-    for(int n=0;n<40 && town.MilitaryDev<7000;n++)
+    for(int n=0;n<(port==29?40:65) && town.MilitaryDev<7000;n++)
     {
         Do(new ChooseMenuItem(1));Need(s.Pending.Kind==PendingKind.Amount,"Saint George arms quote");
         Do(new CommercialInvest(s.Pending.MaxAmount/s.Pending.Step*s.Pending.Step));
@@ -2476,7 +2514,7 @@ void ArmAfricaEscort()
     }
     Do(new ChooseMenuItem(7));Need(town.MilitaryDev>=7000,"Saint George artillery development available");
     Do(new EnterFacility(2));if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==947)Yes();
-    int count=4;
+    int count=5-fleet.ShipInstanceIds.Count(x=>x!=208);
     for(int i=0;i<count;i++)
     {
         Do(new SelectShipyardMenu(0));Do(new SelectShipyardBuyMenu(0));
@@ -2487,10 +2525,11 @@ void ArmAfricaEscort()
         if(s.Pending.Screen==ScreenId.ShipyardBuyMenu)Do(new SelectShipyardBuyMenu(2));
     }
     ships=fleet.ShipInstanceIds.Where(i=>i!=208).Select(i=>w.Ships[i]).ToArray();
-    Need(ships.Length==count+1,"named new escorts activated");
+    Need(ships.Length==5,"named new escorts activated");
     Do(new SelectShipyardMenu(3));
     for(int i=0;i<ships.Length;i++)
     {
+        if(i==0&&port!=29){Console.WriteLine($"NW existing flagship {ships[0].ShipTypeId}, cannon {ships[0].CannonId}, guns {ships[0].RoomTypes.Count(x=>x==8)}; layout retained");continue;}
         Do(new SelectShipSlot(i));
         if(i!=0)foreach(int control in new[]{66,67,68})Do(new RemodelAction(control));
         foreach(var spec in i==0?new[]{(9,8),(10,8),(16,8),(17,8),(18,7)}:new[]{(9,8),(10,8),(16,8),(18,7),(22,9),(23,9),(24,9),(25,9),(26,9),(30,9)})
@@ -2516,9 +2555,9 @@ void ArmAfricaEscort()
         else Answer(extra++<count*2);
     }
     int cap=s.Pending.CrewTarget;
-    Need(s.Pending.Kind==PendingKind.CrewAlloc&&cap>=134+120*count,"public recruits for escorts");
+    Need(s.Pending.Kind==PendingKind.CrewAlloc&&cap>=(port==29?134+120*count:220),$"public recruits for escorts: actual {cap}");
     var panel=s.Screen.CrewAlloc!;
-    var allocation=panel.Rows.Select((r,i)=>Math.Min(r.Capacity,i==0?100:90)).ToArray();
+    var allocation=panel.Rows.Select((r,i)=>Math.Min(r.Capacity,port==29?(i==0?100:90):i==0?Math.Min(112,cap/3):Math.Min(90,(cap-Math.Min(112,cap/3))/(panel.Rows.Count-1)))).ToArray();
     Console.WriteLine("AFRICA recruited " + cap + "; crew capacities " + string.Join(",",panel.Rows.Select(r=>r.Capacity))+" goals "+string.Join(",",allocation));
     foreach(var step in panel.StepsTo(allocation))Do(step);
     Do(new ConfirmCrewAlloc());if(s.Pending.Kind==PendingKind.YesNo)Yes();Do(new SelectTavernMenu(4));
@@ -2540,8 +2579,16 @@ void RunAfricaBattle()
         else if(s.Pending.Screen==ScreenId.DuelView)action=new ContinueDuel();
         else if(s.Pending.Kind==PendingKind.CrewAlloc)
         {
+            if(args.Contains("--carib-peace-escort")&&Have(193))
+            {
+                var pan=s.Screen.CrewAlloc!;
+                foreach(var step in pan.StepsTo(pan.AveragePreset()))Need(s.Submit(step).Accepted,"redistribute surviving active ships");
+            }
+            else
+            {
             var count=s.Pending.CrewTarget;
             for(int j=0;j<ships.Length;j++){int q=count/(ships.Length-j);Need(s.Submit(new AdjustCrewAlloc(j,q)).Accepted,"redistribute surviving crew");count-=q;}
+            }
             action=new ConfirmCrewAlloc();
         }
         else if(s.Pending.Screen==ScreenId.NavalBattleView)
@@ -2876,8 +2923,33 @@ void Hop(int id,string name,(int X,int Y)[] path,bool maneuver=false,bool fromPi
             if(s.Screen.Ocean?.Anchored==true)Do(new ToggleAnchor(false));
             continue;
         }
+        bool foughtHere=s.Pending.Screen==ScreenId.NavalBattleView;
         if((args.Contains("--africa-escort")||args.Contains("--combine-east-africa"))&&s.Pending.Screen==ScreenId.NavalBattleView&&(s.PlayedEvents.Contains(124)||args.Contains("--combine-east-africa")&&Have(197))){if(!args.Contains("--combine-east-africa")||!TryAfricaRetreat())RunAfricaBattle();}
         else TryAfricaRetreat();
+        if(foughtHere&&args.Contains("--carib-peace-escort")&&Have(193))
+        {
+            Need(new[]{192,193,194,196,197}.All(Have),"five proofs after Caribbean engagement");
+            ships=fleet.ShipInstanceIds.Where(i=>i!=208).Select(i=>w.Ships[i]).ToArray();
+            Need(ships.Length>0,"surviving active fleet");
+            Console.WriteLine($"CARIB SURVIVORS t{w.WorldTick} {fleet.PosX}/{fleet.PosY}: "+string.Join("|",ships.Select(h=>$"{h.Durability}/{h.SailorCount}/{h.Water}/{h.Food}")));
+            if(id==61&&s.PlayedEvents.Contains(185)&&fleet.PosY<7300)
+            {
+                Hop(61,name,new[]{(11336,7416),(10856,7416)},maneuver:true,atSea:true,radius:5,maxTicks:3200);
+                return;
+            }
+            if(id==67&&s.PlayedEvents.Contains(181)&&!s.PlayedEvents.Contains(183)&&caribRecoveries==0)
+            {
+                caribRecoveries++;
+                Hop(65,"委拉克路斯",new[]{(9552,7776),(9320,7816),(9304,7832)},maneuver:true,atSea:true,maxTicks:2300);
+                Do(new EnterFacility(2));while(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId is 947 or 99)Answer(s.Pending.MsgId==947);
+                if(s.Pending.Screen==ScreenId.ShipyardMenu)Do(new SelectShipyardMenu(5));
+                Do(new EnterFacility(3));while(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId is 54 or 962 or 99)Answer(s.Pending.MsgId==54);
+                if(s.Pending.Screen==ScreenId.PierMenu)Do(new SelectPierMenu(3));
+                Console.WriteLine($"CARIB REFILL t{w.WorldTick}: "+string.Join("|",ships.Select(h=>$"{h.Durability}/{h.SailorCount}/{h.Water}/{h.Food}")));
+                Hop(id,name,path,maneuver:true,maxTicks:maxTicks);
+                return;
+            }
+        }
         if(s.Pending.Kind!=PendingKind.YesNo)continue;
         if((id==35||fiveIndiaActive&&id is 34 or 36 or 37 or 74 or 75 or 76&&args.Contains("--india-cape-bypass"))&&(args.Contains("--east-india-full")||fiveIndiaActive)&&s.Pending.Text?.Contains("卡里比布")==true)
         {
