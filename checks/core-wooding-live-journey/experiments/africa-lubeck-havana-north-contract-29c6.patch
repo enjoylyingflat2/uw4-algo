@@ -1,0 +1,52 @@
+# Core 29c6531 northern Santo-to-Havana opening.
+# Apply after africa-lubeck-wartime-havana-vacancy-29c6.patch, then add --africa-havana-immediate.
+# One actual #22 retreat t114896->114968, 5 hulls intact; no second encounter on northern path.
+# Havana true berth t115441, then t115489 owns 4% by normal purchase; #18 Havana96/Santo14/Jamaica20, #19 neutral.
+# Output SHA256 d7721f31d436311391001376731c230169e1c030937bb9198d388118d7c02c32.
+--- a/Program.cs
++++ b/Program.cs
+@@ -3882,6 +3882,26 @@
+         if(PendingRumor(havana)!=null||!Berth(santo)||!Keep()||Mode(foe)!=2||Mode(other)!=0)return;
+         if(Sh(havana)>=h0||Total(havana)>=100){Stop("Havana single real settlement created no current market vacancy; not reissued");return;}
+         Fill();if(!Berth(santo))return;
++        if(args.Contains("--africa-havana-immediate")){
++            if(!Berth(santo)||Mode(foe)!=2||Mode(other)!=0||Sh(havana)<=0||Total(havana)>=100)return;
++            (int,int)[] direct=new[]{(12280,7992),(11976,8088),(11688,7976),(11800,7736),(11224,7432),(10888,7384),(10872,7400),(10856,7416)};
++            earlyE88SafeSail=true;earlyHavanaVacancy=true;
++            try{
++                Hop(havana,"哈瓦那",direct,maneuver:true,maxTicks:1800);
++                if(s.Pending.Screen==ScreenId.NavalBattleView){
++                    var enemies=s.Screen.NavalBattle!.Ships.Where(q=>q.Side is 2 or 3).ToArray();
++                    if(w.UnderFireTownId!=98||enemies.Length==0||enemies.Any(q=>q.FleetId!=22)||!E88Retreat41(22)){Stop("Direct Havana: blocked by actual departure encounter or retreat not complete");return;}
++                    if(s.Screen.Ocean?.Anchored==true)Do(new ToggleAnchor(false));
++                    Hop(havana,"哈瓦那",new[]{(12464,8032),(12464,7864),(12464,7608),(11912,7416),(11896,7136),(11224,7136),(11016,7320),(10888,7384),(10872,7400),(10856,7416)},maneuver:true,atSea:true,maxTicks:2150);
++                }
++            } finally {earlyHavanaVacancy=false;earlyE88SafeSail=false;}
++            Ledger("direct Havana arrival after at most one real public retreat");
++            if(!Berth(havana)||!Keep()||Mode(other)!=0||Mode(foe)!=2)return;
++            if(EnemyShare(havana,w.PlayerForceId)==0&&Total(havana)<100)GetEmptyShares(havana);
++            if(s.Pending.Screen==ScreenId.TradeMenu)Do(new SelectTradeMenu(3));
++            Ledger("direct Havana actual contract (no assumed extinction)");
++            return;
++        }
+         SafeHop(jamaica,"牙買加",new[]{(12296,8016),(12336,8056),(12104,8296),(11752,8312),(11648,8192),(11648,8056),(11512,8056),(11480,8024)});
+         Ledger("after chartsafe southern Jamaica arrival/stop");
+         if(!Berth(jamaica)||!Keep()||EnemyShare(jamaica,other)<=0){Stop("no actual intact neutral Jamaica shore entry");return;}
+@@ -6777,7 +6797,7 @@
+     Report("after market");
+ }
+ 
+-bool E88Retreat41()
++bool E88Retreat41(int enemyFleet=41)
+ {
+    uint start=w.WorldTick;int seen=s.EventScans.Count;
+    var original=s.Screen.NavalBattle!.Ships.First(x=>x.FleetId==w.PlayerFleetId&&x.MobileSlot==0);
+@@ -6787,7 +6807,7 @@
+      if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99){Answer(false);continue;}
+      if(s.Pending.Screen!=ScreenId.NavalBattleView)break;
+      var me=s.Screen.NavalBattle!.Ships.First(q=>q.FleetId==w.PlayerFleetId&&q.MobileSlot==0);
+-     var foe=s.Screen.NavalBattle!.Ships.Where(q=>q.FleetId==41&&q.Side==2).ToArray();
++     var foe=s.Screen.NavalBattle!.Ships.Where(q=>q.FleetId==enemyFleet&&q.Side==2).ToArray();
+      if(me.Durability<65||me.SailorCount<80||foe.Length==0)break;
+      double D(double x,double y)=>foe.Min(f=>(f.FineX-x)*(f.FineX-x)+(f.FineY-y)*(f.FineY-y));
+      int heading=Enumerable.Range(1,12).Select(j=>j*16).OrderByDescending(h=>{
