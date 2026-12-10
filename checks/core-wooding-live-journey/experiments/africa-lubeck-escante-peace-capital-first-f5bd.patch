@@ -1,0 +1,28 @@
+# f5bde6b after africa-lubeck-escante-capital-stake-jamaica-f5bd.patch; add --africa-escante-peace-capital-first.
+# One public #65 neutral plan started in true Merida t121566, due122046, #65 actually100->96 observed t122103; legal neutral capital stake4 t122151.
+# One actual renewed-war letter due122535; true Jamaica cleared t122830 by governor. Compared with stake3 old branch, capital 288 ticks earlier and Jamaica317 ticks earlier. No new combat/ending.
+# Output SHA256 ef5d7c415c4783c810be25abe424fdbad828d64df8427c62da8de6272d1a8581.
+--- a/Program.cs
++++ b/Program.cs
+@@ -4107,7 +4107,11 @@
+                                if(!Berth(port)||!Move(office,nav))return false;
+                                return pl!=null;
+                             }
+-                            if(neutralMarkets&&EnemyShare(md,other)>0)SubmitNeutralPlan(md,md);
++                            bool capitalFirst=args.Contains("--africa-escante-peace-capital-first");
++                            if(neutralMarkets){
++                               if(capitalFirst){if(!SubmitNeutralPlan(md,65))return;}
++                               else if(EnemyShare(md,other)>0)SubmitNeutralPlan(md,md);
++                            }
+                             if(Total(md)<100&&EnemyShare(md,w.PlayerForceId)==0)GetEmptyShares(md);
+                             if(!Berth(md)||Mode(other)!=0)return;
+                             const int vv=65;
+@@ -4117,7 +4121,7 @@
+                             if(Berth(vv)&&Keep()&&Mode(other)==0&&Total(vv)<100&&EnemyShare(vv,w.PlayerForceId)==0)GetEmptyShares(vv);
+                             if(!Berth(vv)||Mode(other)!=0)return;
+                             if(neutralMarkets){
+-                               if(EnemyShare(vv,other)>0)SubmitNeutralPlan(vv,vv);
++                               if(!capitalFirst&&EnemyShare(vv,other)>0)SubmitNeutralPlan(vv,vv);
+                                var still=new[]{(Id:md,Plan:PendingRumor(md,other)),(Id:vv,Plan:PendingRumor(vv,other))}.Where(q=>q.Plan!=null).ToArray();
+                                if(still.Length==0||!Berth(vv)||!Keep()||Mode(other)!=0)return;
+                                uint dmax=still.Max(q=>q.Plan!.ExpireTick);
