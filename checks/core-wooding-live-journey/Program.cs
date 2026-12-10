@@ -5886,6 +5886,83 @@ void Docked23AfterWinMarket()
                     var inv=SqueezeEnemyAtPort(67,19,1);Snapshot($"MERIDA TO PORTO real commercial {j+1}: {inv}");
                     if(inv.Investments!=1||inv.After>=inv.Before)break;
                   }
+                  if(args.Contains("--porto67-service-return66")&&w.WorldTick==144257&&EnemyShare(67,19)==0&&EnemyShare(67,21)==2&&Progress()){
+                    bool Berth(int id)=>fleet.CurrentTownId==id&&(fleet.NavigationFlags&8)==0&&Progress();
+                    if(!Berth(67)||(w.Towns[67].FacilityBitmask&4)==0)return;
+                    Do(new SelectTradeMenu(3));Do(new EnterFacility(2));
+                    while(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId is 947 or 99)Answer(s.Pending.MsgId==947);
+                    if(s.Pending.Screen==ScreenId.ShipyardMenu)Do(new SelectShipyardMenu(5));
+                    Snapshot("PORTO67 actual yard repair "+Hulls());
+                    if(s.Pending.Screen!=ScreenId.TownSceneView||!Berth(67))return;
+                    if((w.Towns[67].FacilityBitmask&16)!=0&&ids.Any(i=>w.Ships[i].SailorCount<100)){
+                      int[] pre=ids.Select(i=>(int)w.Ships[i].SailorCount).ToArray();
+                      Do(new EnterFacility(4));
+                      if(s.Pending.Screen==ScreenId.TavernMenu){
+                        Do(new SelectTavernMenu(1));if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId!=99)Yes();
+                        if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
+                        Do(new SelectTavernMenu(2));if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId!=99)Yes();
+                        for(int jj=0;jj<8&&s.Pending.Kind==PendingKind.YesNo;jj++)Answer(false);
+                        if(s.Pending.Kind==PendingKind.CrewAlloc&&s.Screen.CrewAlloc is {} ac&&ac.Rows.Count==5){
+                          Console.WriteLine($"PORTO67 crew allocation actual target {ac.Target}; capacities {string.Join(",",ac.Rows.Select(z=>z.Capacity))}");
+                          int[] p=new int[5];
+                          for(int n=0;n<ac.Target;n++){
+                            int best=Enumerable.Range(0,5).Where(j=>p[j]<ac.Rows[j].Capacity).OrderBy(j=>p[j]/(j==0?1.8:1.0)).FirstOrDefault(-1);
+                            if(best<0)return;p[best]++;
+                          }
+                          foreach(var mv in ac.StepsTo(p))Do(mv);
+                          Do(new ConfirmCrewAlloc());if(s.Pending.Kind==PendingKind.YesNo)Yes();
+                        }
+                        if(s.Pending.Screen==ScreenId.TavernMenu)Do(new SelectTavernMenu(4));
+                      }
+                    }
+                    Snapshot("PORTO67 actual after tavern "+Hulls());
+                    if(s.Pending.Screen!=ScreenId.TownSceneView||!Berth(67))return;
+                    Do(new EnterFacility(3));while(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId is 54 or 958 or 99)Answer(s.Pending.MsgId!=99);
+                    Snapshot("PORTO67 actual repair, crews and stores "+Hulls());
+                    if(s.Pending.Screen!=ScreenId.PierMenu||!Berth(67)||ids.Any(i=>w.Ships[i].Durability<65||w.Ships[i].Water<380||w.Ships[i].Food<380))return;
+                    void SailPort(int id,string name,(int,int)[] way,bool sea,int max){
+                      earlyE88SafeSail=true;earlyHavanaVacancy=true;
+                      try{Hop(id,name,way,maneuver:true,atSea:sea,fromPier:!sea&&s.Pending.Screen==ScreenId.PierMenu,radius:7,maxTicks:max);}
+                      catch(InvalidOperationException e) when(e.Message.Contains("no arrival")){Console.WriteLine(e.Message);}
+                      finally{earlyE88SafeSail=false;earlyHavanaVacancy=false;}
+                    }
+                    (int,int)[] p66={ (11096,8936),(11120,8896),(10488,7560),(10170,7549),(10080,7599),(10072,7608) };
+                    SailPort(66,"美利達",p66,false,1600);
+                    Snapshot("PORTO67 to actual #66 first stop "+Hulls());
+                    if(s.Pending.Screen==ScreenId.NavalBattleView&&Progress()){
+                      var v=s.Screen.NavalBattle!;var hos=v.Ships.Where(x=>x.Side is 2 or 3).ToArray();var fr=v.Ships.Where(x=>x.Side==0).ToArray(); var lead=fr.FirstOrDefault(x=>x.MobileSlot==0);
+                      var c=s.Screen.Ocean?.Chart;
+                      double Gap(double x,double y)=>hos.Min(z=>Math.Sqrt(Math.Pow(x-z.FineX,2)+Math.Pow(y-z.FineY,2)));
+                      var portoRays=lead==null||c==null||hos.Length==0?[]:Enumerable.Range(0,32).Select(z=>z*8).Where(h=>{
+                        double a=h*Math.PI/128;
+                        return Enumerable.Range(1,12).All(j=>c.CellClass((int)(lead.FineX+6*j*Math.Sin(a))/16,(int)(lead.FineY-6*j*Math.Cos(a))/16)!=2)
+                          &&Gap(lead.FineX+72*Math.Sin(a),lead.FineY-72*Math.Cos(a))>Gap(lead.FineX,lead.FineY)+20;
+                      }).ToArray();
+                      Console.WriteLine($"PORTO67 near #66 actual battle t{w.WorldTick}, underfire {w.UnderFireTownId}, portoRays {string.Join(",",portoRays)}, ships {string.Join("|",v.Ships.Select(z=>$"{z.Side}:{z.FleetId}/{z.MobileSlot}/{z.Durability}/{z.SailorCount}"))}");
+                      int foe66=hos.FirstOrDefault()?.FleetId??-1;
+                      if(!args.Contains("--porto67-return66-fight")||foe66 is not(23 or 40)||lead is not {Durability:>=82,SailorCount:>=105}||fr.Length!=5||fr.Any(x=>x.Durability<62||x.SailorCount<50)||hos.Any(x=>x.Side!=2||x.FleetId!=foe66)||w.UnderFireTownId!=98||portoRays.Length==0)return;
+                      int seen40=s.EventScans.Count;
+                      FightIsolated23(foeId:foe66,leadPolicy:foe66==40,dismissAccounting:true);
+                      if(s.Pending.Screen==ScreenId.DuelView&&s.Pending.Kind==PendingKind.Action){
+                        Do(new ContinueDuel());for(int j=0;j<100&&s.Pending.Kind==PendingKind.EventDialog;j++)Do(new AdvanceDialog());
+                        Console.WriteLine($"PORTO67 foe duel actual {s.Screen.MeleeResult}");
+                        if(s.Pending.Screen==ScreenId.NavalBattleView&&s.Screen.Ocean is {} io&&s.Pending.Kind==PendingKind.Action)
+                          Do(new SailStep(1,Heading:io.Heading,BattleFrames:1));
+                      }
+                      if(s.Pending.Screen==ScreenId.BootyCargoView)Do(new CancelBootyCargo());
+                      for(int j=0;j<100&&s.Pending.Kind==PendingKind.EventDialog;j++)Do(new AdvanceDialog());
+                      if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
+                      Snapshot("PORTO67 foe results "+string.Join("|",s.EventScans.Skip(seen40).Where(z=>z.Kind==2).Select(z=>$"{z.W2}/{z.W3}")));
+                      if(s.Pending.Screen!=ScreenId.OceanSceneView||!Progress()||D(fleet.PosX,fleet.PosY,10072,7608)>410)return;
+                      SailPort(66,"美利達",new[]{(10170,7549),(10080,7599),(10072,7608)},true,390);
+                    }
+                    if(!Berth(66)||s.Pending.Screen!=ScreenId.TownSceneView||EnemyShare(66,w.PlayerForceId)<=0)return;
+                    for(int j=0;j<3&&EnemyShare(66,19)>0&&Berth(66);j++){
+                      var st=SqueezeEnemyAtPort(66,19,1);Snapshot($"PORTO67 actual #66 market {st}, holds "+Hulls());
+                      if(st.Investments!=1||st.After>=st.Before)break;
+                    }
+                  }
+
                 }
 
               }
@@ -6001,7 +6078,7 @@ void Docked23Window()
 
 }
 
-void FightIsolated23(bool forceRetreat=false,int foeId=23,bool leadPolicy=false)
+void FightIsolated23(bool forceRetreat=false,int foeId=23,bool leadPolicy=false,bool dismissAccounting=false)
 {
     var startView=s.Screen.NavalBattle!;
     var baseline=startView.Ships.Where(q=>q.Side==0).ToDictionary(q=>q.MobileSlot,q=>(q.Durability,q.SailorCount));
@@ -6027,7 +6104,9 @@ void FightIsolated23(bool forceRetreat=false,int foeId=23,bool leadPolicy=false)
       }
       return true;
     }
-    for(;frames<1590&&s.Pending.Screen==ScreenId.NavalBattleView;frames++){
+    for(;frames<1590;frames++){
+      if(dismissAccounting&&s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99&&s.Pending.Text?.Contains("收支報告")==true)Answer(false);
+      if(s.Pending.Screen!=ScreenId.NavalBattleView)break;
       var v=s.Screen.NavalBattle!;
       var me=v.Ships.FirstOrDefault(z=>z.Side==0&&z.MobileSlot==0);
       var friends=v.Ships.Where(z=>z.Side==0).ToArray();
