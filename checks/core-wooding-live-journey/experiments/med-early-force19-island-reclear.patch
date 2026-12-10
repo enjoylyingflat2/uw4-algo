@@ -1,0 +1,45 @@
+# 伍丁 B367 a2668fef：馬拉開波後在同一快線真重清牙買加、聖約翰。
+# 先套 med-early-force19-maracaibo-clear.patch 與前置；參數加
+# --med-fast19-island-reclear --med-fast19-island-west-throat（未加西口的路止於 #23 靠近）。
+# t131079 真泊牙買加，1日商投敵20→0；t131357 真泊聖約翰，1日商投敵20→0。
+# t131405 本局只餘 #65敵3、#66敵10、#70敵10；短程無新增海戰，五證/E121均在。
+# #23 當下離本船約70，尚未安全離港；沒有宣稱 E88 已成。
+# replay log SHA-256: 2c03f186f02c796d2d89fc1f4b1a32e1547290a9d5bb3117dd3493940549ae27
+--- a/checks/core-wooding-live-journey/Program.cs
++++ b/checks/core-wooding-live-journey/Program.cs
+@@ -4324,8 +4324,35 @@
+         Console.WriteLine("MED MAR68 same world #19 ledger "+
+             string.Join("|",Enumerable.Range(0,w.Towns.Length).Where(j=>EnemyShare(j,19)>0).Select(j=>$"{j}:foe{EnemyShare(j,19)}/ours{EnemyShare(j,w.PlayerForceId)}/total{MedPortTotal(j)}"))+
+             "; actual fleets "+string.Join("|",MedActive19().Select(z=>$"{z.i}:{z.f.PosX}/{z.f.PosY}/nav{z.f.NavigationFlags}/mode{z.f.ActionOrderMode}->{z.f.ActionTargetTownId}")));
++        if(args.Contains("--med-fast19-island-reclear")&&market.After==0)MedFast19IslandReclear();
+     }
+ }
++
++void MedFast19IslandReclear()
++{
++    bool Alive()=>w.Forces[18].CapitalTownId==98&&gold.DiplomaticStates[19]==2&&ReadyForE88();
++    bool Dock(int p)=>fleet.CurrentTownId==p&&(fleet.NavigationFlags&8)==0&&s.Pending.Screen==ScreenId.TownSceneView;
++    void Ledger(string phase)=>Console.WriteLine($"MED ISLANDS {phase} t{w.WorldTick}, {s.Pending.Screen} {fleet.PosX}/{fleet.PosY} p{fleet.CurrentTownId}/nav{fleet.NavigationFlags}, all #19 "+
++        string.Join("|",Enumerable.Range(0,w.Towns.Length).Where(i=>EnemyShare(i,19)>0).Select(i=>$"{i}:{EnemyShare(i,19)}/{EnemyShare(i,w.PlayerForceId)}"))+
++        "; rivals "+string.Join("|",MedActive19().Select(z=>$"{z.i}:{z.f.PosX}/{z.f.PosY}/nav{z.f.NavigationFlags}/m{z.f.ActionOrderMode}->{z.f.ActionTargetTownId}")));
++    bool Go(int origin,int p,string name,(int,int)[] route){
++        if(s.Pending.Screen==ScreenId.TradeMenu)Do(new SelectTradeMenu(3));
++        if(!Alive()||!Dock(origin)||EnemyShare(p,w.PlayerForceId)<=0||MedActive19().Any(z=>Gap19(z.i,fleet.PosX,fleet.PosY)<150))return false;
++        Do(new EnterFacility(3));while(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId is 54 or 962 or 99)Answer(s.Pending.MsgId==54);
++        if(s.Pending.Screen==ScreenId.PierMenu)Do(new SelectPierMenu(3));
++        medPortoWest=true;earlyE88SafeSail=true;earlyHavanaVacancy=true;
++        try{Hop(p,name,route,maneuver:true,maxTicks:1500);}
++        finally{medPortoWest=false;earlyE88SafeSail=false;earlyHavanaVacancy=false;}
++        Ledger("approach "+p);return Alive()&&Dock(p);
++    }
++    var jamaicaLane=args.Contains("--med-fast19-island-west-throat")?
++        new[]{(12104,8728),(12136,8664),(12072,8472),(11760,8168),(11640,8104),(11496,8040),(11480,8024)}:
++        new[]{(12104,8728),(12136,8664),(12168,8440),(11760,8168),(11640,8104),(11496,8040),(11480,8024)};
++    if(!Go(68,64,"牙買加",jamaicaLane))return;
++    var first=SqueezeEnemyAtPort(64,19,3);Console.WriteLine($"MED ISLANDS true Jamaica market t{w.WorldTick}, {first}");Ledger("Jamaica after market");
++    if(first.After!=0||!Go(64,63,"聖約翰",new[]{(11512,8056),(11640,8104),(12328,8040),(12488,7928),(12648,7912),(12664,7928)}))return;
++    var second=SqueezeEnemyAtPort(63,19,3);Console.WriteLine($"MED ISLANDS true Saint John market t{w.WorldTick}, {second}");Ledger("Saint John after market");
++}
+ IEnumerable<(Uw4.Data.Fleet f,int i)> MedActive19()=>w.Fleets.Select((f,i)=>(f,i)).Where(z=>(z.f.NavigationFlags&1)==0&&z.f.ActionOrderMode!=6
+      &&z.f.CommanderPersonId<w.Persons.Length&&w.Persons[z.f.CommanderPersonId].ForceId==19);
+ int Gap19(int i,int x,int y)=>Math.Max(Math.Abs(w.Fleets[i].PosX-x),Math.Abs(w.Fleets[i].PosY-y));
