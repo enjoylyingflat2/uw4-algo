@@ -1,0 +1,25 @@
+# 29c6531. After africa-lubeck-escante-porto-legit-clear-29c6.patch add --africa-escante-porto-overlap.
+# Existing genuine plan issued one time before sail, departure t119968; actual berth t120345 and total95, t120585 #19 shares zero.
+# Real that gate saves384 ticks (8d) versus the t120969 account, no added battle, #68 likewise zero; no E88 or complete speed result.
+# Runtime SHA256 4276726e9ec55f8046043cc8e9e28c9e37bf9b37f9f9fe007bf45717a6049b87.
+--- a/Program.cs
++++ b/Program.cs
+@@ -4020,10 +4020,14 @@
+                      if(order!=null){
+                         if(!args.Contains("--africa-escante-porto-settle"))return;
+                         int before=EnemyShare(porto,other); uint dueP=order.ExpireTick;
+-                        for(int z=0;z<13&&w.WorldTick<=dueP+48&&w.SchemeSlots.Any(q=>q.Kind==8&&q.ForceA==w.PlayerForceId&&q.ForceB==other&&q.TargetTownId==porto);z++)
+-                           if(!Berth(mara)||!Keep()||Mode(other)!=2||!Night(mara))return;
+-                        Ledger($"Escante Porto dueP={dueP} resolved total={Total(porto)} foe {before}->{EnemyShare(porto,other)}; only one order");
+-                        if(Total(porto)>=100)return;
++                        if(args.Contains("--africa-escante-porto-overlap")){
++                            Console.WriteLine($"ESCANTE PORTO departure overlap t{w.WorldTick}, still pending {dueP}, measured reference leg377 ticks");
++                        }else{
++                            for(int z=0;z<13&&w.WorldTick<=dueP+48&&w.SchemeSlots.Any(q=>q.Kind==8&&q.ForceA==w.PlayerForceId&&q.ForceB==other&&q.TargetTownId==porto);z++)
++                               if(!Berth(mara)||!Keep()||Mode(other)!=2||!Night(mara))return;
++                            Ledger($"Escante Porto dueP={dueP} resolved total={Total(porto)} foe {before}->{EnemyShare(porto,other)}; only one order");
++                            if(Total(porto)>=100)return;
++                        }
+                      }
+                   }
+                   Fill();if(!Berth(mara))return;
