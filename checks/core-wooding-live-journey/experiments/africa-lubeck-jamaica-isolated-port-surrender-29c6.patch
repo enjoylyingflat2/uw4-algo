@@ -1,0 +1,40 @@
+# 29c6531 Jamaica speed comparison. Apply after africa-lubeck-jamaica-true-berth-negative-rumor-29c6.patch, add --africa-jamaica-one-port-siege.
+# Actual: isolated port fight with zero fleet defenders t117034->117105 (71 ticks), player share10, #18 20->14, #19 80->74, #19 neutral.
+# Still at sea after surrender; this replay proves neither reberth nor follow-up commercial squeeze/extinction.
+# Runtime log SHA256 7c0da644166c11f6a4099d0a52dfdc89fb40dcc77c9650ed7047fe1c9538d739.
+--- a/Program.cs
++++ b/Program.cs
+@@ -3920,6 +3920,33 @@
+                 Fill(); if(!Berth(santo)||Mode(foe)!=2||Mode(other)!=0)return;
+                 SafeHop(jamaica,"牙買加",new[]{(12296,8016),(12336,8056),(12104,8296),(11752,8312),(11648,8192),(11648,8056),(11512,8056),(11480,8024)});
+                 Ledger($"new Jamaica discovery {(w.Towns[jamaica].TownFlags&2)!=0}");
++                if(args.Contains("--africa-jamaica-one-port-siege")){
++                    bool OwnerDocked()=>w.Fleets.Any(f=>(f.NavigationFlags&9)==0&&f.CurrentTownId==jamaica&&f.CommanderPersonId<w.Persons.Length&&(w.Persons[f.CommanderPersonId].ForceId is 18 or 19));
++                    if(!Berth(jamaica)||!Keep()||Mode(foe)!=2||Mode(other)!=0||Total(jamaica)!=100||Sh(jamaica)!=20||EnemyShare(jamaica,other)!=80||OwnerDocked())return;
++                    Fill();if(!Berth(jamaica)||OwnerDocked())return;
++                    Do(new EnterFacility(3)); if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==54)Yes();
++                    if(s.Pending.Screen!=ScreenId.PierMenu)return;
++                    Do(new SelectPierMenu(0));Do(new SelectDepartMenu(0));
++                    if(s.Pending.Screen!=ScreenId.OceanSceneView||OwnerDocked()){Ledger("Jamaica exit guard before selecting siege");return;}
++                    Do(new OpenBattleTargetSelect());
++                    if(s.Screen.BattleTargets?.Any(q=>q.TargetKind=="town"&&q.TargetId==jamaica)!=true){Ledger("Jamaica no actual city target");return;}
++                    Do(new SelectBattleTarget("town",jamaica));
++                    if(s.Pending.Kind!=PendingKind.YesNo||s.Pending.Text?.Contains("牙買加")!=true){Ledger("Jamaica city confirm not shown");return;}
++                    Yes();
++                    if(s.Pending.Screen!=ScreenId.NavalBattleView||w.UnderFireTownId!=jamaica||s.Screen.NavalBattle?.Ships.Any(q=>q.Side is 2 or 3)!=false){Ledger("Jamaica port siege did not load as isolated city; no battle inputs");return;}
++                    E88SantoSiege(jamaica,foe,maxFrames:2200,scopedGuard:()=>Keep()&&Mode(other)==0);
++                    Ledger("actual Jamaica one city surrender result");
++                    if(s.Pending.Screen!=ScreenId.OceanSceneView||EnemyShare(jamaica,w.PlayerForceId)<=0||Mode(other)!=0)return;
++                    if(s.Screen.Ocean?.Anchored==true)Do(new ToggleAnchor(false));
++                    earlyE88SafeSail=true;
++                    try{Hop(jamaica,"牙買加",new[]{(11512,8056),(11480,8024)},maneuver:true,atSea:true,maxTicks:650);}
++                    finally{earlyE88SafeSail=false;}
++                    if(!Berth(jamaica)||!Keep()||Mode(other)!=0)return;
++                    int before19=EnemyShare(jamaica,other);
++                    var jm=SqueezeEnemyAtPort(jamaica,foe,2);
++                    if(s.Pending.Screen==ScreenId.TradeMenu)Do(new SelectTradeMenu(3));
++                    Ledger($"Jamaica market after a single city battle {jm}, #19 share before/after {before19}/{EnemyShare(jamaica,other)}, extinct {Gone()}");return;
++                }
+                 if(!Berth(jamaica)||!Keep()||Mode(other)!=0||EnemyShare(jamaica,other)!=80||!Move(nav,office))return;
+                 int Venue(uint at){var c=Uw4.Core.Time.Calendar.At(at);var t=w.Towns[jamaica];return (int)((t.EconomyDev+t.MilitaryDev+jamaica*7+47*(at/(48*365)+c.MonthIndex+c.DayInMonth))%600);}
+                 int offs=Enumerable.Range(0,11).Where(i=>Uw4.Core.Time.Calendar.At(w.WorldTick+(uint)(i*48)).MonthIndex==Uw4.Core.Time.Calendar.At(w.WorldTick).MonthIndex&&Skill()>Venue(w.WorldTick+(uint)(i*48))).DefaultIfEmpty(-1).First();
