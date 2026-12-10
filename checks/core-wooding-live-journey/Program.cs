@@ -9,6 +9,12 @@ Do(new ChooseMenuItem(1));Do(new ChooseMenuItem(5));Do(new ChooseMenuItem(0));
 var w=s.World;
 var fleet=w.Fleets[w.PlayerFleetId];
 var gold=w.Forces[w.PlayerForceId];
+if(args.Contains("--cash-rich"))
+{
+    Console.WriteLine($"Experiment changes only current initial treasury: {gold.TreasuryGold} -> 99990000 (no seed or other state changes).");
+    gold.TreasuryGold=99990000;
+}
+
 var ships=fleet.ShipInstanceIds.Where(i=>i!=208).Select(i=>w.Ships[i]).ToArray();
 Do(new OpenCrewAlloc());
 int[] crew={71,80,64};
@@ -19,14 +25,95 @@ Need(s.PlayedEvents.Contains(37)&&ships.Select(x=>(int)x.SailorCount).SequenceEq
 Do(new EnterFacility(2));
 if(s.Pending.Screen==ScreenId.EventChoiceMenu)
     Do(new ChooseMenuItem(s.Pending.MenuOptions!.Single(x=>x.Enabled&&x.Text=="不，夠了。").Index));
-Do(new SelectShipyardMenu(3));Do(new SelectShipSlot(0));
-foreach(int slot in new[]{9,10,11,16,17})for(int i=0;i<3;i++)Do(new RemodelAction(slot));
+if(args.Contains("--ship-stock")||args.Contains("--buy-26"))
+{
+    Do(new SelectShipyardMenu(0));Do(new SelectShipyardBuyMenu(0));
+    Console.WriteLine("Basra new hulls at t"+w.WorldTick+": "+string.Join("|",s.Screen.ShipSelect!.Rows.Select(x=>$"{x.Index}/{x.ShipTypeId}/{x.Name}/{x.PriceText}/{x.Enabled}")));
+    if(args.Contains("--buy-26"))
+    {
+        int idx=s.Screen.ShipSelect!.Rows.Single(x=>x.ShipTypeId==26&&x.Enabled).Index;
+        var time=w.WorldTick; var cash=gold.TreasuryGold;
+        Do(new SelectShipSlot(idx));
+        Console.WriteLine("Actual #26 quote: "+s.Pending.Text);
+        Yes();Do(new ConfirmShipName("遠航戰艦"));
+        if(s.Pending.Kind==PendingKind.YesNo)Yes();
+        if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
+        if(s.Pending.Screen==ScreenId.ShipyardBuyMenu)Do(new SelectShipyardBuyMenu(2));
+        Console.WriteLine($"Purchased #26: t{time}->{w.WorldTick}; cash {cash}->{gold.TreasuryGold}; active ships "+string.Join(",",fleet.ShipInstanceIds));
+        Need(fleet.ShipInstanceIds[3]!=208,"purchased a named hull");
+        Do(new SelectShipyardMenu(3));Do(new SelectShipSlot(3));
+        if(args.Contains("--battle-deck"))
+        {
+            foreach(var pair in new[]{(16,8),(18,8),(22,7),(23,7),(24,9),(30,9)})
+            {
+                for(int n=0;n<5&&s.Screen.Remodel!.Rooms[pair.Item1]!=pair.Item2;n++)Do(new RemodelAction(pair.Item1));
+                Need(s.Screen.Remodel!.Rooms[pair.Item1]==pair.Item2,$"selected battle room type for slot {pair.Item1}");
+            }
+            var rooms=s.Screen.Remodel!.Rooms;
+            Need(rooms.Count(x=>x==8)==4&&rooms.Count(x=>x==7)==4&&rooms.Count(x=>x==9)==5,"4 cannon/4 sailor/5 supply");
+        }
+        Do(new OpenCannonSelect());
+        var options=s.Screen.Remodel?.Cannons;
+        Console.WriteLine("Basra cannon options: "+string.Join("|",options?.Select(x=>$"{x.CannonId}/{x.Name}/{x.Power}")??[]));
+        if(args.Contains("--fit-cannon"))
+        {
+            Do(new SelectCannon(3));
+            var form=s.Screen.Remodel!;
+            Console.WriteLine($"Commission cannon {form.CannonId}: fee {form.Cost}, days {form.Days}; rooms "+string.Join(";",form.Rooms.Select((r,i)=>$"{i}:{r}")));
+            uint goldBefore=gold.TreasuryGold, tickBefore=w.WorldTick;
+            Do(new ConfirmRemodel());
+            if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==1467)Yes();
+            var h=w.Ships[fleet.ShipInstanceIds[3]];
+            Need(h.CannonId==3,"real cannon installed");
+            Console.WriteLine($"Cannon 3 installed t{tickBefore}->{w.WorldTick}, gold {goldBefore}->{gold.TreasuryGold}, crew {h.SailorCount}.");
+        }
+    }
+    return;
+}
+bool balanced=args.Contains("--third-ship-refit");
+Do(new SelectShipyardMenu(3));Do(new SelectShipSlot(balanced?2:0));
+foreach(int slot in balanced?new[]{17,24}:new[]{9,10,11,16,17})
+{
+    for(int i=0;i<4&&s.Screen.Remodel!.Rooms[slot]!=9;i++)Do(new RemodelAction(slot));
+    Need(s.Screen.Remodel!.Rooms[slot]==9,"real refit compartment");
+}
 Do(new ConfirmRemodel());Do(new SelectShipSlot(-1));Do(new LeaveFacility());
-Need(ships.Sum(x=>x.RoomTypes.Count(r=>r==9))==14,"supply rooms");
+Console.WriteLine("Per-hull deck supply/cargo/guns: "+string.Join(" | ",ships.Select(x=>$"{x.RoomTypes.Count(r=>r==9)}/{x.RoomTypes.Count(r=>r==10)}/{x.RoomTypes.Count(r=>r==8)}")));
+Need(ships.Sum(x=>x.RoomTypes.Count(r=>r==9))==(balanced?11:14),"supply rooms");
 
 Do(new EnterFacility(3));
 if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==54)Yes();
 if(s.Pending.Screen==ScreenId.TownSceneView){Do(new EnterFacility(3));if(s.Pending.MsgId==54)Yes();}
+if(args.Contains("--survey-route"))
+{
+    Do(new SelectPierMenu(3));
+    Do(new OpenDeck());Do(new DeckOp(DeckOpKind.Slot,7));
+    var panel=s.Screen.Panel as RecommendPanel;
+    Console.WriteLine($"Basra survey threshold {panel?.Threshold}, candidates "+string.Join(",",panel?.Candidates.Select(x=>$"{x.PersonId}/{x.Value}")??[]));
+    Need(panel!=null,"public survey panel");
+    int index=Array.FindIndex(panel!.Candidates.ToArray(),x=>x.PersonId==35);
+    Need(index>=0,"Hashim is actually qualified");
+    Do(new PanelOp(PanelOpKind.Pick,index));Do(new DeckOp(DeckOpKind.Leave));
+    Need(w.FlagshipCabinPersonIds[7]==35&&w.FlagshipCabinPersonIds[14]==5,"survey and captain posts");
+    Do(new EnterFacility(3));if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==54)Yes();
+    Do(new SelectPierMenu(0));Do(new SelectDepartMenu(1));
+    Do(new OpenRouteMapTownInfo(41));if(s.Screen.RouteMap?.Frame?.OverlapMenu is not null)Do(new PickRouteMapOverlap(0));
+    Do(new ConfirmAutoSailMove());
+    for(int i=0;i<1800&&fleet.CurrentTownId!=41;i++)
+    {
+        Do(new SailStep(1));
+        if(s.Pending.Kind==PendingKind.YesNo)
+        {
+            if(s.Pending.Text?.Contains("荷姆")==true)Yes();
+            else if(s.Pending.MsgId==99||s.Pending.MsgId is >=70 and <=76)Answer(false);
+            else Need(false,"unexpected auto sail prompt");
+        }
+    }
+    Need(fleet.CurrentTownId==41&&(fleet.NavigationFlags&8)==0,"auto named Hormuz berth");
+    Log("Hashim survey auto to Hormuz");
+    Console.WriteLine($"At berth E38={s.PlayedEvents.Contains(38)} item189={Have(189)}");
+    return;
+}
 Hop(41,"荷姆",new[]{(25928,7112),(26200,7112),(26264,7000)},fromPier:true,radius:12);
 Need(s.PlayedEvents.Contains(38)&&Have(189),"Hormuz E38");
 Log("Hormuz E38 #189");
@@ -76,6 +163,42 @@ Hop(48,"汶萊",new[]{(32440,9656)},maneuver:true);
 Do(new EnterFacility(3));
 Need(s.PlayedEvents.Contains(154),"Brunei actual E154");
 Log("Brunei E154");
+if(args.Contains("--fund-sea"))
+{
+    if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==54)Yes();
+    if(s.Pending.Screen==ScreenId.PierMenu)Do(new SelectPierMenu(3));
+    GetEmptyShares(48);
+    Hop(50,"雅加達",new[]{(32152,9688),(31880,9960),(31960,10680)},maneuver:true);
+    GetEmptyShares(50);
+    Log("Rich SEA: Brunei and Jakarta available stakes");
+    Hop(51,"巴鄰旁",new[]{(31864,10152),(31736,10104),(31608,10152)},maneuver:true);GetEmptyShares(51);
+    Hop(47,"麻六甲",new[]{(31720,10024),(31400,9832),(31320,9736)},maneuver:true);GetEmptyShares(47);
+    Hop(80,"阿鎮",new[]{(31224,9720),(30856,9352),(30792,9400)},maneuver:true);GetEmptyShares(80);
+    Console.WriteLine($"Fortune branch: SEA {gold.SeaAreaInfluence[4]}, E163 {s.PlayedEvents.Contains(163)}, at t{w.WorldTick}.");
+}
+
+
+void GetEmptyShares(int id)
+{
+    int spare=100-w.Towns[id].ForceShares.Sum(f=>(int)f.SharePercent);
+    int start=gold.SeaAreaInfluence[4];uint paid=gold.TreasuryGold, t=w.WorldTick;
+    Do(new EnterFacility(7));
+    Need(s.Pending.Screen==ScreenId.PalaceMenu,"governor for real share buy");
+    for(int j=0;j<5&&spare>0;j++)
+    {
+        Do(new ChooseMenuItem(j==0?0:1));
+        Need(s.Pending.Kind==PendingKind.Amount&&s.Pending.Step>0,"offer for real share buy");
+        int bags=Math.Min(spare,s.Pending.MaxAmount/s.Pending.Step);
+        if(bags==0){Do(new CommercialInvest(0));break;}
+        Do(new CommercialInvest(bags*s.Pending.Step));
+        if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
+        int remaining=100-w.Towns[id].ForceShares.Sum(f=>(int)f.SharePercent);
+        if(remaining>=spare)break;
+        spare=remaining;
+    }
+    if(s.Pending.Screen==ScreenId.PalaceMenu)Do(new ChooseMenuItem(7));
+    Console.WriteLine($"Funding port {id}: t{t}->{w.WorldTick}, net treasury {(long)paid-gold.TreasuryGold}; SEA {start}->{gold.SeaAreaInfluence[4]}, owned "+w.Towns[id].ForceShares.Where(f=>f.ForceId==w.PlayerForceId).Sum(f=>(int)f.SharePercent));
+}
 
 bool Have(int id)=>(w.Items[id].Flags&4)!=0;
 void Need(bool condition,string tag)
