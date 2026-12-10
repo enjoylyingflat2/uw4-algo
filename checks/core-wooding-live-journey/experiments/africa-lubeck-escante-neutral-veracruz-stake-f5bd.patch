@@ -1,0 +1,49 @@
+# f5bde6b, after africa-lubeck-escante-merida-veracruz-north-guard-f5bd.patch, use existing --africa-escante-merida-accept-truce plus --africa-escante-peace-market-prep.
+# Real neutral Merida plan due122046, real Veracruz plan due122343. On actual settlement t122391 #66 stays100 and #65 100->97.
+# At actual neutral Veracruz berth, legal governor contract gets player3% t122439; no fleet or port battle after truce. #66 still not secured.
+# Runtime SHA256 c9a801c9f015f52706317c445c47d0076f4a7f38eeb386a4be986df9a68c2567.
+--- a/Program.cs
++++ b/Program.cs
+@@ -4095,6 +4095,19 @@
+                          }
+                          if(args.Contains("--africa-escante-merida-accept-truce")&&Berth(md)&&Keep()&&Gone()&&Mode(other)==0){
+                             Ledger($"Escante actual neutral Merida t{w.WorldTick}, total {Total(md)}, enemy {EnemyShare(md,other)}, own {EnemyShare(md,w.PlayerForceId)}");
++                            bool neutralMarkets=args.Contains("--africa-escante-peace-market-prep");
++                            bool SubmitNeutralPlan(int port,int target){
++                               if(!Berth(port)||!Keep()||Mode(other)!=0||(w.Towns[port].TownFlags&4)!=0||(w.Towns[target].TownFlags&2)==0||!Move(nav,office))return false;
++                               int sv=Seed(port), ss=Skill();
++                               Console.WriteLine($"Escante neutral actual venue port{port} target{target} t{w.WorldTick}, staff {ss} venue {sv}");
++                               if(ss>=150&&ss<=sv&&sv>=553)Night(port);
++                               if(Berth(port)&&Skill()>=150&&Skill()>Seed(port))Rumor(target,other);
++                               var pl=PendingRumor(target,other);
++                               Ledger($"Escante neutral actual plan {target} due {pl?.ExpireTick}");
++                               if(!Berth(port)||!Move(office,nav))return false;
++                               return pl!=null;
++                            }
++                            if(neutralMarkets&&EnemyShare(md,other)>0)SubmitNeutralPlan(md,md);
+                             if(Total(md)<100&&EnemyShare(md,w.PlayerForceId)==0)GetEmptyShares(md);
+                             if(!Berth(md)||Mode(other)!=0)return;
+                             const int vv=65;
+@@ -4103,6 +4116,22 @@
+                             Ledger($"Escante actual neutral Veracruz t{w.WorldTick}, total {Total(vv)}, enemy {EnemyShare(vv,other)}, own {EnemyShare(vv,w.PlayerForceId)}");
+                             if(Berth(vv)&&Keep()&&Mode(other)==0&&Total(vv)<100&&EnemyShare(vv,w.PlayerForceId)==0)GetEmptyShares(vv);
+                             if(!Berth(vv)||Mode(other)!=0)return;
++                            if(neutralMarkets){
++                               if(EnemyShare(vv,other)>0)SubmitNeutralPlan(vv,vv);
++                               var still=new[]{(Id:md,Plan:PendingRumor(md,other)),(Id:vv,Plan:PendingRumor(vv,other))}.Where(q=>q.Plan!=null).ToArray();
++                               if(still.Length==0||!Berth(vv)||!Keep()||Mode(other)!=0)return;
++                               uint dmax=still.Max(q=>q.Plan!.ExpireTick);
++                               for(int p=0;p<13&&w.WorldTick<=dmax+48&&(PendingRumor(md,other)!=null||PendingRumor(vv,other)!=null);p++){
++                                 uint tb=w.WorldTick;bool ready=Berth(vv)&&Keep()&&Mode(other)==0;
++                                 bool nightOk=ready&&Night(vv);
++                                 Ledger($"Escante neutral actual inn step {p+1}: {tb}->{w.WorldTick}, ready {ready}, night {nightOk}, msg {s.Pending.Kind}/{s.Pending.MsgId} {s.Pending.Text}");
++                                 if(!nightOk)return;
++                               }
++                               Ledger($"Escante actual neutral market plans resolved; #66 {Total(md)} #65 {Total(vv)}, before real purchases");
++                               if(Berth(vv)&&Mode(other)==0&&Total(vv)<100&&EnemyShare(vv,w.PlayerForceId)==0)GetEmptyShares(vv);
++                               Ledger("Escante actual neutral capital contract after plan if any");
++                               return;
++                            }
+                             uint declarationDue=0;
+                             if(args.Contains("--africa-escante-redeclare-through-jamaica")){
+                                int dp=Array.IndexOf(w.Ships[fleet.ShipInstanceIds[0]].RoomTypes.ToArray(),(byte)6);
