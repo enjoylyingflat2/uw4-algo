@@ -179,16 +179,24 @@ if(neonEast)
     Do(new OpenDeck());Put(7,21);Do(new DeckOp(DeckOpKind.Leave));
     Log("First Gia Dinh: Charlie at survey desk");
 }
-Hop(48,"汶萊",new[]{(32440,9656)},maneuver:true);
-Do(new EnterFacility(3));
-Need(s.PlayedEvents.Contains(154),"Brunei actual E154");
-Log("Brunei E154");
+bool defer=args.Contains("--defer-saeki");
+if(!defer)
+{
+    Hop(48,"汶萊",new[]{(32440,9656)},maneuver:true);
+    Do(new EnterFacility(3));
+    Need(s.PlayedEvents.Contains(154),"Brunei actual E154");
+    Log("Brunei E154");
+}
 if(args.Contains("--fund-sea"))
 {
-    if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==54)Yes();
-    if(s.Pending.Screen==ScreenId.PierMenu)Do(new SelectPierMenu(3));
-    GetEmptyShares(48);
-    Hop(50,"雅加達",new[]{(32152,9688),(31880,9960),(31960,10680)},maneuver:true);
+    if(defer)Hop(50,"雅加達",new[]{(31880,9960),(31960,10680)},maneuver:true);
+    else
+    {
+        if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==54)Yes();
+        if(s.Pending.Screen==ScreenId.PierMenu)Do(new SelectPierMenu(3));
+        GetEmptyShares(48);
+        Hop(50,"雅加達",new[]{(32152,9688),(31880,9960),(31960,10680)},maneuver:true);
+    }
     GetEmptyShares(50);
     if(neonEast)Invest(7,new[]{(1,20),(1,20),(1,20)});
     Log("Rich SEA: Brunei and Jakarta available stakes");
@@ -216,8 +224,20 @@ if(args.Contains("--fund-sea"))
     Hop(51,"巴鄰旁",new[]{(31864,10152),(31736,10104),(31608,10152)},maneuver:true);GetEmptyShares(51);
     if(neonEast)
     {
+        if(defer&&gold.SeaAreaInfluence[4]<1000)
+        {
+            Hop(82,"漢傑魯馬辰",new[]{(31736,10104),(31864,10152),(32328,10440),(32696,10392)},maneuver:true);GetEmptyShares(82);
+            if(gold.SeaAreaInfluence[4]<1000)
+            {
+                Hop(84,"泗水",new[]{(32728,10808),(32552,10840)},maneuver:true);GetEmptyShares(84);
+                if(gold.SeaAreaInfluence[4]<1000)
+                {
+                    Hop(83,"馬加撒",new[]{(32728,10808),(32728,10744),(33256,10552)},maneuver:true);GetEmptyShares(83);
+                }
+            }
+        }
         if(Try163IfReady())MughalEastMap();
-        else Console.WriteLine($"First E163 reach attempt t{w.WorldTick}: SEA {gold.SeaAreaInfluence[4]}.");
+        else Console.WriteLine($"First E163 reach attempt t{w.WorldTick}: SEA {gold.SeaAreaInfluence[4]}, E154={s.PlayedEvents.Contains(154)}.");
         return;
     }
     if(args.Contains("--turn-east"))
@@ -280,7 +300,51 @@ void MughalEastMap()
     }
     Need(Have(185)&&s.PlayedEvents.Contains(169),"Malacca gives #185");
     Log("Malacca after E169 choices");
-    Console.WriteLine($"First SEA material #185 at t{w.WorldTick}; #168={Have(168)}, ruin14={w.RuinStates[14]}, SEA {gold.SeaAreaInfluence[4]}, cash {gold.TreasuryGold}.");
+    Console.WriteLine($"First SEA material #185 at t{w.WorldTick}; #168={Have(168)}, ruin14={w.RuinStates[14]}, SEA {gold.SeaAreaInfluence[4]}, cash {gold.TreasuryGold}, E154={s.PlayedEvents.Contains(154)}.");
+    if(args.Contains("--fund-2k"))
+    {
+        RollGrowth(47,8);
+        if(args.Contains("--aceh-first-growth"))
+        {
+            AutoHop(80,"阿鎮");RollGrowth(80,12);
+            var city=w.Towns[80];
+            Console.WriteLine($"Aceh current eco/mil {city.EconomyDev}/{city.MilitaryDev}, pool {city.EconomyInvestAccum}/{city.MilitaryInvestAccum}");
+            if(args.Contains("--aceh-second-cycle"))
+            {
+                RollGrowth(80,8);
+                RollGrowth(80,14,commercial:true);
+                AutoHop(47,"麻六甲");
+                Console.WriteLine($"After return: SEA {gold.SeaAreaInfluence[4]}, t{w.WorldTick}, Malacca {w.Towns[47].EconomyDev}/{w.Towns[47].MilitaryDev}");
+                if(args.Contains("--spice-harbors")&&gold.SeaAreaInfluence[4]<2000)
+                {
+                    AutoHop(83,"馬加撒");
+                    Hop(53,"安勃那",new[]{(33208,10584),(33208,10792),(33512,10856),(34200,10424)},maneuver:true);
+                    GetEmptyShares(53);
+                    if(gold.SeaAreaInfluence[4]<2000)
+                    {
+                        Hop(52,"德爾納特",new[]{(34088,10296),(34088,9896),(34152,9848)},maneuver:true);
+                        GetEmptyShares(52);
+                    }
+                }
+                if(gold.SeaAreaInfluence[4]>=2000)
+                {
+                    Do(new EnterFacility(4));Need(s.PlayedEvents.Contains(229),"actual SEA E229");
+                    if(s.Pending.Screen==ScreenId.TavernMenu)Do(new SelectTavernMenu(4));
+                    AutoHop(81,"吉阿丁");Do(new EnterFacility(11));
+                    Need(Have(178),"actual second SEA material #178");
+                    Log("Gia Dinh #178");
+                    if(args.Contains("--get-first-proof"))ClaimFirstProof();
+
+                }
+            }
+        }
+        else
+        {
+            Hop(51,"巴鄰旁",new[]{(31400,9832),(31720,10024),(31608,10152)},maneuver:true);RollGrowth(51,15);
+        }
+        Console.WriteLine($"Mid-game year report: tick {w.WorldTick}, SEA {gold.SeaAreaInfluence[4]}, cash {gold.TreasuryGold}, #185 {Have(185)} at {fleet.CurrentTownId}.");
+        return;
+    }
     if(!args.Contains("--gia-dinh-charlie"))return;
     Need(s.Pending.Screen==ScreenId.TownSceneView,"after E169 back in town");
     if(args.Contains("--malacca-prepare"))PrepareMalacca();
@@ -333,6 +397,73 @@ void MughalEastMap()
     Log("Charlie survey auto to Malacca");
 }
 
+void ClaimFirstProof()
+{
+    Do(new EnterFacility(3));
+    Need(s.PlayedEvents.Contains(259)&&Have(159)&&!Have(196),"E259 actually turned both materials into #159");
+    if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==54)Yes();
+    if(s.Pending.Screen==ScreenId.PierMenu)Do(new SelectPierMenu(3));
+    Log("Gia Dinh E259 #159");
+    AutoHop(52,"德爾納特");
+    Do(new EnterFacility(3));if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==54)Yes();
+    Do(new SelectPierMenu(0));Do(new SelectDepartMenu(0));
+    for(int i=0;i<1500;i++)
+    {
+        var v=s.Screen.Ocean;
+        Need(v!=null&&v.Water>0&&v.Food>0,"safe sight of the #196 search coast");
+        var o=v!;
+        var dx=o.FleetX-33992;var dy=o.FleetY-10264;
+        if(dx*dx+dy*dy<=30*30)
+        {
+            Do(new OpenExplore());
+            Need(s.AnswerYesNo(true).Accepted,"search decision");
+            int found=-1;
+            for(int j=0;s.Pending.Kind==PendingKind.EventDialog&&j<150;j++)
+            {
+                if(s.Screen.FoundItem!=null)found=s.Screen.FoundItem.ItemId;
+                Need(s.Submit(new AdvanceDialog()).Accepted,"search dialogue");
+            }
+            Need(Have(196)&&found==196,"real first proof 196 and discovery screen");
+            Console.WriteLine($"FIRST PROOF 196: t{w.WorldTick}, cash {gold.TreasuryGold}, pos {fleet.PosX}/{fleet.PosY}, E154={s.PlayedEvents.Contains(154)}");
+            return;
+        }
+        int h=(int)Math.Round(Math.Atan2(34018-o.FleetX,-(10262-o.FleetY))*128/Math.PI)&255;
+        bool turn=Math.Abs(Signed(h-o.Heading))>=12;
+        if(turn!=o.HalfSail)Do(new ToggleHalfSail(turn));
+        int trim=turn?64:Math.Clamp(Signed(o.WindAngle-h)/2,-40,40)/4*4;
+        int sail=Signed(o.SailAngle);
+        if(sail!=trim)Do(new TurnSail(sail>trim?-4:4));
+        Do(new SailStep(1,Heading:h));
+        if(s.Pending.Kind==PendingKind.YesNo)
+        {
+            if(s.Pending.MsgId==99||s.Pending.MsgId is >=70 and <=76)Answer(false);
+            else Need(false,"unexpected prompt on proof approach");
+        }
+    }
+    Need(false,"#196 search point not reached");
+}
+
+void RollGrowth(int id,int days,bool commercial=false)
+{
+    var port=w.Towns[id]; int Dev()=>commercial?port.EconomyDev:port.MilitaryDev;
+    uint Pool()=>commercial?port.EconomyInvestAccum:port.MilitaryInvestAccum;
+    var initial=Dev();uint dt=w.WorldTick, paid=0;
+    int prior=gold.SeaAreaInfluence[4];
+    Do(new EnterFacility(commercial?1:7));Need(s.Pending.Screen==(commercial?ScreenId.TradeMenu:ScreenId.PalaceMenu),"investment menu open");
+    for(int n=0;n<days&&gold.SeaAreaInfluence[4]<2000;n++)
+    {
+        if(commercial)Do(new SelectTradeMenu(1));else Do(new ChooseMenuItem(1));
+        Need(s.Pending.Kind==PendingKind.Amount&&s.Pending.Step>0,"fund quote");
+        int amount=s.Pending.MaxAmount;
+        if(Dev()>=9999){Do(new CommercialInvest(0));break;}
+        Do(new CommercialInvest(amount)); paid+=(uint)amount;
+        if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
+    }
+    if(commercial&&s.Pending.Screen==ScreenId.TradeMenu)Do(new SelectTradeMenu(3));
+    else if(s.Pending.Screen==ScreenId.PalaceMenu)Do(new ChooseMenuItem(7));
+    Console.WriteLine($"Growth at {id}: t{dt}->{w.WorldTick}, paid {paid}; {(commercial?"eco":"mil")} {initial}->{Dev()}, pool {Pool()}; SEA {prior}->{gold.SeaAreaInfluence[4]}");
+}
+
 void AutoHop(int id,string name)
 {
     uint start=w.WorldTick;
@@ -351,6 +482,7 @@ void AutoHop(int id,string name)
             else Need(false,"unexpected auto route prompt");
         }
     }
+    if(fleet.CurrentTownId!=id||(fleet.NavigationFlags&8)!=0)Console.WriteLine($"Auto stop {fleet.PosX}/{fleet.PosY} flags {fleet.NavigationFlags}; "+string.Join("|",s.DialogLog.TakeLast(7).Select(x=>x.Text)));
     Need(fleet.CurrentTownId==id&&(fleet.NavigationFlags&8)==0,"named auto berth");
     Log($"Auto to {name} ({w.WorldTick-start} ticks)");
 }
@@ -469,7 +601,7 @@ void GetEmptyShares(int id)
 {
     int spare=100-w.Towns[id].ForceShares.Sum(f=>(int)f.SharePercent);
     int start=gold.SeaAreaInfluence[4];uint paid=gold.TreasuryGold, t=w.WorldTick;
-    Do(new EnterFacility(7));
+    Do(new EnterFacility(id==52?6:7));
     Need(s.Pending.Screen==ScreenId.PalaceMenu,"governor for real share buy");
     for(int j=0;j<5&&spare>0;j++)
     {
@@ -492,6 +624,12 @@ void Need(bool condition,string tag)
 {if(!condition)throw new InvalidOperationException($"{tag}: t{s.World.WorldTick}, {s.Pending.Screen}/{s.Pending.Kind}/{s.Pending.MsgId} {s.Pending.Text}");}
 void Do(PlayerAction a)
 {
+    if(s.World.WorldTick==17520&&a is SailStep)Console.WriteLine($"D365: position {s.World.Fleets[s.World.PlayerFleetId].PosX}/{s.World.Fleets[s.World.PlayerFleetId].PosY}; cash {s.World.Forces[s.World.PlayerForceId].TreasuryGold}; SEA {s.World.Forces[s.World.PlayerForceId].SeaAreaInfluence[4]}; items "+string.Join(",",new[]{167,178,184,185,192,193,194,195,196,197,198}.Where(i=>(s.World.Items[i].Flags&4)!=0)));
+    if(args.Contains("--fund-2k")&&s.World.WorldTick>=9130&&s.Pending.Screen==ScreenId.NavalBattleView)
+    {
+        Console.WriteLine("Encounter "+string.Join(" | ",s.Screen.NavalBattle?.Ships.Select(x=>$"{x.FleetId}/{s.World.Fleets[x.FleetId].CommanderPersonId}/{x.ForceName}/{x.ShipSlot}")??[])+$"; t{s.World.WorldTick}");
+        Need(false,"stop at encounter to compare route");
+    }
     var result=s.Submit(a);Need(result.Accepted,$"{a} {result.Reason}");
     for(int n=0;s.Pending.Kind==PendingKind.EventDialog;n++)
         Need(n<300&&s.Submit(new AdvanceDialog()).Accepted,"advance dialogue");
