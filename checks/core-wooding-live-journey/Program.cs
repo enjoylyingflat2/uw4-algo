@@ -699,6 +699,7 @@ void WestAfterProof()
                         Need(Have(194)&&Have(196)&&(!args.Contains("--combine-east-africa")||Have(197))&&found==194,"Africa true proof and other true proofs retained");
                         Need(Have(196),"retained Southeast Asia proof");
                         Console.WriteLine($"AFRICA TRUE PROOF #194 t{w.WorldTick}, FoundItem {found}, owned 194={Have(194)} 196={Have(196)} 197={Have(197)}, inf {gold.SeaAreaInfluence[2]}, E154 {s.PlayedEvents.Contains(154)}");
+                        if(args.Contains("--north-after-three"))NorthAfterThree();
                         return;
                     }
                     if(n%90==0)Console.WriteLine($"AFRICA SEARCH t{w.WorldTick}, {o.FleetX}/{o.FleetY}, d2={dx*dx+dy*dy}");
@@ -779,13 +780,38 @@ void WestAfterProof()
       }
       Need(s.PlayedEvents.Contains(eventNo),"North guild #"+eventNo);
     }
-    if(args.Contains("--north-map")){
+    if(args.Contains("--north-map"))NorthFromLondon();
+    void NorthAfterThree()
+    {
+        Need(Have(194)&&Have(196)&&Have(197)&&s.Screen.Ocean!=null,"same ocean world from three genuine proofs");
+        Hop(32,"綠角",new[]{(18136,8856),(18056,8376)},maneuver:true,atSea:true,maxTicks:5000);
+        WestHop(31,"拉斯帕馬斯",new[]{(18056,7824),(17792,7560),(18056,7288),(17792,7024),(18056,6824),(18152,6824)});
+        WestHop(13,"塞爾維亞",new[]{(19304,5976)});
+        WestHop(12,"休達",new[]{(19248,6016),(19336,6016),(19384,6040)});
+        WestHop(11,"里斯本",new[]{(18952,5912),(18952,5800),(19016,5752)});
+        WestHop(4,"南特",new[]{(18888,5768),(18888,5144),(19864,4936)});NorthFund(4);
+        RollGrowth(4,24,true,0,1250);
+        if(gold.SeaAreaInfluence[0]<1250)RollGrowth(4,24,false,0,1250);
+        WestHop(0,"倫敦",new[]{(19448,4696),(19448,4488),(19768,4456),(20056,4408),(20216,4280),(20136,4280)});
+        Console.WriteLine($"NORTH FROM THREE t{w.WorldTick} 194/196/197 {Have(194)}/{Have(196)}/{Have(197)}");NorthFromLondon();
+    }
+    void NorthFromLondon(){
+
+    void GrowNorthOwned(int port,int budget)
+    {
+        var share=w.Towns[port].ForceShares.Where(f=>f.ForceId==w.PlayerForceId).Sum(f=>(int)f.SharePercent);
+        Console.WriteLine($"NORTH LIVE port {port}, own {share}, E/M {w.Towns[port].EconomyDev}/{w.Towns[port].MilitaryDev}, North {gold.SeaAreaInfluence[0]}.");
+        if(share<10||gold.SeaAreaInfluence[0]>=2000)return;
+        RollGrowth(port,budget,true,0,2000);
+        if(gold.SeaAreaInfluence[0]<2000)RollGrowth(port,budget,false,0,2000);
+    }
     NorthFund(0);
-    WestHop(3,"布魯日",new[]{(20216,4280),(20248,4312)}); NorthFund(3);
-WestHop(2,"阿姆斯特丹",new[]{(20472,3992),(20712,3992),(20712,4088),(20680,4120)}); NorthFund(2);
+    WestHop(3,"布魯日",new[]{(20216,4280),(20248,4312)}); NorthFund(3);if(args.Contains("--north-after-three"))GrowNorthOwned(3,32);
+WestHop(2,"阿姆斯特丹",new[]{(20472,3992),(20712,3992),(20712,4088),(20680,4120)}); NorthFund(2);if(args.Contains("--north-after-three"))GrowNorthOwned(2,32);
 WestHop(5,"漢堡",new[]{(20712,4088),(20712,3992),(20936,3992),(21016,4056)}); NorthFund(5);
     Console.WriteLine($"E170 before Hamburg {s.PlayedEvents.Contains(170)}");
     if(!s.PlayedEvents.Contains(170)){
+        if(args.Contains("--north-after-three")&&gold.SeaAreaInfluence[0]<1000&&w.Towns[5].ForceShares.Any(f=>f.ForceId==w.PlayerForceId&&f.SharePercent>0))RollGrowth(5,35,true,0,1000);
         Do(new EnterFacility(0));
         if(s.Pending.Screen==ScreenId.PlazaMenu)Do(new LeaveFacility());
     }
@@ -797,11 +823,12 @@ WestHop(0,"倫敦",new[]{(21832,3800),(21592,3944),(21416,3848),(21416,3832),(21
 WestHop(5,"漢堡",new[]{(20472,3992),(20936,3992),(21016,4056)}); Guild(179); Need(Have(162),"north map received");
 WestHop(0,"倫敦",new[]{(20936,3992),(20472,3992),(20136,4280)}); Do(new EnterFacility(11));Need(Have(174),"London material after #162"); Log("London #174 after north map #162");
 
-    if(args.Contains("--north-proof"))
+    if(args.Contains("--north-proof")||args.Contains("--north-after-three"))
     {
         void FundGrowth(int town,int rounds)
         {
             NorthFund(town);
+            if(args.Contains("--north-after-three")){GrowNorthOwned(town,Math.Max(20,rounds));return;}
             if(gold.SeaAreaInfluence[0]>=2000)return;
             Do(new EnterFacility(1));Need(s.Pending.Screen==ScreenId.TradeMenu,"North commercial screen");
             long outlay=0;uint tick=w.WorldTick;
@@ -859,8 +886,8 @@ WestHop(0,"倫敦",new[]{(20936,3992),(20472,3992),(20136,4280)}); Do(new EnterF
                     if(s.Screen.FoundItem!=null)found=s.Screen.FoundItem.ItemId;
                     Need(s.Submit(new AdvanceDialog()).Accepted,"north search dialog");
                 }
-                Need(found==192&&Have(192)&&Have(196),"two true proofs");
-                Console.WriteLine($"NORTH PROOF #192 t{w.WorldTick}, #196 {Have(196)}, pos {fx}/{fy}, funds {gold.TreasuryGold}; North {gold.SeaAreaInfluence[0]}, W/F {o.Water}/{o.Food}");break;
+                Need(found==192&&Have(192)&&Have(196)&&(!args.Contains("--north-after-three")||Have(194)&&Have(197)),"all live proof inventory checks");
+                Console.WriteLine($"NORTH PROOF #192 t{w.WorldTick}, FoundItem {found}, owned 192={Have(192)} 194={Have(194)} 196={Have(196)} 197={Have(197)}, pos {fx}/{fy}, funds {gold.TreasuryGold}; North {gold.SeaAreaInfluence[0]}, W/F {o.Water}/{o.Food}");break;
             }
             var p=pathToProof[idx];
             if(idx+1<pathToProof.Length && Math.Abs(p.Item1-fx)<=6&&Math.Abs(p.Item2-fy)<=6)p=pathToProof[++idx];
@@ -1767,7 +1794,7 @@ void RollGrowth(int id,int days,bool commercial=false,int area=4,int threshold=2
     uint Pool()=>commercial?port.EconomyInvestAccum:port.MilitaryInvestAccum;
     var initial=Dev();uint dt=w.WorldTick, paid=0;
     int prior=gold.SeaAreaInfluence[area];
-    Do(new EnterFacility(commercial?1:7));Need(s.Pending.Screen==(commercial?ScreenId.TradeMenu:ScreenId.PalaceMenu),"investment menu open");
+    Do(new EnterFacility(commercial?1:area==0&&(w.Towns[id].FacilityBitmask&(1<<6))!=0?6:7));Need(s.Pending.Screen==(commercial?ScreenId.TradeMenu:ScreenId.PalaceMenu),"investment menu open");
     for(int n=0;n<days&&gold.SeaAreaInfluence[area]<threshold;n++)
     {
         if(commercial)Do(new SelectTradeMenu(1));else Do(new ChooseMenuItem(1));
@@ -1931,7 +1958,8 @@ void GetEmptyShares(int id)
 {
     int spare=100-w.Towns[id].ForceShares.Sum(f=>(int)f.SharePercent);
     int start=gold.SeaAreaInfluence[4];uint paid=gold.TreasuryGold, t=w.WorldTick;
-    Do(new EnterFacility(args.Contains("--north-map") ? ((w.Towns[id].FacilityBitmask & (1<<6))!=0?6:7) : (id is 52 or 54 or 57?6:7)));
+    if(id<=10&&args.Contains("--north-after-three")&&spare<=0)return;
+    Do(new EnterFacility((args.Contains("--north-map")||id<=10&&args.Contains("--north-after-three")) ? ((w.Towns[id].FacilityBitmask & (1<<6))!=0?6:7) : (id is 52 or 54 or 57?6:7)));
     Need(s.Pending.Screen==ScreenId.PalaceMenu,"governor for real share buy");
     for(int j=0;j<5&&spare>0;j++)
     {
@@ -2171,7 +2199,7 @@ void Hop(int id,string name,(int X,int Y)[] path,bool maneuver=false,bool fromPi
         if(args.Contains("--east-india-full")&&Have(158)&&!Have(195)&&s.Pending.Screen==ScreenId.NavalBattleView)RetreatIndia();
         if(saekiActive&&s.Pending.Screen is ScreenId.NavalBattleView or ScreenId.BoardingView or ScreenId.DuelView) return;
         if(args.Contains("--proof197")&&saekiActive)while(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId is 54 or 958 or 951 or 957 or 99)Answer(s.Pending.MsgId!=99);
-        if(args.Contains("--north-map")&&s.Pending.Screen==ScreenId.EventChoiceMenu&&s.Pending.MenuOptions?.SingleOrDefault(x=>x.Enabled&&x.Text=="脫離戰線") is {} leave)
+        if((args.Contains("--north-map")||args.Contains("--north-after-three"))&&s.Pending.Screen==ScreenId.EventChoiceMenu&&s.Pending.MenuOptions?.SingleOrDefault(x=>x.Enabled&&x.Text=="脫離戰線") is {} leave)
         {
             Do(new ChooseMenuItem(leave.Index));
             Console.WriteLine($"Declined optional Gerhardt battle at {w.WorldTick}");
