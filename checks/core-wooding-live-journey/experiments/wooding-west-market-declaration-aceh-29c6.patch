@@ -1,0 +1,88 @@
+# 29c6531 west SEA influence probe. Add --spice-west-buyout to the first-proof prefix.
+# One normal rumour introduces person50; refuse second drink. Assign legitimate diplomat on deck.
+# Letter t10654 due11086, neutral->war. Aceh t11250 actual #15 shares20->0 in one action.
+# Malacca auto route hits actual #30 three enemy hulls t13085, no combat actions, no #196.
+# Replay log SHA256 2332dee8a5f8f4c7c7aca7b9343ae6a6503ba148ae2476ca52092003b2098248.
+--- a/Program.cs
++++ b/Program.cs
+@@ -312,10 +312,54 @@
+     Console.WriteLine($"First SEA material #185 at t{w.WorldTick}; #168={Have(168)}, ruin14={w.RuinStates[14]}, SEA {gold.SeaAreaInfluence[4]}, cash {gold.TreasuryGold}, E154={s.PlayedEvents.Contains(154)}.");
+     if(args.Contains("--fund-2k"))
+     {
++        if(args.Contains("--spice-west-buyout")){
++          Need(s.Pending.Screen==ScreenId.TownSceneView&&fleet.CurrentTownId==47,"western market actual Malacca port");
++          void WM(string stage)=>Console.WriteLine($"WEST MARKET DEBUG {stage} leader {w.Persons[50].TalkMark}, {s.Pending.Screen}, speaker {s.Pending.Text}, menu {string.Join("/",s.Pending.MenuOptions?.Select(x=>$"{x.Index}:{x.Enabled}")??[])}, forcepanel {string.Join("/",(s.Screen.Panel as SelectListPanel)?.Ids??[])}");
++          if(w.Persons[50].TalkMark==0){
++            Do(new EnterFacility(4));WM("one normal tavern rumor");
++            if(s.Pending.Screen==ScreenId.TavernMenu&&s.Pending.MenuOptions?.Any(o=>o.Index==0&&o.Enabled)==true)Do(new SelectTavernMenu(0));
++            WM("after one drink");
++            if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==64)Answer(false);
++            if(s.Pending.Screen is not (ScreenId.TavernMenu or ScreenId.TownSceneView))return;
++            if(s.Pending.Screen==ScreenId.TavernMenu)Do(new SelectTavernMenu(4));
++          }
++          int dip=Array.IndexOf(w.Ships[fleet.ShipInstanceIds[0]].RoomTypes.ToArray(),(byte)6);
++          Console.WriteLine($"WEST MARKET diplomat room {dip}, roster {string.Join("/",w.FlagshipCabinPersonIds)}");
++          if(dip<0)return;
++          if(w.FlagshipCabinPersonIds[dip]==236){
++            Do(new OpenDeck());Do(new DeckOp(DeckOpKind.Slot,dip));
++            if(s.Screen.Panel is RecommendPanel c){
++              int dipPick=Enumerable.Range(0,c.Candidates.Count).Where(i=>c.Candidates[i].PersonId!=w.ProtagonistId).OrderByDescending(i=>c.Candidates[i].Value).DefaultIfEmpty(-1).First();
++              if(dipPick>=0)Do(new PanelOp(PanelOpKind.Pick,dipPick));
++            }
++            if(s.Pending.Screen is ScreenId.DeckView or ScreenId.DeckPersonnelView)Do(new DeckOp(DeckOpKind.Leave));
++          }
++          WM("before guild");Do(new EnterFacility(5));WM("after guild");
++          if(s.Pending.Screen==ScreenId.GuildMenu&&s.Pending.MenuOptions?.Any(o=>o.Index==2&&o.Enabled)==true){Do(new SelectGuildMenu(2));WM("after diplomacy");}
++          if(s.Pending.Screen==ScreenId.LetterMenu&&s.Pending.MenuOptions?.Any(o=>o.Index==4&&o.Enabled)==true){
++            Do(new ChooseMenuItem(4));WM("after declare entry");
++            if(s.Pending.Screen==ScreenId.SelectForceView&&s.Screen.Panel is SelectListPanel list&&list.Ids.Contains(15)){
++              Do(new ChooseMenuItem(Array.IndexOf(list.Ids.ToArray(),15)));
++              if(s.Pending.Kind==PendingKind.YesNo)Yes();
++            }
++          }
++          if(s.Pending.Screen==ScreenId.LetterMenu)Do(new ChooseMenuItem(6));
++          if(s.Pending.Screen==ScreenId.GuildMenu)Do(new SelectGuildMenu(5));
++          if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
++          var d=w.SchemeSlots.FirstOrDefault(x=>x.Kind==4&&x.ForceA==w.PlayerForceId&&x.ForceB==15);
++          Console.WriteLine($"WEST MARKET actual letter due {d?.ExpireTick}, t{w.WorldTick}, war {gold.DiplomaticStates[15]}, {s.Pending.Screen}");
++          if(d==null||s.Pending.Screen!=ScreenId.TownSceneView)return;
++        }
+         RollGrowth(47,8);
+         if(args.Contains("--aceh-first-growth"))
+         {
+-            AutoHop(80,"阿鎮");RollGrowth(80,12);
++            AutoHop(80,"阿鎮");
++            if(args.Contains("--spice-west-buyout")){
++              Console.WriteLine($"WEST MARKET Aceh war {gold.DiplomaticStates[15]} t{w.WorldTick}, owned {EnemyShare(80,w.PlayerForceId)} foe {EnemyShare(80,15)} influence {gold.SeaAreaInfluence[4]}");
++              if(gold.DiplomaticStates[15]==2&&EnemyShare(80,15)>0)Console.WriteLine($"WEST MARKET Aceh buy {SqueezeEnemyAtPort(80,15,1)}");
++              if(s.Pending.Screen==ScreenId.TradeMenu)Do(new SelectTradeMenu(3));
++            }
++            RollGrowth(80,12);
+             var city=w.Towns[80];
+             Console.WriteLine($"Aceh current eco/mil {city.EconomyDev}/{city.MilitaryDev}, pool {city.EconomyInvestAccum}/{city.MilitaryInvestAccum}");
+             if(args.Contains("--aceh-second-cycle"))
+@@ -323,6 +367,12 @@
+                 if(!args.Contains("--aceh-skip-second-spend")) { RollGrowth(80,8);
+                 RollGrowth(80,14,commercial:true); }
+                 AutoHop(47,"麻六甲");
++                if(args.Contains("--spice-west-buyout")){
++                  if(gold.DiplomaticStates[15]==2&&EnemyShare(47,15)>0)Console.WriteLine($"WEST MARKET Malacca buy {SqueezeEnemyAtPort(47,15,4)}");
++                  if(s.Pending.Screen==ScreenId.TradeMenu)Do(new SelectTradeMenu(3));
++                  Console.WriteLine($"WEST MARKET Malacca t{w.WorldTick}, SEA {gold.SeaAreaInfluence[4]}, owned {EnemyShare(47,w.PlayerForceId)} foe {EnemyShare(47,15)}, cash {gold.TreasuryGold}");
++                  if(gold.SeaAreaInfluence[4]<2000)return;
++                }
+                 Console.WriteLine($"After return: SEA {gold.SeaAreaInfluence[4]}, t{w.WorldTick}, Malacca {w.Towns[47].EconomyDev}/{w.Towns[47].MilitaryDev}");
+                 if(args.Contains("--spice-harbors")&&gold.SeaAreaInfluence[4]<2000)
+                 {
+@@ -413,7 +463,10 @@
+     if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==54)Yes();
+     if(s.Pending.Screen==ScreenId.PierMenu)Do(new SelectPierMenu(3));
+     Log("Gia Dinh E259 #159");
+-    AutoHop(52,"德爾納特");
++    if(args.Contains("--spice-west-buyout")&&!w.Towns[52].ForceShares.Any(f=>f.ForceId==w.PlayerForceId&&f.SharePercent>0)){
++        Hop(52,"德爾納特",new[]{(33032,9160),(34152,9848)},maneuver:true,radius:5,maxTicks:3300);
++        Need(fleet.CurrentTownId==52&&(fleet.NavigationFlags&8)==0,"actual first Ternate after map");
++    } else AutoHop(52,"德爾納特");
+     Do(new EnterFacility(3));if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==54)Yes();
+     Do(new SelectPierMenu(0));Do(new SelectDepartMenu(0));
+     for(int i=0;i<1500;i++)
