@@ -1,0 +1,26 @@
+# 0294a3f after africa-lubeck-escante-jamaica-direct-merida-clear-0294.patch add --africa-escante-direct66-trujillo.
+# Keep t124847 actual Merida market clear. On real voyage back to Trujillo, intercept three actual #23 ships t124893, no new combat inputs or docking.
+# #65 100 and #70 22 unchanged. No E88. Output SHA256 b5dc9a356cb0087e9f41e1eda5f393f7ca0f3232a3a7f327f41c5de48df9cdf8.
+--- a/Program.cs
++++ b/Program.cs
+@@ -4182,7 +4182,19 @@
+                                if(!Berth(mdj)||EnemyShare(mdj,w.PlayerForceId)<=0)return;
+                                var direct=SqueezeEnemyAtPort(mdj,other,5);
+                                if(s.Pending.Screen==ScreenId.TradeMenu)Do(new SelectTradeMenu(3));
+-                               Ledger($"Escante Jamaica-direct Merida actual market {direct}");return;
++                               Ledger($"Escante Jamaica-direct Merida actual market {direct}");
++                               if(args.Contains("--africa-escante-direct66-trujillo")&&Berth(mdj)&&Keep()&&Gone()&&Mode(other)==2&&EnemyShare(mdj,other)==0){
++                                  Fill();if(!Berth(mdj))return;
++                                  earlyE88SafeSail=true;earlyHavanaVacancy=true;
++                                  try{Hop(70,"特盧希優",new[]{(10080,7599),(10170,7549),(10168,7528),(10408,7576),(10480,8200),(10472,8216)},maneuver:true,maxTicks:1150);}
++                                  finally{earlyE88SafeSail=false;earlyHavanaVacancy=false;}
++                                  Ledger($"Escante two-hold Merida-to-Trujillo actual at {fleet.PosX}/{fleet.PosY}");
++                                  if(s.Screen.NavalBattle is {} trow)Console.WriteLine("Escante M66 to T70 actual participants "+string.Join("|",trow.Ships.Select(q=>$"{q.Side}/{q.FleetId}/{q.Durability}/{q.SailorCount}")));
++                                  if(!Berth(70)||!Keep()||!Gone()||Mode(other)!=2||EnemyShare(70,w.PlayerForceId)<=0)return;
++                                  var late70=SqueezeEnemyAtPort(70,other,3);if(s.Pending.Screen==ScreenId.TradeMenu)Do(new SelectTradeMenu(3));
++                                  Ledger($"Escante two-hold actual Trujillo reclear {late70}");
++                               }
++                               return;
+                             }
+                             if(args.Contains("--africa-escante-jamaica-70-after-peace")&&Berth(jamaica)&&Keep()&&Gone()&&Mode(other)==2&&EnemyShare(jamaica,other)==0){
+                                Fill();if(!Berth(jamaica))return;
