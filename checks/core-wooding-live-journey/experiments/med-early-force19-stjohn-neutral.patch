@@ -1,0 +1,65 @@
+# 伍丁 B367 a2668fef：停戰後不開新戰，真泊新首都聖約翰。
+# 套 med-early-force19-neutral-pressure.patch 與前置；再加 --med-fast19-east-neutral。
+# t134224 從哈瓦那出航，期間處理三份已送出的計謀；t134741 真泊 #63，無新增海戰。
+# 賣方仍20%、我方80%、無空股。實際參謀177，酒館可引導／製作假文書／壞話，不提供收買。
+# 殘存 #62=10、#63=20(首都)、#64=8、#66=14、#70=11；未開戰、五證/E121保留、未到E88。
+# replay log SHA-256: a2c77ab735522b9cb306e664c7c00407ba7f123860786bce5db569de8aa05b67
+--- a/checks/core-wooding-live-journey/Program.cs
++++ b/checks/core-wooding-live-journey/Program.cs
+@@ -4455,6 +4455,56 @@
+     int live=w.Fleets.Count(z=>z.CommanderPersonId<w.Persons.Length&&w.Persons[z.CommanderPersonId].ForceId==f&&(z.NavigationFlags&1)==0);
+     Console.WriteLine($"MED CEASE19 final t{w.WorldTick}: true gone {w.Forces[f].CapitalTownId==98&&live==0&&Holds()==""}, cap {w.Forces[f].CapitalTownId}, active {live}, holds {Holds()}, at {fleet.CurrentTownId}/{fleet.NavigationFlags}, E121/five {ReadyForE88()}; "+
+         string.Join("|",s.DialogLog.TakeLast(12).Select(x=>x.Text)));
++    if(args.Contains("--med-fast19-east-neutral")&&quiet&&Dock(61)&&w.Forces[f].CapitalTownId==63&&gold.DiplomaticStates[f]==0&&Stable())MedFast19EasternNeutral(office,nav);
++
++}
++
++void MedFast19EasternNeutral(int office,int nav)
++{
++    bool Stable()=>w.Forces[18].CapitalTownId==98&&ReadyForE88()&&gold.DiplomaticStates[19]==0;
++    string Pending()=>string.Join("|",w.SchemeSlots.Where(q=>q.Kind==8&&q.ForceA==w.PlayerForceId&&q.ForceB==19).Select(q=>$"{q.TargetTownId}:{q.ExpireTick}"));
++    string Shares()=>string.Join("|",Enumerable.Range(0,w.Towns.Length).Where(id=>EnemyShare(id,19)>0).Select(i=>$"{i}:{EnemyShare(i,19)}/{EnemyShare(i,w.PlayerForceId)}/total{MedPortTotal(i)}"));
++    Console.WriteLine($"MED EAST NEUTRAL leave t{w.WorldTick}, cap{w.Forces[19].CapitalTownId} holds {Shares()}, actual pending {Pending()}");
++    if(!Stable()||fleet.CurrentTownId!=61||(fleet.NavigationFlags&8)!=0||s.Pending.Screen!=ScreenId.TownSceneView||
++       w.FlagshipCabinPersonIds[office]!=21||w.FlagshipCabinPersonIds[nav]!=236)return;
++    Do(new OpenDeck());if(s.Screen.Panel is DeckPanel {Personnel:false})Do(new DeckOp(DeckOpKind.ToggleMode));
++    Do(new DeckOp(DeckOpKind.Slot,office));if(s.Screen.Panel is not DeckPanel carry||carry.HeldPersonId!=21)return;
++    Do(new DeckOp(DeckOpKind.Slot,nav));Do(new DeckOp(DeckOpKind.Leave));if(w.FlagshipCabinPersonIds[nav]!=21)return;
++    Do(new EnterFacility(3));while(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId is 54 or 962 or 99)Answer(s.Pending.MsgId==54);
++    if(s.Pending.Screen==ScreenId.PierMenu)Do(new SelectPierMenu(3));
++    earlyE88SafeSail=true;earlyHavanaVacancy=true;
++    try{Hop(63,"聖約翰",new[]{(10872,7400),(11016,7384),(11112,7400),(11912,7576),(12464,7608),(12464,7864),(12648,7912),(12664,7928)},maneuver:true,maxTicks:2000);}
++    finally{earlyE88SafeSail=false;earlyHavanaVacancy=false;}
++    Console.WriteLine($"MED EAST NEUTRAL actual t{w.WorldTick}, {fleet.CurrentTownId}/{fleet.NavigationFlags} at {fleet.PosX}/{fleet.PosY}, {s.Pending.Screen}, cap{w.Forces[19].CapitalTownId} holds {Shares()}, actual pending {Pending()}, five+E121 {ReadyForE88()}");
++    if(!Stable()||fleet.CurrentTownId!=63||(fleet.NavigationFlags&8)!=0||s.Pending.Screen!=ScreenId.TownSceneView||EnemyShare(63,w.PlayerForceId)<=0)return;
++    int gap=100-MedPortTotal(63), enemy0=EnemyShare(63,19);
++    if(gap>0){
++       Do(new EnterFacility(1));
++       if(s.Pending.Screen!=ScreenId.TradeMenu)return;
++       Do(new SelectTradeMenu(1));
++       if(s.Pending.Kind!=PendingKind.Amount||s.Pending.Step<=0)return;
++       int amount=Math.Min(gap*s.Pending.Step,s.Pending.MaxAmount);
++       if(amount<s.Pending.MinAmount)return;
++       Do(new CommercialInvest(amount));if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
++       Console.WriteLine($"MED EAST NEUTRAL actual ordinary vacancy fill t{w.WorldTick}: "
++             +$"foe {enemy0}->{EnemyShare(63,19)}, ours {EnemyShare(63,w.PlayerForceId)}, total {MedPortTotal(63)}, gold {amount}");
++       if(s.Pending.Screen==ScreenId.TradeMenu)Do(new SelectTradeMenu(3));
++    }
++    if(!Stable()||s.Pending.Screen!=ScreenId.TownSceneView||w.FlagshipCabinPersonIds[nav]!=21||w.FlagshipCabinPersonIds[office]!=236)return;
++    Do(new OpenDeck());if(s.Screen.Panel is DeckPanel {Personnel:false})Do(new DeckOp(DeckOpKind.ToggleMode));
++    Do(new DeckOp(DeckOpKind.Slot,nav));if(s.Screen.Panel is not DeckPanel st||st.HeldPersonId!=21)return;
++    Do(new DeckOp(DeckOpKind.Slot,office));Do(new DeckOp(DeckOpKind.Leave));
++    var context=new Uw4.Core.Rules.RuleContext(w,data.Texts,null!,GameOptions.Original);
++    var ability=new Uw4.Core.Rules.AbilityRules(context);
++    Do(new EnterFacility(4));
++    Console.WriteLine($"MED EAST NEUTRAL public options t{w.WorldTick}: ability {ability.GetRoleStat(2,8,0)}, {s.Pending.Screen} "+
++        string.Join("|",s.Pending.MenuOptions?.Select(q=>$"{q.Index}:{q.Text}/{q.Enabled}")??[]));
++    if(s.Pending.Screen==ScreenId.TavernMenu&&s.Pending.MenuOptions?.Any(q=>q.Index==3&&q.Enabled)==true){
++        Do(new SelectTavernMenu(3));
++        Console.WriteLine($"MED EAST NEUTRAL real plans t{w.WorldTick}: "+string.Join("|",s.Pending.MenuOptions?.Select(q=>$"{q.Index}:{q.Text}/{q.Enabled}")??[]));
++        if(s.Pending.Screen==ScreenId.PlanMenu)Do(new ChooseMenuItem(10));
++    }
++    if(s.Pending.Screen==ScreenId.TavernMenu)Do(new SelectTavernMenu(4));
+ }
+ IEnumerable<(Uw4.Data.Fleet f,int i)> MedActive19()=>w.Fleets.Select((f,i)=>(f,i)).Where(z=>(z.f.NavigationFlags&1)==0&&z.f.ActionOrderMode!=6
+      &&z.f.CommanderPersonId<w.Persons.Length&&w.Persons[z.f.CommanderPersonId].ForceId==19);
