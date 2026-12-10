@@ -1,0 +1,21 @@
+# 伍丁 B367 a2668fef：同局波多韋羅真持股後，只以合法戰時商投清 #19。
+# 先套 med-early-force19-porto-foothold.patch，參數加 --med-fast19-porto-clear。
+# 五次普通商投 t127931 #19 84→0，蒂雅11%仍不變，未新增海戰。
+# 同時 #63/#64 均已被埃斯康特占14%，#65仍100%，#68/#70未發現，未到 E88。
+# replay log SHA-256: d74d14bf6384d56182ae15e23a7f3045252abefd6817c57d3c3f96a30cae14da
+--- a/checks/core-wooding-live-journey/Program.cs
++++ b/checks/core-wooding-live-journey/Program.cs
+@@ -4158,6 +4158,13 @@
+     bool preserved=sharesBefore.All(k=>EnemyShare(town,k.Key)==k.Value);
+     Console.WriteLine($"MED FAST19 Porto genuine foothold t{w.WorldTick}, ours {EnemyShare(town,w.PlayerForceId)}, foe {EnemyShare(town,foe)}, all recorded third shares unchanged {preserved}, five+E121 {ReadyForE88()}");
+     Console.WriteLine("MED FAST19 Porto third shares immediately after purchase "+string.Join("|",w.Towns[town].ForceShares.Where(q=>q.ForceId!=foe&&q.ForceId!=w.PlayerForceId&&q.ForceId<24).Select(q=>$"{q.ForceId}:{q.SharePercent}")));
++    if(args.Contains("--med-fast19-porto-clear")&&Town(town)&&Stable()&&preserved&&EnemyShare(town,w.PlayerForceId)>0){
++        var r=SqueezeEnemyAtPort(town,foe,6);
++        Console.WriteLine($"MED FAST19 Porto real wartime squeeze t{w.WorldTick}, {r}; third shares "+string.Join("|",w.Towns[town].ForceShares.Where(q=>q.ForceId!=foe&&q.ForceId!=w.PlayerForceId&&q.ForceId<24).Select(q=>$"{q.ForceId}:{q.SharePercent}")));
++        Console.WriteLine($"MED FAST19 Porto after known market t{w.WorldTick}: actual positions "+
++            string.Join("|",new[]{23,38,40}.Select(i=>$"{i}:{w.Fleets[i].PosX}/{w.Fleets[i].PosY}/nav{w.Fleets[i].NavigationFlags}/mode{w.Fleets[i].ActionOrderMode}->{w.Fleets[i].ActionTargetTownId}"))+
++            "; holdings "+string.Join("|",Enumerable.Range(0,w.Towns.Length).Where(i=>EnemyShare(i,foe)>0).Select(i=>$"{i}:{EnemyShare(i,foe)}/{EnemyShare(i,w.PlayerForceId)}/total{w.Towns[i].ForceShares.Sum(q=>(int)q.SharePercent)}/known{(w.Towns[i].TownFlags&2)!=0}")));
++    }
+ }
+ 
+ void SantoCoverOverlap()
