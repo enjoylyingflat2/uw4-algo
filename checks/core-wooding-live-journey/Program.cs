@@ -7,7 +7,7 @@ using Uw4.Core;
 using Uw4.Core.Flow;
 using Uw4.Core.Persistence;
 
-bool saekiActive=false; bool fiveIndiaActive=false;
+bool saekiActive=false; bool fiveIndiaActive=false; bool neutralSaintJohnStage=false;
 bool newWorldRetreatActive=false;
 bool newWorldReturning=false;
 var data=BotSession.GameData.Load(args[0]);
@@ -1590,6 +1590,28 @@ WestHop(0,"倫敦",new[]{(20936,3992),(20472,3992),(20136,4280)}); Do(new EnterF
         Do(new EnterFacility(11));
         Need(Have(187)&&s.PlayedEvents.Contains(121)&&Five(),"New World half-material and same five previous proofs");
         Console.WriteLine($"PEACE #187 t{w.WorldTick}: #173={Have(173)} E97={s.PlayedEvents.Contains(97)} E121={s.PlayedEvents.Contains(121)} E88={s.PlayedEvents.Contains(88)} #180={Have(180)} E223={s.PlayedEvents.Contains(223)}, five={Five()}");
+        if(args.Contains("--cayenne-early-sj-stage")){
+            uint stageFrom=w.WorldTick;
+            int[] Armed()=>fleet.ShipInstanceIds.Where(j=>j<100&&w.Ships[j].CannonId==5&&w.Ships[j].RoomTypes.Count(x=>x==8)>=3&&w.Ships[j].Durability>=40&&w.Ships[j].SailorCount>=65).Select(x=>(int)x).ToArray();
+            string Hulls()=>string.Join("|",fleet.ShipInstanceIds.Where(j=>j<100).Select(j=>{var h=w.Ships[j];return $"{j}:{h.Durability}/{h.SailorCount}/{h.CannonId}/{h.RoomTypes.Count(x=>x==8)}/{h.Water}/{h.Food}";}));
+            Console.WriteLine($"EARLY STAGE Veracruz t{stageFrom}, armed {Armed().Length}, hulls {Hulls()}, fatigue {fleet.Fatigue}");
+            WestHop(61,"哈瓦那",new[]{(9320,7816),(9464,7752),(10840,7400),(10856,7416)});
+            Do(new EnterFacility(2));while(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId is 947 or 99)Answer(s.Pending.MsgId==947);
+            if(s.Pending.Screen==ScreenId.ShipyardMenu)Do(new SelectShipyardMenu(5));
+            neutralSaintJohnStage=true;
+            WestHop(63,"聖約翰",new[]{(10864,7408),(10872,7400),(11448,7400),(12648,7912),(12664,7928)});
+            neutralSaintJohnStage=false;
+            RestoreEnergy();
+            Do(new EnterFacility(2));while(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId is 947 or 99)Answer(s.Pending.MsgId==947);
+            if(s.Pending.Screen==ScreenId.ShipyardMenu)Do(new SelectShipyardMenu(5));
+            Do(new EnterFacility(3));while(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId is 54 or 962 or 99)Answer(s.Pending.MsgId==54);
+            if(s.Pending.Screen==ScreenId.PierMenu)Do(new SelectPierMenu(3));
+            Need(fleet.CurrentTownId==63&&(fleet.NavigationFlags&8)==0&&Five()&&Have(187)&&s.PlayedEvents.Contains(121)&&s.PlayedEvents.Contains(223),"material/five/India prep maintained at Saint John");
+            Need(gold.DiplomaticStates[18]==0&&gold.DiplomaticStates[19]==0&&!s.PlayedEvents.Contains(88),"Saint John remains neutral");
+            Console.WriteLine($"EARLY STAGE Saint John t{w.WorldTick} after {w.WorldTick-stageFrom}, armed {Armed().Length}, hulls {Hulls()}, fatigue {fleet.Fatigue}, NW {gold.SeaAreaInfluence[6]}, #187 True, relations 0/0");
+            Need(Armed().Length==5,"five live cannon-5 war ships (ready >=65 crew / >=40 HP and >=3 gun rooms)");
+            return;
+        }
         if(args.Contains("--east-return"))AtlanticReturn();
     }
 
@@ -3289,7 +3311,7 @@ void Hop(int id,string name,(int X,int Y)[] path,bool maneuver=false,bool fromPi
         bool turning=maneuver&&Math.Abs(Signed(heading-o.Heading))>=12;
         if(maneuver&&o.HalfSail!=turning)Do(new ToggleHalfSail(turning));
         int trim=turning?64:Math.Clamp(Signed(o.WindAngle-heading)/2,-40,40)/4*4;
-        bool cayenneTrim=args.Contains("--cayenne-fast-trim")&&id==63&&Have(193)&&w.WorldTick>=110912&&!s.PlayedEvents.Contains(97);
+        bool cayenneTrim=id==63&&(neutralSaintJohnStage||(args.Contains("--cayenne-fast-trim")&&Have(193)&&w.WorldTick>=110912&&!s.PlayedEvents.Contains(97)));
         if(!turning&&(cayenneTrim||(fiveIndiaActive&&id is 34 or 36 or 37 or 74 or 75 or 76&&args.Contains("--india-fresh-trim"))))
         {
             var ship=cayenneTrim?w.Ships[fleet.ShipInstanceIds[0]]:ships[0];
