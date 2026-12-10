@@ -1090,6 +1090,7 @@ WestHop(0,"倫敦",new[]{(20936,3992),(20472,3992),(20136,4280)}); Do(new EnterF
                     for(int k=0;s.Pending.Kind==PendingKind.EventDialog&&k<200;k++){if(s.Screen.FoundItem!=null)seen=s.Screen.FoundItem.ItemId;Need(s.Submit(new AdvanceDialog()).Accepted,"advance Mediterranean found item");}
                     Need(seen==193&&Four()&&Have(193),"same-world five true proofs");
                     Console.WriteLine($"MED TRUE PROOF t{w.WorldTick} FoundItem {seen} proofs {string.Join(",",new[]{192,193,194,196,197}.Select(x=>$"{x}:{Have(x)}"))}");
+                    if(args.Contains("--atlantic-after-five"))AtlanticAfterFive();
                     return;
                 }
                 if(n%100==0)Console.WriteLine($"MED SEARCH {n} at {o.FleetX}/{o.FleetY} leg {j}");
@@ -1102,6 +1103,114 @@ WestHop(0,"倫敦",new[]{(20936,3992),(20472,3992),(20136,4280)}); Do(new EnterF
             }
             Need(false,"Mediterranean chart coast search timeout");
         }
+    }
+
+    void AtlanticAfterFive()
+    {
+        bool Five()=>new[]{192,193,194,196,197}.All(Have);
+        Need(Five()&&s.Screen.Ocean!=null,"five-proof Mediterranean surface before westward route");
+        void Status(string label)
+        {
+            Need(Five(),"same five true proofs still carried");
+            var ids=fleet.ShipInstanceIds.Where(x=>x!=208).ToArray();
+            Console.WriteLine($"FIVE ATLANTIC {label} t{w.WorldTick}, E223 {s.PlayedEvents.Contains(223)}, #37 {w.Persons[37].ForceId==w.PlayerForceId}, holds "+string.Join("|",ids.Select(x=>$"{x}:{w.Ships[x].Durability}/{w.Ships[x].SailorCount}/{w.Ships[x].Water}/{w.Ships[x].Food}")));
+        }
+        Status("departure Mediterranean");
+        Hop(27,"阿爾及爾",new[]{(21252,6200),(21288,6162),(21264,5880),(21232,5800),(21160,5784),(20456,5800),(20328,5896)},maneuver:true,atSea:true,maxTicks:4500);
+        Status("Algiers initial berth");
+        Do(new EnterFacility(2));while(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId is 947 or 99)Answer(s.Pending.MsgId==947);
+        if(s.Pending.Screen==ScreenId.ShipyardMenu)Do(new SelectShipyardMenu(5));
+        WestHop(12,"休達",new[]{(19384,6040)});
+        WestHop(11,"里斯本",new[]{(18952,5912),(18952,5800),(19016,5752)});
+        Status("Lisbon before repairs");
+        Do(new EnterFacility(2));
+        while(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId is 947 or 99)Answer(s.Pending.MsgId==947);
+        if(s.Pending.Screen==ScreenId.ShipyardMenu)Do(new SelectShipyardMenu(5));
+        RestoreEnergy();
+        Status("Lisbon before Atlantic");
+        uint t=w.WorldTick;
+        Hop(63,"聖約翰",new[]{(18912,5752),(17064,5592),(16936,5608),(16880,5656),(16880,5688),(16880,5656),(16816,5656),(12776,7752),(12680,7864),(12664,7928)},maneuver:true,maxTicks:9000,azores:true);
+        Status("St John landfall after "+(w.WorldTick-t)+" ticks, five proofs true");
+        if(args.Contains("--fresh-stjohn"))
+        {
+            Do(new EnterFacility(3));while(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId is 54 or 962 or 99)Answer(s.Pending.MsgId==54);
+            if(s.Pending.Screen==ScreenId.PierMenu)Do(new SelectPierMenu(3));
+            Need(fleet.ShipInstanceIds.Where(x=>x!=208).All(x=>w.Ships[x].Food>100),"Saint John public resupply aboard live ship");
+            RestoreEnergy();
+            Status("St John ready stocked and rested");
+            if(args.Contains("--nw-peace-audit"))
+            {
+                long points=0, upper=0, immediate=0;
+                for(int id=0;id<w.Towns.Length&&id<97;id++)
+                {
+                    var townAudit=w.Towns[id];var d=w.TownStatics[id];
+                    if(d.SeaAreaId>=w.SeaAreaPrices.Length||w.SeaAreaPrices[d.SeaAreaId].RegionIndex!=6)continue;
+                    int own=townAudit.ForceShares.Where(f=>f.ForceId==w.PlayerForceId).Sum(f=>(int)f.SharePercent);
+                    int vacancy=Math.Max(0,100-townAudit.ForceShares.Sum(f=>(int)f.SharePercent));
+                    bool active=(townAudit.TownFlags&1)!=0,fac=(townAudit.FacilityBitmask&((1<<6)|(1<<7)))!=0;
+                    if(active&&fac)
+                    {
+                        points+=vacancy;
+                        immediate+=(townAudit.EconomyDev+townAudit.MilitaryDev+1000)*vacancy/2000;
+                        upper+=(20998*vacancy+(19998-townAudit.EconomyDev-townAudit.MilitaryDev)*own)/2000;
+                    }
+                    Console.WriteLine($"NW CURRENT #{id} {d.Name} active {active}, contract {fac}, visited {w.KnownTownIds.Contains((byte)id)}, sea {d.SeaAreaId}/NW, open {vacancy}, owned {own}, E/M {townAudit.EconomyDev}/{townAudit.MilitaryDev}, xy {d.SeaEntryX}/{d.SeaEntryY}: "+string.Join(",",townAudit.ForceShares.Where(f=>f.SharePercent>0).Select(f=>$"{f.ForceId}:{f.SharePercent}")));
+                }
+                Console.WriteLine($"NW CURRENT aggregate immediate-influence upper {immediate}, vacancy points {points}, all current-active contract ports magically fully developed {upper} before real constraints, E97 {s.PlayedEvents.Contains(97)}.");
+            }
+            if(args.Contains("--peace-new-world-five"))PeaceNewWorldFive();
+        }
+    }
+
+    void PeaceNewWorldFive()
+    {
+        bool Five()=>new[]{192,193,194,196,197}.All(Have);
+        string Ports()=>string.Join(" | ",new[]{61,62,63,64,65,66,67,68}.Select(id=>{
+            var p=w.Towns[id];return $"{id}:{p.EconomyDev}/{p.MilitaryDev} "+string.Join(",",p.ForceShares.Where(f=>f.SharePercent>0).Select(f=>$"{f.ForceId}:{f.SharePercent}"));}));
+        Console.WriteLine("PEACE NEW WORLD live "+Ports());
+        void Fund(int id,int days)
+        {
+            Need(Five(),"same five proofs in the Caribbean");
+            var t=w.Towns[id];
+            if(!t.ForceShares.Any(f=>f.ForceId==w.PlayerForceId&&f.SharePercent>0)&&t.ForceShares.Sum(f=>(int)f.SharePercent)>=100)return;
+            if(gold.SeaAreaInfluence[6]<1000)FundNewWorld(id,days);
+        }
+        Fund(63,0);
+        Hop(71,"卡恩內",new[]{(12696,7936),(12744,7984),(13240,8728),(14216,9384),(14104,9384)},maneuver:true,radius:6,maxTicks:6200);
+        Fund(71,35);
+        for(int n=0;n<3&&gold.SeaAreaInfluence[6]<1000;n++)
+        {
+            if(w.Towns[71].EconomyDev<9999)RollGrowth(71,18,true,6,1000);
+            if(gold.SeaAreaInfluence[6]<1000&&w.Towns[71].MilitaryDev<9999)RollGrowth(71,18,false,6,1000);
+        }
+        Need(Five(),"Cayenne holds five true proofs");
+        Console.WriteLine($"CAYENNE LOCAL t{w.WorldTick}: shares {w.Towns[71].ForceShares.Where(x=>x.ForceId==w.PlayerForceId).Sum(x=>x.SharePercent)}, region {gold.SeaAreaInfluence[6]} E97 {s.PlayedEvents.Contains(97)}.");
+        if(args.Contains("--cayenne-only"))return;
+        if(gold.SeaAreaInfluence[6]<1000)
+        {
+            WestHop(69,"伯南布哥",new[]{(14216,9384),(16184,10600),(16184,10824),(16152,10872)});Fund(69,30);
+            WestHop(71,"卡恩內",new[]{(16184,10824),(16184,10600),(14216,9384),(14104,9384)});
+        }
+        Need(gold.SeaAreaInfluence[6]>=1000,"actual peaceful influence reached");
+        WestHop(68,"馬拉開波",new[]{(13240,8728),(12552,8728),(12136,8664),(12136,8696),(12088,8744),(12072,8760)});
+        WestHop(67,"波多韋羅",new[]{(12088,8744),(12136,8696),(12088,8568),(11128,8936),(11112,8952)});
+        WestHop(65,"委拉克路斯",new[]{(11096,8936),(10472,7672),(10248,7544),(9320,7816),(9304,7832)});
+        Fund(65,14);
+        Console.WriteLine($"PEACE NEW WORLD gate t{w.WorldTick} influence {gold.SeaAreaInfluence[6]}, E97 {s.PlayedEvents.Contains(97)}, E88 {s.PlayedEvents.Contains(88)}; "+Ports());
+        Need(s.PlayedEvents.Contains(97),"verified E97 in the same game after the New World influence threshold");
+        TavernStory(181);
+        WestHop(67,"波多韋羅",new[]{(9320,7816),(10248,7544),(10472,7672),(11096,8936),(11112,8952)}); TavernStory(183);
+        WestHop(63,"聖約翰",new[]{(11128,8936),(12600,7880),(12648,7912),(12664,7928)}); TavernStory(185);
+        WestHop(65,"委拉克路斯",new[]{(12648,7912),(11896,7704),(11640,7848),(11176,7800),(10088,7528),(9320,7816),(9304,7832)}); TavernStory(187);
+        if(!Have(173))
+        {
+            WestHop(67,"波多韋羅",new[]{(9320,7816),(10248,7544),(10472,7672),(11096,8936),(11112,8952)}); TavernStory(188);
+            WestHop(65,"委拉克路斯",new[]{(11096,8936),(10472,7672),(10248,7544),(9320,7816),(9304,7832)});
+        }
+        Need(Have(173),"New World map #173 from inn chain");
+        Do(new EnterFacility(11));
+        Need(Have(187)&&s.PlayedEvents.Contains(121)&&Five(),"New World half-material and same five previous proofs");
+        Console.WriteLine($"PEACE #187 t{w.WorldTick}: #173={Have(173)} E97={s.PlayedEvents.Contains(97)} E121={s.PlayedEvents.Contains(121)} E88={s.PlayedEvents.Contains(88)} #180={Have(180)} E223={s.PlayedEvents.Contains(223)}, five={Five()}");
     }
 
     void PrepAlex()
@@ -2418,7 +2527,7 @@ void Hop(int id,string name,(int X,int Y)[] path,bool maneuver=false,bool fromPi
         var v=s.Screen.Ocean;
         Need(v!=null&&v.Water>0&&v.Food>0,$"cannot continue to {name}, at {v?.FleetX}/{v?.FleetY}, waypoint {idx}, stores {v?.Water}/{v?.Food}");
         var o=v!; var p=path[idx];
-        if(id==56&&n%300==0)Console.WriteLine($"Macau progress t{w.WorldTick}, pos {o.FleetX}/{o.FleetY}, leg {idx}, water {o.Water}/{o.Food}");
+        if((id==56||args.Contains("--atlantic-after-five")&&Have(193)&&id is 27 or 63)&&n%300==0)Console.WriteLine($"Macau progress t{w.WorldTick}, pos {o.FleetX}/{o.FleetY}, leg {idx}, water {o.Water}/{o.Food}");
         if(idx<path.Length-1&&Math.Abs(p.X-o.FleetX)<=radius&&Math.Abs(p.Y-o.FleetY)<=radius)p=path[++idx];
         int heading=(int)Math.Round(Math.Atan2(p.X-o.FleetX,-(p.Y-o.FleetY))*128/Math.PI)&255;
         bool turning=maneuver&&Math.Abs(Signed(heading-o.Heading))>=12;
@@ -2461,7 +2570,7 @@ void Hop(int id,string name,(int X,int Y)[] path,bool maneuver=false,bool fromPi
             Do(new ChooseMenuItem(s.Pending.MenuOptions!.Single(x=>x.Text=="補給").Index));
             Log("Azores village public refill");
             Do(new ChooseMenuItem(s.Pending.MenuOptions!.Single(x=>x.Text=="出港").Index));
-            azores=false;if(idx==1)idx++;
+            azores=false;if(id==63&&args.Contains("--atlantic-after-five"))idx=5;else if(idx==1)idx++;
             continue;
         }
         if((saekiActive&&s.Pending.Text?.Contains("馬尼拉")==true)||s.Pending.MsgId==99||s.Pending.MsgId is >=70 and <=76||id==41&&s.Pending.Text?.Contains("巴斯拉")==true)
