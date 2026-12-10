@@ -506,6 +506,7 @@ void ChinaAfterProof()
     Hop(54,"杭州",new[]{(33944,6104),(33624,6552),(33480,6632)},maneuver:true,maxTicks:4400);
     Do(new EnterFacility(11));Need((w.RuinStates[16]&1)!=0,"Hangzhou ruins after #169");
     Log("Hangzhou #16, setup for further East material");
+    if(args.Contains("--west-backup")){WestAfterProof();return;}
     if(args.Contains("--hangzhou-finance"))
     {
         Console.WriteLine($"East starting influence {gold.SeaAreaInfluence[5]}, town 54 E/M {w.Towns[54].EconomyDev}/{w.Towns[54].MilitaryDev}");
@@ -514,6 +515,45 @@ void ChinaAfterProof()
         if(args.Contains("--hangzhou-war-deck"))WarDeck54();
     }
 
+}
+
+void WestAfterProof()
+{
+    void RestoreEnergy()
+    {
+        if(fleet.Fatigue<36)return;
+        Do(new EnterFacility(8)); Do(new SelectInnMenu(1)); Do(new SelectInnDaysMenu(1));
+        while(s.Pending.Kind==PendingKind.YesNo)Answer(s.Pending.MsgId!=99);
+        Do(new SelectInnMenu(2));Log($"Rest at {fleet.CurrentTownId}");
+    }
+    void WestHop(int id,string name,(int X,int Y)[] points)
+    {
+        RestoreEnergy();
+        Hop(id,name,points,maneuver:true,maxTicks:4700);
+    }
+    WestHop(55,"泉州",new[]{(33560,6600),(33656,6600),(33656,6808),(33320,7176)});
+    WestHop(56,"澳門",new[]{(33288,7288),(32888,7576),(32680,7544)});
+    WestHop(81,"吉阿丁",new[]{(32120,8840),(31944,8840)});
+    AutoHop(47,"麻六甲");
+    WestHop(80,"阿鎮",new[]{(31224,9720),(30856,9352),(30792,9400)});
+    WestHop(44,"錫蘭",new[]{(30856,9352),(29160,9352),(28856,9384),(28856,9256)});
+    WestHop(42,"卡利亥特",new[]{(28456,9144),(28440,8853)});
+    WestHop(37,"摩加迪休",new[]{(25928,8536),(25832,8856),(25176,9800),(25016,9800)});
+    WestHop(36,"莫三比克",new[]{(24552,11640)});
+    WestHop(34,"索法拉",new[]{(24584,11864),(24016,12792),(23912,12784),(23896,12744)});
+    Do(new EnterFacility(5));Do(new SelectGuildMenu(0));
+    Console.WriteLine($"Sofala #166 home {w.Items[166].HomeTownId} flags {w.Items[166].Flags}; shop " + string.Join(",",s.Pending.ItemIds??[]));
+    if(s.Pending.ItemIds?.Contains(166)==true)
+    {
+        Do(new SelectItemSlot(166));Do(new ConfirmItemInfo()); var cash=gold.TreasuryGold;
+        Yes();Need(Have(166),"bought #166 at Sofala");
+        Console.WriteLine($"Sofala bought #166: t{w.WorldTick}, cash {cash-gold.TreasuryGold}");
+    }
+    if(s.Pending.Screen==ScreenId.ItemSelectView)Do(new CancelItemSelect());
+    if(s.Pending.Screen==ScreenId.GuildMenu)Do(new SelectGuildMenu(5));
+    if(Have(166))Do(new EnterFacility(9));
+    Need(Have(196)&&Have(186)&&Have(169),"carried East and SEA milestones into Africa");
+    Console.WriteLine($"WEST CHECKPOINT t{w.WorldTick}: #166 {Have(166)}, ruin 11 {w.RuinStates[11]}, E154 {s.PlayedEvents.Contains(154)}");
 }
 
 void WarDeck54()
