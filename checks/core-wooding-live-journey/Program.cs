@@ -1665,7 +1665,10 @@ WestHop(0,"倫敦",new[]{(20936,3992),(20472,3992),(20136,4280)}); Do(new EnterF
         Console.WriteLine($"TERMINAL E263 t{w.WorldTick} #161 held, #198 flags={goal.Flags}, pos={goal.PosX}/{goal.PosY}");
 
         // Re-entering the pier after E263 is essential: the event did not run PierFlow.
-        Hop(refill,"委拉克路斯",new[]{(11096,8936),(10472,7672),(10248,7544),(9320,7816),(9304,7832)},maneuver:true,maxTicks:4700);
+        var beforeSearch=args.Contains("--terminal-direct-havana-refill")
+            ? new[]{(11096,8936),(11120,8896),(10488,7560),(10200,7512),(9464,7752),(9320,7816),(9304,7832)}
+            : new[]{(11096,8936),(10472,7672),(10248,7544),(9320,7816),(9304,7832)};
+        Hop(refill,"委拉克路斯",beforeSearch,maneuver:true,maxTicks:4700);
         Need(Docked(refill),"terminal requires actual Veracruz supply berth");
         Do(new EnterFacility(3));
         for(int n=0;s.Pending.Kind==PendingKind.YesNo&&n<8;n++){
@@ -1708,9 +1711,17 @@ WestHop(0,"倫敦",new[]{(20936,3992),(20472,3992),(20136,4280)}); Do(new EnterF
                     &&s.Pending.Kind==PendingKind.Action&&w.WorldTick==start,"#198 retained after card, no invented award/time");
                 Console.WriteLine($"TERMINAL #198 t{w.WorldTick} FoundItem {proof}, live position {x}/{y}, radius {r}, five earlier retained, India #195 {Have(195)}");
                 if(onActualProofAtRefill is not null){
-                    // Reverse the surveyed coastal geometry; wind, clearance and arrival must be established live.
-                    Hop(refill,"委拉克路斯",new[]{(9232,7248),(9248,7384),(9264,7480),(9300,7640),(9320,7816),(9304,7832)},maneuver:true,atSea:true,maxTicks:3500);
-                    Need(Docked(refill)&&Have(161)&&Have(proof)&&!Have(180)&&!Have(187)&&five.All(Have),"actual post-search Veracruz berth before Atlantic continuation");
+                    // Only after the true card; validate that the immediate start can join the surveyed wet line.
+                    var coast=s.Screen.Ocean?.Chart;
+                    int steps=Math.Max(1,Math.Max(Math.Abs(x-9256),Math.Abs(y-7192))/4);
+                    bool direct=args.Contains("--terminal-direct-havana-refill")&&coast is not null
+                        &&EnemyShare(61,w.PlayerForceId)>0
+                        &&Math.Max(Math.Abs(x-9220),Math.Abs(y-7192))<=32
+                        &&Enumerable.Range(0,steps+1).All(k=>coast.CellClass((x+(9256-x)*k/steps)/16,(y+(7192-y)*k/steps)/16)!=2);
+                    int berth=direct?61:refill;
+                    Hop(berth,direct?"哈瓦那":"委拉克路斯",direct?new[]{(9256,7192),(10792,7384),(10840,7400),(10856,7416)}
+                        :new[]{(9232,7248),(9248,7384),(9264,7480),(9300,7640),(9320,7816),(9304,7832)},maneuver:true,atSea:true,maxTicks:3500);
+                    Need(Docked(berth)&&Have(161)&&Have(proof)&&!Have(180)&&!Have(187)&&five.All(Have),"actual post-search refill berth before Atlantic continuation");
                     onActualProofAtRefill(card!);
                 }
                 return;
@@ -5960,6 +5971,85 @@ void Docked23AfterWinMarket()
                     for(int j=0;j<3&&EnemyShare(66,19)>0&&Berth(66);j++){
                       var st=SqueezeEnemyAtPort(66,19,1);Snapshot($"PORTO67 actual #66 market {st}, holds "+Hulls());
                       if(st.Investments!=1||st.After>=st.Before)break;
+                    }
+                    if(args.Contains("--merida66-final65")&&w.WorldTick==146169&&EnemyShare(66,19)==0&&Berth(66)&&w.Forces[19].CapitalTownId==65){
+                      Do(new SelectTradeMenu(3));Do(new EnterFacility(3));while(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId is 54 or 958 or 99)Answer(s.Pending.MsgId!=99);
+                      Snapshot("#65 last capital departure full #66 stores "+Hulls());
+                      if(s.Pending.Screen!=ScreenId.PierMenu||!Berth(66)||ids.Any(i=>w.Ships[i].Water<380||w.Ships[i].Food<380))return;
+                      SailPort(65,"委拉克路斯",new[]{(10080,7599),(10170,7549),(9464,7752),(9320,7816),(9304,7832)},false,1100);
+                      Snapshot("#65 last capital true harbor approach "+Hulls());
+                      if(s.Pending.Screen==ScreenId.NavalBattleView&&s.Screen.NavalBattle is {} cb){
+                        Console.WriteLine($"#65 last capital actual encounter under fire {w.UnderFireTownId}, target {w.TargetOrRetreatFleetId}, ships {string.Join("|",cb.Ships.Select(z=>$"{z.Side}:{z.FleetId}/{z.MobileSlot}/{z.Durability}/{z.SailorCount}/{z.FineX:F1},{z.FineY:F1}/h{z.Heading}"))}");
+
+                        var ce=cb.Ships.Where(x=>x.Side is 2 or 3).ToArray();
+                        var cf=cb.Ships.FirstOrDefault(x=>x.Side==0&&x.MobileSlot==0);
+                        var cc=s.Screen.Ocean?.Chart;
+                        bool WetRay(int h){
+                          if(cf==null||cc==null)return false;
+                          double a=h*Math.PI/128;
+                          return Enumerable.Range(1,12).All(j=>cc.CellClass((int)(cf.FineX+j*6*Math.Sin(a))/16,(int)(cf.FineY-j*6*Math.Cos(a))/16)!=2);
+                        }
+                        if(!args.Contains("--final65-fight23")||w.WorldTick!=146559||ce.Length!=4||ce.Any(x=>x.FleetId!=23||x.Side!=2)||w.UnderFireTownId!=98||cf is not {Durability:>=83,SailorCount:>=105}||!new[]{8,16,24,32,40,48,56,64,72}.Any(WetRay))return;
+                        int before23=s.EventScans.Count;
+                        FightIsolated23(foeId:23,dismissAccounting:true);
+                        if(args.Contains("--final65-emergency-egress")&&w.WorldTick==146841){
+                          bool dueled=false;
+                          for(int f=0;f<460;f++){
+                            if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99){Answer(false);continue;}
+                            if(s.Pending.Kind==PendingKind.EventDialog){Do(new AdvanceDialog());continue;}
+                            if(s.Pending.Screen==ScreenId.DuelView&&s.Pending.Kind==PendingKind.Action&&!dueled){
+                              dueled=true;Do(new ContinueDuel());Console.WriteLine($"CAP65 recovery forced duel {s.Screen.MeleeResult}");continue;
+                            }
+                            if(s.Pending.Screen!=ScreenId.NavalBattleView||s.Pending.Kind!=PendingKind.Action)break;
+                            var vv=s.Screen.NavalBattle!;var oo=s.Screen.Ocean!;
+                            var anchor=vv.Ships.FirstOrDefault(q=>q.Side==0&&q.MobileSlot==0);
+                            var bad=vv.Ships.Where(q=>q.Side is 2 or 3&&q.Durability>0&&q.SailorCount>0&&q.BattleState is not(4 or 5 or 6)).ToArray();
+                            if(anchor is null||anchor.Durability==0||anchor.SailorCount==0)break;
+                            double DD(double x,double y)=>bad.Length==0?192:bad.Min(q=>Math.Sqrt(Math.Pow(q.FineX-x,2)+Math.Pow(q.FineY-y,2)));
+                            var options=Enumerable.Range(0,32).Select(j=>j*8).Where(h=>{
+                              var a=h*Math.PI/128;
+                              return Enumerable.Range(1,16).All(j=>oo.Chart.CellClass((int)(anchor.FineX+4*j*Math.Sin(a))/16,(int)(anchor.FineY-4*j*Math.Cos(a))/16)!=2);
+                            }).ToArray();
+                            if(options.Length==0)break;
+                            int head=options.MaxBy(h=>{
+                              var a=h*Math.PI/128;int turn=Math.Abs(Signed(h-anchor.Heading)),wind=Math.Abs(Signed(oo.WindAngle-h));
+                              return DD(anchor.FineX+48*Math.Sin(a),anchor.FineY-48*Math.Cos(a))*3
+                                -Math.Max(0,Math.Abs(wind-96)-45)*2.2-turn*.10;
+                            });
+                            if(f%16==0)Console.WriteLine($"CAP65 recovery f{f} t{w.WorldTick}, own {anchor.Durability}/{anchor.SailorCount}, d{DD(anchor.FineX,anchor.FineY):F1}, h{anchor.Heading}->{head}, wind{oo.WindAngle}/{oo.WindSpeed}");
+                            if(oo.Anchored)Do(new ToggleAnchor(false));
+                            if(oo.HalfSail)Do(new ToggleHalfSail(false));
+                            int tr=Math.Clamp(Signed(oo.WindAngle-anchor.Heading)/2,-48,48)/4*4,sail=Signed(oo.SailAngle);
+                            if(tr!=sail)Do(new TurnSail(tr>sail?4:-4));
+                            Do(new SailStep(1,Heading:head,BattleFrames:1));
+                          }
+                        }
+
+                        if(s.Pending.Screen==ScreenId.DuelView&&s.Pending.Kind==PendingKind.Action){
+                          Do(new ContinueDuel());for(int j=0;j<100&&s.Pending.Kind==PendingKind.EventDialog;j++)Do(new AdvanceDialog());
+                          Console.WriteLine($"#65 last capital duel {s.Screen.MeleeResult}");
+                          if(s.Pending.Screen==ScreenId.NavalBattleView&&s.Screen.Ocean is {} io&&s.Pending.Kind==PendingKind.Action)
+                            Do(new SailStep(1,Heading:io.Heading,BattleFrames:1));
+                        }
+                        if(s.Pending.Screen==ScreenId.BootyCargoView)Do(new CancelBootyCargo());
+                        for(int j=0;j<100&&s.Pending.Kind==PendingKind.EventDialog;j++)Do(new AdvanceDialog());
+                        if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
+                        Snapshot("#65 last capital real fight results "+string.Join("|",s.EventScans.Skip(before23).Where(x=>x.Kind==2).Select(x=>$"{x.W2}/{x.W3}")));
+                        if(s.Pending.Screen!=ScreenId.OceanSceneView||!Progress()||D(fleet.PosX,fleet.PosY,9304,7832)>480)return;
+                        var postChart=s.Screen.Ocean!.Chart;
+                        bool Starter(int x,int y){
+                          int dx=x-fleet.PosX,dy=y-fleet.PosY,n=Math.Max(1,Math.Max(Math.Abs(dx),Math.Abs(dy))/4);
+                          return Enumerable.Range(0,n+1).All(j=>postChart.CellClass((fleet.PosX+dx*j/n)/16,(fleet.PosY+dy*j/n)/16)!=2);
+                        }
+                        if(Starter(9320,7816))SailPort(65,"委拉克路斯",new[]{(9320,7816),(9304,7832)},true,450);
+                        else if(Starter(9464,7752))SailPort(65,"委拉克路斯",new[]{(9464,7752),(9320,7816),(9304,7832)},true,520);
+                        Snapshot("#65 last capital actual post-fight arrival "+Hulls());
+                      }
+                      if(!Berth(65)||s.Pending.Screen!=ScreenId.TownSceneView||EnemyShare(65,w.PlayerForceId)<=0)return;
+                      for(int j=0;j<5&&Berth(65)&&w.Forces[19].CapitalTownId==65&&EnemyShare(65,19)>0;j++){
+                        var st=SqueezeEnemyAtPort(65,19,1);Snapshot($"#65 last capital actual market {j+1} {st}");
+                        if(st.Investments!=1||st.After>=st.Before||st.Floor==st.After)break;
+                      }
                     }
                   }
 
