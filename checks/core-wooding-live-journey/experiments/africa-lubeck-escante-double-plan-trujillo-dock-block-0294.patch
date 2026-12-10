@@ -1,0 +1,67 @@
+# 0294a3f after africa-lubeck-escante-two-remote-plans-0294.patch add --africa-escante-two-open-merida.
+# True #70 briefly regained10; one ordinary trade investment cleared it again t123099. Then immediate real departure shows foe23 alone, three actual loaded hulls.
+# Both plans remain pending, no combat inputs, no #66 berth. Change order/timing rather than repeating.
+# Runtime SHA256 6c9e2447629aa3cdf2783cac790a8ddbe348e83a337d15dfa7b51e8ab048b0c6.
+--- a/Program.cs
++++ b/Program.cs
+@@ -11,6 +11,7 @@
+ bool escanteMeridaLiveGuard=false;
+ bool escanteVeracruzGuard=false;
+ bool escanteJamaica70Guard=false;
++bool escante66SchemeGuard=false;
+ bool santoDeclareEast62=false; bool santoResume70=false; int resume70LastX=-1,resume70LastY=-1,resume70Stalled=0,resume70Close=0,resume70OldGap=-1; bool santoFinal67=false; int p67FinalX=-1,p67FinalY=-1,p67FinalStill=0; bool santoProbe67=false; int p67LastX=-1,p67LastY=-1,p67Stalled=0; bool santoBerth66After=false; bool santoProbe64From66=false; int j64LastX=-1,j64LastY=-1,j64Still=0; bool santoNorth65=false; int nn65LastX=-1,nn65LastY=-1,nn65Still=0,nn65PrevDx=-1,nn65PrevDy=-1,nn65Separate=0; bool jRepResumeEast=false; int jamaicaRepairPort=-1,jRepPX=-1,jRepPY=-1,jRepStill=0; bool merida68=false; int mStill=0,mX=-1,mY=-1; bool post64Final43=false; bool post64WetExit=false; bool post64CrossGuard=false; int post64X38=-1,post64Y38=-1,post64Dx38=-1,post64Dy38=-1; bool post64AcceptRegain=false; int truePortAfter23=-1, truePortPX=-1, truePortPY=-1, truePortStall=0; bool postThirdKnownBefore=false, postThirdDiscoverLogged=false; bool santoFirst65=false; int p65Stasis=0,p65PrevX=-1,p65PrevY=-1; bool santoProbe66=false; int p66LastX=-1,p66LastY=-1,p66Stalled=0; bool santoNorth70=false; int north70Progress=0,north70LastX=-1,north70LastY=-1; bool santoEastTip70=false; int eastOldX=-1,eastOldY=-1,eastStasis=0; bool santoSequential19=false; bool santoJuly41Approach=false; int julyPriorX=-1,julyPriorY=-1,julyStaticFrames=0; bool santoHigh62=false,santoObservedWest=false; int santoHighOldX=12296,santoHighOldY=7976,santoLastX=12296,santoLastY=7976,santoPrevX=-1,santoPrevY=-1,santoStasis=0; bool santo22Quiet62=false,santo22ObservedLeave=false; bool santo22Approach=false; bool santoJamaicaLane=false; int laneLastX=-1,laneEastTicks=0; bool santoSide1NextGuard=false; int santoStill=0,santoPriorX=-1,santoPriorY=-1; bool saekiActive=false; bool fiveIndiaActive=false; bool neutralSaintJohnStage=false; bool earlyE88SafeSail=false; bool earlySelect41=false; bool earlyHavanaVacancy=false; bool earlySanJuanWindow=false;
+ bool newWorldRetreatActive=false;
+ bool africaSidePass=false, africaKaribibServiced=false, africaCayenneWindReturn=false;
+@@ -4188,6 +4189,42 @@
+                                   if(Berth(70)&&Skill()>=150&&Skill()>Seed(70)&&(w.Towns[vv2].TownFlags&2)!=0&&EnemyShare(vv2,other)>0)Rumor(vv2,other);
+                                   Ledger($"Escante actual parallel two-town schemes, Merida due {PendingRumor(md2,other)?.ExpireTick}, Veracruz due {PendingRumor(vv2,other)?.ExpireTick}");
+                                   if(!Berth(70)||!Move(office,nav))return;
++                                  if(args.Contains("--africa-escante-two-open-merida")&&PendingRumor(md2,other)!=null){
++                                     if(EnemyShare(70,other)>0&&EnemyShare(70,w.PlayerForceId)>0){
++                                       var r70=SqueezeEnemyAtPort(70,other,2);if(s.Pending.Screen==ScreenId.TradeMenu)Do(new SelectTradeMenu(3));
++                                       Ledger($"Escante actual Trujillo recapture check before Merida {r70}");
++                                     }
++                                     if(!Berth(70)||EnemyShare(70,other)>0||!Keep()||!Gone()||Mode(other)!=2)return;
++                                     Fill();if(!Berth(70))return;
++                                     earlyE88SafeSail=true;earlyHavanaVacancy=true;escanteMeridaLiveGuard=true;escante66SchemeGuard=true;
++                                     try{Hop(md2,"美利達",new[]{(10480,8200),(10408,7576),(10168,7528),(10170,7549),(10080,7599),(10072,7608)},maneuver:true,maxTicks:1250);}
++                                     finally{earlyE88SafeSail=false;earlyHavanaVacancy=false;escanteMeridaLiveGuard=false;escante66SchemeGuard=false;}
++                                     Ledger($"Escante real scheme-directed Merida approach at {fleet.PosX}/{fleet.PosY}, pending {PendingRumor(md2,other)!=null}");
++                                     if(s.Screen.NavalBattle is {} aa)Console.WriteLine("Escante scheme-route actual arena "+string.Join("|",aa.Ships.Select(q=>$"{q.Side}/{q.FleetId}/{q.Durability}/{q.SailorCount}")));
++                                     var plan66=PendingRumor(md2,other);
++                                     if(!Berth(md2)&&s.Pending.Screen==ScreenId.OceanSceneView&&plan66!=null&&Math.Max(Math.Abs(fleet.PosX-10080),Math.Abs(fleet.PosY-7632))>=128){
++                                        if(s.Screen.Ocean?.Anchored==false)Do(new ToggleAnchor(true));
++                                        for(int z=0;z<430&&PendingRumor(md2,other)!=null&&w.WorldTick<=plan66.ExpireTick+48;z++){
++                                           if(s.Pending.Kind==PendingKind.YesNo&&(s.Pending.MsgId==99||s.Pending.MsgId==382&&s.Pending.Text?.Contains("埃斯康特軍")==true)){Answer(false);continue;}
++                                           if(s.Pending.Kind==PendingKind.EventDialog){Do(new AdvanceDialog());continue;}
++                                           if(!Keep()||!Gone()||s.Pending.Screen!=ScreenId.OceanSceneView||Mode(other)!=2||s.Screen.Ocean is not {} oe||oe.Water<200||oe.Food<200)return;
++                                           if(w.Fleets.Any(q=>(q.NavigationFlags&1)==0&&q.CommanderPersonId<w.Persons.Length&&w.Persons[q.CommanderPersonId].ForceId==other&&Math.Max(Math.Abs(q.PosX-fleet.PosX),Math.Abs(q.PosY-fleet.PosY))<150)){Ledger("Escante Merida outer hold aborted for actual approaching fleet");return;}
++                                           if(!s.Submit(new SailStep(1)).Accepted)return;
++                                        }
++                                        Ledger($"Escante real scheme Merida settlement seen total {Total(md2)}, pending {PendingRumor(md2,other)!=null}");
++                                        if(Total(md2)>=100||s.Pending.Screen!=ScreenId.OceanSceneView||PendingRumor(md2,other)!=null)return;
++                                        if(s.Screen.Ocean?.Anchored==true)Do(new ToggleAnchor(false));
++                                        earlyE88SafeSail=true;earlyHavanaVacancy=true;escanteMeridaLiveGuard=true;
++                                        try{Hop(md2,"美利達",new[]{(10170,7549),(10080,7599),(10072,7608)},maneuver:true,atSea:true,maxTicks:410);}
++                                        finally{earlyE88SafeSail=false;earlyHavanaVacancy=false;escanteMeridaLiveGuard=false;}
++                                     }
++                                     if(!Berth(md2)||!Keep()||!Gone()||Mode(other)!=2)return;
++                                     if(Total(md2)<100&&EnemyShare(md2,w.PlayerForceId)==0)GetEmptyShares(md2);
++                                     if(!Berth(md2)||EnemyShare(md2,w.PlayerForceId)<=0)return;
++                                     var mz=SqueezeEnemyAtPort(md2,other,5);
++                                     if(s.Pending.Screen==ScreenId.TradeMenu)Do(new SelectTradeMenu(3));
++                                     Ledger($"Escante real Merida market after double schemes {mz}");
++                                  }
+                                }
+                             }
+                             return;
+@@ -8197,6 +8234,9 @@
+            var near70=w.Fleets.Select((f,idx)=>(f,idx)).Where(q=>(q.f.NavigationFlags&1)==0&&q.f.CommanderPersonId<w.Persons.Length&&w.Persons[q.f.CommanderPersonId].ForceId==19).Where(q=>Math.Max(Math.Abs(q.f.PosX-fleet.PosX),Math.Abs(q.f.PosY-fleet.PosY))<165||q.f.CurrentTownId==70&&(q.f.NavigationFlags&8)==0).ToArray();
+            if(near70.Length!=0){Console.WriteLine($"ESCANTE Jamaica70 risk stop t{w.WorldTick}, at {fleet.PosX}/{fleet.PosY}: "+string.Join("|",near70.Select(q=>$"{q.idx}@{q.f.PosX}/{q.f.PosY}")));return;}
+         }
++        if(escante66SchemeGuard&&s.Pending.Screen==ScreenId.OceanSceneView&&Math.Max(Math.Abs(fleet.PosX-10080),Math.Abs(fleet.PosY-7632))<175&&EnemyShare(66,19)>=100){
++           Console.WriteLine($"ESCANTE M66 requested berth still full; outside defense t{w.WorldTick}, at {fleet.PosX}/{fleet.PosY}");return;
++        }
+         if(escanteMeridaLiveGuard&&s.Pending.Screen==ScreenId.OceanSceneView&&Math.Max(Math.Abs(fleet.PosX-10080),Math.Abs(fleet.PosY-7632))<=172){
+             var nearMerida=w.Fleets.Select((f,idx)=>(f,idx)).Where(q=>(q.f.NavigationFlags&1)==0&&q.f.CommanderPersonId<w.Persons.Length&&w.Persons[q.f.CommanderPersonId].ForceId==19).Where(q=>Math.Max(Math.Abs(q.f.PosX-fleet.PosX),Math.Abs(q.f.PosY-fleet.PosY))<150).ToArray();
+             if(nearMerida.Length!=0){Console.WriteLine($"ESCANTE MERIDA public outer stop t{w.WorldTick}: "+string.Join("|",nearMerida.Select(q=>$"{q.idx}@{q.f.PosX}/{q.f.PosY}")));return;}
