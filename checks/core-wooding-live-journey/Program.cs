@@ -5166,6 +5166,7 @@ void SantoSequential19()
                                 if(changes.Investments!=1||EnemyShare(65,19)!=old-20||w.Towns[65].MilitaryDev!=military65||s.EventScans.Skip(scans65).Any(z=>z.Kind==2))break;
                               }
                               CapSample("bounded final, no capital move");
+                              if(args.Contains("--cap65-docked23-fight"))Docked23Window();
                             }
 
                           }
@@ -5354,7 +5355,55 @@ void Seq19MeridaMarket()
     }
     Console.WriteLine($"MERIDA CLOSE whole #19 t{w.WorldTick}, capital {w.Forces[rival].CapitalTownId}, floor {EnemyMarketFloor(w.Forces[rival].CapitalTownId,rival)}, active "+w.Fleets.Count(q=>F(q)==rival&&(q.NavigationFlags&1)==0)+"; holdings "+string.Join("|",w.Towns.Select((_,j)=>j).Where(j=>EnemyShare(j,rival)>0).Select(j=>$"{j}:{EnemyShare(j,rival)}"))+$"; #66 host{EnemyShare(id,rival)} own{EnemyShare(id,w.PlayerForceId)} positive total "+w.Towns[id].ForceShares.Where(q=>q.ForceId!=26).Sum(q=>(int)q.SharePercent));
 }
-void FightIsolated23()
+void Docked23Window()
+{
+    var rival=w.Fleets[23];
+    int FleetForce(int i)=>w.Fleets[i].CommanderPersonId<w.Persons.Length?w.Persons[w.Fleets[i].CommanderPersonId].ForceId:26;
+    int D(int id)=>Math.Max(Math.Abs(w.Fleets[id].PosX-fleet.PosX),Math.Abs(w.Fleets[id].PosY-fleet.PosY));
+    void Trace(string phase)=>Console.WriteLine($"DOCKED23 {phase} t{w.WorldTick} {s.Pending.Screen}/{s.Pending.Kind}/{s.Pending.MsgId} {s.Pending.Text}, main {fleet.PosX}/{fleet.PosY} port{fleet.CurrentTownId}/nav{fleet.NavigationFlags}, 23 {rival.PosX}/{rival.PosY} port{rival.CurrentTownId}/nav{rival.NavigationFlags}/mode{rival.ActionOrderMode}→{rival.ActionTargetTownId} d{D(23)}, 38/40 distances {D(38)}/{D(40)}, underfire {w.UnderFireTownId}, #65 {EnemyShare(65,w.PlayerForceId)}/{EnemyShare(65,19)}, #66/#70 {EnemyShare(66,19)}/{EnemyShare(70,19)}, #19 dip {gold.DiplomaticStates[19]}");
+    bool Good()=>EnemyShare(65,w.PlayerForceId)==80&&EnemyShare(65,19)==20&&EnemyShare(66,19)==0&&EnemyShare(70,19)==0&&gold.DiplomaticStates[19]==2&&w.Forces[18].CapitalTownId==98;
+    Trace("preflight");
+    if(w.WorldTick!=138028||fleet.CurrentTownId!=65||(fleet.NavigationFlags&8)!=0||rival.CurrentTownId!=65||(rival.NavigationFlags&9)!=0||FleetForce(23)!=19||!Good())return;
+    if(s.Pending.Screen==ScreenId.TradeMenu)Do(new SelectTradeMenu(3));
+    if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
+    if(s.Pending.Screen!=ScreenId.TownSceneView)return;
+    Do(new EnterFacility(3));while(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId is 54 or 958 or 99)Answer(s.Pending.MsgId!=99);
+    if(s.Pending.Screen!=ScreenId.PierMenu)return;
+    Do(new SelectPierMenu(0));if(s.Pending.Screen!=ScreenId.DepartMenu)return;
+    Do(new SelectDepartMenu(0));
+    Trace("ordinary launch; zero SailStep");
+    if(w.WorldTick==138028&&s.Pending.Screen==ScreenId.NavalBattleView&&Good()){
+       var v=s.Screen.NavalBattle;
+       var friends=v?.Ships.Where(z=>z.Side==0).ToArray()??[];
+       var foe=v?.Ships.Where(z=>z.Side is 2 or 3).ToArray()??[];
+       var ships=fleet.ShipInstanceIds.Where(i=>i<100).Select(i=>w.Ships[i]).ToArray();
+       bool sole=w.UnderFireTownId==98&&foe.Length==2&&foe.All(z=>z.FleetId==23)&&friends.Length==5&&v!.Ships.Count==7;
+       bool supplies=ships.Length==5&&ships[0].Durability>=90&&ships[0].SailorCount>=110&&ships.All(z=>z.Durability>=65&&z.SailorCount>=70&&z.Water>=400&&z.Food>=400&&z.CannonId==5);
+       double Dist(double rx,double ry,double x,double y)=>Math.Sqrt((rx-x)*(rx-x)+(ry-y)*(ry-y));
+       var lead=friends.FirstOrDefault(z=>z.MobileSlot==0);
+       double min=lead==null||foe.Length==0?0:foe.Min(z=>Dist(lead.FineX,lead.FineY,z.FineX,z.FineY));
+       var chart=s.Screen.Ocean?.Chart;
+       bool Ray(int h,int length){
+          if(lead==null||chart==null)return false;
+          double a=h*Math.PI/128;
+          for(int k=6;k<=length;k+=6)if(chart.CellClass((int)(lead.FineX+k*Math.Sin(a))/16,(int)(lead.FineY-k*Math.Cos(a))/16)==2)return false;
+          return true;
+       }
+       var rays=Enumerable.Range(0,32).Select(i=>i*8).Where(h=>Ray(h,72)).ToArray();
+       Console.WriteLine($"DOCKED23 AUTO preflight sole {sole}, supply {supplies}, nearest {min:F1}, chart clear 72 {string.Join(",",rays)}, target {w.TargetOrRetreatFleetId} / player {w.PlayerFleetId}, current own/enemy " + string.Join("|",v?.Ships.Select(z=>$"{z.Side}:{z.FleetId}/{z.MobileSlot}:{z.FineX:F0}/{z.FineY:F0}/h{z.Heading}:{z.Durability}/{z.SailorCount}")??[]));
+       if(!sole||!supplies||rays.Length==0||lead==null||s.Pending.Kind!=PendingKind.Action)return;
+       int scans=s.EventScans.Count, commander=rival.CommanderPersonId;
+       FightIsolated23(forceRetreat:min<57);
+       Trace("after single automatic engagement");
+       var ev=s.EventScans.Skip(scans).Where(z=>z.Kind==2).ToArray();
+       Console.WriteLine($"DOCKED23 AUTO true win {ev.Any(z=>z.W2==0&&z.W3==commander)} W2/W3 {string.Join("|",ev.Select(z=>$"{z.W2}/{z.W3}"))} #23 hulls {string.Join(",",rival.ShipInstanceIds.Where(x=>x!=208))}, treasury {w.Forces[19].TreasuryGold}, cap {w.Forces[19].CapitalTownId}");
+       foreach(int town in new[]{64,65,66,67,68,70}){var q=w.Towns[town];Console.WriteLine($"DOCKED23 AUTO port {town} discovered {(q.TownFlags&2)!=0}, total {q.ForceShares.Where(z=>z.ForceId!=26).Sum(z=>(int)z.SharePercent)} stock {string.Join("|",q.ForceShares.Select(z=>$"{z.ForceId}:{z.SharePercent}"))}");}
+       return;
+    }
+
+}
+
+void FightIsolated23(bool forceRetreat=false)
 {
     var startView=s.Screen.NavalBattle!;
     var baseline=startView.Ships.Where(q=>q.Side==0).ToDictionary(q=>q.MobileSlot,q=>(q.Durability,q.SailorCount));
@@ -5368,8 +5417,8 @@ void FightIsolated23()
     int seen=s.EventScans.Count,frames=0,escapingFrames=0,lastHit=0,lastEnemyHp=startView.Ships.Where(z=>z.Side is 2 or 3).Sum(z=>z.Durability);
     uint start=w.WorldTick;int targetCommander=w.Fleets[23].CommanderPersonId;
     double nearestMin=999;
-    bool withdrawing=false;
-    string cause="none";
+    bool withdrawing=forceRetreat;
+    string cause=forceRetreat?"immediate observed separation too short":"none";
     static double Dist(double a,double b,double x,double y)=>Math.Sqrt((x-a)*(x-a)+(y-b)*(y-b));
     bool Ray(double x,double y,int h,int length){
       if(chart==null)return false;
