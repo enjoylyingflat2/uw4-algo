@@ -153,6 +153,49 @@ if(args.Contains("ruin21")||investHome)
       Check(found.area==71&&found.total==71&&w.WorldTick==tick&&pf.TreasuryGold==cash,"zero-cost first discovery +30");
       Check(!new[]{147,148,32}.Any(s.PlayedEvents.Contains),"did not trigger unrelated material or E32");
       Console.WriteLine($"Public #21 discovered; regional/world {after.area}/{after.total}->{found.area}/{found.total}; tick {tick}->{w.WorldTick}; gold {cash}->{pf.TreasuryGold}; E147/148/32 all false.");
+      if(args.Contains("refit-quote"))
+      {
+         Check(sugar && tick==733 && cash==49730,"same live sugar branch");
+         Do(new EnterFacility(2));Drain();
+         Check(s.Pending.Screen==ScreenId.ShipyardMenu,"actual home shipyard");
+         Do(new SelectShipyardMenu(3));Drain();Do(new SelectShipSlot(0));Drain();
+         var baseView=s.Screen.Remodel ?? throw new Exception("no public refit view");
+         var slot=Enumerable.Range(0,baseView.Rooms.Count).First(i=>baseView.Rooms[i]==10);
+         Check(baseView.Rooms.Count(r=>r==9)==4&&baseView.Rooms.Count(r=>r==10)==3,"actual original 4 supply, 3 cargo");
+         for(int cycle=0;cycle<4&&s.Screen.Remodel?.Rooms[slot]!=9;cycle++){Do(new RemodelAction(slot));Drain();}
+         var refitQuote=s.Screen.Remodel ?? throw new Exception("lost refitQuote");
+         Check(refitQuote.Rooms.Count(r=>r==9)==5 && refitQuote.Rooms.Count(r=>r==10)==2 && refitQuote.Rooms.Where((r,i)=>i!=slot).SequenceEqual(baseView.Rooms.Where((r,i)=>i!=slot)) && w.WorldTick==tick && pf.TreasuryGold==cash,"one empty cargo to supply; nothing else changed");
+         Console.WriteLine($"Public refit quote: slot {slot}, cost {refitQuote.Cost}, days {refitQuote.Days}; 4 supply/3 cargo -> 5/2; cash {cash}; tick {tick}.");
+         var playerShip=w.Ships[baseView.ShipId];
+         if(args.Contains("refit-apply"))
+         {
+            Check(refitQuote.Cost==0&&refitQuote.Days==2,"public fee and duration");
+            var crew=playerShip.SailorCount;
+            Do(new ConfirmRemodel());Drain();
+            if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==1467)
+            {Check(s.AnswerYesNo(true).Accepted,"public confirm refit");Drain();}
+            Check(w.WorldTick==tick+96&&pf.TreasuryGold==cash&&playerShip.SailorCount==crew&&playerShip.RoomTypes[slot]==9,
+               "actual remodel reflects quoted time, fee, crew and room");
+            Do(new SelectShipSlot(-1));Drain();Do(new LeaveFacility());Drain();
+         }
+         else
+         {
+            Do(new CancelRemodel());Drain();
+            Check(w.WorldTick==tick&&pf.TreasuryGold==cash,"quote cancelled");
+            if(!args.Contains("refill-control"))return;
+            Do(new SelectShipSlot(-1));Drain();Do(new LeaveFacility());Drain();
+         }
+         uint refillAt=w.WorldTick, refillCash=pf.TreasuryGold;
+         Check(s.Pending.Screen==ScreenId.TownSceneView,"back to town from shipyard");
+         Do(new EnterFacility(3));Drain();
+         Check(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==54&&s.AnswerYesNo(true).Accepted,"real public port refill");Drain();
+         if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==962)
+         {Check(s.AnswerYesNo(false).Accepted,"keep supply ratio");Drain();}
+         Check(w.WorldTick==refillAt && s.Pending.Screen==ScreenId.PierMenu,"refill, no departure");
+         bool applied=args.Contains("refit-apply");
+         Check(playerShip.Water==(applied?250:200) && playerShip.Food==(applied?250:200) && playerShip.SailorCount==31 && refillCash-pf.TreasuryGold==(applied?124:24),"actual single-hull supplies and cash at the dock");
+         Console.WriteLine($"Real refill: t{w.WorldTick}, cash {pf.TreasuryGold}, cost {refillCash-pf.TreasuryGold}, hull W/F {playerShip.Water}/{playerShip.Food}, crew {playerShip.SailorCount}.");
+      }
       if(investHome)
       {
          Check(s.Screen.TownInfo?.TownId==67&&s.Screen.TownInfo.EconomyDev==100&&s.Screen.TownInfo.MilitaryDev==200&&
