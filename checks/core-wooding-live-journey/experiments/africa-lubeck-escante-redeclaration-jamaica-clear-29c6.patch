@@ -1,0 +1,71 @@
+# 29c6531 (0444 exact runtime inputs byte-identical on 0294a3f), after africa-lubeck-escante-neutral-three-berths-29c6.patch add --africa-escante-redeclare-through-jamaica.
+# Accept actual truce t121488; declaration from actual Veracruz t121859 due122387. True Jamaica berth t122228 neutral.
+# Angry town allowed governor only; four minimum defense buys t122228->122420 moved no enemy share while neutral; actual war2 after.
+# Five true governor transactions 86->0 t122660 with no additional fleet/city fights from truce. #66/#65 remain 100, #70 remains10, no global clear.
+# Output SHA256 8d1ff72c8c37686ef59f22b2962c3102c816f4c74d0a0d59690f906114afcc83.
+--- a/Program.cs
++++ b/Program.cs
+@@ -4099,9 +4099,63 @@
+                             Ledger($"Escante actual neutral Veracruz t{w.WorldTick}, total {Total(vv)}, enemy {EnemyShare(vv,other)}, own {EnemyShare(vv,w.PlayerForceId)}");
+                             if(Berth(vv)&&Keep()&&Mode(other)==0&&Total(vv)<100&&EnemyShare(vv,w.PlayerForceId)==0)GetEmptyShares(vv);
+                             if(!Berth(vv)||Mode(other)!=0)return;
++                            uint declarationDue=0;
++                            if(args.Contains("--africa-escante-redeclare-through-jamaica")){
++                               int dp=Array.IndexOf(w.Ships[fleet.ShipInstanceIds[0]].RoomTypes.ToArray(),(byte)6);
++                               if(dp<0)return;
++                               if(w.FlagshipCabinPersonIds[dp]==236){
++                                  Do(new OpenDeck());Do(new DeckOp(DeckOpKind.Slot,dp));
++                                  if(s.Screen.Panel is RecommendPanel ca){
++                                    int candidate=Enumerable.Range(0,ca.Candidates.Count).Where(i=>ca.Candidates[i].PersonId!=w.ProtagonistId).OrderByDescending(i=>ca.Candidates[i].Value).DefaultIfEmpty(-1).First();
++                                    if(candidate>=0)Do(new PanelOp(PanelOpKind.Pick,candidate));
++                                  }
++                                  if(s.Pending.Screen is ScreenId.DeckView or ScreenId.DeckPersonnelView)Do(new DeckOp(DeckOpKind.Leave));
++                               }
++                               if(!Berth(vv))return;
++                               Do(new EnterFacility(5));
++                               if(s.Pending.Screen==ScreenId.GuildMenu&&s.Pending.MenuOptions?.Any(q=>q.Index==2&&q.Enabled)==true)Do(new SelectGuildMenu(2));
++                               if(s.Pending.Screen==ScreenId.LetterMenu&&s.Pending.MenuOptions?.Any(q=>q.Index==4&&q.Enabled)==true){
++                                  Do(new ChooseMenuItem(4));
++                                  if(s.Pending.Screen==ScreenId.SelectForceView&&s.Screen.Panel is SelectListPanel opts&&opts.Ids.Contains(other)){
++                                    Do(new ChooseMenuItem(Array.IndexOf(opts.Ids.ToArray(),other)));
++                                    if(s.Pending.Kind==PendingKind.YesNo)Yes();
++                                  }
++                               }
++                               if(s.Pending.Screen==ScreenId.LetterMenu)Do(new ChooseMenuItem(6));
++                               if(s.Pending.Screen==ScreenId.GuildMenu)Do(new SelectGuildMenu(5));
++                               if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
++                               declarationDue=w.SchemeSlots.FirstOrDefault(q=>q.Kind==4&&q.ForceA==w.PlayerForceId&&q.ForceB==other)?.ExpireTick??0;
++                               Ledger($"Escante actual redeclaration due {declarationDue}");
++                               if(declarationDue==0||!Berth(vv))return;
++                            }
+                             Fill();if(!Berth(vv))return;
+                             SafeHop(jamaica,"牙買加",new[]{(9320,7816),(9464,7752),(10040,7544),(10168,7528),(10696,7624),(11432,8104),(11480,8024)});
+                             Ledger($"Escante actual neutral Jamaica t{w.WorldTick}, total {Total(jamaica)}, enemy {EnemyShare(jamaica,other)}, own {EnemyShare(jamaica,w.PlayerForceId)}");
++                            if(declarationDue==0||!Berth(jamaica)||EnemyShare(jamaica,w.PlayerForceId)<=0)return;
++                            for(int i=0;i<12&&Mode(other)==0&&w.WorldTick<=declarationDue+48;i++){
++                               if(!Berth(jamaica)||EnemyShare(jamaica,w.PlayerForceId)<=0)return;
++                               if((w.Towns[jamaica].TownFlags&4)==0){if(!Night(jamaica))return;continue;}
++                               uint nt=w.WorldTick;int pre=EnemyShare(jamaica,other);
++                               Do(new EnterFacility(7));if(s.Pending.Screen!=ScreenId.PalaceMenu||s.Pending.MenuOptions?.Any(q=>q.Index==1&&q.Enabled)!=true)return;
++                               Do(new ChooseMenuItem(1));if(s.Pending.Kind!=PendingKind.Amount||s.Pending.MinAmount<=0)return;
++                               int paid=s.Pending.MinAmount;Do(new CommercialInvest(paid));
++                               if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
++                               if(s.Pending.Screen==ScreenId.PalaceMenu)Do(new ChooseMenuItem(7));
++                               Ledger($"Escante actual angry Jamaica local defense prep t{nt}->{w.WorldTick}, token military {paid}, enemy {pre}->{EnemyShare(jamaica,other)}, relation {Mode(other)}");
++                               if(w.WorldTick!=nt+48)return;
++                            }
++                            Ledger("Escante Jamaica re-declaration actual settlement; no market before war");
++                            if(!Berth(jamaica)||Mode(other)!=2||EnemyShare(jamaica,w.PlayerForceId)<=0)return;
++                            for(int i=0;i<6&&EnemyShare(jamaica,other)>0;i++){
++                               int prev=EnemyShare(jamaica,other);uint bt=w.WorldTick;
++                               Do(new EnterFacility(7));if(s.Pending.Screen!=ScreenId.PalaceMenu||s.Pending.MenuOptions?.Any(q=>q.Index==1&&q.Enabled)!=true)return;
++                               Do(new ChooseMenuItem(1));if(s.Pending.Kind!=PendingKind.Amount||s.Pending.MaxAmount<=0)return;
++                               int spend=s.Pending.MaxAmount;Do(new CommercialInvest(spend));
++                               if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
++                               if(s.Pending.Screen==ScreenId.PalaceMenu)Do(new ChooseMenuItem(7));
++                               Ledger($"Escante Jamaica redeclared governor market t{bt}->{w.WorldTick}, spend {spend}, enemy {prev}->{EnemyShare(jamaica,other)}");
++                               if(!Berth(jamaica)||!Keep()||Mode(other)!=2||EnemyShare(jamaica,other)>=prev)return;
++                            }
+                             return;
+                          }
+                          if(!Berth(md)||!Keep()||!Gone()||Mode(other)!=2)return;
