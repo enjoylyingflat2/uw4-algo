@@ -1,0 +1,72 @@
+--- a/Program.cs
++++ b/Program.cs
+@@ -1625,6 +1625,69 @@
+         Do(new EnterFacility(2));
+         while(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId is 947 or 99)Answer(s.Pending.MsgId==947);
+         if(s.Pending.Screen==ScreenId.ShipyardMenu)Do(new SelectShipyardMenu(5));
++        if(args.Contains("--astra-lisbon-book-refit")||args.Contains("--astra-lisbon-escort-supply"))
++        {
++            Need(w.Persons[21].EquippedItems.Contains((byte)111)&&fleet.CurrentTownId==11&&s.Pending.Screen==ScreenId.TownSceneView,"verified book at Lisbon before supplies");
++            uint ts=w.WorldTick, cash=gold.TreasuryGold;
++            int[] active=fleet.ShipInstanceIds.Where(id=>id<100&&w.Ships[id].Durability>0).Select(id=>(int)id).ToArray();
++            Need(active.Length==4,"four real ships in book route");
++            bool escort=args.Contains("--astra-lisbon-escort-supply");
++            int[] selected=escort?active.Skip(1).ToArray():active;
++            var shipRules=new Uw4.Core.Rules.ShipRules(new Uw4.Core.Rules.RuleContext(w,data.Texts,null!,GameOptions.Original));
++            var required=selected.ToDictionary(id=>id,id=>shipRules.RequiredCrew(w.Ships[id]));
++            var flagStaffAndSail=w.FlagshipCabinPersonIds.ToArray();
++            Do(new EnterFacility(2));
++            while(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId is 947 or 99)Answer(false);
++            Need(s.Pending.Screen==ScreenId.ShipyardMenu,"Lisbon yard menu accessible");
++            Do(new SelectShipyardMenu(3));
++            var plans=new Dictionary<int,int[]>();
++            foreach(int id in selected)
++            {
++                var rows=s.Screen.ShipSelect!.Rows.Where(row=>row.Enabled&&row.Name==w.Ships[id].Name).ToArray();
++                Need(rows.Length==1,"unambiguous original ship name "+id);
++                Do(new SelectShipSlot(rows[0].Index));
++                var view=s.Screen.Remodel;
++                Need(view!=null&&view.ShipId==id,"public ship remodel panel "+id);
++                int loaded=w.Ships[id].CargoSlots.Count(c=>c.CommodityId!=Uw4.Data.Uw4Constants.NO_COMMODITY);
++                int vacant=Math.Max(0,Math.Min(5,view!.Rooms.Count(r=>r==10))-loaded);
++                plans[id]=Enumerable.Range(0,view.Rooms.Count).Where(k=>view.Rooms[k]==(escort?8:10)&&(k!=4||view.FigureheadItemId is null)).Take(escort?2:Math.Min(2,vacant)).ToArray();
++                Console.WriteLine($"ASTRA LISBON SLOT PLAN ship {id}, loaded {loaded}, stocks rooms {view.Rooms.Count(r=>r==9)}, cargo {view.Rooms.Count(r=>r==10)}, gun {view.Rooms.Count(r=>r==8)}, required {required[id]}, candidates {string.Join(',',plans[id])}");
++                Do(new CancelRemodel());
++            }
++            if(plans.Values.All(slots=>slots.Length==2))
++            {
++                foreach(int id in selected)
++                {
++                    var row=s.Screen.ShipSelect!.Rows.Single(r=>r.Enabled&&r.Name==w.Ships[id].Name);
++                    Do(new SelectShipSlot(row.Index));
++                    var before=s.Screen.Remodel!;
++                    foreach(int slot in plans[id])
++                    {
++                        for(int clicks=0;clicks<4&&s.Screen.Remodel!.Rooms[slot]!=9;clicks++)Do(new RemodelAction(slot));
++                        Need(s.Screen.Remodel!.Rooms[slot]==9,"only selected ordinary bay becomes supply");
++                    }
++                    var quote=s.Screen.Remodel!;
++                    Need(quote.Rooms.Select((v,i)=>(i,v)).All(q=>q.v==(plans[id].Contains(q.i)?9:before.Rooms[q.i]))&&quote.Sail.SequenceEqual(before.Sail)&&quote.Hull==before.Hull&&quote.CannonId==before.CannonId,"only two selected bays changed");
++                    Console.WriteLine($"ASTRA LISBON YARD QUOTE ship {id}, cost {quote.Cost}, days {quote.Days}");
++                    Do(new ConfirmRemodel());
++                    if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==1467)
++                    Yes();
++                    if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
++                    Need(s.Pending.Screen==ScreenId.ShipSelectView&&w.Ships[id].RoomTypes.Count(r=>r==9)==before.Rooms.Count(r=>r==9)+2,"actual added supply holds");
++                    if(escort)Need(shipRules.RequiredCrew(w.Ships[id])==required[id]-40,"document two empty escort gun decks removed and minimum sailors decreased by 40");
++                }
++                Need(flagStaffAndSail.SequenceEqual(w.FlagshipCabinPersonIds),"preserved all flagship staff and sail assignments");
++                Console.WriteLine($"ASTRA LISBON ACTUAL REFIT t{ts}->{w.WorldTick} cash {cash}->{gold.TreasuryGold}, supported {string.Join('|',active.Select(id=>$"{id}:{w.Ships[id].RoomTypes.Count(r=>r==9)}"))}");
++            }
++            else
++            {
++                Console.WriteLine("ASTRA LISBON REFIT blocked by real disclosed layout; no ship changed");
++                Do(new SelectShipSlot(-1)); Do(new SelectShipyardMenu(5));
++                return;
++            }
++            Do(new SelectShipSlot(-1));
++            Do(new SelectShipyardMenu(5));
++        }
+         RestoreEnergy();
+         Status("Lisbon before Atlantic");
+         uint t=w.WorldTick;
