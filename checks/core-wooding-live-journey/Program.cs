@@ -7,7 +7,7 @@ using Uw4.Core;
 using Uw4.Core.Flow;
 using Uw4.Core.Persistence;
 
-bool saekiActive=false; bool fiveIndiaActive=false; bool neutralSaintJohnStage=false; bool earlyE88SafeSail=false;
+bool saekiActive=false; bool fiveIndiaActive=false; bool neutralSaintJohnStage=false; bool earlyE88SafeSail=false; bool earlySelect41=false;
 bool newWorldRetreatActive=false;
 bool newWorldReturning=false;
 var data=BotSession.GameData.Load(args[0]);
@@ -3425,6 +3425,7 @@ void E88EarlySanto()
        if(s.Pending.Screen==ScreenId.PalaceMenu)Do(new ChooseMenuItem(7));
     }
     if(s.Pending.Screen==ScreenId.TownSceneView)Console.WriteLine($"EARLY E88 Santo actual market: {SqueezeEnemyAtPort(62,18,5)}");
+    if(args.Contains("--e88-early-ranged41")&&EnemyShare(62,18)==0)E88Ranged41();
     Report("after market");
 }
 
@@ -3500,6 +3501,85 @@ void E88SantoSiege()
     Console.WriteLine($"EARLY E88 Santo siege actual end t{start}->{w.WorldTick}, screen {s.Pending.Screen}, city strength {w.Towns[town].MilitaryDev}; our share {EnemyShare(town,w.PlayerForceId)}, hostile {EnemyShare(town,18)}; fleet "+string.Join("|",fleet.ShipInstanceIds.Where(i=>i<100).Select(i=>$"{w.Ships[i].Durability}/{w.Ships[i].SailorCount}"))+"; "+string.Join("|",s.DialogLog.TakeLast(8).Select(x=>x.Text)));
 }
 
+void E88Ranged41()
+{
+    if(s.Pending.Screen==ScreenId.TradeMenu)Do(new SelectTradeMenu(3));
+    while(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
+    if(s.Pending.Screen!=ScreenId.TownSceneView||fleet.CurrentTownId!=62||gold.DiplomaticStates[18]!=2||gold.DiplomaticStates[19]!=0)return;
+    Do(new EnterFacility(8));
+    if(s.Pending.Screen==ScreenId.InnMenu){
+      Do(new SelectInnMenu(1));if(s.Pending.Screen==ScreenId.InnDaysMenu)Do(new SelectInnDaysMenu(1));
+      while(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId is 99 or >=1375 and <=1399)Answer(s.Pending.MsgId!=99);
+      if(s.Pending.Screen==ScreenId.InnMenu)Do(new SelectInnMenu(2));
+    }
+    if(s.Pending.Screen!=ScreenId.TownSceneView)return;
+    var ctx=new Uw4.Core.Rules.RuleContext(s.World,data.Texts,null!,GameOptions.Original);
+    var crew=new Uw4.Core.Rules.CrewRules(ctx);var ab=new Uw4.Core.Rules.AbilityRules(ctx);
+    var own=w.Ships[fleet.ShipInstanceIds[0]];
+    if(crew.FindFlagshipRolePerson(9)==236){
+      int cabin=Array.IndexOf(own.RoomTypes.ToArray(),(byte)8);
+      if(cabin>=0){
+        Do(new OpenDeck());Do(new DeckOp(DeckOpKind.Slot,cabin));
+        if(s.Screen.Panel is RecommendPanel rows){
+          int slot=Enumerable.Range(0,rows.Candidates.Count).Where(k=>rows.Candidates[k].PersonId!=w.ProtagonistId&&rows.Candidates[k].PersonId!=crew.FindFlagshipRolePerson(1))
+            .OrderByDescending(k=>rows.Candidates[k].Value).DefaultIfEmpty(-1).First();
+          if(slot>=0)Do(new PanelOp(PanelOpKind.Pick,slot));
+        }
+        if(s.Pending.Screen==ScreenId.DeckPersonnelView)Do(new DeckOp(DeckOpKind.Leave));
+      }
+    }
+    int gunner=crew.FindFlagshipRolePerson(9),navigator=crew.FindFlagshipRolePerson(1),gunSkill=ab.GetRoleStat(9,6,0);
+    int basic=data.Texts.Battle.Cannon(own.CannonId)?.BaseRange??0;
+    int maxRange=basic+(gunSkill<=100?-12:gunSkill<=300?gunSkill/75:gunSkill/30);
+    Do(new EnterFacility(3));
+    while(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId is 54 or 962 or 99)Answer(s.Pending.MsgId==54);
+    Console.WriteLine($"EARLY #41 ranged prep t{w.WorldTick}: navigator {navigator}, gunner {gunner}, effective {gunSkill}, gun {own.CannonId} range {basic}->{maxRange}, fatigue {fleet.Fatigue}, "+string.Join("|",fleet.ShipInstanceIds.Where(x=>x<100).Select(i=>{var sh=w.Ships[i];return $"{sh.Durability}/{sh.SailorCount}/{sh.Water}/{sh.Food}";})));
+    if(s.Pending.Screen!=ScreenId.PierMenu||gunner==236||navigator==236||maxRange<95||fleet.ShipInstanceIds.Count(i=>i<100)!=5||own.Water<400||own.Food<400)return;
+    earlyE88SafeSail=true;earlySelect41=true;
+    try{Hop(63,"聖約翰",new[]{(12296,7992),(12424,8008),(12600,7880),(12648,7912),(12664,7928)},maneuver:true,fromPier:true,maxTicks:850);}
+    finally{earlyE88SafeSail=false;earlySelect41=false;}
+    Console.WriteLine($"EARLY #41 ranged approach t{w.WorldTick} at {fleet.PosX}/{fleet.PosY}, {s.Pending.Screen}, #41 {w.Fleets[41].PosX}/{w.Fleets[41].PosY}, #22 {w.Fleets[22].PosX}/{w.Fleets[22].PosY}");
+    if(s.Pending.Screen!=ScreenId.NavalBattleView||w.UnderFireTownId!=98)return;
+    var group=s.Screen.NavalBattle!.Ships.Where(q=>q.Side is 2 or 3).ToArray();
+    if(group.Length!=2||group.Any(x=>x.FleetId!=41))return;
+    int e0=group.Sum(x=>x.Durability), hp0=own.Durability, c0=own.SailorCount, seen=s.EventScans.Count, hav0=EnemyShare(61,18);uint tick=w.WorldTick;
+    var chart=s.Screen.Ocean?.Chart;
+    int broad=0,fired=0,lastReload=-1,frames=0;double min=1e5;string stop="timebox";
+    int horizon=args.Contains("--e88-early-ranged41-finish")?1080:540;
+    for(;frames<horizon&&s.Pending.Screen==ScreenId.NavalBattleView;frames++){
+       var v=s.Screen.NavalBattle!;var me=v.Ships.First(x=>x.FleetId==w.PlayerFleetId&&x.MobileSlot==0);
+       var alive=v.Ships.Where(q=>q.FleetId==41&&q.Durability>0&&q.BattleState is not(4 or 5 or 6)).ToArray();
+       if(alive.Length==0)break;
+       var nearest=alive.MinBy(q=>(q.FineX-me.FineX)*(q.FineX-me.FineX)+(q.FineY-me.FineY)*(q.FineY-me.FineY))!;
+       double dx=nearest.FineX-me.FineX,dy=nearest.FineY-me.FineY,r=Math.Sqrt(dx*dx+dy*dy);
+       min=Math.Min(r,min);
+       int b=(int)Math.Round(Math.Atan2(dx,-dy)*128/Math.PI)&255;
+       if(r<48||me.Durability<80||me.SailorCount<85){stop="reserve/close-range guard";break;}
+       bool aligned=Math.Abs(Signed(b-me.Heading)) is >=32 and <=112;
+       if(r<=maxRange&&aligned)broad++;
+       int reload=w.BattleGuns[0].ReloadCounter;
+       if(lastReload>reload)fired++;
+       lastReload=reload;
+       int steer=Enumerable.Range(0,32).Select(x=>x*8).MaxBy(h=>{
+          double theta=h*Math.PI/128,nx=me.FineX+25*Math.Sin(theta),ny=me.FineY-25*Math.Cos(theta);
+          if(chart?.CellClass((int)nx/16,(int)ny/16)==2)return -1e6;
+          double near=alive.Min(z=>Math.Sqrt(Math.Pow(z.FineX-nx,2)+Math.Pow(z.FineY-ny,2)));
+          int turn=Math.Abs(Signed(h-me.Heading)),aspect=Math.Abs(Signed(b-h));
+          return r<75?near*6-turn*.9:r>maxRange+12?(-Math.Abs(near-86)*4-turn*.55):-Math.Abs(near-88)*6-Math.Abs(aspect-78)*.5-turn*.60;
+       });
+       var o=s.Screen.Ocean;
+       if(o!=null){
+          if(o.Anchored)Do(new ToggleAnchor(false));
+          if(o.HalfSail)Do(new ToggleHalfSail(false));
+          int trim=Math.Clamp(Signed(o.WindAngle-me.Heading)/2,-48,48)/4*4,sail=Signed(o.SailAngle);
+          if(trim!=sail)Do(new TurnSail(sail>trim?-4:4));
+       }
+       if(frames%45==0)Console.WriteLine($"EARLY #41 ranged f{frames} t{w.WorldTick}, r {r:F1}, heading {me.Heading}->{steer}, usable frames {broad}, reload resets {fired}, self {me.Durability}/{me.SailorCount}, foeHP {alive.Sum(q=>q.Durability)}");
+       var a=s.Submit(new SailStep(1,Heading:steer,BattleFrames:1));Need(a.Accepted,"ranged public frame");
+       for(int m=0;s.Pending.Kind==PendingKind.EventDialog;m++)Need(m<350&&s.Submit(new AdvanceDialog()).Accepted,"ranged dialog");
+    }
+    Console.WriteLine($"EARLY #41 ranged RESULT t{tick}->{w.WorldTick}, {stop}, frames {frames}, min {min:F1}, effective window {broad}, reload resets {fired}, own {hp0}/{c0}, foe initial {e0}, screen {s.Pending.Screen}, new scans "+string.Join("|",s.EventScans.Skip(seen).Where(x=>x.Kind==2).Select(x=>$"{x.W2}/{x.W3}"))+$"; Havana #18 {hav0}->{EnemyShare(61,18)}; #62 now {EnemyShare(62,18)}, #63 now {EnemyShare(63,18)}, capital #18 {w.Forces[18].CapitalTownId}; final "+string.Join("|",s.Screen.NavalBattle?.Ships.Select(x=>$"{x.FleetId}:{x.Durability}/{x.SailorCount}")??[]));
+}
 void Hop(int id,string name,(int X,int Y)[] path,bool maneuver=false,bool fromPier=false,int radius=8,bool atSea=false,int maxTicks=2200,bool azores=false,bool karibib=false)
 {
     if(!atSea)
@@ -3523,6 +3603,23 @@ void Hop(int id,string name,(int X,int Y)[] path,bool maneuver=false,bool fromPi
     int idx=0;
     for(int n=0;n<maxTicks;n++)
     {
+        if(earlySelect41&&id==63&&s.Pending.Screen==ScreenId.OceanSceneView&&n%3==0){
+          var f=w.Fleets[41];int d=Math.Max(Math.Abs(f.PosX-fleet.PosX),Math.Abs(f.PosY-fleet.PosY));
+          if(d is >=112 and <=175){
+            Do(new OpenBattleTargetSelect());
+            var opts=s.Screen.BattleTargets??[];
+            var target=opts.FirstOrDefault(a=>a.TargetKind=="npc_fleet"&&a.FleetId==41);
+            var ex=target==null?null:BattleFleetEstimator.EstimateActualBattleFleet(w,data.Texts,new Uw4.Core.Rules.ShipRules(new Uw4.Core.Rules.RuleContext(s.World,data.Texts,null!,GameOptions.Original)),41);
+            if(target!=null&&ex?.IsLive==true&&ex.Count==2&&ex.Hull<=140&&ex.Crew<=680
+               &&opts.All(q=>q.TargetKind!="npc_fleet"||q.FleetId==41)){
+               Console.WriteLine($"EARLY #41 ranged select t{w.WorldTick}, separation {d}, loaded {ex.Count}/{ex.Hull}/{ex.Crew}");
+               Do(new SelectBattleTarget(target.TargetKind,target.TargetId));
+               if(s.Pending.Screen==ScreenId.NavalBattleView)return;
+            }
+            if(s.Pending.Screen==ScreenId.IntoBattleView)Do(new CancelBattleTargetSelect());
+          }
+        }
+
         if((fiveIndiaActive||args.Contains("--east-india-full")&&Have(158)&&!Have(195))&&s.Pending.Screen==ScreenId.NavalBattleView)RetreatIndia();
         if(saekiActive&&s.Pending.Screen is ScreenId.NavalBattleView or ScreenId.BoardingView or ScreenId.DuelView) return;
         if(args.Contains("--proof197")&&saekiActive)while(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId is 54 or 958 or 951 or 957 or 99)Answer(s.Pending.MsgId!=99);
