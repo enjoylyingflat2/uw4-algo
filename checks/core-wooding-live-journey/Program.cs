@@ -1078,7 +1078,7 @@ WestHop(0,"倫敦",new[]{(20936,3992),(20472,3992),(20136,4280)}); Do(new EnterF
                 Console.WriteLine($"MED CONTACT t{w.WorldTick} E31={s.PlayedEvents.Contains(31)} E12={s.PlayedEvents.Contains(12)} #182={Have(182)} seen44results={scan44}");
             }
             WestHop(20,"克里特",new[]{(22872,6008),(22808,6056)});Report();
-            WestHop(17,"西拉庫薩",new[]{(22648,5976),(22360,6008),(21704,5880)});Report();
+            if(!args.Contains("--med-65-bypass"))WestHop(17,"西拉庫薩",new[]{(22648,5976),(22360,6008),(21704,5880)});Report();
             WestHop(28,"突尼斯",new[]{(21736,5880),(21656,5976),(21320,5848),(21144,5880)});Report();
             if(!Have(182)&&!Have(156))return;
             Need(s.PlayedEvents.Contains(31)&&s.PlayedEvents.Contains(12)&&s.EventScans.Any(x=>x.Kind==2&&x.W2==0&&x.W3==44),"proper result 0 over commander44");
@@ -6736,6 +6736,15 @@ void Hop(int id,string name,(int X,int Y)[] path,bool maneuver=false,bool fromPi
     {
         Console.WriteLine($"MED FROM PIER t{w.WorldTick}, E31 {s.PlayedEvents.Contains(31)}, commanders "+string.Join(",",s.Screen.NavalBattle!.Ships.Where(x=>x.Side!=0).Select(x=>(int)w.Fleets[x.FleetId].CommanderPersonId).Distinct()));
         RunAfricaBattle();
+        if(args.Contains("--med-65-bypass")&&id==20&&Have(182)&&s.EventScans.Any(z=>z.Kind==2&&z.W2==0&&z.W3==44))
+        {
+            Need(s.Pending.Screen==ScreenId.OceanSceneView,"actual ocean after Basha");
+            Console.WriteLine($"MED65 BYPASS Basha true t{w.WorldTick} position {fleet.PosX}/{fleet.PosY} crew {fleet.ShipInstanceIds.Where(z=>z<100).Sum(z=>(int)w.Ships[z].SailorCount)}");
+            Hop(17,"西拉庫薩",new[]{(23280,6280),(23120,6240),(21928,6240),(21736,5976),(21704,5880)},maneuver:true,atSea:true,maxTicks:2600);
+            Need(fleet.CurrentTownId==17&&(fleet.NavigationFlags&8)==0&&(Have(182)||Have(156)),"actual Syracuse and preserved Mediterranean material");
+            Console.WriteLine($"MED65 BYPASS actual Syracuse t{w.WorldTick} with no optional fight");
+            return;
+        }
     }
     bool watchCape=karibib&&args.Contains("--cape-entertainer");
     int idx=0;
@@ -7296,6 +7305,12 @@ void Hop(int id,string name,(int X,int Y)[] path,bool maneuver=false,bool fromPi
                 string.Join("|",bb.Ships.Where(x=>x.FleetId!=w.PlayerFleetId).Select(x=>$"{w.Fleets[x.FleetId].CommanderPersonId}@{w.Fleets[x.FleetId].PosX}/{w.Fleets[x.FleetId].PosY}:{x.SailorCount}/{x.Durability}")));
         }
 
+        if(args.Contains("--med-65-bypass")&&id==17&&Have(182)&&!Have(193)){
+            var f33=w.Fleets[33];
+            var gap=Math.Max(Math.Abs(f33.PosX-fleet.PosX),Math.Abs(f33.PosY-fleet.PosY));
+            if(n%32==0||gap<120||foughtHere)Console.WriteLine($"MED65 bypass t{w.WorldTick} leg{idx} own {fleet.PosX}/{fleet.PosY}, #33 {f33.PosX}/{f33.PosY} d{gap}, screen {s.Pending.Screen}");
+            Need(!foughtHere,"Mediterranean bypass hit an optional battle and is not a successful checkpoint");
+        }
         if((args.Contains("--africa-escort")||args.Contains("--combine-east-africa"))&&s.Pending.Screen==ScreenId.NavalBattleView&&(s.PlayedEvents.Contains(124)||args.Contains("--combine-east-africa")&&Have(197))){if(!args.Contains("--combine-east-africa")||!TryAfricaRetreat())RunAfricaBattle();}
         else TryAfricaRetreat();
         if(!fiveIndiaActive&&foughtHere&&args.Contains("--carib-peace-escort")&&Have(193))
