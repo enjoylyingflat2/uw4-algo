@@ -136,18 +136,17 @@ if(sugar)
  Check(pf.TreasuryGold==cashBeforeSale+sell&&w.WorldTick==saleAt+48,"real sale receipt");
  Do(new SelectTradeMenu(3));Drain();
  var finalInf=PublicInfluence(); Check(finalInf.total==41&&finalInf.area==41&&s.PlayedEvents.Contains(115),"ordinary trade not influence and E115 retained");
- Console.WriteLine($"PASS treatment: buy{buyPrice} sell{sell}; t{w.WorldTick}, remaining {pf.TreasuryGold}, net versus shared 48950 {(long)pf.TreasuryGold-48950}, E115 True, world{finalInf.total}; stop.");
+ Console.WriteLine($"PASS treatment: buy{buyPrice} sell{sell}; t{w.WorldTick}, remaining {pf.TreasuryGold}, net versus shared 48950 {(long)pf.TreasuryGold-48950}, E115 True, world{finalInf.total}.");
 }
-else Console.WriteLine($"PASS control: no trade, t{w.WorldTick}, remaining {pf.TreasuryGold}, net versus shared 48950 {(long)pf.TreasuryGold-48950}, E115 True, world{after.total}; stop.");
-return;
+else Console.WriteLine($"PASS control: no trade, t{w.WorldTick}, remaining {pf.TreasuryGold}, net versus shared 48950 {(long)pf.TreasuryGold-48950}, E115 True, world{after.total}.");
 bool investHome=args.Contains("portobelo-commercial20");
 if(args.Contains("ruin21")||investHome)
 {
-   Check(w.WorldTick==641 && pf.TreasuryGold==48908 && (w.RuinStates[21]&1)==0&&s.Pending.Screen==ScreenId.TownSceneView,"untouched real homeport fixture");
+   Check(w.WorldTick==(sugar?733:637) && pf.TreasuryGold==(sugar?49730:48908) && (w.RuinStates[21]&1)==0&&s.Pending.Screen==ScreenId.TownSceneView,"untouched real homeport fixture");
    uint tick=w.WorldTick, cash=pf.TreasuryGold;
    var attempt=s.Submit(new EnterFacility(11));Drain();
    Console.WriteLine($"Public #67 gate accepted={attempt.Accepted}, reason={attempt.Reason}, last={string.Join("|",s.DialogLog.TakeLast(4).Select(x=>x.Text))}");
-   if(attempt.Accepted)
+   Check(attempt.Accepted,"public #67 ruin entrance usable");
    {
       Check((w.RuinStates[21]&1)!=0,"real first discovery");
       var found=PublicInfluence();
@@ -165,7 +164,7 @@ if(args.Contains("ruin21")||investHome)
          Check(s.Pending.Screen==ScreenId.TradeMenu,"commercial settlement returned to trade options");
          Do(new SelectTradeMenu(3));Drain();
          var gained=PublicInfluence();
-         Check(w.WorldTick==689&&cash-pf.TreasuryGold==1000&&Share(w,67)==40&&gained.area==84&&gained.total==84,
+         Check(w.WorldTick==tick+48&&cash-pf.TreasuryGold==1000&&Share(w,67)==40&&gained.area==84&&gained.total==84,
               "one payment must produce expected exact shares, 48 ticks, and +13 regional/world points");
          Check(s.PlayedEvents.Contains(115)&&!s.PlayedEvents.Contains(32)&&!s.PlayedEvents.Contains(116)&&w.Persons[36].ForceId!=w.PlayerForceId,
               "tested growth is not a #36 recruitment or E32/E116");
