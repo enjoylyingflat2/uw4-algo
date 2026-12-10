@@ -1,0 +1,35 @@
+# 29c6531, after africa-lubeck-escante-porto-overlap-29c6.patch add --africa-escante-porto-jamaica-next.
+# Keep #67 actual zero at t120585, try alternative #67→Jamaica western route.
+# t120768 isolated loaded #40 5 ships, before any new battle commands; no Jamaica berth/investment. Stop this candidate.
+# Runtime SHA256 0da1afc40a6901cbcb3983d299031721f0f12fd7de3567c064966ca06b495f6c.
+--- a/Program.cs
++++ b/Program.cs
+@@ -4040,7 +4040,27 @@
+                   if(Total(porto)<100&&EnemyShare(porto,w.PlayerForceId)==0)GetEmptyShares(porto);
+                   if(!Berth(porto)||EnemyShare(porto,w.PlayerForceId)<=0)return;
+                   var pk=SqueezeEnemyAtPort(porto,other,5);if(s.Pending.Screen==ScreenId.TradeMenu)Do(new SelectTradeMenu(3));
+-                  Ledger($"Escante Porto actual early market {pk}");return;
++                  Ledger($"Escante Porto actual early market {pk}");
++                  if(args.Contains("--africa-escante-porto-jamaica-next")&&Berth(porto)&&Keep()&&Mode(other)==2&&EnemyShare(porto,other)==0){
++                     Fill();if(!Berth(porto))return;
++                     earlyE88SafeSail=true;earlyHavanaVacancy=true;
++                     try{Hop(jamaica,"牙買加",new[]{(11168,8850),(11000,8688),(10968,8424),(11008,8192),(11168,8096),(11432,8104),(11480,8024)},maneuver:true,maxTicks:950);}
++                     finally{earlyHavanaVacancy=false;earlyE88SafeSail=false;}
++                     Ledger($"Escante Porto-to-Jamaica actual approach at {fleet.PosX}/{fleet.PosY}");
++                     if(s.Screen.NavalBattle is {} jv)Console.WriteLine("Escante Porto-route Jamaica actual contact "+string.Join("|",jv.Ships.Select(q=>$"{q.Side}/{q.FleetId}/{q.Durability}/{q.SailorCount}")));
++                     if(!Berth(jamaica)||!Gone()||!Keep()||Mode(other)!=2||EnemyShare(jamaica,w.PlayerForceId)<=0)return;
++                     for(int i=0;i<5&&EnemyShare(jamaica,other)>0;i++){
++                        int prior=EnemyShare(jamaica,other);uint bt=w.WorldTick;
++                        Do(new EnterFacility(7));if(s.Pending.Screen!=ScreenId.PalaceMenu||s.Pending.MenuOptions?.Any(q=>q.Index==1&&q.Enabled)!=true)return;
++                        Do(new ChooseMenuItem(1));if(s.Pending.Kind!=PendingKind.Amount||s.Pending.MaxAmount<=0)return;
++                        int spend=s.Pending.MaxAmount;Do(new CommercialInvest(spend));
++                        if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
++                        if(s.Pending.Screen==ScreenId.PalaceMenu)Do(new ChooseMenuItem(7));
++                        Ledger($"Escante after Porto Jamaica public military market t{bt}->{w.WorldTick}, payment {spend}, enemy {prior}->{EnemyShare(jamaica,other)}, own {EnemyShare(jamaica,w.PlayerForceId)}");
++                        if(!Berth(jamaica)||!Gone()||!Keep()||Mode(other)!=2||EnemyShare(jamaica,other)>=prior)return;
++                     }
++                  }
++                  return;
+                }
+                SafeHop(jamaica,"牙買加",new[]{(10840,7400),(10792,7344),(10688,7312),(10448,7464),(10480,7576),(10776,7832),(11336,8120),(11480,8088),(11480,8024)});
+                Ledger("Escante actual approach to existing Jamaica market");
