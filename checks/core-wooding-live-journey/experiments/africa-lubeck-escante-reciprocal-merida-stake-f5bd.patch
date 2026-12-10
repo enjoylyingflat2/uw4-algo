@@ -1,0 +1,29 @@
+# f5bde6b after the early capital-first patch; use neutral market flags plus --africa-escante-peace-capital-first --africa-escante-neutral-reciprocal-ports but do not add redeclare flags.
+# Two distinct actual orders. Veracruz stays100, Merida opens then some vacancy gets reclaimed; still real dock t122562 with 1% empty and buy1 t122610, neutral.
+# This is separate from the true Veracruz4 branch; never merge these holdings. Output SHA256 dc3089df70a6c6dd2fc8f01a94de7d3690bc2ae168c995fdc9126d5aaf0fb4d2.
+--- a/Program.cs
++++ b/Program.cs
+@@ -4122,6 +4122,7 @@
+                             if(!Berth(vv)||Mode(other)!=0)return;
+                             if(neutralMarkets){
+                                if(!capitalFirst&&EnemyShare(vv,other)>0)SubmitNeutralPlan(vv,vv);
++                               if(capitalFirst&&args.Contains("--africa-escante-neutral-reciprocal-ports")&&EnemyShare(md,other)>0)SubmitNeutralPlan(vv,md);
+                                var still=new[]{(Id:md,Plan:PendingRumor(md,other)),(Id:vv,Plan:PendingRumor(vv,other))}.Where(q=>q.Plan!=null).ToArray();
+                                if(still.Length==0||!Berth(vv)||!Keep()||Mode(other)!=0)return;
+                                uint dmax=still.Max(q=>q.Plan!.ExpireTick);
+@@ -4134,6 +4135,15 @@
+                                Ledger($"Escante actual neutral market plans resolved; #66 {Total(md)} #65 {Total(vv)}, before real purchases");
+                                if(Berth(vv)&&Mode(other)==0&&Total(vv)<100&&EnemyShare(vv,w.PlayerForceId)==0)GetEmptyShares(vv);
+                                Ledger("Escante actual neutral capital contract after plan if any");
++                               if(args.Contains("--africa-escante-neutral-reciprocal-ports")&&Berth(vv)&&Keep()&&Mode(other)==0&&Total(md)<100){
++                                  Fill();if(!Berth(vv))return;
++                                  SafeHop(md,"美利達",new[]{(9320,7816),(9464,7752),(10170,7549),(10080,7599),(10072,7608)});
++                                  Ledger("Escante neutral reciprocal real Merida approach after capital contract");
++                                  if(!Berth(md)||!Keep()||Mode(other)!=0||Total(md)>=100)return;
++                                  if(EnemyShare(md,w.PlayerForceId)==0)GetEmptyShares(md);
++                                  Ledger("Escante actual both neutral port contracts (read live shares)");
++                                  return;
++                               }
+                                if(!args.Contains("--africa-escante-peace-prep-redeclare")||!Berth(vv)||Mode(other)!=0||EnemyShare(vv,w.PlayerForceId)<=0)return;
+                             }
+                             uint declarationDue=0;
