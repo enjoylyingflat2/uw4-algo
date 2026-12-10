@@ -1,0 +1,90 @@
+# 0294a3f after africa-lubeck-escante-immediate-merida-patrol-guard-0294.patch.
+# Two independent negative flags. --africa-escante-70-decoy65 (use two-plan prefix): Merida rumor and Veracruz lure resolve t123627, #66 remains100, #23 remains co-located docked; no departure.
+# --africa-escante-open-water23 (use immediate #66 prefix, no double-plan): one distinct target picked at sea, actual arena isolated #23 three hulls, min initial range110.8. Guarded actual attempt t122915->123330 stopped without W2, after min range13.0. No victory or #66 berth.
+# Output SHA256 decoy 6ea683ae05f8e8fbc08d9454755b108f35a4ae0ea95b37e381465f474a92e223; fight fcc7193d5519cea97c34fdc1aee2df7183205257a8b328474086b8dc6b197665.
+--- a/Program.cs
++++ b/Program.cs
+@@ -3830,20 +3830,20 @@
+             return w.WorldTick==t+48&&Berth(port)&&Keep();
+         }
+         Uw4.Data.SchemeSlot? PendingRumor(int town,int planForce=foe)=>w.SchemeSlots.FirstOrDefault(q=>q.Kind==8&&q.ForceA==w.PlayerForceId&&q.ForceB==planForce&&q.TargetTownId==town);
+-        bool Rumor(int town,int planForce=foe){
+-            if(s.Pending.Screen!=ScreenId.TownSceneView||!Keep()||EnemyShare(town,planForce)<=0||PendingRumor(town,planForce)!=null)return false;
++        bool Rumor(int town,int planForce=foe,int kind=8){
++            if(s.Pending.Screen!=ScreenId.TownSceneView||!Keep()||EnemyShare(town,planForce)<=0||w.SchemeSlots.Any(x=>x.Kind==kind&&x.ForceA==w.PlayerForceId&&x.ForceB==planForce&&x.TargetTownId==town))return false;
+             Do(new EnterFacility(4));if(s.Pending.Screen!=ScreenId.TavernMenu)return false;
+             if(s.Pending.MenuOptions?.Any(q=>q.Index==3&&q.Enabled)!=true){Do(new SelectTavernMenu(4));return false;}
+             Do(new SelectTavernMenu(3));if(s.Pending.Screen!=ScreenId.PlanMenu)return false;
+-            if(s.Pending.MenuOptions?.Any(q=>q.Index==8&&q.Enabled)!=true){Do(new ChooseMenuItem(10));if(s.Pending.Screen==ScreenId.TavernMenu)Do(new SelectTavernMenu(4));return false;}
+-            Do(new ChooseMenuItem(8));if(s.Screen.Panel is not SelectListPanel rs||!rs.Ids.Contains(planForce))return false;
++            if(s.Pending.MenuOptions?.Any(q=>q.Index==kind&&q.Enabled)!=true){Do(new ChooseMenuItem(10));if(s.Pending.Screen==ScreenId.TavernMenu)Do(new SelectTavernMenu(4));return false;}
++            Do(new ChooseMenuItem(kind));if(s.Screen.Panel is not SelectListPanel rs||!rs.Ids.Contains(planForce))return false;
+             Do(new ChooseMenuItem(Array.IndexOf(rs.Ids.ToArray(),planForce)));
+             if(s.Screen.Panel is not SelectListPanel ts||!ts.Ids.Contains(town))return false;
+             Do(new ChooseMenuItem(Array.IndexOf(ts.Ids.ToArray(),town)));
+-            Console.WriteLine($"AFRICA JAMAICA18 public rumor target {town} t{w.WorldTick}, {s.Pending.MsgId}: {s.Pending.Text}");
++            Console.WriteLine($"AFRICA JAMAICA18 public plan {kind} target {town} t{w.WorldTick}, {s.Pending.MsgId}: {s.Pending.Text}");
+             if(s.Pending.Kind!=PendingKind.YesNo)return false;
+             Yes();if(s.Pending.Screen==ScreenId.TavernMenu)Do(new SelectTavernMenu(4));
+-            var p=PendingRumor(town,planForce);
++            var p=w.SchemeSlots.FirstOrDefault(x=>x.Kind==kind&&x.ForceA==w.PlayerForceId&&x.ForceB==planForce&&x.TargetTownId==town);
+             Console.WriteLine($"AFRICA JAMAICA18 real order {town}, due {p?.ExpireTick}, shares {EnemyShare(town,planForce)}, cash {gold.TreasuryGold}");
+             return p!=null;
+         }
+@@ -4176,6 +4176,31 @@
+                                   try{Hop(md3,"美利達",new[]{(10520,8180),(10672,8176),(10712,8104),(10680,7880),(10408,7576),(10168,7528),(10170,7549),(10080,7599),(10072,7608)},maneuver:true,maxTicks:1250);}
+                                   finally{earlyE88SafeSail=false;earlyHavanaVacancy=false;escanteMeridaLiveGuard=false;escanteImmediate70Gap=false;}
+                                   Ledger($"Escante immediate Merida approach at {fleet.PosX}/{fleet.PosY} and under fire {w.UnderFireTownId}");
++                                  if(args.Contains("--africa-escante-open-water23")&&s.Pending.Screen==ScreenId.OceanSceneView&&Keep()&&Gone()&&Mode(other)==2){
++                                    Do(new OpenBattleTargetSelect());
++                                    var options=s.Screen.BattleTargets??[];
++                                    Console.WriteLine("ESCANTE open-water public targets "+string.Join("|",options.Select(z=>$"{z.TargetKind}/{z.TargetId}/{z.FleetId}")));
++                                    var target23=options.Where(q=>q.TargetKind=="npc_fleet"&&q.FleetId==23).ToArray();
++                                    if(target23.Length!=1)return;
++                                    Console.WriteLine("ESCANTE #23 selected distinctly from other options; actual arena still guarded");
++                                    var bt=target23[0];Do(new SelectBattleTarget(bt.TargetKind,bt.TargetId));
++                                    if(s.Pending.Kind==PendingKind.YesNo)Yes();
++                                    if(s.Pending.Screen!=ScreenId.NavalBattleView||w.UnderFireTownId!=98)return;
++                                    var arena=s.Screen.NavalBattle!;var foe23=arena.Ships.Where(q=>q.Side is 2 or 3).ToArray();
++                                    var our23=arena.Ships.Where(q=>q.Side==0).ToArray();var fl23=our23.FirstOrDefault(q=>q.MobileSlot==0);
++                                    double sep=fl23==null||foe23.Length==0?0:foe23.Min(q=>Math.Sqrt(Math.Pow(q.FineX-fl23.FineX,2)+Math.Pow(q.FineY-fl23.FineY,2)));
++                                    Console.WriteLine($"ESCANTE #23 open-water actual separation {sep:F1}, enemies "+string.Join("|",foe23.Select(q=>$"{q.FleetId}/{q.Durability}/{q.SailorCount}")));
++                                    if(sep<57||fl23==null||fl23.Durability<75||fl23.SailorCount<104||our23.Length!=5||our23.Any(q=>q.Durability<60||q.SailorCount<60)||arena.Ships.Any(q=>q.Side==1)||foe23.Length==0||foe23.Any(q=>q.FleetId!=23))return;
++                                    int bscans=s.EventScans.Count;FightIsolated23(foeId:23,leadPolicy:true,dismissAccounting:true,escante40:true);
++                                    for(int i=0;i<8;i++){
++                                      if(s.Pending.Screen==ScreenId.BootyCargoView)Do(new CancelBootyCargo());
++                                      else if(s.Pending.Screen==ScreenId.DeckPersonnelView&&s.Screen.Panel is DeckPanel {VictoryFlash:true})Do(new DeckOp(DeckOpKind.EventAdvance));
++                                      else if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
++                                      else break;
++                                    }
++                                    if(!s.EventScans.Skip(bscans).Any(q=>q.Kind==2&&q.W2==0&&q.W3==54)||!Keep()||s.Pending.Screen!=ScreenId.OceanSceneView)return;
++                                    Ledger("Escante open water23 verified victory before any harbor work");
++                                  }
+                                   if(s.Screen.NavalBattle is {} ma)Console.WriteLine("Escante fast Merida actual combat "+string.Join("|",ma.Ships.Select(q=>$"{q.Side}/{q.FleetId}/{q.Durability}/{q.SailorCount}")));
+                                   if(s.Pending.Screen==ScreenId.NavalBattleView&&w.UnderFireTownId==md3&&s.Screen.NavalBattle?.Ships.Any(q=>q.Side is 2 or 3)==false&&Gone()&&Keep()&&Mode(other)==2){
+                                      E88SantoSiege(md3,other,maxFrames:2400,scopedGuard:()=>Gone()&&Keep()&&Mode(other)==2);
+@@ -4212,10 +4237,22 @@
+                                   }
+                                   if(!Berth(70)||!Keep()||!Gone()||Mode(other)!=2||Skill()<150||Skill()<=Seed(70))return;
+                                   if((w.Towns[md2].TownFlags&2)!=0&&EnemyShare(md2,other)>0)Rumor(md2,other);
+-                                  if(Berth(70)&&Skill()>=150&&Skill()>Seed(70)&&(w.Towns[vv2].TownFlags&2)!=0&&EnemyShare(vv2,other)>0)Rumor(vv2,other);
++                                  bool decoy=args.Contains("--africa-escante-70-decoy65");
++                                  if(Berth(70)&&Skill()>=150&&Skill()>Seed(70)&&(w.Towns[vv2].TownFlags&2)!=0&&EnemyShare(vv2,other)>0)Rumor(vv2,other,decoy?6:8);
+                                   Ledger($"Escante actual parallel two-town schemes, Merida due {PendingRumor(md2,other)?.ExpireTick}, Veracruz due {PendingRumor(vv2,other)?.ExpireTick}");
+                                   if(!Berth(70)||!Move(office,nav))return;
+-                                  if(args.Contains("--africa-escante-two-open-merida")&&PendingRumor(md2,other)!=null){
++                                  if(decoy){
++                                    var q=w.SchemeSlots.FirstOrDefault(x=>x.Kind==6&&x.ForceA==w.PlayerForceId&&x.ForceB==other&&x.TargetTownId==vv2);
++                                    if(q==null)return;
++                                    uint dx=q.ExpireTick;
++                                    for(int it=0;it<13&&w.WorldTick<=dx+48&&w.SchemeSlots.Any(x=>x.Kind==6&&x.ForceA==w.PlayerForceId&&x.ForceB==other&&x.TargetTownId==vv2);it++)
++                                       if(!Berth(70)||!Keep()||Mode(other)!=2||!Night(70))return;
++                                    var patrol=w.Fleets[23];
++                                    int gap=Math.Max(Math.Abs(patrol.PosX-10472),Math.Abs(patrol.PosY-8216));
++                                    Ledger($"Escante actual one remote lure to65 due {dx}, #23 gap {gap}, target {patrol.ActionTargetTownId}, #66 total {Total(md2)}");
++                                    if(gap<180||patrol.ActionTargetTownId==70)return;
++                                  }
++                                  if(args.Contains("--africa-escante-two-open-merida")&&(PendingRumor(md2,other)!=null||decoy&&Total(md2)<100)){
+                                      if(EnemyShare(70,other)>0&&EnemyShare(70,w.PlayerForceId)>0){
+                                        var r70=SqueezeEnemyAtPort(70,other,2);if(s.Pending.Screen==ScreenId.TradeMenu)Do(new SelectTradeMenu(3));
+                                        Ledger($"Escante actual Trujillo recapture check before Merida {r70}");
