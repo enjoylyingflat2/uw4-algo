@@ -1,0 +1,44 @@
+# 29c6531. After africa-lubeck-terminal-havana-west-encounter-29c6.patch, add --africa-havana-terminal-one22.
+# Actual t117808 isolated fleet22 has two defenders. Our five hulls 75/55/79/67/36.
+# Existing reserve guard switches outward; t117912 CrewAllocView, no positive event, no berth/extinction.
+# Negative control, not a recommended route. Runtime SHA256 3debcf693512729cf79a468617fc416f993067872839f90b4d394086d93f856e.
+--- a/Program.cs
++++ b/Program.cs
+@@ -3888,6 +3888,28 @@
+             Fill();if(!Berth(jamaica))return;
+             SafeHop(havana,"哈瓦那",new[]{(11480,8088),(11336,8120),(10776,7832),(10480,7576),(10448,7464),(10688,7312),(10792,7344),(10840,7400),(10856,7416)});
+             Ledger("terminal Havana actual approach from Jamaica");
++            if(s.Pending.Screen==ScreenId.NavalBattleView&&args.Contains("--africa-havana-terminal-one22")){
++                var b=s.Screen.NavalBattle!;var en=b.Ships.Where(q=>q.Side is 2 or 3).ToArray();
++                Console.WriteLine($"HAVANA terminal participant check t{w.WorldTick}: "+string.Join("|",b.Ships.Select(q=>$"{q.Side}/{q.FleetId}/{q.Durability}/{q.SailorCount}")));
++                if(w.UnderFireTownId!=98||en.Length<1||en.Length>5||en.Any(q=>q.FleetId!=22)||b.Ships.Count(q=>q.Side==0)!=5||Mode(foe)!=2||Mode(other)!=0)return;
++                int seen=s.EventScans.Count;FightIsolated23(foeId:22,leadPolicy:true,dismissAccounting:true,jamaica41:true);
++                for(int i=0;i<8;i++){
++                    if(s.Pending.Screen==ScreenId.BootyCargoView)Do(new CancelBootyCargo());
++                    else if(s.Pending.Screen==ScreenId.DeckPersonnelView&&s.Screen.Panel is DeckPanel {VictoryFlash:true})Do(new DeckOp(DeckOpKind.EventAdvance));
++                    else if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
++                    else break;
++                }
++                Ledger($"terminal Havana verified #22 resolution: "+string.Join("|",s.EventScans.Skip(seen).Where(x=>x.Kind==2).Select(x=>$"{x.W2}/{x.W3}"))+$" exit {fleet.PosX}/{fleet.PosY}");
++                if(!s.EventScans.Skip(seen).Any(x=>x.Kind==2&&x.W2==0&&x.W3==53)||!Keep()||Mode(other)!=0)return;
++                if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId is >=70 and <=76&&s.Pending.Text?.Contains("哈瓦那")==true)Yes();
++                if(!Berth(havana)&&s.Pending.Screen==ScreenId.OceanSceneView){
++                    if(s.Screen.Ocean?.Anchored==true)Do(new ToggleAnchor(false));
++                    earlyE88SafeSail=true;earlyHavanaVacancy=true;
++                    try{Hop(havana,"哈瓦那",new[]{(10840,7400),(10856,7416)},maneuver:true,atSea:true,maxTicks:420);}
++                    finally{earlyHavanaVacancy=false;earlyE88SafeSail=false;}
++                    Ledger($"terminal Havana after single #22, real return at {fleet.PosX}/{fleet.PosY}");
++                }
++            }
+             if(!Berth(havana)||!Keep()||Mode(foe)!=2||!OnlyHavana()||EnemyShare(havana,w.PlayerForceId)<=0)return;
+             void Floor(){var m=SqueezeEnemyAtPort(havana,foe,2);if(s.Pending.Screen==ScreenId.TradeMenu)Do(new SelectTradeMenu(3));Ledger($"Havana terminal current market {m}, true extinct {Gone()}");}
+             Floor();if(Gone()||!Berth(havana)||!Keep()||Sh(havana)>2||!Move(nav,office))return;
+@@ -6753,7 +6775,7 @@
+       var axes=Enumerable.Range(0,32).Select(j=>j*8).ToArray();
+       var clearEscape=axes.Where(h=>Ray(me.FineX,me.FineY,h,72)).ToArray();
+       if(!withdrawing){
+-        cause=enemies.Any(z=>z.FleetId!=foeId)||w.UnderFireTownId!=98||(jamaica41?(foeId!=41||gold.DiplomaticStates[18]!=2||gold.DiplomaticStates[19]!=0):gold.DiplomaticStates[19]!=2)?"additional participant or wrong battle":
++        cause=enemies.Any(z=>z.FleetId!=foeId)||w.UnderFireTownId!=98||(jamaica41?((foeId is not (22 or 41))||gold.DiplomaticStates[18]!=2||gold.DiplomaticStates[19]!=0):gold.DiplomaticStates[19]!=2)?"additional participant or wrong battle":
+               friends.Length!=5||friends.Any(z=>z.BattleState is 4 or 5 or 6)||ownLostHp>=(foeId==38?45:53)||ownLostCrew>=(foeId==38?54:67)?"fleet reserve":
+               me.Durability<=62||me.SailorCount<=80?"flagship reserve":r<57?"nearest below 57":
+               (!leadPolicy&&frames>=1020)||frames-lastHit>=(foeId==38?380:450)?"bounded no progress":clearEscape.Length==0?"no charted retreat ray":"none";
