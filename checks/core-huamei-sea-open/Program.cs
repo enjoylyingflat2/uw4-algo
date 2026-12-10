@@ -42,9 +42,39 @@ Send(new EnterFacility(0));Dialogs(true);
 Console.WriteLine($"Seoul E142 {s.PlayedEvents.Contains(142)}, #28 force {w.Persons[28].ForceId}, #15 force {w.Persons[15].ForceId}, tick {w.WorldTick}, gold {force.TreasuryGold}; {string.Join(';',s.EventScans.Skip(pre).Select(q=>$"{q.Kind}/{q.W1}/{q.W2}"))}, {s.Pending.Screen}");
 Check(w.WorldTick==442 && s.PlayedEvents.Contains(142) && w.Persons[28].ForceId==w.PlayerForceId && (w.Items[186].Flags&4)==0 && force.TreasuryGold==39400 && ship.SailorCount==57, "Seoul partner without proof material");
 if(!Hop(54,"杭州",new[]{(33944,6104),(33624,6552),(33480,6632)}))return;
-if(args.Length==2&&args[1]=="hangzhou-e108")
+if(args.Length==2&&(args[1] is "hangzhou-e108" or "hangzhou-truce-preview"))
 {
   Check(w.WorldTick==662&&f.CurrentTownId==54&&s.PlayedEvents.Contains(142),"true Hangzhou");
+  if(args[1]=="hangzhou-truce-preview")
+  {
+    uint cash=force.TreasuryGold; var diplomacy=force.DiplomaticStates[17];
+    Send(new OpenDeck());Dialogs();var deck=s.Screen.Panel as DeckPanel??throw new Exception("No public deck");
+    var room=deck.Slots.FirstOrDefault(z=>z.RoomType==6);
+    Check(room is {Slot:15},"same public diplomatic room");
+    if(room is null)throw new Exception("No diplomatic room.");
+    Console.WriteLine($"Diplomatic room slot {room.Slot}, label {room.RoomName}, occupant {room.PersonId}");
+    Send(new DeckOp(DeckOpKind.Slot,room.Slot));Dialogs();
+    var rec=s.Screen.Panel as RecommendPanel??throw new Exception("No public recommendation");
+    Console.WriteLine($"public recommendation: threshold {rec.Threshold}, count {rec.Candidates.Count}; {string.Join(';',rec.Candidates)}");
+    int idx=Array.FindIndex(rec.Candidates.ToArray(), x=>x.PersonId==13&&!x.Assigned&&x.Value>=120);
+    Check(idx>=0,"free public candidate");
+    Send(new PanelOp(PanelOpKind.Pick,idx));Dialogs();Send(new DeckOp(DeckOpKind.Leave));Dialogs();
+    Send(new EnterFacility(5));Dialogs();Check(s.Pending.Screen==ScreenId.GuildMenu,"live guild");
+    Console.WriteLine("GUILD "+string.Join(" | ",s.Pending.MenuOptions!.Select(x=>x.Text)));
+    {
+      Check(s.Pending.MenuOptions!.Any(x=>x.Index==2),"public letter entry");
+      Send(new SelectGuildMenu(2));Dialogs();Console.WriteLine("LETTER "+string.Join(" | ",s.Pending.MenuOptions?.Select(x=>x.Text)??Array.Empty<string>()));
+      {
+         Check(s.Pending.MenuOptions?.Any(x=>x.Index==3&&x.Text=="停戰")==true,"public truce option");
+         Send(new ChooseMenuItem(3));Dialogs();Console.WriteLine("RECIPIENTS "+string.Join(" | ",s.Pending.MenuOptions?.Select(x=>x.Text)??Array.Empty<string>()));
+         Check(s.Pending.MenuOptions?.Select(x=>x.Text).SequenceEqual(new[]{"來島家"})==true,"Kushima as the only visible recipient");
+         var cancel=s.Submit(new ChooseMenuItem(-1)); Console.WriteLine($"Cancel accepted {cancel.Accepted} {cancel.Reason}"); Check(cancel.Accepted,"public cancellation");Dialogs();
+      }
+      if(s.Pending.Screen==ScreenId.LetterMenu){Send(new ChooseMenuItem(6));Dialogs();}
+    }
+    Check(w.WorldTick==662&&force.TreasuryGold==cash&&w.FlagshipCabinPersonIds[room.Slot]==13&&force.DiplomaticStates[17]==diplomacy&&diplomacy==2&&(w.Items[186].Flags&4)==0,"one assignment, no payment");
+    return;
+  }
   uint money=force.TreasuryGold;
   Send(new OpenRouteMap());Dialogs();
   if(s.Screen.RouteMap?.AreaId!=5){Send(new SwitchRouteMapArea(5));Dialogs();}

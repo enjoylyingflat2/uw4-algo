@@ -69,16 +69,18 @@ bool eastDetourRecover=modeArg=="legal-east-detour-sao-tome-recover";
 bool eastDetourSaoTome=eastDetourRecover||modeArg=="legal-east-detour-sao-tome";
 bool eastDetourWest=eastDetourSaoTome||modeArg=="legal-east-detour-west-anchor";
 bool eastAlex=indiaE254London||eastDetourWest||modeArg=="legal-east-india-return"||modeArg=="legal-east-alexandria";
-bool eastGeorge=eastAlex||modeArg=="legal-east-george";
+bool asiaRuinGeorge=modeArg=="legal-east-hangzhou-ruin-saint-george";
+bool eastGeorge=asiaRuinGeorge||eastAlex||modeArg=="legal-east-george";
 bool eastAfrica=eastGeorge||modeArg=="legal-east-africa";
 bool eastSocotra=eastAfrica||modeArg=="legal-east-socotra";
+bool asiaRuinCalicut=asiaRuinGeorge||modeArg=="legal-east-hangzhou-ruin-calicut";
 bool asiaReturnRest=modeArg=="legal-east-return-rest";
 bool asiaReturn=asiaReturnRest||modeArg=="legal-east-return";
-bool asiaRefittedIndia=eastDetourWest||modeArg=="legal-east-return-refit-calicut";
+bool asiaRefittedIndia=asiaRuinCalicut||eastDetourWest||modeArg=="legal-east-return-refit-calicut";
 bool asiaReturnRefit=asiaRefittedIndia||modeArg=="legal-east-return-refit";
 bool asiaReturnIndia=modeArg=="legal-east-return-14holds-stop";
 bool asiaMacau=asiaReturnRefit||asiaReturnIndia||modeArg=="legal-east-return-macau";
-bool asiaSeoulGate=modeArg=="legal-east-seoul-hangzhou-ruin";
+bool asiaSeoulGate=asiaRuinCalicut||modeArg=="legal-east-seoul-hangzhou-ruin";
 bool asiaSaekiMap=modeArg=="legal-east-seoul-saeki-map";
 bool asiaSeoul=asiaSaekiMap||asiaSeoulGate||asiaMacau||asiaReturn||modeArg=="legal-east-seoul";
 bool asia=asiaSeoul||modeArg is "legal-east-aceh" or "legal-east-brunei";
@@ -309,7 +311,7 @@ foreach(bool buy in new[]{false,true})
         if(!s.PlayedEvents.Contains(100))throw new InvalidOperationException($"Expected public Calicut E100 after raising influence: {Info(s)}");
         var f=s.World.Forces[s.World.PlayerForceId];
         Console.WriteLine($"E100 opened in Calicut at {s.World.WorldTick}, India influence {f.SeaAreaInfluence[3]}, funds {f.TreasuryGold}; #167 not yet.");
-        if(indiaMaterial)ReachIndiaMaterial(s,indiaDirect,indiaPreGate,eastSocotra&&!eastDetourWest);
+        if(indiaMaterial)ReachIndiaMaterial(s,indiaDirect,indiaPreGate,eastSocotra&&!eastDetourWest&&!asiaRuinGeorge);
     }
     if(earlyE225||earlyE225Control) ProbeEarlyE225(s,earlyE225Control);
     if(earlyE225Alex)
@@ -345,22 +347,22 @@ foreach(bool buy in new[]{false,true})
     if(asia) ReachAceh(s,asiaBrunei);
     if(asiaSeoul) ReachSeoul(s,asiaSeoulGate,asiaSaekiMap);
     if(asiaReturn) ProbeSeoulReturn(s,asiaReturnRest);
-    if(asiaMacau) ProbeMacauReturn(s,asiaReturnRefit);
-    if(asiaReturnRefit) ProbeRefittedMalacca(s);
-    if(asiaRefittedIndia) ContinueRefitIndia(s);
+    if(asiaMacau) ProbeMacauReturn(s,asiaReturnRefit,asiaRuinCalicut);
+    if(asiaReturnRefit) ProbeRefittedMalacca(s,asiaRuinCalicut);
+    if(asiaRefittedIndia) ContinueRefitIndia(s,asiaRuinCalicut);
     if(asiaReturnIndia) ProbeMalaccaStop(s);
     if(eastAfrica)
     {
         try
         {
-            if(eastDetourWest)
+            if(eastDetourWest||asiaRuinGeorge)
             {
-                if(w.WorldTick!=17343||fleet.CurrentTownId!=42||(w.Items[186].Flags&4)==0||
+                if(w.WorldTick!=(asiaRuinGeorge?16509u:17343u)||fleet.CurrentTownId!=42||(w.Items[186].Flags&4)==0||
                    (w.Items[167].Flags&4)==0||(w.Items[184].Flags&4)==0||ships.Sum(i=>i.RoomTypes.Count(x=>x==9))!=18)
                     throw new InvalidOperationException("Expected the existing active returned Calicut state: "+Info(s));
                 ManualLeg(s,76,"索哥德拉",new[]{(26024,8584)},0,0,0,0,harborManeuver:true);
             }
-            ReachEastAfrica(s,eastGeorge,eastAlex,eastDetourWest,eastDetourSaoTome,eastDetourRecover);
+            ReachEastAfrica(s,eastGeorge,eastAlex,eastDetourWest||asiaRuinGeorge,eastDetourSaoTome||asiaRuinGeorge,eastDetourRecover,ruinGeorge:asiaRuinGeorge);
         }
         catch(InvalidOperationException ex) when(eastDetourWest)
         {
@@ -784,7 +786,7 @@ static void ProbeSeoulReturn(GameSession s,bool rest)
     }
     throw new InvalidOperationException("Fixed boundary no longer stops before Manila: "+Info(s));
 }
-static void ProbeMacauReturn(GameSession s,bool refit)
+static void ProbeMacauReturn(GameSession s,bool refit,bool ruinCalicut)
 {
     var w=s.World; var fleet=w.Fleets[w.PlayerFleetId]; var force=w.Forces[w.PlayerForceId];
     if(fleet.CurrentTownId!=57||!s.PlayedEvents.Contains(162)||(w.Items[186].Flags&4)==0)
@@ -792,7 +794,7 @@ static void ProbeMacauReturn(GameSession s,bool refit)
     if(s.Pending.Screen==ScreenId.PlazaMenu){Send(s,new LeaveFacility());Drain(s);}
     uint start=w.WorldTick,cash=force.TreasuryGold;
     ManualLeg(s,54,"杭州",new[]{(33944,6104),(33624,6552),(33480,6632)},0,0,0,0,harborManeuver:true);
-    ManualLeg(s,55,"泉州",new[]{(33560,6600),(33656,6600),(33656,6808),(33320,7176)},11528,270,225,61,harborManeuver:true);
+    ManualLeg(s,55,"泉州",new[]{(33560,6600),(33656,6600),(33656,6808),(33320,7176)},ruinCalicut?11511u:11528u,ruinCalicut?251:270,ruinCalicut?247:225,ruinCalicut?58:61,harborManeuver:true);
     uint quanzhou=force.TreasuryGold;
     Rest(s);
     Console.WriteLine($"Quanzhou rest ends with treasury {force.TreasuryGold}; net cash {((long)force.TreasuryGold-quanzhou)}.");
@@ -800,12 +802,12 @@ static void ProbeMacauReturn(GameSession s,bool refit)
     Console.WriteLine($"Macau actual dock {w.WorldTick}, treasury {force.TreasuryGold}.");
     if(refit)
     {
-        if(w.WorldTick!=12409||force.TreasuryGold!=74129)throw new InvalidOperationException("Macau comparison start changed");
+        if(w.WorldTick!=(ruinCalicut?12382u:12409u)||force.TreasuryGold!=(ruinCalicut?87828u:74129u))throw new InvalidOperationException("Macau comparison start changed");
         var crew=fleet.ShipInstanceIds.Where(i=>i!=208).Select(i=>w.Ships[i].SailorCount).ToArray();
         var staff=w.FlagshipCabinPersonIds.ToArray();
         int old=s.DialogLog.Count;
         RefitSupplies(s,escort:true);
-        if(w.WorldTick!=12505||!crew.SequenceEqual(fleet.ShipInstanceIds.Where(i=>i!=208).Select(i=>w.Ships[i].SailorCount))||
+        if(w.WorldTick!=(ruinCalicut?12478u:12505u)||!crew.SequenceEqual(fleet.ShipInstanceIds.Where(i=>i!=208).Select(i=>w.Ships[i].SailorCount))||
            !staff.SequenceEqual(w.FlagshipCabinPersonIds))
             throw new InvalidOperationException("Refit changed roster or did not take two days");
         Console.WriteLine($"PASS real Macau 18 stores, same crew/cabins, treasury 74129->{force.TreasuryGold}; public messages {string.Join(',',s.DialogLog.Skip(old).Select(e=>e.MsgId))}.");
@@ -816,13 +818,13 @@ static void ProbeMacauReturn(GameSession s,bool refit)
     if((w.RuinStates[24]&1)!=0||before>=2000)throw new InvalidOperationException("Expected unvisited Southeast ruin below 2000");
     Send(s,new EnterFacility(11));Drain(s);
     Console.WriteLine($"Ruin observations: state {w.RuinStates[24]}, influence {before}->{force.SeaAreaInfluence[4]}, cash {cash} / {gold}->{force.TreasuryGold}; inventory 178/185/186/167/184 {string.Join(',',new[]{178,185,186,167,184}.Select(i=>w.Items[i].Flags&4))}; last dialogues {string.Join(',',s.DialogLog.TakeLast(6).Select(d=>d.MsgId))}.");
-    if((w.RuinStates[24]&1)==0 || (!refit && tick!=13818) || force.SeaAreaInfluence[4]!=before+40 || w.WorldTick!=tick||force.TreasuryGold!=gold||
+    if((w.RuinStates[24]&1)==0 || (ruinCalicut&&(tick!=13081||(w.RuinStates[16]&1)==0)) || (!refit && tick!=13818) || force.SeaAreaInfluence[4]!=before+40 || w.WorldTick!=tick||force.TreasuryGold!=gold||
        (w.Items[178].Flags&4)!=0||(w.Items[185].Flags&4)!=0||(w.Items[186].Flags&4)==0 ||
        (w.Items[167].Flags&4)==0||(w.Items[184].Flags&4)==0)
         throw new InvalidOperationException("Expected free, zero-time ruin #24 without SEA materials: "+Info(s));
     Console.WriteLine($"PASS Macau route with prerequisite #24: {start}->{tick} (+{tick-start}); influence {before}->{force.SeaAreaInfluence[4]}, ruin no fee/no time, treasury {cash}->{gold}; #186/#167/#184 retained and no #178/#185.");
 }
-static void ProbeRefittedMalacca(GameSession s)
+static void ProbeRefittedMalacca(GameSession s,bool ruinCalicut)
 {
     var w=s.World; var fleet=w.Fleets[w.PlayerFleetId]; var force=w.Forces[w.PlayerForceId];
     var ships=fleet.ShipInstanceIds.Where(i=>i!=208).Select(i=>w.Ships[i]).ToArray();
@@ -832,17 +834,17 @@ static void ProbeRefittedMalacca(GameSession s)
     Rest(s); // Same ten-day rest policy as the 14-room comparison.
     uint depart=w.WorldTick;
     Console.WriteLine($"Refitted Gia Dinh rest {inPort}->{depart}, treasury {gold}->{force.TreasuryGold}.");
-    ManualLeg(s,47,"麻六甲",new[]{(31880,9960),(31720,10024),(31400,9832),(31320,9736)},16036,142,147,77,harborManeuver:true);
-    if(depart!=14392||fleet.CurrentTownId!=47||force.TreasuryGold!=109082||ships.Sum(i=>(int)i.SailorCount)!=215||
+    ManualLeg(s,47,"麻六甲",new[]{(31880,9960),(31720,10024),(31400,9832),(31320,9736)},ruinCalicut?15205u:16036u,ruinCalicut?170:142,ruinCalicut?172:147,ruinCalicut?73:77,harborManeuver:true);
+    if(depart!=(ruinCalicut?13561u:14392u)||fleet.CurrentTownId!=47||force.TreasuryGold!=(ruinCalicut?90053u:109082u)||ships.Sum(i=>(int)i.SailorCount)!=215||
        (w.Items[167].Flags&4)==0||(w.Items[184].Flags&4)==0||(w.Items[186].Flags&4)==0)
         throw new InvalidOperationException("Missing expected legal Malacca arrival or retained materials");
     Console.WriteLine($"PASS refitted to Malacca: {depart}->{w.WorldTick}, treasury {force.TreasuryGold}; #24 and #167/#184/#186 retained.");
 }
-static void ContinueRefitIndia(GameSession s)
+static void ContinueRefitIndia(GameSession s,bool ruinCalicut)
 {
     var w=s.World; var fleet=w.Fleets[w.PlayerFleetId]; var force=w.Forces[w.PlayerForceId];
     uint start=w.WorldTick,gold=force.TreasuryGold;
-    if(fleet.CurrentTownId!=47||start!=16036||gold!=109082||fleet.Fatigue!=77||
+    if(fleet.CurrentTownId!=47||start!=(ruinCalicut?15205u:16036u)||gold!=(ruinCalicut?90053u:109082u)||fleet.Fatigue!=(ruinCalicut?73:77)||
        (w.RuinStates[24]&1)==0||force.SeaAreaInfluence[4]!=40)
         throw new InvalidOperationException("Missing the actual refitted Malacca state: "+Info(s));
     int scans=s.EventScans.Count;
@@ -864,8 +866,8 @@ static void ContinueRefitIndia(GameSession s)
     RestIfHigh();
     ManualLeg(s,44,"錫蘭",new[]{(30856,9352),(29160,9352),(28856,9384),(28856,9256)},0,0,0,0,harborManeuver:true);
     RestIfHigh();
-    ManualLeg(s,42,"卡利亥特",new[]{(28456,9144),(28440,8853)},17343,835,837,5,harborManeuver:true);
-    if(w.WorldTick!=17343||force.TreasuryGold!=106964||fleet.ShipInstanceIds.Where(i=>i!=208).Sum(i=>w.Ships[i].SailorCount)!=215||
+    ManualLeg(s,42,"卡利亥特",new[]{(28456,9144),(28440,8853)},ruinCalicut?16509u:17343u,ruinCalicut?857:835,ruinCalicut?857:837,ruinCalicut?4:5,harborManeuver:true);
+    if(w.WorldTick!=(ruinCalicut?16509u:17343u)||force.TreasuryGold!=(ruinCalicut?98146u:106964u)||(ruinCalicut&&((w.RuinStates[16]&1)==0||(w.RuinStates[24]&1)==0))||fleet.ShipInstanceIds.Where(i=>i!=208).Sum(i=>w.Ships[i].SailorCount)!=215||
        (w.Items[167].Flags&4)==0||(w.Items[184].Flags&4)==0||(w.Items[186].Flags&4)==0||
        !s.PlayedEvents.Contains(224)||s.PlayedEvents.Contains(225)||w.Persons[37].ForceId==w.PlayerForceId)
         throw new InvalidOperationException("Wrong carried materials or Indian story/crew after return: "+Info(s));
@@ -899,7 +901,7 @@ static void ProbeMalaccaStop(GameSession s)
     }
     throw new InvalidOperationException("Fixed departure unexpectedly reached Malacca: "+Info(s));
 }
-static void ReachEastAfrica(GameSession s,bool eastGeorge,bool eastAlex,bool detour=false,bool saoTome=false,bool recoverCanary=false,bool earlyE225Alex=false,bool earlyE225Rest=false)
+static void ReachEastAfrica(GameSession s,bool eastGeorge,bool eastAlex,bool detour=false,bool saoTome=false,bool recoverCanary=false,bool earlyE225Alex=false,bool earlyE225Rest=false,bool ruinGeorge=false)
 {
     var w=s.World;
     var force=w.Forces[w.PlayerForceId];
@@ -931,7 +933,7 @@ static void ReachEastAfrica(GameSession s,bool eastGeorge,bool eastAlex,bool det
     if(w.Fleets[w.PlayerFleetId].Fatigue>=32)Rest(s);
     if(saoTome||earlyE225Rest)
     {
-        if((saoTome&&w.WorldTick!=20594)||w.Fleets[w.PlayerFleetId].CurrentTownId!=33)
+        if((saoTome&&w.WorldTick!=(ruinGeorge?19821u:20594u))||w.Fleets[w.PlayerFleetId].CurrentTownId!=33)
             throw new InvalidOperationException("Sao Tome candidate must share the direct experiment's arrival in Luanda.");
         ManualLeg(s,73,"聖多美",new[]{(20744,9976)},0,0,0,0,harborManeuver:true);
         Console.WriteLine($"Sao Tome actual intermediate dock at {w.WorldTick}, cash {force.TreasuryGold}; fill through its public pier before next segment.");
@@ -941,6 +943,17 @@ static void ReachEastAfrica(GameSession s,bool eastGeorge,bool eastAlex,bool det
     if(!s.PlayedEvents.Contains(107)||!s.PlayedEvents.Contains(117)||(w.Items[176].Flags&4)==0)
         throw new InvalidOperationException($"Eastern crossover expected #176 in Saint George: {Info(s)}");
     Console.WriteLine($"East first also acquired Saint George #176 at {w.WorldTick}, treasury {force.TreasuryGold}; retained Indian chain.");
+    if(ruinGeorge)
+    {
+        var f=w.Fleets[w.PlayerFleetId];
+        var ships=f.ShipInstanceIds.Where(id=>id!=208).Select(id=>w.Ships[id]).ToArray();
+        if(w.WorldTick!=21695||force.TreasuryGold!=92675||f.CurrentTownId!=29||f.Fatigue!=48||
+           ships.Sum(x=>x.SailorCount)!=215||ships.Sum(x=>x.Water)!=449||ships.Sum(x=>x.Food)!=448||
+           !new[]{16,24,11}.All(id=>(w.RuinStates[id]&1)!=0)||
+           !new[]{167,176,184,186}.All(id=>(w.Items[id].Flags&4)!=0))
+            throw new InvalidOperationException("Expected same-world new material without splicing or lost progress.");
+        Console.WriteLine("PASS Saint George from true Calicut with #16: four materials, three ruins, unchanged crew, no true proof claimed.");
+    }
     if(eastAlex)ReachCanary(s,true,true,true,false,true,true,eastCase:true,eastDetour:detour,saoTome:saoTome,recoverCanary:recoverCanary,earlyE225Alex:earlyE225Alex);
 
 }
