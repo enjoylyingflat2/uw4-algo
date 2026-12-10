@@ -1527,6 +1527,34 @@ WestHop(0,"倫敦",new[]{(20936,3992),(20472,3992),(20136,4280)}); Do(new EnterF
         Do(new EnterFacility(11));
         Need(Have(187)&&s.PlayedEvents.Contains(121)&&Five(),"New World half-material and same five previous proofs");
         Console.WriteLine($"PEACE #187 t{w.WorldTick}: #173={Have(173)} E97={s.PlayedEvents.Contains(97)} E121={s.PlayedEvents.Contains(121)} E88={s.PlayedEvents.Contains(88)} #180={Have(180)} E223={s.PlayedEvents.Contains(223)}, five={Five()}");
+        if(args.Contains("--east-return"))AtlanticReturn();
+    }
+
+    void AtlanticReturn()
+    {
+        void State(string label)
+        {
+            Need(new[]{192,193,194,196,197}.All(Have)&&s.PlayedEvents.Contains(223)&&Have(187),"retains five proofs and E223/#187");
+            var live=fleet.ShipInstanceIds.Where(x=>x!=208).Select(i=>w.Ships[i]);
+            Console.WriteLine($"EAST RETURN {label} t{w.WorldTick} {fleet.PosX}/{fleet.PosY} dock {fleet.CurrentTownId} " + string.Join("|",live.Select(x=>$"{x.Durability}/{x.SailorCount}/{x.Water}/{x.Food}")));
+        }
+        void Service()
+        {
+            Do(new EnterFacility(2));while(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId is 947 or 99)Answer(s.Pending.MsgId==947);
+            if(s.Pending.Screen==ScreenId.ShipyardMenu)Do(new SelectShipyardMenu(5));
+            RestoreEnergy();
+        }
+        State("Veracruz");
+        if(s.Pending.Screen!=ScreenId.TownSceneView)
+        {
+            Console.WriteLine($"EAST initial screen {s.Pending.Screen} {s.Pending.Kind}");
+        }
+        WestHop(61,"哈瓦那",new[]{(9320,7816),(9464,7752),(10840,7400),(10856,7416)});
+        Service();State("Havana rested");
+        WestHop(63,"聖約翰",new[]{(10864,7408),(10872,7400),(11448,7400),(12648,7912),(12656,7920),(12664,7928)});
+        RestoreEnergy();State("St John rested");
+        Hop(11,"里斯本",new[]{(12680,7864),(12776,7752),(16816,5656),(16880,5656),(16880,5688),(16880,5656),(16936,5608),(17064,5592),(18912,5752),(19016,5752)},maneuver:true,maxTicks:14000,azores:true);
+        State("Lisbon arrived");
     }
 
     void PrepAlex()
