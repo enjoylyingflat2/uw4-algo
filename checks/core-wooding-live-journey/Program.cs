@@ -1,0 +1,129 @@
+using Uw4.Bot.Harness;
+using Uw4.Core;
+using Uw4.Core.Flow;
+using Uw4.Core.Persistence;
+
+var data=BotSession.GameData.Load(args[0]);
+var s=GameSession.StartAtTitle(data.Texts,GameOptions.Original,new MemorySaveSlotStore(),new FileWorldSource(data.SavesDir),data.Library);
+Do(new ChooseMenuItem(1));Do(new ChooseMenuItem(5));Do(new ChooseMenuItem(0));
+var w=s.World;
+var fleet=w.Fleets[w.PlayerFleetId];
+var gold=w.Forces[w.PlayerForceId];
+var ships=fleet.ShipInstanceIds.Where(i=>i!=208).Select(i=>w.Ships[i]).ToArray();
+Do(new OpenCrewAlloc());
+int[] crew={71,80,64};
+for(int i=0;i<crew.Length;i++)Do(new AdjustCrewAlloc(i,crew[i]));
+Do(new ConfirmCrewAlloc());Yes();
+Need(s.PlayedEvents.Contains(37)&&ships.Select(x=>(int)x.SailorCount).SequenceEqual(crew),"opening");
+
+Do(new EnterFacility(2));
+if(s.Pending.Screen==ScreenId.EventChoiceMenu)
+    Do(new ChooseMenuItem(s.Pending.MenuOptions!.Single(x=>x.Enabled&&x.Text=="不，夠了。").Index));
+Do(new SelectShipyardMenu(3));Do(new SelectShipSlot(0));
+foreach(int slot in new[]{9,10,11,16,17})for(int i=0;i<3;i++)Do(new RemodelAction(slot));
+Do(new ConfirmRemodel());Do(new SelectShipSlot(-1));Do(new LeaveFacility());
+Need(ships.Sum(x=>x.RoomTypes.Count(r=>r==9))==14,"supply rooms");
+
+Do(new EnterFacility(3));
+if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==54)Yes();
+if(s.Pending.Screen==ScreenId.TownSceneView){Do(new EnterFacility(3));if(s.Pending.MsgId==54)Yes();}
+Hop(41,"荷姆",new[]{(25928,7112),(26200,7112),(26264,7000)},fromPier:true,radius:12);
+Need(s.PlayedEvents.Contains(38)&&Have(189),"Hormuz E38");
+Log("Hormuz E38 #189");
+Hop(40,"馬斯喀特",new[]{(26344,7176),(26520,7368)});
+Hop(43,"哥亞",new[]{(26744,7400),(28248,8424)});
+Do(new EnterFacility(3));
+Need(s.PlayedEvents.Contains(243),"Goa E243");Log("Goa E243");
+if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==54)Yes();
+if(s.Pending.Screen==ScreenId.PierMenu)Do(new SelectPierMenu(3));
+Invest(7,new[]{(0,20),(1,20),(1,16)});
+Hop(42,"卡利亥特",new[]{(28248,8728),(28440,8853)});
+Invest(6,new[]{(0,20),(1,15)});
+Need(s.PlayedEvents.Contains(100),"Calicut E100");Log("Calicut E100");
+
+Hop(44,"錫蘭",new[]{(28456,9144),(28856,9256)});
+Hop(78,"馬德拉斯",new[]{(28728,9144),(28968,8728),(28936,8504)});
+Hop(79,"馬斯利巴丹",new[]{(29160,8200),(29160,8136)});
+Need(s.PlayedEvents.Contains(102),"Masulipatnam E102");
+if(s.Pending.Screen==ScreenId.PlazaMenu)Do(new LeaveFacility());
+Hop(45,"加爾各答",new[]{(29672,7816),(29768,7592)});
+Do(new EnterFacility(4));Need(s.PlayedEvents.Contains(197)&&s.Pending.Kind==PendingKind.Menu,"Calcutta E197");
+Do(new ChooseMenuItem(2));Log("Calcutta E197");
+Do(new EnterFacility(8));Do(new SelectInnMenu(1));Do(new SelectInnDaysMenu(1));
+while(s.Pending.Kind==PendingKind.YesNo)Answer(s.Pending.MsgId!=99);
+Do(new SelectInnMenu(2));
+Hop(79,"馬斯利巴丹",new[]{(29672,7816),(29160,8136)});
+Hop(78,"馬德拉斯",new[]{(29160,8200),(28936,8504)});
+Do(new EnterFacility(8));Need(Have(167)&&s.PlayedEvents.Contains(198),"Madras grants #167");Log("Madras E198 #167");
+if(s.Pending.Screen==ScreenId.InnMenu)Do(new SelectInnMenu(2));
+Hop(42,"卡利亥特",new[]{(28968,8728),(28728,9144),(28456,9144),(28440,8853)});
+for(int i=0;i<2&&s.Pending.Screen==ScreenId.TownSceneView&&(!s.PlayedEvents.Contains(224)||!Have(184));i++)Do(new EnterFacility(11));
+Need(s.PlayedEvents.Contains(224)&&s.PlayedEvents.Contains(118)&&Have(184),"Calicut E224 and #184");Log("Calicut E224 #184");
+Hop(44,"錫蘭",new[]{(28456,9144),(28856,9256)});
+Hop(80,"阿鎮",new[]{(28856,9384),(29160,9352),(30856,9352),(30792,9400)},maneuver:true);
+Hop(47,"麻六甲",new[]{(30856,9352),(31224,9720),(31320,9736)},maneuver:true);
+Need(Have(167)&&Have(184)&&s.PlayedEvents.Contains(243),"Malacca opening goals");
+Log("Malacca reached");
+
+bool Have(int id)=>(w.Items[id].Flags&4)!=0;
+void Need(bool condition,string tag)
+{if(!condition)throw new InvalidOperationException($"{tag}: t{s.World.WorldTick}, {s.Pending.Screen}/{s.Pending.Kind}/{s.Pending.MsgId} {s.Pending.Text}");}
+void Do(PlayerAction a)
+{
+    var result=s.Submit(a);Need(result.Accepted,$"{a} {result.Reason}");
+    for(int n=0;s.Pending.Kind==PendingKind.EventDialog;n++)
+        Need(n<300&&s.Submit(new AdvanceDialog()).Accepted,"advance dialogue");
+}
+void Answer(bool yes)
+{
+    Need(s.Pending.Kind==PendingKind.YesNo&&s.AnswerYesNo(yes).Accepted,"answer");
+    for(int n=0;s.Pending.Kind==PendingKind.EventDialog;n++)
+        Need(n<300&&s.Submit(new AdvanceDialog()).Accepted,"advance dialogue");
+}
+void Yes()=>Answer(true);
+void Log(string label)=>Console.WriteLine($"{label}: t{w.WorldTick}, {gold.TreasuryGold} gold, crew {ships.Sum(x=>x.SailorCount)}, water/food {ships.Sum(x=>x.Water)}/{ships.Sum(x=>x.Food)}, fatigue {fleet.Fatigue}");
+void Invest(int facility,(int menu,int bags)[] moves)
+{
+    Do(new EnterFacility(facility));
+    foreach(var (menu,bags) in moves)
+    {
+        Do(new ChooseMenuItem(menu));
+        int cost=s.Pending.Step*bags;
+        Need(s.Pending.Kind==PendingKind.Amount&&cost>0&&cost<=s.Pending.MaxAmount&&gold.TreasuryGold>=cost,"live investment quote");
+        Do(new CommercialInvest(cost));
+        if(s.Pending.MsgId==99&&s.Pending.Kind==PendingKind.YesNo)Answer(false);
+    }
+    Do(new ChooseMenuItem(7));
+}
+void Hop(int id,string name,(int X,int Y)[] path,bool maneuver=false,bool fromPier=false,int radius=8)
+{
+    if(!fromPier){Do(new EnterFacility(3));if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==54)Yes();}
+    Need(s.Pending.Screen==ScreenId.PierMenu,"pier ready");
+    Do(new SelectPierMenu(0));Do(new SelectDepartMenu(0));
+    int idx=0;
+    for(int n=0;n<2200;n++)
+    {
+        var v=s.Screen.Ocean;
+        Need(v!=null&&v.Water>0&&v.Food>0,$"cannot continue to {name}");
+        var o=v!; var p=path[idx];
+        if(idx<path.Length-1&&Math.Abs(p.X-o.FleetX)<=radius&&Math.Abs(p.Y-o.FleetY)<=radius)p=path[++idx];
+        int heading=(int)Math.Round(Math.Atan2(p.X-o.FleetX,-(p.Y-o.FleetY))*128/Math.PI)&255;
+        bool turning=maneuver&&Math.Abs(Signed(heading-o.Heading))>=12;
+        if(maneuver&&o.HalfSail!=turning)Do(new ToggleHalfSail(turning));
+        int trim=turning?64:Math.Clamp(Signed(o.WindAngle-heading)/2,-40,40)/4*4;
+        int sail=Signed(o.SailAngle);
+        if(sail!=trim)Do(new TurnSail(sail>trim?-4:4));
+        Do(new SailStep(1,Heading:heading));
+        if(s.Pending.Kind!=PendingKind.YesNo)continue;
+        if(s.Pending.Text?.Contains(name,StringComparison.Ordinal)==true)
+        {
+            Yes();Need(fleet.CurrentTownId==id&&(fleet.NavigationFlags&8)==0,"named berth");
+            Log(name);return;
+        }
+        if(s.Pending.MsgId==99||s.Pending.MsgId is >=70 and <=76||id==41&&s.Pending.Text?.Contains("巴斯拉")==true)
+        {Answer(false);continue;}
+        Need(false,"unexpected arrival prompt");
+    }
+    Need(false,$"no arrival {name}");
+}
+static int Signed(int x)=>((x+128)&255)-128;
