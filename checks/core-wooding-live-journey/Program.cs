@@ -584,6 +584,29 @@ void WestAfterProof()
     }
     Need(w.Persons[37].ForceId==w.PlayerForceId&&Have(175)&&s.PlayedEvents.Contains(254),"Alexandria #37/#175");
     Log("Alexandria #37 and #175; #166 held for Indian Ocean");
+    if(args.Contains("--west-london"))
+    {
+        WestHop(17,"西拉庫薩",new[]{(23368,6336),(23160,6280),(21864,6280),(21768,6144),(21736,5880),(21704,5880)});
+        WestHop(28,"突尼斯",new[]{(21736,5880),(21656,5976),(21320,5848),(21144,5880)});
+        WestHop(27,"阿爾及爾",new[]{(21160,5784),(20456,5800),(20328,5896)});
+        WestHop(12,"休達",new[]{(19384,6040)});
+        WestHop(11,"里斯本",new[]{(18952,5912),(18952,5800),(19016,5752)});
+        WestHop(4,"南特",new[]{(18888,5768),(18888,5144),(19864,4936)});
+        WestHop(0,"倫敦",new[]{(19448,4696),(19448,4488),(19768,4456),(20056,4408),(20216,4280),(20136,4280)});
+        Do(new EnterFacility(11));
+        Console.WriteLine($"London: E115 {s.PlayedEvents.Contains(115)}, #174 {Have(174)}, #162 home {w.Items[162].HomeTownId}/flags {w.Items[162].Flags}; " + string.Join("|",s.DialogLog.TakeLast(5).Select(x=>x.Text)));
+        if(args.Contains("--west-atlantic"))
+        {
+            WestHop(1,"布利斯特",new[]{(20216,4280),(20056,4408),(19352,4472),(19352,4296),(19624,4312)});
+            RestoreEnergy();
+            Hop(61,"哈瓦那",new[]{(19352,4296),(16880,5688),(16816,5680),(11560,7160),(11288,7160),(10856,7416)},maneuver:true,maxTicks:8400,azores:true);
+            Log("Atlantic crossing to Havana: retains #196/#186/#166/#175");
+            WestHop(65,"委拉克路斯",new[]{(10536,7352),(10104,7368),(9304,7832)});
+            Do(new EnterFacility(11));
+            Console.WriteLine($"Veracruz: E121 {s.PlayedEvents.Contains(121)}, #187 {Have(187)}, #173 home {w.Items[173].HomeTownId}/flags {w.Items[173].Flags}; " + string.Join("|",s.DialogLog.TakeLast(4).Select(x=>x.Text)));
+        }
+
+    }
     void PrepAlex()
     {
         if(s.PlayedEvents.Contains(253))return;
@@ -848,7 +871,7 @@ void Invest(int facility,(int menu,int bags)[] moves)
     }
     Do(new ChooseMenuItem(7));
 }
-void Hop(int id,string name,(int X,int Y)[] path,bool maneuver=false,bool fromPier=false,int radius=8,bool atSea=false,int maxTicks=2200)
+void Hop(int id,string name,(int X,int Y)[] path,bool maneuver=false,bool fromPier=false,int radius=8,bool atSea=false,int maxTicks=2200,bool azores=false)
 {
     if(!atSea)
     {
@@ -876,6 +899,15 @@ void Hop(int id,string name,(int X,int Y)[] path,bool maneuver=false,bool fromPi
         {
             Yes();Need(fleet.CurrentTownId==id&&(fleet.NavigationFlags&8)==0,"named berth");
             Log(name);return;
+        }
+        if(azores&&s.Pending.Text?.Contains("速亞群島",StringComparison.Ordinal)==true)
+        {
+            Yes();Need(s.Pending.Screen==ScreenId.VillageMenu,"Azores public village");
+            Do(new ChooseMenuItem(s.Pending.MenuOptions!.Single(x=>x.Text=="補給").Index));
+            Log("Azores village public refill");
+            Do(new ChooseMenuItem(s.Pending.MenuOptions!.Single(x=>x.Text=="出港").Index));
+            azores=false;if(idx==1)idx++;
+            continue;
         }
         if(s.Pending.MsgId==99||s.Pending.MsgId is >=70 and <=76||id==41&&s.Pending.Text?.Contains("巴斯拉")==true)
         {Answer(false);continue;}
