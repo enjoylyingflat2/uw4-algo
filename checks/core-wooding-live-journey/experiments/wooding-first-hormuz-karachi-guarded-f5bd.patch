@@ -1,0 +1,33 @@
+# f5bde6b full original replay comparison; add --india-first-hormuz-direct-karachi to the verified fastest replay opt-in.
+# True E225 already fulfilled; first Hormuz t169340, Karachi active but not discovered. Manual chart route, no forced berth.
+# Actual Aziza in lane; stopped before encounter at t170397, d136, no Karachi arrival/E226 or finish. Do not claim 1,888 hypothetical saved.
+# Runtime SHA256 c50b77ae74485a9d718144b5389f9330b95314b86abf3dfe96fd86b16c8c61be.
+--- a/Program.cs
++++ b/Program.cs
+@@ -2164,13 +2164,15 @@
+             if(east)
+             {
+                 Bridge(41,"荷姆",new[]{(25928,7112),(26200,7112),(26264,7000)});
+-                bool directKarachi=Have(158)&&!Have(195)&&args.Contains("--india-hormuz-direct-karachi");
++                bool firstDirect=!Have(158)&&!Have(195)&&s.PlayedEvents.Contains(225)&&args.Contains("--india-first-hormuz-direct-karachi");
++                bool directKarachi=firstDirect||Have(158)&&!Have(195)&&args.Contains("--india-hormuz-direct-karachi");
+                 if(!directKarachi) Bridge(40,"馬斯喀特",new[]{(26344,7176),(26520,7368)});
+                 if(directKarachi)
+                 {
+                     var town=w.Towns[77]; var owner=town.ForceShares[0];
+                     bool fromActualHormuz=fleet.CurrentTownId==41&&(fleet.NavigationFlags&8)==0;
+-                    Need(fromActualHormuz&&(town.TownFlags&3)==3,"direct Karachi: actual known public berth");
++                    Console.WriteLine($"FIRST-DIRECT public berth t{w.WorldTick}, first {firstDirect}, known {(town.TownFlags&2)!=0}, active {(town.TownFlags&1)!=0}");
++                    Need(fromActualHormuz&&(firstDirect?(town.TownFlags&1)!=0:(town.TownFlags&3)==3),"direct Karachi: active destination and actual Hormuz berth");
+                     Need(owner.SharePercent<100||owner.ForceId>=24||w.Forces[Math.Min(owner.ForceId,w.PlayerForceId)].DiplomaticStates[Math.Max(owner.ForceId,w.PlayerForceId)]!=2,"direct Karachi: no war monopoly");
+                     Console.WriteLine($"INDIA DIRECT Karachi t{w.WorldTick} #77 share {string.Join("|",town.ForceShares.Select(q=>$"{q.ForceId}:{q.SharePercent}"))} ships {string.Join("|",fleet.ShipInstanceIds.Where(i=>i!=208).Select(i=>$"{i}:{w.Ships[i].SailorCount}/{w.Ships[i].Water}/{w.Ships[i].Food}"))}");
+                     Hop(77,"喀拉蚩",new[]{(26344,7176),(26744,7272),(27824,7744),(27880,7704)},maneuver:true,maxTicks:1500);
+@@ -7116,7 +7118,7 @@
+           }
+         }
+ 
+-        if(fiveIndiaActive&&id==77&&args.Contains("--india-hormuz-direct-karachi")&&Have(158)&&!Have(195)&&fleet.CurrentTownId==41)
++        if(fiveIndiaActive&&id==77&&!Have(195)&&fleet.CurrentTownId==41&&(Have(158)&&args.Contains("--india-hormuz-direct-karachi")||!Have(158)&&s.PlayedEvents.Contains(225)&&args.Contains("--india-first-hormuz-direct-karachi")))
+         {
+             Need(s.Pending.Screen!=ScreenId.NavalBattleView,"direct Karachi unexpectedly into battle; no attack");
+             if(s.Pending.Screen==ScreenId.OceanSceneView)
