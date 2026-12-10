@@ -3198,7 +3198,7 @@ void RetreatIndia()
     ships=fleet.ShipInstanceIds.Where(i=>i!=208).Select(i=>w.Ships[i]).ToArray();
     Console.WriteLine($"INDIA battle close #182={Have(182)}, E12={s.PlayedEvents.Contains(12)}, results "+string.Join("|",s.EventScans.Where(x=>x.Kind==2).TakeLast(5).Select(x=>$"{x.W2}/{x.W3}")));
 
-    Need(s.Pending.Screen==ScreenId.OceanSceneView&&Have(195)==proofNow&&Have(158)==mapNow&&Have(196)&&Have(197)&&(!fiveIndiaActive||Have(192)&&Have(193)&&Have(194)),"India retreat preserved all actual proofs");
+    Need((s.Pending.Screen==ScreenId.OceanSceneView||args.Contains("--hormuz-coast-rejoin")&&s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId is >=70 and <=76)&&Have(195)==proofNow&&Have(158)==mapNow&&Have(196)&&Have(197)&&(!fiveIndiaActive||Have(192)&&Have(193)&&Have(194)),"India retreat preserved all actual proofs");
     if(s.Screen.Ocean?.Anchored==true)Do(new ToggleAnchor(false));
 }
 
@@ -3514,8 +3514,28 @@ void Hop(int id,string name,(int X,int Y)[] path,bool maneuver=false,bool fromPi
         if(fiveIndiaActive&&s.Pending.Screen==ScreenId.NavalBattleView)
         {
             if(!TryAfricaRetreat())RetreatIndia();
+            if(args.Contains("--hormuz-coast-rejoin")&&s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId is >=70 and <=76)
+            {
+                bool targetBerth=s.Pending.Text?.Contains(name,StringComparison.Ordinal)==true;
+                Answer(targetBerth);
+                if(targetBerth)
+                {
+                    Need(fleet.CurrentTownId==id&&(fleet.NavigationFlags&8)==0&&new[]{192,193,194,196,197}.All(Have),"real expected berth after retreat");
+                    Console.WriteLine($"INDIA expected {name} berth immediately after public retreat t{w.WorldTick}");
+                    return;
+                }
+            }
             Need(s.Pending.Screen==ScreenId.OceanSceneView&&new[]{192,193,194,196,197}.All(Have),"five proofs preserved after genuine encounter");
             if(s.Screen.Ocean?.Anchored==true)Do(new ToggleAnchor(false));
+            if(id==38&&args.Contains("--hormuz-coast-rejoin")&&s.Screen.Ocean is {} rejoin)
+            {
+                Console.WriteLine($"INDIA Hormuz after retreat t{w.WorldTick} {rejoin.FleetX}/{rejoin.FleetY}, W/F{rejoin.Water}/{rejoin.Food}");
+                if(rejoin.FleetX is >25800 and <26125&&rejoin.FleetY<7100)
+                {
+                    Hop(38,name,new[]{(26048,7144),(25928,7144),(25368,6712)},maneuver:true,atSea:true,maxTicks:4200);
+                    return;
+                }
+            }
             continue;
         }
         if(earlyE88SafeSail&&s.Pending.Screen is ScreenId.NavalBattleView or ScreenId.DuelView or ScreenId.BoardingView)return;
