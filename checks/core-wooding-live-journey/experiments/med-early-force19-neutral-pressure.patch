@@ -1,0 +1,32 @@
+# 伍丁 B367 a2668fef：真停戰後 42 日內的受限中立計謀，不是滅國。
+# 先套 med-early-force19-ceasefire.patch；沿用其牙買加分岔／北弧旗標，再加 --med-fast19-small-rumors。
+# 維持中立，在哈瓦那用實際可辦的計謀；未航行、未開戰、未以普通商投壓中立股。
+# t133840 韋拉克路斯敵7已降至0，但敵方遷都聖約翰（#63），三艦均仍活動。
+# t134224 實測餘 #62=10、#63=20、#64=6、#66=14、#70=12；五證/E121保留，無E88。
+# replay log SHA-256: 6a8c4e807f0fdede8dfab0b4fbf022cbc010ddd7c023d5a7abd4a77188fcda17
+--- a/checks/core-wooding-live-journey/Program.cs
++++ b/checks/core-wooding-live-journey/Program.cs
+@@ -4420,15 +4420,20 @@
+     Do(new DeckOp(DeckOpKind.Slot,nav));if(s.Screen.Panel is not DeckPanel hel||hel.HeldPersonId!=21)return;
+     Do(new DeckOp(DeckOpKind.Slot,office));Do(new DeckOp(DeckOpKind.Leave));if(w.FlagshipCabinPersonIds[office]!=21)return;
+     var filed=new Dictionary<int,int>();var beforeCapital=w.Forces[f].CapitalTownId;
+-    var targets=remote||startPort==64?new[]{63,64,65,66,70}:new[]{65,66,70};
++    var targets=quiet?new[]{65,62,64,63,66,70}:new[]{65,63,64,66,70};
++    var ceiling=targets.ToDictionary(i=>i,i=>Math.Min(8,(EnemyShare(i,f)+2)/3+2));
++    var lastHold=Holds();
+     int Pending(int i)=>w.SchemeSlots.Count(q=>q.Kind==8&&q.ForceA==w.PlayerForceId&&q.ForceB==f&&q.TargetTownId==i);
+     for(int d=0;d<(quiet?42:33)&&Dock(safePort)&&Stable()&&w.Forces[f].CapitalTownId!=98&&gold.DiplomaticStates[f] is 0 or 2;d++){
+         supposed=gold.DiplomaticStates[f];
+         var rest=Enumerable.Range(0,w.Towns.Length).Where(i=>EnemyShare(i,f)>0).ToArray();
+         Console.WriteLine($"MED CEASE19 pressure ledger t{w.WorldTick} relation{supposed}, cap {w.Forces[f].CapitalTownId}, holds {Holds()}, fleets {Fleet19()}");
++        if(Holds()!=lastHold){
++            Console.WriteLine("MED CEASE19 actual holding change: "+string.Join("|",s.DialogLog.TakeLast(10).Select(q=>q.Text)));lastHold=Holds();
++        }
+         if(rest.Any(i=>!targets.Contains(i)||EnemyShare(i,f)>(quiet?26:20)))break;
+-        int p=rest.Where(i=>(w.Towns[i].TownFlags&2)!=0&&filed.GetValueOrDefault(i)<(i==beforeCapital?3:quiet?5:4)&&Pending(i)<Math.Min(3,(EnemyShare(i,f)+1)/2))
+-                   .OrderBy(i=>filed.GetValueOrDefault(i)).ThenBy(i=>i==beforeCapital?0:1).FirstOrDefault(-1);
++        int p=rest.Where(i=>(w.Towns[i].TownFlags&2)!=0&&filed.GetValueOrDefault(i)<ceiling[i]&&Pending(i)<Math.Min(3,(EnemyShare(i,f)+1)/2))
++                   .OrderBy(i=>filed.GetValueOrDefault(i)).ThenBy(i=>Array.IndexOf(targets,i)).FirstOrDefault(-1);
+         bool sent=false;
+         if(p>=0){
+             Do(new EnterFacility(4));if(s.Pending.Screen!=ScreenId.TavernMenu)break;
