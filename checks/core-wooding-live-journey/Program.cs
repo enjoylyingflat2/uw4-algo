@@ -7,7 +7,7 @@ using Uw4.Core;
 using Uw4.Core.Flow;
 using Uw4.Core.Persistence;
 
-bool saekiActive=false; bool fiveIndiaActive=false; bool neutralSaintJohnStage=false; bool earlyE88SafeSail=false; bool earlySelect41=false;
+bool saekiActive=false; bool fiveIndiaActive=false; bool neutralSaintJohnStage=false; bool earlyE88SafeSail=false; bool earlySelect41=false; bool earlyHavanaVacancy=false;
 bool newWorldRetreatActive=false;
 bool newWorldReturning=false;
 var data=BotSession.GameData.Load(args[0]);
@@ -3579,7 +3579,36 @@ void E88Ranged41()
        for(int m=0;s.Pending.Kind==PendingKind.EventDialog;m++)Need(m<350&&s.Submit(new AdvanceDialog()).Accepted,"ranged dialog");
     }
     Console.WriteLine($"EARLY #41 ranged RESULT t{tick}->{w.WorldTick}, {stop}, frames {frames}, min {min:F1}, effective window {broad}, reload resets {fired}, own {hp0}/{c0}, foe initial {e0}, screen {s.Pending.Screen}, new scans "+string.Join("|",s.EventScans.Skip(seen).Where(x=>x.Kind==2).Select(x=>$"{x.W2}/{x.W3}"))+$"; Havana #18 {hav0}->{EnemyShare(61,18)}; #62 now {EnemyShare(62,18)}, #63 now {EnemyShare(63,18)}, capital #18 {w.Forces[18].CapitalTownId}; final "+string.Join("|",s.Screen.NavalBattle?.Ships.Select(x=>$"{x.FleetId}:{x.Durability}/{x.SailorCount}")??[]));
+    if(args.Contains("--e88-early-ranged41-havana")&&s.Pending.Screen==ScreenId.OceanSceneView&&s.EventScans.Skip(seen).Any(x=>x.Kind==2&&x.W2==0)&&EnemyShare(61,18)<100)E88OpenHavana();
 }
+void E88OpenHavana()
+{
+    int Total()=>w.Towns[61].ForceShares.Where(q=>q.ForceId!=26).Sum(q=>(int)q.SharePercent);
+    string Shares()=>string.Join("|",w.Towns[61].ForceShares.Select(q=>$"{q.ForceId}:{q.SharePercent}"));
+    int Active()=>w.Fleets.Count(f=>f.CommanderPersonId<w.Persons.Length&&w.Persons[f.CommanderPersonId].ForceId==18&&(f.NavigationFlags&1)==0);
+    Console.WriteLine($"EARLY E88 Havana opening sea state t{w.WorldTick}, xy {fleet.PosX}/{fleet.PosY}, town {Total()} {Shares()}, floor {Active()}, real cap {w.Forces[18].CapitalTownId}, #41 nav {w.Fleets[41].NavigationFlags}");
+    if(Total()>=100||gold.DiplomaticStates[19]!=0||gold.DiplomaticStates[18]!=2)return;
+    if(s.Screen.Ocean?.Anchored==true)Do(new ToggleAnchor(false));
+    earlyE88SafeSail=true;earlyHavanaVacancy=true;
+    try {Hop(61,"哈瓦那",new[]{(11464,7416),(11080,7384),(10872,7400),(10856,7416)},maneuver:true,atSea:true,maxTicks:2000);}
+    finally {earlyE88SafeSail=false;earlyHavanaVacancy=false;}
+    Console.WriteLine($"EARLY E88 Havana opening actual arrival t{w.WorldTick}, xy {fleet.PosX}/{fleet.PosY}, {s.Pending.Screen}, berth {fleet.CurrentTownId}/{fleet.NavigationFlags}, town {Total()} {Shares()}, floor {Active()}, real cap {w.Forces[18].CapitalTownId}");
+    if(fleet.CurrentTownId!=61||(fleet.NavigationFlags&8)!=0||s.Pending.Screen!=ScreenId.TownSceneView)return;
+    if(EnemyShare(61,w.PlayerForceId)==0&&Total()<100&&w.Towns[61].ForceShares.Any(q=>q.ForceId==26)){
+       Do(new EnterFacility(7));
+       if(s.Pending.Screen==ScreenId.PalaceMenu&&s.Pending.MenuOptions?.Any(q=>q.Index==0&&q.Enabled)==true){
+          Do(new ChooseMenuItem(0));
+          if(s.Pending.Kind==PendingKind.Amount)Do(new CommercialInvest(s.Pending.MaxAmount));
+          if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
+       }
+       if(s.Pending.Screen==ScreenId.PalaceMenu)Do(new ChooseMenuItem(7));
+    }
+    Console.WriteLine($"EARLY E88 Havana signed t{w.WorldTick}, shares {Shares()}, floor {Active()}, cap {w.Forces[18].CapitalTownId}");
+    if(s.Pending.Screen==ScreenId.TownSceneView&&EnemyShare(61,w.PlayerForceId)>0)
+       Console.WriteLine($"EARLY E88 Havana actual market {SqueezeEnemyAtPort(61,18,5)}, final {Shares()}, record cap {w.Forces[18].CapitalTownId}, proof {ReadyForE88()}");
+}
+
+
 void Hop(int id,string name,(int X,int Y)[] path,bool maneuver=false,bool fromPier=false,int radius=8,bool atSea=false,int maxTicks=2200,bool azores=false,bool karibib=false)
 {
     if(!atSea)
@@ -3603,6 +3632,13 @@ void Hop(int id,string name,(int X,int Y)[] path,bool maneuver=false,bool fromPi
     int idx=0;
     for(int n=0;n<maxTicks;n++)
     {
+        if(earlyHavanaVacancy&&id==61&&s.Pending.Screen==ScreenId.OceanSceneView&&n%4==0){
+          var port=w.TownStatics[61];
+          if(Math.Max(Math.Abs(fleet.PosX-port.MapX),Math.Abs(fleet.PosY-port.MapY))<220&&EnemyShare(61,18)==100&&EnemyShare(61,w.PlayerForceId)==0){
+             Console.WriteLine($"EARLY E88 Havana reopened was reoccupied, refuse coastal battle t{w.WorldTick}");
+             return;
+          }
+        }
         if(earlySelect41&&id==63&&s.Pending.Screen==ScreenId.OceanSceneView&&n%3==0){
           var f=w.Fleets[41];int d=Math.Max(Math.Abs(f.PosX-fleet.PosX),Math.Abs(f.PosY-fleet.PosY));
           if(d is >=112 and <=175){
@@ -3753,7 +3789,7 @@ void Hop(int id,string name,(int X,int Y)[] path,bool maneuver=false,bool fromPi
         bool turning=maneuver&&Math.Abs(Signed(heading-o.Heading))>=12;
         if(maneuver&&o.HalfSail!=turning)Do(new ToggleHalfSail(turning));
         int trim=turning?64:Math.Clamp(Signed(o.WindAngle-heading)/2,-40,40)/4*4;
-        bool cayenneTrim=id==63&&(neutralSaintJohnStage||(args.Contains("--cayenne-fast-trim")&&Have(193)&&w.WorldTick>=110912&&!s.PlayedEvents.Contains(97)));
+        bool cayenneTrim=earlyHavanaVacancy||id==63&&(neutralSaintJohnStage||(args.Contains("--cayenne-fast-trim")&&Have(193)&&w.WorldTick>=110912&&!s.PlayedEvents.Contains(97)));
         if(!turning&&(cayenneTrim||(fiveIndiaActive&&id is 34 or 36 or 37 or 74 or 75 or 76&&args.Contains("--india-fresh-trim"))))
         {
             var ship=cayenneTrim?w.Ships[fleet.ShipInstanceIds[0]]:ships[0];
