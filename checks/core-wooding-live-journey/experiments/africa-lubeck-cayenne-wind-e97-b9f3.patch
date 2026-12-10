@@ -1,0 +1,56 @@
+# Apply after africa-lubeck-adaptive-cayenne-b9f3.patch; add --africa-lubeck-cayenne-wind-return.
+# Same four actual hulls, same waypoint chain and crew, only existing live-wind
+# solver enabled by real Cayenne own100/area>=1000/five proofs/E223, not old time.
+# Actual Saint John berth t103975, reserves84/100 aggregate (two water0), no extra battle on this leg.
+# Ordinary later commander54 battle t107609->108098, result0. True E97 t108157
+# with five proofs and E223, versus E97 t117952 on the pinned full first-clear
+# baseline (-9795 ticks/204.06 days at this checkpoint only).
+# Real E181/E183/E185. After the inherited separate Saint John five-hull refit,
+# the long Havana leg halted on stores0/16 at t111936 (11073,7403), no E121.
+# SHA-256 12222139765d9023d4c58110958fa86b244b1b07c8a926dcbd9bafb15a2691be.
+--- a/checks/core-wooding-live-journey/Program.cs
++++ b/checks/core-wooding-live-journey/Program.cs
+@@ -10,7 +10,7 @@
+ bool first19Scout=false, first19Approach=false, first19TrujilloExterior=false;
+ bool santoDeclareEast62=false; bool santoResume70=false; int resume70LastX=-1,resume70LastY=-1,resume70Stalled=0,resume70Close=0,resume70OldGap=-1; bool santoFinal67=false; int p67FinalX=-1,p67FinalY=-1,p67FinalStill=0; bool santoProbe67=false; int p67LastX=-1,p67LastY=-1,p67Stalled=0; bool santoBerth66After=false; bool santoProbe64From66=false; int j64LastX=-1,j64LastY=-1,j64Still=0; bool santoNorth65=false; int nn65LastX=-1,nn65LastY=-1,nn65Still=0,nn65PrevDx=-1,nn65PrevDy=-1,nn65Separate=0; bool jRepResumeEast=false; int jamaicaRepairPort=-1,jRepPX=-1,jRepPY=-1,jRepStill=0; bool merida68=false; int mStill=0,mX=-1,mY=-1; bool post64Final43=false; bool post64WetExit=false; bool post64CrossGuard=false; int post64X38=-1,post64Y38=-1,post64Dx38=-1,post64Dy38=-1; bool post64AcceptRegain=false; int truePortAfter23=-1, truePortPX=-1, truePortPY=-1, truePortStall=0; bool postThirdKnownBefore=false, postThirdDiscoverLogged=false; bool santoFirst65=false; int p65Stasis=0,p65PrevX=-1,p65PrevY=-1; bool santoProbe66=false; int p66LastX=-1,p66LastY=-1,p66Stalled=0; bool santoNorth70=false; int north70Progress=0,north70LastX=-1,north70LastY=-1; bool santoEastTip70=false; int eastOldX=-1,eastOldY=-1,eastStasis=0; bool santoSequential19=false; bool santoJuly41Approach=false; int julyPriorX=-1,julyPriorY=-1,julyStaticFrames=0; bool santoHigh62=false,santoObservedWest=false; int santoHighOldX=12296,santoHighOldY=7976,santoLastX=12296,santoLastY=7976,santoPrevX=-1,santoPrevY=-1,santoStasis=0; bool santo22Quiet62=false,santo22ObservedLeave=false; bool santo22Approach=false; bool santoJamaicaLane=false; int laneLastX=-1,laneEastTicks=0; bool santoSide1NextGuard=false; int santoStill=0,santoPriorX=-1,santoPriorY=-1; bool saekiActive=false; bool fiveIndiaActive=false; bool neutralSaintJohnStage=false; bool earlyE88SafeSail=false; bool earlySelect41=false; bool earlyHavanaVacancy=false; bool earlySanJuanWindow=false;
+ bool newWorldRetreatActive=false;
+-bool africaSidePass=false, africaKaribibServiced=false;
++bool africaSidePass=false, africaKaribibServiced=false, africaCayenneWindReturn=false;
+ var africaSeen = new Dictionary<int,(int X,int Y,uint T,double Vx,double Vy)>();
+ bool newWorldReturning=false;
+ var data=BotSession.GameData.Load(args[0]);
+@@ -1735,7 +1735,13 @@
+             Console.WriteLine($"AFRICA ADAPTIVE CAYENNE actual four-hull departure t{w.WorldTick} {Ships()}");
+             Need(s.Pending.Screen==ScreenId.TownSceneView&&ids.All(i=>Math.Min(w.Ships[i].Water,w.Ships[i].Food)>=300),"real per-hull long-leg provisions");
+         }
+-        WestHop(63,"聖約翰",new[]{(14216,9384),(13240,8728),(12744,7984),(12696,7936),(12664,7928)});
++        africaCayenneWindReturn=args.Contains("--africa-lubeck-adaptive-cayenne")&&args.Contains("--africa-lubeck-cayenne-wind-return")&&fleet.CurrentTownId==71&&(fleet.NavigationFlags&8)==0&&EnemyShare(71,w.PlayerForceId)==100&&gold.SeaAreaInfluence[6]>=1000&&Five()&&s.PlayedEvents.Contains(223);
++        try { WestHop(63,"聖約翰",new[]{(14216,9384),(13240,8728),(12744,7984),(12696,7936),(12664,7928)}); }
++        finally{africaCayenneWindReturn=false;}
++        if(args.Contains("--africa-lubeck-cayenne-wind-return")){
++            Need(fleet.CurrentTownId==63&&(fleet.NavigationFlags&8)==0&&s.Pending.Screen==ScreenId.TownSceneView&&Five(),"true Stage-63 return before New World events");
++            Console.WriteLine($"AFRICA CAYENNE trim-only true Saint John at t{w.WorldTick}, five {Five()}, E223 {s.PlayedEvents.Contains(223)}, hulls "+string.Join("|",fleet.ShipInstanceIds.Where(i=>i<100).Select(i=>$"{i}:{w.Ships[i].Durability}/{w.Ships[i].SailorCount}/{w.Ships[i].Water}/{w.Ships[i].Food}")));
++        }
+         WestHop(62,"聖多明尼加",new[]{(12648,7912),(12488,7928),(12344,8040),(12296,7992),(12296,7976)});
+         WestHop(61,"哈瓦那",new[]{(12280,7992),(11976,8088),(11688,7976),(11800,7736),(11224,7432),(10888,7384),(10872,7400),(10856,7416)});
+         var hull=w.Ships[fleet.ShipInstanceIds.First(x=>x!=208)];
+@@ -7459,7 +7465,7 @@
+         bool turning=maneuver&&Math.Abs(Signed(heading-o.Heading))>=12;
+         if(maneuver&&o.HalfSail!=turning)Do(new ToggleHalfSail(turning));
+         int trim=turning?64:Math.Clamp(Signed(o.WindAngle-heading)/2,-40,40)/4*4;
+-        bool cayenneTrim=earlyHavanaVacancy||earlySanJuanWindow||id==63&&(neutralSaintJohnStage||(args.Contains("--cayenne-fast-trim")&&Have(193)&&w.WorldTick>=110912&&!s.PlayedEvents.Contains(97)));
++        bool cayenneTrim=africaCayenneWindReturn||earlyHavanaVacancy||earlySanJuanWindow||id==63&&(neutralSaintJohnStage||(args.Contains("--cayenne-fast-trim")&&Have(193)&&w.WorldTick>=110912&&!s.PlayedEvents.Contains(97)));
+         bool closeCapeTrim=watchCape&&!karibib&&args.Contains("--true198-cape-wind-trim")&&Have(198);
+         if(!turning&&(closeCapeTrim||cayenneTrim||(fiveIndiaActive&&id is 34 or 36 or 37 or 74 or 75 or 76&&args.Contains("--india-fresh-trim"))))
+         {
+@@ -7517,6 +7523,10 @@
+             }
+             continue;
+         }
++        if(africaCayenneWindReturn&&s.Pending.Screen==ScreenId.NavalBattleView){
++            Console.WriteLine($"AFRICA CAYENNE live-wind actual encounter before any fight decision t{w.WorldTick}, position {fleet.PosX}/{fleet.PosY}, underFire {w.UnderFireTownId}, participants "+string.Join("|",s.Screen.NavalBattle?.Ships.Select(h=>$"{h.Side}/{h.FleetId}/{w.Fleets[h.FleetId].CommanderPersonId}/{h.ShipSlot}")??[]));
++            return;
++        }
+         if(africaSidePass&&s.Pending.Screen==ScreenId.NavalBattleView){
+             Console.WriteLine($"AFRICA SIDEPASS active encounter t{w.WorldTick} before any combat input: "+string.Join("|",s.Screen.NavalBattle?.Ships.Select(h=>$"{h.Side}/{h.FleetId}/{w.Fleets[h.FleetId].CommanderPersonId}/{h.ShipSlot}")??[]));
+             return;
