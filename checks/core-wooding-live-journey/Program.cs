@@ -1840,8 +1840,70 @@ WestHop(0,"倫敦",new[]{(20936,3992),(20472,3992),(20136,4280)}); Do(new EnterF
         Bridge(38,"巴斯拉",new[]{(26200,7112),(25928,7112),(25368,6712)});
         Do(new EnterFacility(11));
         Need(s.PlayedEvents.Contains(225),"genuine E225");
+        void PrepIndiaEscorts(int po)
+        {
+            Do(new EnterFacility(2));while(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId is 947 or 99)Answer(s.Pending.MsgId==947);
+            Do(new SelectShipyardMenu(3));Do(new SelectShipSlot(0));
+            var cfg=s.Screen.Remodel!;
+            var live=w.Ships[fleet.ShipInstanceIds[0]];
+            var before=live.EquipmentFlags;
+            Console.WriteLine($"INDIA ESCORT public armor hull UI {cfg.Hull}, flags {before}, double unlocked {cfg.DoubleArmorUnlocked}, sails {string.Join(",",cfg.Sail)}");
+            if((before&4)==0)Do(new RemodelAction(98));else if(cfg.DoubleArmorUnlocked&&(before&8)==0)Do(new RemodelAction(99));
+            foreach(int control in new[]{66,67,68})Do(new RemodelAction(control));
+            if(po==38)
+            {
+                foreach(int slot in new[]{9,10})
+                    for(int j=0;j<4&&s.Screen.Remodel!.Rooms[slot]!=8;j++)Do(new RemodelAction(slot));
+                Need(s.Screen.Remodel!.Rooms.Count(x=>x==8)>=2&&s.Screen.Remodel.Rooms.Count(x=>x==9)>=11,"public defensive flagship retains expedition range");
+            }
+            Do(new ConfirmRemodel());
+            while(s.Pending.Kind==PendingKind.YesNo)Answer(s.Pending.MsgId!=99);
+            if(s.Pending.Screen==ScreenId.ShipSelectView)Do(new SelectShipSlot(-1));
+            Need(s.Pending.Screen==ScreenId.ShipyardMenu,"public armed expedition prep menu");
+            for(int i=0;i<2;i++)
+            {
+                Do(new SelectShipyardMenu(0));Do(new SelectShipyardBuyMenu(0));
+                var rows=s.Screen.ShipSelect!.Rows.Where(x=>x.Enabled).ToArray();
+                Console.WriteLine("INDIA ESCORT escort market "+string.Join("|",rows.Select(x=>$"{x.ShipTypeId}/{x.Name}/{x.PriceText}")));
+                var row=rows.FirstOrDefault(x=>x.ShipTypeId==4)??rows.FirstOrDefault(x=>x.ShipTypeId==29)??rows.First();
+                Do(new SelectShipSlot(row.Index));Yes();Do(new ConfirmShipName($"印度護航{i+1}"));
+                while(s.Pending.Kind==PendingKind.YesNo)Answer(s.Pending.MsgId!=99);
+                if(s.Pending.Screen==ScreenId.ShipyardBuyMenu)Do(new SelectShipyardBuyMenu(2));
+            }
+            if(po==38)
+            {
+                Do(new SelectShipyardMenu(3));
+                for(int i=1;i<=2;i++)
+                {
+                    Do(new SelectShipSlot(i));
+                    var rc=s.Screen.Remodel!.Rooms;
+                    var slots=Enumerable.Range(0,rc.Count).Where(k=>rc[k] is 7 or 10).ToArray();
+                    foreach(int slot in slots.Take(1))for(int j=0;j<4&&s.Screen.Remodel!.Rooms[slot]!=8;j++)Do(new RemodelAction(slot));
+                    foreach(int slot in slots.Skip(1).Take(1))for(int j=0;j<4&&s.Screen.Remodel!.Rooms[slot]!=9;j++)Do(new RemodelAction(slot));
+                    Need(s.Screen.Remodel!.Rooms.Count(x=>x==8)>=1&&s.Screen.Remodel.Rooms.Count(x=>x==9)>=2,"escort enters range with stocked holds and gun deck");
+                    Do(new ConfirmRemodel());while(s.Pending.Kind==PendingKind.YesNo)Answer(s.Pending.MsgId!=99);
+                }
+                Do(new SelectShipSlot(-1));
+            }
+            Do(new SelectShipyardMenu(5));
+            ships=fleet.ShipInstanceIds.Where(i=>i!=208).Select(i=>w.Ships[i]).ToArray();
+            Need(ships.Length==3,"escorts legally activated");
+            Do(new EnterFacility(4));
+            if(s.Pending.Screen==ScreenId.TownSceneView)Do(new EnterFacility(4));
+            Do(new SelectTavernMenu(1));while(s.Pending.Kind==PendingKind.YesNo)Answer(s.Pending.MsgId!=99);
+            Do(new SelectTavernMenu(2));for(int k=0;k<20&&s.Pending.Kind==PendingKind.YesNo;k++)Answer(s.Pending.MsgId!=99&&k<6);
+            var get=s.Screen.CrewAlloc!;
+            var need=get.Rows.Select((r,i)=>Math.Min(r.Capacity,i==0?90:45)).ToArray();
+            Need(get.Target>=need.Sum(),"local escort crews really available");
+            foreach(var op in get.StepsTo(need))Do(op);
+            Do(new ConfirmCrewAlloc());while(s.Pending.Kind==PendingKind.YesNo)Answer(s.Pending.MsgId!=99);
+            Do(new SelectTavernMenu(4));
+            if(po==38)Recover(po);
+            State($"Public escorts prepared at {po}");
+        }
         IndiaLog("INDIA E225 Basra");
         if(args.Contains("--india-stop-e225"))return;
+        if(args.Contains("--india-basra-escorts"))PrepIndiaEscorts(38);
         Console.WriteLine($"E228={s.PlayedEvents.Contains(228)} choice "+string.Join(" / ",(s.Pending.MenuOptions??[]).Select(m=>m.Index+":"+m.Text)));
         if(s.Pending.Screen==ScreenId.EventChoiceMenu)Do(new ChooseMenuItem(0));
         IndiaBetween(true);
@@ -1868,45 +1930,7 @@ WestHop(0,"倫敦",new[]{(20936,3992),(20472,3992),(20136,4280)}); Do(new EnterF
         if(s.Pending.Screen==ScreenId.PierMenu)Do(new SelectPierMenu(3));
         IndiaBetween(true);
         if(s.Pending.Screen==ScreenId.PierMenu)Do(new SelectPierMenu(3));
-        if(args.Contains("--india-calicut-escorts"))
-        {
-            Do(new EnterFacility(2));while(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId is 947 or 99)Answer(s.Pending.MsgId==947);
-            Do(new SelectShipyardMenu(3));Do(new SelectShipSlot(0));
-            var cfg=s.Screen.Remodel!;
-            var live=w.Ships[fleet.ShipInstanceIds[0]];
-            var before=live.EquipmentFlags;
-            Console.WriteLine($"INDIA CALICUT public armor hull UI {cfg.Hull}, flags {before}, double unlocked {cfg.DoubleArmorUnlocked}, sails {string.Join(",",cfg.Sail)}");
-            if((before&4)==0)Do(new RemodelAction(98));else if(cfg.DoubleArmorUnlocked&&(before&8)==0)Do(new RemodelAction(99));
-            foreach(int control in new[]{66,67,68})Do(new RemodelAction(control));
-            Do(new ConfirmRemodel());
-            while(s.Pending.Kind==PendingKind.YesNo)Answer(s.Pending.MsgId!=99);
-            if(s.Pending.Screen==ScreenId.ShipSelectView)Do(new SelectShipSlot(-1));
-            Need(s.Pending.Screen==ScreenId.ShipyardMenu,"public armed expedition prep menu");
-            for(int i=0;i<2;i++)
-            {
-                Do(new SelectShipyardMenu(0));Do(new SelectShipyardBuyMenu(0));
-                var rows=s.Screen.ShipSelect!.Rows.Where(x=>x.Enabled).ToArray();
-                Console.WriteLine("INDIA CALICUT escort market "+string.Join("|",rows.Select(x=>$"{x.ShipTypeId}/{x.Name}/{x.PriceText}")));
-                var row=rows.FirstOrDefault(x=>x.ShipTypeId==4)??rows.FirstOrDefault(x=>x.ShipTypeId==29)??rows.First();
-                Do(new SelectShipSlot(row.Index));Yes();Do(new ConfirmShipName($"印度護航{i+1}"));
-                while(s.Pending.Kind==PendingKind.YesNo)Answer(s.Pending.MsgId!=99);
-                if(s.Pending.Screen==ScreenId.ShipyardBuyMenu)Do(new SelectShipyardBuyMenu(2));
-            }
-            Do(new SelectShipyardMenu(5));
-            ships=fleet.ShipInstanceIds.Where(i=>i!=208).Select(i=>w.Ships[i]).ToArray();
-            Need(ships.Length==3,"escorts legally activated");
-            Do(new EnterFacility(4));
-            if(s.Pending.Screen==ScreenId.TownSceneView)Do(new EnterFacility(4));
-            Do(new SelectTavernMenu(1));while(s.Pending.Kind==PendingKind.YesNo)Answer(s.Pending.MsgId!=99);
-            Do(new SelectTavernMenu(2));for(int k=0;k<20&&s.Pending.Kind==PendingKind.YesNo;k++)Answer(s.Pending.MsgId!=99&&k<6);
-            var get=s.Screen.CrewAlloc!;
-            var need=get.Rows.Select((r,i)=>Math.Min(r.Capacity,i==0?90:45)).ToArray();
-            Need(get.Target>=need.Sum(),"local escort crews really available");
-            foreach(var op in get.StepsTo(need))Do(op);
-            Do(new ConfirmCrewAlloc());while(s.Pending.Kind==PendingKind.YesNo)Answer(s.Pending.MsgId!=99);
-            Do(new SelectTavernMenu(4));
-            State("Calicut public escorts prepared");
-        }
+        if(args.Contains("--india-calicut-escorts")&&fleet.ShipInstanceIds.Count(x=>x!=208)==1)PrepIndiaEscorts(42);
         if(args.Contains("--india-deep-south-after-map"))
             Hop(78,"馬德拉斯",new[]{(28456,9144),(28512,9728),(29024,9824),(29216,9544),(29200,9144),(28968,8728),(28936,8504)},maneuver:true,maxTicks:6500);
         else
@@ -1968,6 +1992,28 @@ WestHop(0,"倫敦",new[]{(20936,3992),(20472,3992),(20136,4280)}); Do(new EnterF
                 Bridge(43,"哥亞",new[]{(28248,8728),(28248,8424)});
                 Bridge(40,"馬斯喀特",new[]{(26744,7400),(26520,7368)});
                 Bridge(41,"荷姆",new[]{(26344,7176),(26264,7000)});
+                if(args.Contains("--adaptive-hormuz-aziza"))
+                {
+                    Recover(41);
+                    (int X,int Y)? last=null;
+                    var corridor=new[]{(26264,7000),(26200,7112),(26064,7112),(25928,7112)};
+                    for(int day=0;day<=7;day++)
+                    {
+                        var az=w.Fleets.FirstOrDefault(f=>f.CommanderPersonId==30&&(f.NavigationFlags&1)==0);
+                        if(az==null){Console.WriteLine("HORMUZ ADAPT no live Aziza squad at berth");break;}
+                        int x=az.PosX,y=az.PosY;
+                        int d=corridor.Min(pt=>Math.Max(Math.Abs(pt.Item1-x),Math.Abs(pt.Item2-y)));
+                        int? prev=last is {} q?corridor.Min(pt=>Math.Max(Math.Abs(pt.Item1-q.X),Math.Abs(pt.Item2-q.Y))):null;
+                        bool clear=d>=410||d>=240&&prev is int dOld&&d-dOld>=90;
+                        Console.WriteLine($"HORMUZ ADAPT t{w.WorldTick} day{day} Aziza {x}/{y} d{d} delta{(prev is int pp?d-pp:0)} clear {clear}");
+                        if(clear)break;
+                        Need(day<7,"bounded Aziza lane wait reached 7 public inn days");
+                        last=(x,y);Do(new EnterFacility(8));Do(new SelectInnMenu(0));
+                        while(s.Pending.Kind==PendingKind.YesNo)Answer(s.Pending.MsgId!=99);
+                        Do(new SelectInnMenu(2));
+                    }
+                    Need(fleet.ShipInstanceIds.Count(x=>x!=208)==3,"keeps all three escort hulls before Gulf entry");
+                }
                 Bridge(38,"巴斯拉",new[]{(26200,7112),(25928,7112),(25368,6712)});
             }
         }
@@ -3654,6 +3700,11 @@ void Hop(int id,string name,(int X,int Y)[] path,bool maneuver=false,bool fromPi
             if(id==38&&args.Contains("--hormuz-coast-rejoin")&&s.Screen.Ocean is {} rejoin)
             {
                 Console.WriteLine($"INDIA Hormuz after retreat t{w.WorldTick} {rejoin.FleetX}/{rejoin.FleetY}, W/F{rejoin.Water}/{rejoin.Food}");
+                if(args.Contains("--adaptive-hormuz-aziza")&&rejoin.FleetX is >25784 and <25924&&rejoin.FleetY<7050)
+                {
+                    Hop(38,name,new[]{(25872,7064),(25784,7016),(25368,6712)},maneuver:true,atSea:true,maxTicks:2600);
+                    return;
+                }
                 if(rejoin.FleetX is >25800 and <26125&&rejoin.FleetY<7100)
                 {
                     Hop(38,name,new[]{(26048,7144),(25928,7144),(25368,6712)},maneuver:true,atSea:true,maxTicks:4200);
