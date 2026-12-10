@@ -1,0 +1,29 @@
+# 29c6531. After africa-lubeck-escante-initial-jamaica-reserve-stop-29c6.patch use --africa-escante-after-real18 --africa-escante-maracaibo-first.
+# Preserve true t119075 #18 extinction, replace Jamaica by west/south route. No new naval battle.
+# t119680 actual #68 berth, t119728 legitimate 1% contract, t119920 four normal buys #19 73->0.
+# Other #19 share remains; no E88/#198/E114. Log SHA256 a505c079b4bb62ede2a01ae73daf32db8b04dc1036c2e691add55933af0ef6a5.
+--- a/Program.cs
++++ b/Program.cs
+@@ -3979,6 +3979,22 @@
+             if(args.Contains("--africa-escante-after-real18")&&Gone()&&Berth(havana)&&Keep()&&Mode(other)==2){
+                if(!Move(office,nav))return;
+                Fill();if(!Berth(havana))return;
++               if(args.Contains("--africa-escante-maracaibo-first")){
++                  const int mara=68;
++                  earlyE88SafeSail=true;earlyHavanaVacancy=true;
++                  try{Hop(mara,"馬拉開波",new[]{(10536,7352),(10520,7704),(10816,8128),(11392,8416),(11936,8464),(12136,8584),(12136,8664),(12104,8728),(12072,8760)},maneuver:true,maxTicks:2200);}
++                  finally{earlyHavanaVacancy=false;earlyE88SafeSail=false;}
++                  Ledger($"Escante real alternate #68 route at {fleet.PosX}/{fleet.PosY}");
++                  if(s.Screen.NavalBattle is {} mv)Console.WriteLine("Escante #68 actual contact "+string.Join("|",mv.Ships.Select(q=>$"{q.Side}/{q.FleetId}/{q.Durability}/{q.SailorCount}")));
++                  if(!Berth(mara)||!Keep()||!Gone()||Mode(other)!=2||Total(mara)>=100||EnemyShare(mara,w.PlayerForceId)>0)return;
++                  GetEmptyShares(mara);
++                  Ledger("Escante #68 normal first contract");
++                  if(s.Pending.Screen==ScreenId.TradeMenu)Do(new SelectTradeMenu(3));
++                  if(!Berth(mara)||!Keep()||Mode(other)!=2||EnemyShare(mara,w.PlayerForceId)<=0)return;
++                  var mk=SqueezeEnemyAtPort(mara,other,5);
++                  if(s.Pending.Screen==ScreenId.TradeMenu)Do(new SelectTradeMenu(3));
++                  Ledger($"Escante #68 actual commercial result {mk}");return;
++               }
+                SafeHop(jamaica,"牙買加",new[]{(10840,7400),(10792,7344),(10688,7312),(10448,7464),(10480,7576),(10776,7832),(11336,8120),(11480,8088),(11480,8024)});
+                Ledger("Escante actual approach to existing Jamaica market");
+                if(!Berth(jamaica)&&args.Contains("--africa-escante-one40")&&s.Pending.Screen==ScreenId.NavalBattleView){
