@@ -1,0 +1,38 @@
+# 0294a3f; apply after Trujillo patrol comparison patches, use the peaceful Jamaica re-declaration flags plus --africa-escante-jamaica-direct66 (do not add later #70 plan/combat flags).
+# From true Jamaica clear t122660 skip Trujillo. Real Merida pure port fight, 0 mobile enemies, t123894->124553, true berth t124607.
+# Five ordinary trades t124847 #66 88->0. Actual #19 remaining only Veracruz100 and Trujillo22. No new fleet fight, no E88/E114 yet.
+# Output SHA256 55e691e38309f63e7a594489498ffe33c06df84367a12ba275c48cda28964e65.
+--- a/Program.cs
++++ b/Program.cs
+@@ -4159,6 +4159,31 @@
+                                Ledger($"Escante Jamaica redeclared governor market t{bt}->{w.WorldTick}, spend {spend}, enemy {prev}->{EnemyShare(jamaica,other)}");
+                                if(!Berth(jamaica)||!Keep()||Mode(other)!=2||EnemyShare(jamaica,other)>=prev)return;
+                             }
++                            if(args.Contains("--africa-escante-jamaica-direct66")&&Berth(jamaica)&&Keep()&&Gone()&&Mode(other)==2&&EnemyShare(jamaica,other)==0){
++                               const int mdj=66;
++                               Fill();if(!Berth(jamaica))return;
++                               earlyE88SafeSail=true;earlyHavanaVacancy=true;escanteMeridaLiveGuard=true;
++                               try{Hop(mdj,"美利達",new[]{(11432,8104),(10696,7624),(10168,7528),(10170,7549),(10080,7599),(10072,7608)},maneuver:true,maxTicks:1400);}
++                               finally{earlyE88SafeSail=false;earlyHavanaVacancy=false;escanteMeridaLiveGuard=false;}
++                               Ledger($"Escante true Jamaica-direct Merida approach at {fleet.PosX}/{fleet.PosY}, under fire {w.UnderFireTownId}");
++                               if(s.Screen.NavalBattle is {} jm)Console.WriteLine("Escante direct Merida combat "+string.Join("|",jm.Ships.Select(q=>$"{q.Side}/{q.FleetId}/{q.Durability}/{q.SailorCount}")));
++                               if(s.Pending.Screen==ScreenId.NavalBattleView&&w.UnderFireTownId==mdj&&s.Screen.NavalBattle?.Ships.Any(q=>q.Side is 2 or 3)==false&&Keep()&&Gone()&&Mode(other)==2){
++                                  E88SantoSiege(mdj,other,maxFrames:2400,scopedGuard:()=>Gone()&&Keep()&&Mode(other)==2);
++                                  Ledger("Escante Jamaica-direct Merida true isolated port result");
++                                  if(s.Pending.Screen==ScreenId.OceanSceneView&&EnemyShare(mdj,w.PlayerForceId)>0){
++                                     if(s.Screen.Ocean?.Anchored==true)Do(new ToggleAnchor(false));
++                                     earlyE88SafeSail=true;earlyHavanaVacancy=true;
++                                     try{Hop(mdj,"美利達",new[]{(10088,7592),(10072,7608)},maneuver:true,atSea:true,maxTicks:410);}
++                                     finally{earlyE88SafeSail=false;earlyHavanaVacancy=false;}
++                                  }
++                               }
++                               if(!Berth(mdj)||!Keep()||!Gone()||Mode(other)!=2)return;
++                               if(Total(mdj)<100&&EnemyShare(mdj,w.PlayerForceId)==0)GetEmptyShares(mdj);
++                               if(!Berth(mdj)||EnemyShare(mdj,w.PlayerForceId)<=0)return;
++                               var direct=SqueezeEnemyAtPort(mdj,other,5);
++                               if(s.Pending.Screen==ScreenId.TradeMenu)Do(new SelectTradeMenu(3));
++                               Ledger($"Escante Jamaica-direct Merida actual market {direct}");return;
++                            }
+                             if(args.Contains("--africa-escante-jamaica-70-after-peace")&&Berth(jamaica)&&Keep()&&Gone()&&Mode(other)==2&&EnemyShare(jamaica,other)==0){
+                                Fill();if(!Berth(jamaica))return;
+                                earlyE88SafeSail=true;earlyHavanaVacancy=true;escanteJamaica70Guard=true;
