@@ -1,0 +1,127 @@
+--- a/checks/core-wooding-live-journey/Program.cs
++++ b/checks/core-wooding-live-journey/Program.cs
+@@ -1466,5 +1466,6 @@
+             var town=w.Towns[71]; uint start=w.WorldTick, cash=gold.TreasuryGold;
+             int invest=0, wait=0; long paid=0;
+-            Need(start==106880 && Five() && s.PlayedEvents.Contains(223),"same verified Cayenne prefix, five proofs + E223");
++            bool adaptiveCayenne=args.Contains("--med-65-adaptive-cayenne");
++            Need((start==106880 || adaptiveCayenne && fleet.CurrentTownId==71 && (fleet.NavigationFlags&8)==0 && EnemyShare(71,w.PlayerForceId)==100) && Five() && s.PlayedEvents.Contains(223),"actual Cayenne berth/full stake, five proofs + E223");
+             void State(string label) => Console.WriteLine($"CAYENNE EARLY {label} t{w.WorldTick} NW {gold.SeaAreaInfluence[6]}, E/M {town.EconomyDev}/{town.MilitaryDev}, pools {town.EconomyInvestAccum}/{town.MilitaryInvestAccum}, investDays {invest}, lodgingDays {wait}, paid {paid}, treasury {gold.TreasuryGold}");
+             void Pay(bool e,int n) {
+@@ -1501,15 +1502,32 @@
+                 return Math.Min(9999,value);
+             }
+-            State("start");
+-            Pay(true,4); Pay(false,4); State("pre-month1"); WaitUntil(107952); State("month1");
+-            Pay(true,6); Pay(false,8); State("pre-month2"); WaitUntil(109440); State("month2");
+-            int e=town.EconomyDev,m=town.MilitaryDev,inf=gold.SeaAreaInfluence[6];
+-            var last = (from a in Enumerable.Range(0,31) from b in Enumerable.Range(0,31-a)
+-                        let te=Convert(e,town.EconomyInvestAccum+a*20L*Math.Max(1,e/2))
+-                        let tm=Convert(m,town.MilitaryInvestAccum+b*20L*Math.Max(1,m/2))
+-                        let power=inf+(te+tm-e-m)/20
+-                        where power>=1000 orderby a+b,power descending select (a,b,power)).First();
+-            Console.WriteLine($"CAYENNE EARLY final predicted with fresh pools E{last.a}/M{last.b}: {last.power}");
+-            Pay(true,last.a); Pay(false,last.b); State("pre-month3"); WaitUntil(110880); State("first-threshold");
++            if(adaptiveCayenne){
++                State("adaptive start");
++                for(int month=0;month<4&&gold.SeaAreaInfluence[6]<1000;month++){
++                    uint boundary=(w.WorldTick/48+1)*48;
++                    while(Uw4.Core.Time.Calendar.At(boundary).Day!=1)boundary+=48;
++                    int days=(int)((boundary-w.WorldTick+47)/48);
++                    int e0=town.EconomyDev,m0=town.MilitaryDev,inf0=gold.SeaAreaInfluence[6];
++                    var plan=(from a in Enumerable.Range(0,days+1) from b in Enumerable.Range(0,days+1-a)
++                              let ne=Convert(e0,town.EconomyInvestAccum+a*20L*Math.Max(1,e0/2))
++                              let nm=Convert(m0,town.MilitaryInvestAccum+b*20L*Math.Max(1,m0/2))
++                              let score=Math.Min(1000,inf0+(ne+nm-e0-m0)/20)
++                              orderby score descending,a+b,Math.Min(ne,nm) descending select (a,b,score)).First();
++                    Console.WriteLine($"CAYENNE MED projected next t{boundary}: {plan.a}/{plan.b}, score{plan.score}, remaining days{days}");
++                    Pay(true,plan.a);Pay(false,plan.b);WaitUntil(boundary);State("adaptive month");
++                }
++            }else{
++                State("start");
++                Pay(true,4); Pay(false,4); State("pre-month1"); WaitUntil(107952); State("month1");
++                Pay(true,6); Pay(false,8); State("pre-month2"); WaitUntil(109440); State("month2");
++                int e=town.EconomyDev,m=town.MilitaryDev,inf=gold.SeaAreaInfluence[6];
++                var last = (from a in Enumerable.Range(0,31) from b in Enumerable.Range(0,31-a)
++                            let te=Convert(e,town.EconomyInvestAccum+a*20L*Math.Max(1,e/2))
++                            let tm=Convert(m,town.MilitaryInvestAccum+b*20L*Math.Max(1,m/2))
++                            let power=inf+(te+tm-e-m)/20
++                            where power>=1000 orderby a+b,power descending select (a,b,power)).First();
++                Console.WriteLine($"CAYENNE EARLY final predicted with fresh pools E{last.a}/M{last.b}: {last.power}");
++                Pay(true,last.a); Pay(false,last.b); State("pre-month3"); WaitUntil(110880); State("first-threshold");
++            }
+             Need(Five()&&s.PlayedEvents.Contains(223)&&gold.SeaAreaInfluence[6]>=1000,"true third-month threshold with five proofs");
+             Console.WriteLine($"CAYENNE EARLY SUCCESS elapsed {w.WorldTick-start}, treasury net {cash-gold.TreasuryGold}, E97 {s.PlayedEvents.Contains(97)} (not tested after leaving Cayenne)");
+@@ -1531,5 +1549,20 @@
+         }
+         Need(gold.SeaAreaInfluence[6]>=1000,"actual peaceful influence reached");
+-        WestHop(63,"聖約翰",new[]{(14216,9384),(13240,8728),(12744,7984),(12696,7936),(12664,7928)});
++        if(args.Contains("--med-65-adaptive-cayenne")){
++            if(args.Contains("--med-65-cayenne-sail-crew")){
++                Do(new OpenCrewAlloc());
++                var crew=s.Screen.CrewAlloc!;
++                var target=crew.Rows.Select(x=>Math.Min(x.InitialCount,80)).ToArray();
++                Need(target.Length==2&&target.All(x=>x>=70),"transatlantic hulls and real crew");
++                foreach(var adj in crew.StepsTo(target))Do(adj);
++                Do(new ConfirmCrewAlloc());if(s.Pending.Kind==PendingKind.YesNo)Yes();
++                Need(fleet.ShipInstanceIds.Where(i=>i<100).All(i=>w.Ships[i].SailorCount==80),"public Cayenne 80+80 sailing crew confirmed");
++            }
++            Do(new EnterFacility(3));
++            while(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId is 54 or 962 or 99)Answer(s.Pending.MsgId==54);
++            if(s.Pending.Screen==ScreenId.PierMenu)Do(new SelectPierMenu(3));
++            Console.WriteLine($"CAYENNE MED true departure supplies t{w.WorldTick} "+string.Join("|",fleet.ShipInstanceIds.Where(i=>i<100).Select(i=>$"{i}:{w.Ships[i].SailorCount}/{w.Ships[i].Water}/{w.Ships[i].Food}")));
++        }
++        WestHop(63,"聖約翰",new[]{(14216,9384),(13240,8728),(12744,7984),(12696,7936),(12664,7928)});
+         WestHop(62,"聖多明尼加",new[]{(12648,7912),(12488,7928),(12344,8040),(12296,7992),(12296,7976)});
+         WestHop(61,"哈瓦那",new[]{(12280,7992),(11976,8088),(11688,7976),(11800,7736),(11224,7432),(10888,7384),(10872,7400),(10856,7416)});
+@@ -1591,5 +1624,6 @@
+         Do(new EnterFacility(11));
+         Need(Have(187)&&s.PlayedEvents.Contains(121)&&Five(),"New World half-material and same five previous proofs");
+-        Console.WriteLine($"PEACE #187 t{w.WorldTick}: #173={Have(173)} E97={s.PlayedEvents.Contains(97)} E121={s.PlayedEvents.Contains(121)} E88={s.PlayedEvents.Contains(88)} #180={Have(180)} E223={s.PlayedEvents.Contains(223)}, five={Five()}");
++        Console.WriteLine($"PEACE #187 t{w.WorldTick}: #173={Have(173)} E97={s.PlayedEvents.Contains(97)} E121={s.PlayedEvents.Contains(121)} E88={s.PlayedEvents.Contains(88)} #180={Have(180)} E223={s.PlayedEvents.Contains(223)}, five={Five()}");
++        if(args.Contains("--med-65-stop-at-e121"))return;
+         if(args.Contains("--cayenne-early-sj-stage")){
+             uint stageFrom=w.WorldTick;
+@@ -6719,6 +6753,13 @@
+ }
+ 
+-void Hop(int id,string name,(int X,int Y)[] path,bool maneuver=false,bool fromPier=false,int radius=8,bool atSea=false,int maxTicks=2200,bool azores=false,bool karibib=false)
+-{
++void Hop(int id,string name,(int X,int Y)[] path,bool maneuver=false,bool fromPier=false,int radius=8,bool atSea=false,int maxTicks=2200,bool azores=false,bool karibib=false)
++{
++    void DeclineAdaptiveSupport(){
++        if(!args.Contains("--med-65-adaptive-cayenne"))return;
++        while(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId is >=1522 and <=1529){
++            Console.WriteLine($"MED MINCOMBAT declined optional allied support t{w.WorldTick} msg{s.Pending.MsgId}: {s.Pending.Text}");
++            Answer(false);
++        }
++    }
+     if(!atSea)
+     {
+@@ -7218,6 +7259,7 @@
+             if(s.Pending.Screen==ScreenId.IntoBattleView)Do(new CancelBattleTargetSelect());
+         }
+-        var v=s.Screen.Ocean;
+-        Need(v!=null&&v.Water>0&&v.Food>0,$"cannot continue to {name}, at {v?.FleetX}/{v?.FleetY}, waypoint {idx}, stores {v?.Water}/{v?.Food}");
++        DeclineAdaptiveSupport();
++        var v=s.Screen.Ocean;
++        Need(v!=null&&v.Water>0&&v.Food>0,$"cannot continue to {name}, at {v?.FleetX}/{v?.FleetY}, waypoint {idx}, stores {v?.Water}/{v?.Food}");
+         var o=v!; var p=path[idx];
+         if(watchCape)
+@@ -7238,5 +7280,5 @@
+         if(maneuver&&o.HalfSail!=turning)Do(new ToggleHalfSail(turning));
+         int trim=turning?64:Math.Clamp(Signed(o.WindAngle-heading)/2,-40,40)/4*4;
+-        bool cayenneTrim=earlyHavanaVacancy||earlySanJuanWindow||id==63&&(neutralSaintJohnStage||(args.Contains("--cayenne-fast-trim")&&Have(193)&&w.WorldTick>=110912&&!s.PlayedEvents.Contains(97)));
++        bool cayenneTrim=earlyHavanaVacancy||earlySanJuanWindow||id==63&&(neutralSaintJohnStage||(args.Contains("--cayenne-fast-trim")&&Have(193)&&(w.WorldTick>=110912||args.Contains("--med-65-adaptive-cayenne")&&gold.SeaAreaInfluence[6]>=1000)&&!s.PlayedEvents.Contains(97)));
+         bool closeCapeTrim=watchCape&&!karibib&&args.Contains("--true198-cape-wind-trim")&&Have(198);
+         if(!turning&&(closeCapeTrim||cayenneTrim||(fiveIndiaActive&&id is 34 or 36 or 37 or 74 or 75 or 76&&args.Contains("--india-fresh-trim"))))
+@@ -7263,6 +7305,7 @@
+         int sail=Signed(o.SailAngle);
+         if(sail!=trim)Do(new TurnSail(sail>trim?-4:4));
+-        Do(new SailStep(1,Heading:heading));
+-        if(fiveIndiaActive&&s.Pending.Screen==ScreenId.NavalBattleView)
++        Do(new SailStep(1,Heading:heading));
++        DeclineAdaptiveSupport();
++        if(fiveIndiaActive&&s.Pending.Screen==ScreenId.NavalBattleView)
+         {
+             if(!TryAfricaRetreat())RetreatIndia();
