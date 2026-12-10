@@ -425,6 +425,7 @@ void ClaimFirstProof()
             }
             Need(Have(196)&&found==196,"real first proof 196 and discovery screen");
             Console.WriteLine($"FIRST PROOF 196: t{w.WorldTick}, cash {gold.TreasuryGold}, pos {fleet.PosX}/{fleet.PosY}, E154={s.PlayedEvents.Contains(154)}");
+            if(args.Contains("--continue-china"))ChinaAfterProof();
             return;
         }
         int h=(int)Math.Round(Math.Atan2(34018-o.FleetX,-(10262-o.FleetY))*128/Math.PI)&255;
@@ -441,6 +442,71 @@ void ClaimFirstProof()
         }
     }
     Need(false,"#196 search point not reached");
+}
+
+void ChinaAfterProof()
+{
+    Hop(52,"德爾納特",new[]{(34152,9848)},maneuver:true,atSea:true);
+    Hop(56,"澳門",new[]{(33496,9416),(33448,8696),(33208,8488),(33272,8392),(32888,7576),(32680,7544)},maneuver:true,maxTicks:4600);
+    if(s.Pending.Screen!=ScreenId.EventChoiceMenu&&!s.PlayedEvents.Contains(93)&&s.Pending.Screen==ScreenId.TownSceneView)
+    {
+        Do(new EnterFacility(1));if(s.Pending.Screen==ScreenId.TradeMenu)Do(new SelectTradeMenu(3));
+    }
+    if(s.Pending.Screen==ScreenId.EventChoiceMenu)
+    {
+        var reply=s.Pending.MenuOptions?.SingleOrDefault(x=>x.Enabled&&x.Text.Contains("兩邊都不是"));
+        Need(reply!=null,"actual E93 koan");
+        Do(new ChooseMenuItem(reply!.Index));
+    }
+    Need(Have(170)&&s.PlayedEvents.Contains(93),"Quanzhou #170");
+    Console.WriteLine($"East coast #170 t{w.WorldTick}, E154={s.PlayedEvents.Contains(154)}, E27={s.PlayedEvents.Contains(27)}, treasury {gold.TreasuryGold}.");
+    if(!args.Contains("--gyeongseong"))return;
+    if(s.Pending.Screen==ScreenId.PlazaMenu)Do(new LeaveFacility());
+    if(fleet.Fatigue>=45)
+    {
+        Do(new EnterFacility(8));Do(new SelectInnMenu(1));Do(new SelectInnDaysMenu(1));
+        while(s.Pending.Kind==PendingKind.YesNo)Answer(s.Pending.MsgId!=99);
+        Do(new SelectInnMenu(2));Log("Macau recovered");
+    }
+    Hop(55,"泉州",new[]{(32888,7576),(33288,7288),(33320,7176)},maneuver:true,maxTicks:4400);
+    Hop(54,"杭州",new[]{(33656,6808),(33656,6600),(33560,6600),(33480,6632)},maneuver:true,maxTicks:4400);
+    Hop(57,"京城",new[]{(33624,6552),(33944,6104),(34056,6008)},maneuver:true,maxTicks:4400);
+    Do(new EnterFacility(11));
+    foreach(var pick in new[]{(0,"戰"),(2,"人"),(1,"行"),(1,"靜")})
+    {
+        Need(s.Pending.MenuOptions?.Any(x=>x.Index==pick.Item1&&x.Enabled&&x.Text.Contains(pick.Item2))==true,"E162 riddle");
+        Do(new ChooseMenuItem(pick.Item1));
+    }
+    Need(Have(186),"Gyeongseong #186");Log("East material #186");
+    Do(new EnterFacility(5));Do(new SelectGuildMenu(0));
+    Console.WriteLine($"Seoul #169 held {Have(169)} flags {w.Items[169].Flags} home {w.Items[169].HomeTownId}; actual Guild items: "+string.Join(",",s.Pending.ItemIds??[]));
+    if(s.Pending.ItemIds?.Contains(169)==true)
+    {
+        Do(new SelectItemSlot(169));Do(new ConfirmItemInfo());
+        var cash=gold.TreasuryGold;Yes();Need(Have(169),"Gyeongseong bought #169");
+        Console.WriteLine($"East route bought #169 t{w.WorldTick}, price {cash-gold.TreasuryGold}, E154={s.PlayedEvents.Contains(154)}, E27={s.PlayedEvents.Contains(27)}.");
+    }
+    else
+    {
+        var slots=WorldRequests.Slots(w);
+        var reserved=slots.Take(WorldRequests.PoolCount).Select((x,i)=>(x,i)).Where(v=>v.x.IssuerTownId==57).ToArray();
+        Console.WriteLine("Seoul request pool: "+string.Join("|",reserved.Select(v=>$"{v.i}:{v.x.Kind}/{v.x.ItemId}")));
+        int idx=Array.FindIndex(reserved,x=>x.x.Kind==7&&x.x.ItemId==169);
+        Need(idx>=0,"#169 reserved by actual transport offer");
+        Do(new CancelItemSelect());Do(new SelectGuildMenu(3));
+        Do(new ChooseMenuItem(idx));
+        Need(s.Screen.Panel is RequestInfoPanel ask&&ask.Info.Kind==7&&ask.Info.PoolIndex==reserved[idx].i,"actual #169 request detail");
+        Console.WriteLine(((RequestInfoPanel)s.Screen.Panel!).Info.Description);
+        uint tick=w.WorldTick; Do(new ChooseMenuItem(0));Yes();
+        Need(Have(169)&&tick==w.WorldTick,"accepted #169 delivery without waiting");
+        Console.WriteLine($"Gyeongseong borrowed #169 for delivery t{w.WorldTick}, E154={s.PlayedEvents.Contains(154)}");
+    }
+    if(s.Pending.Screen==ScreenId.ItemSelectView)Do(new CancelItemSelect());
+    if(s.Pending.Screen==ScreenId.GuildMenu)Do(new SelectGuildMenu(5));
+    Hop(54,"杭州",new[]{(33944,6104),(33624,6552),(33480,6632)},maneuver:true,maxTicks:4400);
+    Do(new EnterFacility(11));Need((w.RuinStates[16]&1)!=0,"Hangzhou ruins after #169");
+    Log("Hangzhou #16, setup for further East material");
+
 }
 
 void RollGrowth(int id,int days,bool commercial=false)
@@ -655,17 +721,21 @@ void Invest(int facility,(int menu,int bags)[] moves)
     }
     Do(new ChooseMenuItem(7));
 }
-void Hop(int id,string name,(int X,int Y)[] path,bool maneuver=false,bool fromPier=false,int radius=8)
+void Hop(int id,string name,(int X,int Y)[] path,bool maneuver=false,bool fromPier=false,int radius=8,bool atSea=false,int maxTicks=2200)
 {
-    if(!fromPier){Do(new EnterFacility(3));if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==54)Yes();}
-    Need(s.Pending.Screen==ScreenId.PierMenu,"pier ready");
-    Do(new SelectPierMenu(0));Do(new SelectDepartMenu(0));
+    if(!atSea)
+    {
+        if(!fromPier){Do(new EnterFacility(3));if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==54)Yes();}
+        Need(s.Pending.Screen==ScreenId.PierMenu,"pier ready");
+        Do(new SelectPierMenu(0));Do(new SelectDepartMenu(0));
+    }
     int idx=0;
-    for(int n=0;n<2200;n++)
+    for(int n=0;n<maxTicks;n++)
     {
         var v=s.Screen.Ocean;
         Need(v!=null&&v.Water>0&&v.Food>0,$"cannot continue to {name}, at {v?.FleetX}/{v?.FleetY}, waypoint {idx}, stores {v?.Water}/{v?.Food}");
         var o=v!; var p=path[idx];
+        if(id==56&&n%300==0)Console.WriteLine($"Macau progress t{w.WorldTick}, pos {o.FleetX}/{o.FleetY}, leg {idx}, water {o.Water}/{o.Food}");
         if(idx<path.Length-1&&Math.Abs(p.X-o.FleetX)<=radius&&Math.Abs(p.Y-o.FleetY)<=radius)p=path[++idx];
         int heading=(int)Math.Round(Math.Atan2(p.X-o.FleetX,-(p.Y-o.FleetY))*128/Math.PI)&255;
         bool turning=maneuver&&Math.Abs(Signed(heading-o.Heading))>=12;
@@ -684,6 +754,6 @@ void Hop(int id,string name,(int X,int Y)[] path,bool maneuver=false,bool fromPi
         {Answer(false);continue;}
         Need(false,"unexpected arrival prompt");
     }
-    Need(false,$"no arrival {name}");
+    Need(false,$"no arrival {name}; position {fleet.PosX}/{fleet.PosY}; waypoint {idx}; current W/F {s.Screen.Ocean?.Water}/{s.Screen.Ocean?.Food}");
 }
 static int Signed(int x)=>((x+128)&255)-128;
