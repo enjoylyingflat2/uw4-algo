@@ -8,7 +8,7 @@ using Uw4.Core.Flow;
 using Uw4.Core.Persistence;
 
 bool first19Scout=false, first19Approach=false, first19TrujilloExterior=false;
-bool santoHigh62=false,santoObservedWest=false; int santoHighOldX=12296,santoHighOldY=7976,santoLastX=12296,santoLastY=7976,santoPrevX=-1,santoPrevY=-1,santoStasis=0; bool santo22Quiet62=false,santo22ObservedLeave=false; bool santo22Approach=false; bool santoJamaicaLane=false; int laneLastX=-1,laneEastTicks=0; bool santoSide1NextGuard=false; int santoStill=0,santoPriorX=-1,santoPriorY=-1; bool saekiActive=false; bool fiveIndiaActive=false; bool neutralSaintJohnStage=false; bool earlyE88SafeSail=false; bool earlySelect41=false; bool earlyHavanaVacancy=false; bool earlySanJuanWindow=false;
+bool santoJuly41Approach=false; int julyPriorX=-1,julyPriorY=-1,julyStaticFrames=0; bool santoHigh62=false,santoObservedWest=false; int santoHighOldX=12296,santoHighOldY=7976,santoLastX=12296,santoLastY=7976,santoPrevX=-1,santoPrevY=-1,santoStasis=0; bool santo22Quiet62=false,santo22ObservedLeave=false; bool santo22Approach=false; bool santoJamaicaLane=false; int laneLastX=-1,laneEastTicks=0; bool santoSide1NextGuard=false; int santoStill=0,santoPriorX=-1,santoPriorY=-1; bool saekiActive=false; bool fiveIndiaActive=false; bool neutralSaintJohnStage=false; bool earlyE88SafeSail=false; bool earlySelect41=false; bool earlyHavanaVacancy=false; bool earlySanJuanWindow=false;
 bool newWorldRetreatActive=false;
 bool newWorldReturning=false;
 var data=BotSession.GameData.Load(args[0]);
@@ -4479,7 +4479,96 @@ void SantoJulyObserve()
        var foe=w.Fleets[22];
        Console.WriteLine($"SANTO JULY actual #41 revival t{w.WorldTick} delta {w.WorldTick-start}, dist Havana{D(revived.PosX,revived.PosY,h.MapX,h.MapY)}, dist #22 {D(revived.PosX,revived.PosY,foe.PosX,foe.PosY)}, dist Santo {D(revived.PosX,revived.PosY,fleet.PosX,fleet.PosY)}, roster {estimate?.IsLive}/{estimate?.Count}/{estimate?.Hull}/{estimate?.Crew}, separation from #22 at W2 not tested; #19 {gold.DiplomaticStates[19]}");
     }
+    if(args.Contains("--santo-july41-entry")&&w.WorldTick==131331)SantoJuly41Entry();
+
 }
+
+void SantoJuly41Entry()
+{
+    if(w.WorldTick!=131331||s.Pending.Screen!=ScreenId.TownSceneView||fleet.CurrentTownId!=62||(fleet.NavigationFlags&8)!=0||gold.DiplomaticStates[18]!=2||gold.DiplomaticStates[19]!=0||w.Forces[18].CapitalTownId!=61||EnemyShare(61,18)!=1||!ReadyForE88())return;
+    var e=w.Fleets[22];var small=w.Fleets[41];
+    int Gap()=>Math.Max(Math.Abs(e.PosX-small.PosX),Math.Abs(e.PosY-small.PosY));
+    void Sample(string phase)=>Console.WriteLine($"JULY41 {phase} t{w.WorldTick} {s.Pending.Screen}, main {fleet.PosX}/{fleet.PosY}/{fleet.NavigationFlags}; #41 {small.PosX}/{small.PosY} nav{small.NavigationFlags} {small.ActionOrderMode}->{small.ActionTargetTownId}; #22 {e.PosX}/{e.PosY} nav{e.NavigationFlags} {e.ActionOrderMode}->{e.ActionTargetTownId}; separation {Gap()}, cap18 {w.Forces[18].CapitalTownId}, #19 {gold.DiplomaticStates[19]}, holdings "+string.Join("|",w.Towns.Select((_,n)=>n).Where(n=>EnemyShare(n,18)>0).Select(n=>$"{n}:{EnemyShare(n,18)}")));
+    bool Shares()=>gold.DiplomaticStates[18]==2&&gold.DiplomaticStates[19]==0&&w.Forces[18].CapitalTownId==61&&EnemyShare(61,18)==1&&w.Towns.Select((_,n)=>n).Where(n=>n!=61).All(n=>EnemyShare(n,18)<=2)&&ReadyForE88();
+    Sample("initial");
+    if((e.NavigationFlags&8)==0||e.ActionTargetTownId!=64||(small.NavigationFlags&1)!=0)return;
+    Do(new EnterFacility(8));if(s.Pending.Screen!=ScreenId.InnMenu)return;
+    Do(new SelectInnMenu(0));
+    if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==1387&&s.Pending.Text?.Contains("１枚金幣")==true)Yes();
+    if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99&&s.Pending.Text?.Contains("收支報告")==true)Answer(false);
+    if(s.Pending.Screen==ScreenId.InnMenu)Do(new SelectInnMenu(2));
+    Sample("one local course sample");
+    if(!Shares()||s.Pending.Screen!=ScreenId.TownSceneView||w.WorldTick!=131379||(e.NavigationFlags&8)==0||e.ActionTargetTownId!=64||(small.NavigationFlags&1)!=0||Gap()<180)return;
+    Do(new EnterFacility(3));while(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId is 54 or 958 or 99)Answer(s.Pending.MsgId!=99);
+    if(s.Pending.Screen!=ScreenId.PierMenu||fleet.ShipInstanceIds.Where(q=>q<100).Any(q=>w.Ships[q].Durability<68||w.Ships[q].SailorCount<74||w.Ships[q].Water<390||w.Ships[q].Food<390))return;
+    santoJuly41Approach=true;earlyE88SafeSail=true;earlyHavanaVacancy=true;
+    try {
+      Hop(61,"哈瓦那",new[]{(12296,8016),(12336,8056),(12464,8032),(12464,7864),(12464,7608),(11912,7576),(11112,7400),(11016,7384),(10952,7384)},maneuver:true,fromPier:true,maxTicks:950);
+    }catch(InvalidOperationException ex) when(ex.Message.Contains("no arrival")){Console.WriteLine(ex.Message);}
+    finally{santoJuly41Approach=false;earlyE88SafeSail=false;earlyHavanaVacancy=false;}
+    Sample("end");
+    var v=s.Screen.NavalBattle;
+    Console.WriteLine($"JULY41 encounter t{w.WorldTick}: mode{s.Pending.Screen} target {w.TargetOrRetreatFleetId}/{w.PlayerFleetId} under fire{w.UnderFireTownId}; loaded "+string.Join("|",v?.Ships.Select(q=>$"{q.Side}:{q.FleetId}/{q.ShipSlot}/{q.Durability}/{q.SailorCount}")??[]));
+    if(args.Contains("--santo-july41-fight")&&w.WorldTick==132052&&s.Pending.Screen==ScreenId.NavalBattleView)SantoJuly41Fight();
+
+}
+
+void SantoJuly41Fight()
+{
+    if(w.WorldTick!=132052||s.Pending.Screen!=ScreenId.NavalBattleView||w.TargetOrRetreatFleetId!=w.PlayerFleetId||w.UnderFireTownId!=98||gold.DiplomaticStates[18]!=2||gold.DiplomaticStates[19]!=0||EnemyShare(61,18)!=1||w.Forces[18].CapitalTownId!=61||!ReadyForE88())return;
+    var view=s.Screen.NavalBattle!;
+    var foes0=view.Ships.Where(q=>q.Side is 2 or 3).ToArray();
+    var friendly0=view.Ships.Where(q=>q.Side==0).ToDictionary(q=>q.MobileSlot,q=>(q.Durability,q.SailorCount));
+    if(foes0.Length!=2||foes0.Any(q=>q.FleetId!=41||q.Durability!=70||q.SailorCount!=340)||view.Ships.Any(q=>q.Side==1)||friendly0.Count!=5)return;
+    var ctx=new Uw4.Core.Rules.RuleContext(w,data.Texts,null!,GameOptions.Original);
+    var crew=new Uw4.Core.Rules.CrewRules(ctx);var gunner=crew.FindFlagshipRolePerson(9);var stat=new Uw4.Core.Rules.AbilityRules(ctx).GetRoleStat(9,6,0);
+    var flagship=w.Ships[fleet.ShipInstanceIds[0]];
+    int maxRange=(data.Texts.Battle.Cannon(flagship.CannonId)?.BaseRange??0)+(stat<=100?-12:stat<=300?stat/75:stat/30);
+    if(gunner!=21||maxRange<98)return;
+    int F(Uw4.Data.Fleet u)=>u.CommanderPersonId<w.Persons.Length?w.Persons[u.CommanderPersonId].ForceId:26;
+    string Holdings()=>string.Join("|",w.Towns.Select((_,k)=>k).Where(k=>EnemyShare(k,18)>0).Select(k=>$"{k}:{EnemyShare(k,18)}"));
+    string Active()=>string.Join("|",w.Fleets.Select((f,k)=>(f,k)).Where(z=>F(z.f)==18&&(z.f.NavigationFlags&1)==0).Select(z=>$"{z.k}:{z.f.NavigationFlags}/{z.f.ActionOrderMode}->{z.f.ActionTargetTownId}"));
+    string Ships()=>string.Join("|",fleet.ShipInstanceIds.Where(j=>j<100).Select(j=>$"{j}:{w.Ships[j].Durability}/{w.Ships[j].SailorCount}/{w.Ships[j].Water}/{w.Ships[j].Food}"));
+    uint start=w.WorldTick;int scans=s.EventScans.Count;
+    var chart=s.Screen.Ocean?.Chart;
+    Console.WriteLine($"JULY41 DUEL before t{start}, gunner {gunner}/{stat}, range {maxRange}, holds {Holdings()}, active {Active()}, main {Ships()}");
+    string why="finished or bounded";double min=999;int frames=0;
+    for(;frames<1080&&s.Pending.Screen==ScreenId.NavalBattleView;frames++){
+       var v=s.Screen.NavalBattle!;
+       var me=v.Ships.FirstOrDefault(q=>q.Side==0&&q.MobileSlot==0);
+       var friends=v.Ships.Where(q=>q.Side==0).ToArray();
+       var enemy=v.Ships.Where(q=>q.Side is 2 or 3).ToArray();
+       var alive=enemy.Where(q=>q.Durability>0&&q.BattleState is not(4 or 5 or 6)).ToArray();
+       if(me==null||alive.Length==0)break;
+       if(enemy.Any(q=>q.FleetId!=41)||v.Ships.Any(q=>q.Side==1)||gold.DiplomaticStates[19]!=0){why="unexpected added participant or war";break;}
+       var nearest=alive.MinBy(q=>Math.Pow(q.FineX-me.FineX,2)+Math.Pow(q.FineY-me.FineY,2))!;
+       double dx=nearest.FineX-me.FineX,dy=nearest.FineY-me.FineY,r=Math.Sqrt(dx*dx+dy*dy);
+       min=Math.Min(r,min);
+       int b=(int)Math.Round(Math.Atan2(dx,-dy)*128/Math.PI)&255;
+       if(r<48||me.Durability<80||me.SailorCount<85||friends.Length!=5||friends.Any(q=>q.BattleState is 4 or 5 or 6||friendly0[q.MobileSlot].Durability-q.Durability>14||friendly0[q.MobileSlot].SailorCount-q.SailorCount>19)){
+           why=$"reserve/close-range guard self {me.Durability}/{me.SailorCount}, near {r:F1}, friendly "+string.Join("|",friends.Select(q=>$"{q.MobileSlot}:{q.Durability}/{q.SailorCount}"));break;
+       }
+       int steer=Enumerable.Range(0,32).Select(x=>x*8).MaxBy(h=>{
+          double theta=h*Math.PI/128,nx=me.FineX+25*Math.Sin(theta),ny=me.FineY-25*Math.Cos(theta);
+          if(chart?.CellClass((int)nx/16,(int)ny/16)==2)return -1e6;
+          double near=alive.Min(z=>Math.Sqrt(Math.Pow(z.FineX-nx,2)+Math.Pow(z.FineY-ny,2)));
+          int turn=Math.Abs(Signed(h-me.Heading)),aspect=Math.Abs(Signed(b-h));
+          return r<75?near*6-turn*.9:r>maxRange+12?(-Math.Abs(near-86)*4-turn*.55):-Math.Abs(near-88)*6-Math.Abs(aspect-78)*.5-turn*.60;
+       });
+       var o=s.Screen.Ocean;
+       if(o!=null){
+          if(o.Anchored)Do(new ToggleAnchor(false));
+          if(o.HalfSail)Do(new ToggleHalfSail(false));
+          int trim=Math.Clamp(Signed(o.WindAngle-me.Heading)/2,-48,48)/4*4,sail=Signed(o.SailAngle);
+          if(trim!=sail)Do(new TurnSail(sail>trim?-4:4));
+       }
+       if(frames%45==0)Console.WriteLine($"JULY41 DUEL f{frames} t{w.WorldTick}, r {r:F1}, heading {me.Heading}->{steer}, self {me.Durability}/{me.SailorCount}, foeHP {alive.Sum(q=>q.Durability)}, all friendly "+string.Join("|",friends.Select(x=>$"{x.Durability}/{x.SailorCount}")));
+       Do(new SailStep(1,Heading:steer,BattleFrames:1));
+    }
+    var actual=s.EventScans.Skip(scans).Where(x=>x.Kind==2).ToArray();
+    Console.WriteLine($"JULY41 DUEL RESULT t{start}->{w.WorldTick}, {why}, min {min:F1}, frames {frames}, screen {s.Pending.Screen}, scans "+string.Join("|",actual.Select(x=>$"{x.W2}/{x.W3}"))+$"; Havana #18 {EnemyShare(61,18)}, capital #18 {w.Forces[18].CapitalTownId}; holds {Holdings()}, active {Active()}, #19 {gold.DiplomaticStates[19]}, proofs {ReadyForE88()}, main {Ships()}");
+}
+
 
 void Hop(int id,string name,(int X,int Y)[] path,bool maneuver=false,bool fromPier=false,int radius=8,bool atSea=false,int maxTicks=2200,bool azores=false,bool karibib=false)
 {
@@ -4504,6 +4593,35 @@ void Hop(int id,string name,(int X,int Y)[] path,bool maneuver=false,bool fromPi
     int idx=0;
     for(int n=0;n<maxTicks;n++)
     {
+        if(santoJuly41Approach&&s.Pending.Screen==ScreenId.OceanSceneView){
+            var en=w.Fleets[22];var w41=w.Fleets[41];var ht=w.TownStatics[61];
+            int Dist(int x,int y,int a,int b)=>Math.Max(Math.Abs(x-a),Math.Abs(y-b));
+            int ed=Dist(en.PosX,en.PosY,fleet.PosX,fleet.PosY), td=Dist(w41.PosX,w41.PosY,fleet.PosX,fleet.PosY), ft=Dist(en.PosX,en.PosY,w41.PosX,w41.PosY);
+            julyStaticFrames=fleet.PosX==julyPriorX&&fleet.PosY==julyPriorY?julyStaticFrames+1:0;
+            julyPriorX=fleet.PosX;julyPriorY=fleet.PosY;
+            if(julyStaticFrames>=64||td<230&&(ed<325||ft<292)){
+                Console.WriteLine($"JULY41 deep precontact stop t{w.WorldTick} no progress {julyStaticFrames}, d41 {td}, d22 {ed}, between {ft}");return;
+            }
+            if(n%24==0||td<195)Console.WriteLine($"JULY41 approach t{w.WorldTick} {fleet.PosX}/{fleet.PosY}, #22 {en.PosX}/{en.PosY} d{ed}, #41 {w41.PosX}/{w41.PosY} d{td} gap {ft}, port shares {EnemyShare(61,18)}");
+            if(ed<295||(w41.NavigationFlags&1)!=0||td<110||EnemyShare(61,18)!=1||(w.Forces[18].CapitalTownId!=61)||gold.DiplomaticStates[19]!=0
+                ||w.Towns.Select((_,k)=>k).Any(k=>k!=61&&EnemyShare(k,18)>2)
+                ||Dist(w41.PosX,w41.PosY,ht.MapX,ht.MapY)>3150){
+                 Console.WriteLine($"JULY41 guard t{w.WorldTick}, d41 {td}, d22 {ed}, between {ft}");return;
+            }
+            if(td is >=112 and <=175&&ed>=325&&ft>=292){
+                Do(new OpenBattleTargetSelect());
+                var opts=s.Screen.BattleTargets??[];
+                var t=opts.FirstOrDefault(x=>x.TargetKind=="npc_fleet"&&x.FleetId==41);
+                var estimator=BattleFleetEstimator.EstimateActualBattleFleet(w,data.Texts,new Uw4.Core.Rules.ShipRules(new Uw4.Core.Rules.RuleContext(s.World,data.Texts,null!,GameOptions.Original)),41);
+                Console.WriteLine($"JULY41 public select candidate t{w.WorldTick}, actualMobile {estimator?.IsLive} {estimator?.Count}/{estimator?.Hull}/{estimator?.Crew}; choices "+string.Join("|",opts.Select(x=>$"{x.TargetKind}:{x.FleetId}")));
+                if(t!=null&&estimator?.IsLive==true&&estimator.Count==2&&estimator.Hull<=140&&estimator.Crew<=680&&opts.All(x=>x.TargetKind!="npc_fleet"||x.FleetId==41)){
+                    Do(new SelectBattleTarget(t.TargetKind,t.TargetId));if(s.Pending.Screen==ScreenId.NavalBattleView)return;
+                    if(s.Pending.Kind==PendingKind.YesNo)Answer(false);
+                }
+                if(s.Pending.Screen==ScreenId.IntoBattleView)Do(new CancelBattleTargetSelect());
+                if(s.Pending.Screen!=ScreenId.OceanSceneView)return;
+            }
+        }
         if(santoHigh62&&s.Pending.Screen==ScreenId.OceanSceneView){
             var e=w.Fleets[22];int dx=Math.Abs(e.PosX-fleet.PosX),dy=Math.Abs(e.PosY-fleet.PosY),atDock=Math.Max(Math.Abs(e.PosX-12296),Math.Abs(e.PosY-7976));
             int prevX=santoLastX,prevY=santoLastY;
