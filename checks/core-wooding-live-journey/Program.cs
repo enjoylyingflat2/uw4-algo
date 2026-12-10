@@ -4443,6 +4443,42 @@ void SantoHigh62()
     if(!santoObservedWest||fleet.CurrentTownId!=62||(fleet.NavigationFlags&8)!=0||s.Pending.Screen!=ScreenId.TownSceneView||gold.DiplomaticStates[18]!=2||gold.DiplomaticStates[19]!=0||w.Forces[18].CapitalTownId!=61||EnemyShare(62,w.PlayerForceId)<=0||EnemyShare(62,18)<=0)return;
     Console.WriteLine($"SANTO HIGH62 one commercial {SqueezeEnemyAtPort(62,18,1)}");
     Sample("settled");
+    if(args.Contains("--santo-july-observe")&&w.WorldTick==130371)SantoJulyObserve();
+}
+
+void SantoJulyObserve()
+{
+    if(w.WorldTick!=130371||s.Pending.Screen!=ScreenId.TradeMenu||fleet.CurrentTownId!=62||(fleet.NavigationFlags&8)!=0||gold.DiplomaticStates[18]!=2||gold.DiplomaticStates[19]!=0||w.Forces[18].CapitalTownId!=61||!ReadyForE88())return;
+    const uint firstJuly=131328;uint start=w.WorldTick;
+    var ctx=new Uw4.Core.Rules.RuleContext(w,data.Texts,null!,GameOptions.Original);
+    var sr=new Uw4.Core.Rules.ShipRules(ctx);var h=w.TownStatics[61];
+    int F(Uw4.Data.Fleet z)=>z.CommanderPersonId<w.Persons.Length?w.Persons[z.CommanderPersonId].ForceId:26;
+    int D(int x,int y,int rx,int ry){int dx=Math.Abs(x-rx);return Math.Max(Math.Min(dx,40000-dx),Math.Abs(y-ry));}
+    string F2(int id){var q=w.Fleets[id];return $"#{id} {q.PosX}/{q.PosY},{q.CurrentTownId}/nav{q.NavigationFlags}/mode{q.ActionOrderMode}->{q.ActionTargetTownId}, route {q.AutoSailRouteId}, hull IDs "+string.Join(",",q.ShipInstanceIds.Where(j=>j!=208));}
+    int[] Reopening()=>w.Towns.Select((_,i)=>i).Where(i=>i!=61&&EnemyShare(i,18)>2).ToArray();
+    void Sample(string m)=>Console.WriteLine($"SANTO JULY {m} t{w.WorldTick}, date {Uw4.Core.Time.Calendar.At(w.WorldTick).Month}/{Uw4.Core.Time.Calendar.At(w.WorldTick).Day}, actual main {fleet.CurrentTownId}/nav{fleet.NavigationFlags}, {s.Pending.Screen} msg{s.Pending.MsgId} {s.Pending.Text}; cap {w.Forces[18].CapitalTownId}, cash{w.Forces[18].TreasuryGold}, fleet #18 count {w.Fleets.Count(q=>F(q)==18&&(q.NavigationFlags&1)==0)}, holdings "+string.Join("|",w.Towns.Select((_,i)=>i).Where(i=>EnemyShare(i,18)>0).Select(i=>$"{i}:{EnemyShare(i,18)}"))+$"; {F2(41)}; {F2(22)}; #19 {gold.DiplomaticStates[19]}, main crew "+string.Join("|",fleet.ShipInstanceIds.Where(j=>j<100).Select(j=>$"{j}:{w.Ships[j].Durability}/{w.Ships[j].SailorCount}")));
+    bool Valid()=>fleet.CurrentTownId==62&&(fleet.NavigationFlags&8)==0&&gold.DiplomaticStates[18]==2&&gold.DiplomaticStates[19]==0&&w.Forces[18].CapitalTownId==61&&Reopening().Length==0&&ReadyForE88();
+    Sample("start");
+    if(!Valid()||(w.Fleets[41].NavigationFlags&1)==0)return;
+    Do(new SelectTradeMenu(3));Do(new EnterFacility(8));
+    int played=s.EventScans.Count;
+    for(int d=0;d<20&&w.WorldTick<firstJuly&&s.Pending.Screen==ScreenId.InnMenu&&Valid()&&(w.Fleets[41].NavigationFlags&1)!=0;d++){
+        uint prev=w.WorldTick;
+        Do(new SelectInnMenu(0));
+        if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==1387&&s.Pending.Text?.Contains("１枚金幣")==true){Console.WriteLine($"SANTO JULY ordinary fee t{w.WorldTick} {s.Pending.Text}");Yes();}
+        int p=0;
+        while(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99&&s.Pending.Text?.Contains("收支報告")==true&&p++<3)Answer(false);
+        Sample($"night {d+1}");
+        if(!Valid()||w.WorldTick-prev!=48||s.EventScans.Skip(played).Any(z=>z.Kind==2)||(w.Fleets[41].NavigationFlags&1)==0)break;
+    }
+    if(s.Pending.Screen==ScreenId.InnMenu)Do(new SelectInnMenu(2));
+    Sample("stop");
+    var revived=w.Fleets[41];
+    if((revived.NavigationFlags&1)==0){
+       var estimate=BattleFleetEstimator.EstimateActualBattleFleet(w,data.Texts,sr,41);
+       var foe=w.Fleets[22];
+       Console.WriteLine($"SANTO JULY actual #41 revival t{w.WorldTick} delta {w.WorldTick-start}, dist Havana{D(revived.PosX,revived.PosY,h.MapX,h.MapY)}, dist #22 {D(revived.PosX,revived.PosY,foe.PosX,foe.PosY)}, dist Santo {D(revived.PosX,revived.PosY,fleet.PosX,fleet.PosY)}, roster {estimate?.IsLive}/{estimate?.Count}/{estimate?.Hull}/{estimate?.Crew}, separation from #22 at W2 not tested; #19 {gold.DiplomaticStates[19]}");
+    }
 }
 
 void Hop(int id,string name,(int X,int Y)[] path,bool maneuver=false,bool fromPier=false,int radius=8,bool atSea=false,int maxTicks=2200,bool azores=false,bool karibib=false)
