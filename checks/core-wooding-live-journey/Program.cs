@@ -3323,7 +3323,7 @@ void RunAfricaBattle()
                 var near=enemies.MinBy(a=>Dist(a.FineX-me.FineX,a.FineY-me.FineY))!;
                 var r=Dist(foe.FineX-me.FineX,foe.FineY-me.FineY);
                 int b=Bearing(foe.FineX-me.FineX,foe.FineY-me.FineY), off=r>82?24:r<62?90:64;
-                bool spaceFlex=args.Contains("--santo-flex") && foe.FleetId is 41 or 22 or 40 && ReadyForE88();
+                bool spaceFlex=args.Contains("--santo-flex") && foe.FleetId is 41 or 22 or 40 or 23 or 38 && ReadyForE88();
                 if (spaceFlex || w.Fleets[foe.FleetId].CommanderPersonId==44 && args.Contains("--med-space44")) {
                     if (n%60==0) Console.WriteLine($"SPACING {foe.FleetId} t{w.WorldTick} own {me.Durability}/{me.SailorCount} foe {foe.Durability}/{foe.SailorCount} range {r:F1} nearest {Dist(near.FineX-me.FineX,near.FineY-me.FineY):F1}");
                     off = r>91?36:r<73?105:64;
@@ -3810,22 +3810,22 @@ void SantoCoverOne()
             if(s.Pending.Screen==ScreenId.InnMenu)Do(new SelectInnMenu(2));
             return w.WorldTick==t+48&&Berth(port)&&Keep();
         }
-        Uw4.Data.SchemeSlot? PendingRumor(int town)=>w.SchemeSlots.FirstOrDefault(q=>q.Kind==8&&q.ForceA==w.PlayerForceId&&q.ForceB==foe&&q.TargetTownId==town);
-        bool Rumor(int town){
-            if(s.Pending.Screen!=ScreenId.TownSceneView||!Keep()||Sh(town)<=0||PendingRumor(town)!=null)return false;
+        Uw4.Data.SchemeSlot? PendingRumor(int town,int targetForce=18)=>w.SchemeSlots.FirstOrDefault(q=>q.Kind==8&&q.ForceA==w.PlayerForceId&&q.ForceB==targetForce&&q.TargetTownId==town);
+        bool Rumor(int town,int targetForce=18){
+            if(s.Pending.Screen!=ScreenId.TownSceneView||!Keep()||EnemyShare(town,targetForce)<=0||PendingRumor(town,targetForce)!=null)return false;
             Do(new EnterFacility(4));if(s.Pending.Screen!=ScreenId.TavernMenu)return false;
             if(s.Pending.MenuOptions?.Any(q=>q.Index==3&&q.Enabled)!=true){Do(new SelectTavernMenu(4));return false;}
             Do(new SelectTavernMenu(3));if(s.Pending.Screen!=ScreenId.PlanMenu)return false;
             if(s.Pending.MenuOptions?.Any(q=>q.Index==8&&q.Enabled)!=true){Do(new ChooseMenuItem(10));if(s.Pending.Screen==ScreenId.TavernMenu)Do(new SelectTavernMenu(4));return false;}
-            Do(new ChooseMenuItem(8));if(s.Screen.Panel is not SelectListPanel rs||!rs.Ids.Contains(foe))return false;
-            Do(new ChooseMenuItem(Array.IndexOf(rs.Ids.ToArray(),foe)));
+            Do(new ChooseMenuItem(8));if(s.Screen.Panel is not SelectListPanel rs||!rs.Ids.Contains(targetForce))return false;
+            Do(new ChooseMenuItem(Array.IndexOf(rs.Ids.ToArray(),targetForce)));
             if(s.Screen.Panel is not SelectListPanel ts||!ts.Ids.Contains(town))return false;
             Do(new ChooseMenuItem(Array.IndexOf(ts.Ids.ToArray(),town)));
             Console.WriteLine($"AFRICA JAMAICA18 public rumor target {town} t{w.WorldTick}, {s.Pending.MsgId}: {s.Pending.Text}");
             if(s.Pending.Kind!=PendingKind.YesNo)return false;
             Yes();if(s.Pending.Screen==ScreenId.TavernMenu)Do(new SelectTavernMenu(4));
-            var p=PendingRumor(town);
-            Console.WriteLine($"AFRICA JAMAICA18 real order {town}, due {p?.ExpireTick}, shares {Sh(town)}, cash {gold.TreasuryGold}");
+            var p=PendingRumor(town,targetForce);
+            Console.WriteLine($"AFRICA JAMAICA18 real order {town}, due {p?.ExpireTick}, shares {EnemyShare(town,targetForce)}, cash {gold.TreasuryGold}");
             return p!=null;
         }
         bool Move(int from,int to){
@@ -3870,6 +3870,7 @@ void SantoCoverOne()
                     ships=fleet.ShipInstanceIds.Where(k=>k!=208).Select(k=>w.Ships[k]).ToArray();
                     void Snap19(string msg){
                         Console.WriteLine($"FLEX19 {msg} t{w.WorldTick} screen {s.Pending.Screen} at {fleet.PosX}/{fleet.PosY} #{fleet.CurrentTownId} nav{fleet.NavigationFlags} gone18 {Gone()} war19 {gold.DiplomaticStates[19]} proofs {Keep()} "+string.Join(" ",new[]{64,65,66,67,68,70}.Select(Hold)));
+                        Console.WriteLine("FLEX19 world ledger "+string.Join(",",Enumerable.Range(0,w.Towns.Length).Where(k=>EnemyShare(k,19)>0).Select(k=>$"{k}:{EnemyShare(k,19)}/{EnemyShare(k,w.PlayerForceId)}")));
                         Console.WriteLine("FLEX19 mobs "+string.Join(" ",Enumerable.Range(0,w.Fleets.Length).Where(i=>w.Fleets[i].CommanderPersonId<w.Persons.Length&&w.Persons[w.Fleets[i].CommanderPersonId].ForceId==19&&(w.Fleets[i].NavigationFlags&1)==0).Select(i=>$"{i}@{w.Fleets[i].PosX}/{w.Fleets[i].PosY}→{w.Fleets[i].ActionTargetTownId}")));
                     }
                     void Passage(int id,string name,(int,int)[] path,bool fromSea){
@@ -3978,6 +3979,41 @@ void SantoCoverOne()
                         if(s.Pending.Screen==ScreenId.ShipyardMenu)Do(new SelectShipyardMenu(5));
                     }
                     Snap19("capital service");
+                    if(!Berth(65)||!Keep()||!Gone()||gold.DiplomaticStates[19]!=2)return;
+                    if(Free(67)<=0&&(w.Towns[67].TownFlags&2)!=0&&(w.Towns[65].TownFlags&4)==0&&Move(nav,office)){
+                        int Current65(){var c=Uw4.Core.Time.Calendar.At(w.WorldTick);var t=w.Towns[65];return (int)((t.EconomyDev+t.MilitaryDev+65*7+47*(w.WorldTick/(48*365)+c.MonthIndex+c.DayInMonth))%600);}
+                        Console.WriteLine($"FLEX19 skill {Skill()} venue65 {Current65()}");
+                        if(Skill()>=150&&Skill()>Current65())Rumor(67,19);
+                        if(!Berth(65)||!Move(office,nav))return;
+                    }
+                    Passage(67,"波多韋羅",new[]{(9320,7816),(9464,7752),(10200,7512),(10488,7560),(11120,8896),(11096,8936),(11112,8952)},false);
+                    Snap19("Porto arrival");
+                    if(s.Pending.Screen==ScreenId.NavalBattleView){
+                        var f=s.Screen.NavalBattle!.Ships.Where(x=>x.Side is 2 or 3).ToArray();
+                        Console.WriteLine($"FLEX19 Porto actual {w.UnderFireTownId} "+string.Join("|",f.Select(x=>$"{x.FleetId}:{x.Durability}/{x.SailorCount}")));
+                        return;
+                    }
+                    if(!Berth(67)||!Gone()||!Keep())return;
+                    Console.WriteLine("FLEX19 previous order "+string.Join("|",s.DialogLog.TakeLast(12).Select(x=>x.Text)));
+                    if(Free(67)>0&&!BuyGap(67))return;
+                    Passage(62,"聖多明尼加",new[]{(11120,8896),(11096,8496),(11640,8104),(12328,8040),(12296,7992),(12296,7976)},false);
+                    Snap19("62 relief");
+                    if(s.Pending.Screen==ScreenId.NavalBattleView){
+                        var enemy68=s.Screen.NavalBattle!.Ships.Where(x=>x.Side is 2 or 3).ToArray();
+                        Console.WriteLine($"FLEX19 relief force {w.UnderFireTownId} "+string.Join("|",enemy68.Select(x=>$"{x.FleetId}:{x.Durability}/{x.SailorCount}")));
+                        if(enemy68.Length>0&&enemy68.All(q=>q.FleetId is 38 or 40)&&enemy68.Select(q=>q.FleetId).Distinct().Count()==1&&w.UnderFireTownId==98){
+                            RunAfricaBattle();
+                            ships=fleet.ShipInstanceIds.Where(k=>k!=208).Select(k=>w.Ships[k]).ToArray();
+                            Snap19("62 after relief");
+                        }
+                    }
+                    if(s.Pending.Screen==ScreenId.OceanSceneView&&ships.Length>=4&&Free(68)>0&&Keep()&&Gone()){
+                        Passage(68,"馬拉開波",new[]{(12376,8088),(12216,8568),(12136,8696),(12088,8744),(12072,8760)},true);
+                        Snap19("return to vacancy");
+                        if(Berth(68)&&Free(68)>0)BuyGap(68);
+                    }
+
+
 
                 }
 
