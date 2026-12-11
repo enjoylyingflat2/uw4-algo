@@ -1606,6 +1606,10 @@ WestHop(0,"倫敦",new[]{(20936,3992),(20472,3992),(20136,4280)}); Do(new EnterF
             WestHop(61,"哈瓦那",new[]{(9320,7816),(9464,7752),(10840,7400),(10856,7416)});
             Do(new EnterFacility(2));while(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId is 947 or 99)Answer(s.Pending.MsgId==947);
             if(s.Pending.Screen==ScreenId.ShipyardMenu)Do(new SelectShipyardMenu(5));
+            if(args.Contains("--john-first-havana")){
+                Need(fleet.CurrentTownId==61&&(fleet.NavigationFlags&8)==0&&ReadyForE88()&&s.PlayedEvents.Contains(223)&&Armed().Length==5&&gold.DiplomaticStates[18]==0&&gold.DiplomaticStates[19]==0&&!s.PlayedEvents.Contains(88),"five armed hulls and proofs plus #187 neutral Havana");
+                E88EarlyDeclare18();
+            } else {
             neutralSaintJohnStage=true;
             WestHop(63,"聖約翰",new[]{(10864,7408),(10872,7400),(11448,7400),(12648,7912),(12664,7928)});
             neutralSaintJohnStage=false;
@@ -1619,6 +1623,7 @@ WestHop(0,"倫敦",new[]{(20936,3992),(20472,3992),(20136,4280)}); Do(new EnterF
             Console.WriteLine($"EARLY STAGE Saint John t{w.WorldTick} after {w.WorldTick-stageFrom}, armed {Armed().Length}, hulls {Hulls()}, fatigue {fleet.Fatigue}, NW {gold.SeaAreaInfluence[6]}, #187 True, relations 0/0");
             Need(Armed().Length==5,"five live cannon-5 war ships (ready >=65 crew / >=40 HP and >=3 gun rooms)");
             if(args.Contains("--e88-early-peace-market"))E88EarlyMarket();
+            }
             if(args.Contains("--terminal-newworld-proof")){
                 bool Gone(int id)=>w.Forces[id].CapitalTownId==98&&!w.Towns.Select((_,i)=>i).Any(i=>EnemyShare(i,id)>0)
                     &&!w.Fleets.Any(f=>(f.NavigationFlags&1)==0&&f.CommanderPersonId<w.Persons.Length&&w.Persons[f.CommanderPersonId].ForceId==id);
@@ -3668,8 +3673,8 @@ void First19NextMarket()
 }
 void E88EarlyDeclare18()
 {
-    if(s.Pending.Screen!=ScreenId.TownSceneView||fleet.CurrentTownId!=63||gold.DiplomaticStates[18]!=0)return;
-    Hop(61,"哈瓦那",new[]{(12648,7912),(11448,7400),(10872,7400),(10840,7400),(10856,7416)},maneuver:true,maxTicks:3000);
+    if(s.Pending.Screen!=ScreenId.TownSceneView||fleet.CurrentTownId!=(args.Contains("--john-first-havana")?61:63)||gold.DiplomaticStates[18]!=0)return;
+    if(!args.Contains("--john-first-havana"))Hop(61,"哈瓦那",new[]{(12648,7912),(11448,7400),(10872,7400),(10840,7400),(10856,7416)},maneuver:true,maxTicks:3000);
     Need(fleet.CurrentTownId==61&&(fleet.NavigationFlags&8)==0,"Havana neutral letter berth");
     int room=Array.IndexOf(w.Ships[fleet.ShipInstanceIds[0]].RoomTypes.ToArray(),(byte)6);
     if(room<0)return;
@@ -3717,7 +3722,7 @@ void E88EarlyDeclare18()
 
 void SantoCoverOne()
 {
-    if(w.WorldTick!=126435||fleet.CurrentTownId!=62||(fleet.NavigationFlags&8)!=0||gold.DiplomaticStates[18]!=2||gold.DiplomaticStates[19]!=0||EnemyShare(62,w.PlayerForceId)!=100||!ReadyForE88())return;
+    if((args.Contains("--john-first-havana")?s.Pending.Screen is not (ScreenId.TradeMenu or ScreenId.TownSceneView):w.WorldTick!=126435)||fleet.CurrentTownId!=62||(fleet.NavigationFlags&8)!=0||gold.DiplomaticStates[18]!=2||gold.DiplomaticStates[19]!=0||EnemyShare(62,w.PlayerForceId)!=100||!ReadyForE88())return;
     uint t=w.WorldTick, money=gold.TreasuryGold;
     var c=new Uw4.Core.Rules.RuleContext(w,data.Texts,null!,GameOptions.Original);
     var a=new Uw4.Core.Rules.AbilityRules(c);var sh=new Uw4.Core.Rules.ShipRules(c);var cr=new Uw4.Core.Rules.CrewRules(c);
