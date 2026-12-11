@@ -1,0 +1,81 @@
+--- Program.cs
++++ Program.cs
+@@ -1156,6 +1156,78 @@
+                         Do(new EnterFacility(11));
+                         Console.WriteLine($"EARLY NW actual t{w.WorldTick}, E121 {s.PlayedEvents.Contains(121)}, E187 {s.PlayedEvents.Contains(187)}, #173/#187 {Have(173)}/{Have(187)}, NW {gold.SeaAreaInfluence[6]}, E29/E30 {s.PlayedEvents.Contains(29)}/{s.PlayedEvents.Contains(30)}, two factions {gold.DiplomaticStates[18]}/{gold.DiplomaticStates[19]}");
+                         Need(Have(187)&&s.PlayedEvents.Contains(121)&&Have(192),"real #187 plus previous North true proof in the same world");
++                        if(args.Contains("--early-nw-local19-check")&&s.Pending.Screen==ScreenId.TownSceneView&&gold.DiplomaticStates[18]==0&&gold.DiplomaticStates[19]==0){
++                          E88EarlyMarket();
++                          if(EnemyShare(65,w.PlayerForceId)<=0||EnemyShare(65,19)<=EnemyMarketFloor(65,19))return;
++                          int diplomacyRoom=Array.IndexOf(w.Ships[fleet.ShipInstanceIds[0]].RoomTypes.ToArray(),(byte)6);
++                          if(diplomacyRoom<0)return;
++                          if(w.FlagshipCabinPersonIds[diplomacyRoom]==236){
++                            Do(new OpenDeck());Do(new DeckOp(DeckOpKind.Slot,diplomacyRoom));
++                            if(s.Screen.Panel is RecommendPanel recDip){
++                              var cv=recDip.Candidates.Select((z,i)=>(z,i)).Where(x=>x.z.Value>=100&&x.z.PersonId!=w.ProtagonistId&&!w.FlagshipCabinPersonIds.Any(v=>v==x.z.PersonId)).OrderByDescending(x=>x.z.Value).ToArray();
++                              Console.WriteLine("EARLY NW live unassigned diplomats "+string.Join("|",cv.Select(x=>$"{x.z.PersonId}/{x.z.Value}")));
++                              if(cv.Length!=0)Do(new PanelOp(PanelOpKind.Pick,cv[0].i));
++                            }
++                            if(s.Pending.Screen is ScreenId.DeckPersonnelView or ScreenId.DeckView)Do(new DeckOp(DeckOpKind.Leave));
++                          }
++                          Console.WriteLine($"EARLY NW proper officer {w.FlagshipCabinPersonIds[diplomacyRoom]}; known19 {w.Persons[54].TalkMark}, known18 {w.Persons[53].TalkMark}");
++                          if(w.FlagshipCabinPersonIds[diplomacyRoom]==236||s.Pending.Screen!=ScreenId.TownSceneView)return;
++                          if(w.Persons[54].TalkMark<1){
++                             Do(new EnterFacility(4));
++                             if(s.Pending.Screen==ScreenId.TavernMenu){
++                               var tell=s.Pending.MenuOptions?.FirstOrDefault(x=>x.Enabled&&(x.Text.Contains("打聽")||x.Text.Contains("傳聞")||x.Text.Contains("情報")));
++                               if(tell!=null){Do(new SelectTavernMenu(tell.Index));if(s.Pending.Kind==PendingKind.YesNo)Answer(s.Pending.MsgId!=99);}
++                               if(s.Pending.Screen==ScreenId.TavernMenu)Do(new SelectTavernMenu(4));
++                             }
++                          }
++                          if(s.Pending.Screen!=ScreenId.TownSceneView)return;
++                          uint sentFrom=w.WorldTick;Do(new EnterFacility(5));
++                          if(s.Pending.Screen==ScreenId.GuildMenu&&s.Pending.MenuOptions?.Any(x=>x.Index==2&&x.Enabled)==true)Do(new SelectGuildMenu(2));
++                          if(s.Pending.Screen==ScreenId.LetterMenu&&s.Pending.MenuOptions?.Any(x=>x.Index==4&&x.Enabled)==true){
++                            Do(new ChooseMenuItem(4));
++                            if(s.Pending.Screen==ScreenId.SelectForceView&&s.Screen.Panel is SelectListPanel roster){
++                              Console.WriteLine("EARLY NW live war recipients "+string.Join("/",roster.Ids));
++                              int at=Array.IndexOf(roster.Ids.ToArray(),19);
++                              if(at<0)return;
++                              Do(new ChooseMenuItem(at));if(s.Pending.Kind==PendingKind.YesNo)Yes();
++                            }
++                          }
++                          if(s.Pending.Screen==ScreenId.LetterMenu)Do(new ChooseMenuItem(6));
++                          if(s.Pending.Screen==ScreenId.GuildMenu)Do(new SelectGuildMenu(5));
++                          uint eta=w.SchemeSlots.Where(x=>x.Kind==4&&x.ForceA==w.PlayerForceId&&x.ForceB==19).Select(x=>x.ExpireTick).DefaultIfEmpty().Min();
++                          Console.WriteLine($"EARLY NW live #19 letter sentFrom {sentFrom}, t{w.WorldTick}, due {eta}, relation {gold.DiplomaticStates[18]}/{gold.DiplomaticStates[19]}");
++                          if(eta==0||s.Pending.Screen!=ScreenId.TownSceneView)return;
++                          Do(new EnterFacility(8));
++                          for(int dDone=0;dDone<20&&w.WorldTick<=eta+96&&gold.DiplomaticStates[19]!=2&&gold.DiplomaticStates[18]==0&&s.Pending.Screen==ScreenId.InnMenu;dDone++){
++                            Do(new SelectInnMenu(0));if(s.Pending.Kind==PendingKind.YesNo&&!s.Pending.Text!.Contains("停戰"))Answer(s.Pending.MsgId!=99);
++                          }
++                          if(s.Pending.Screen==ScreenId.InnMenu)Do(new SelectInnMenu(2));
++                          Console.WriteLine($"EARLY NW inn boundary t{w.WorldTick}, {s.Pending.Screen}/{s.Pending.Kind}/{s.Pending.MsgId} [{s.Pending.Text}], latest "+string.Join("|",s.DialogLog.TakeLast(5).Select(x=>x.Text)));
++                          while(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
++                          if(w.WorldTick<eta&&eta-w.WorldTick<=48&&gold.DiplomaticStates[18]==0&&gold.DiplomaticStates[19]==0&&s.Pending.Kind==PendingKind.Action&&s.Pending.Screen==ScreenId.TownSceneView){
++                            Do(new EnterFacility(1));
++                            if(s.Pending.Screen==ScreenId.TradeMenu&&s.Pending.MenuOptions?.Any(x=>x.Index==1&&x.Enabled)==true){
++                              Do(new SelectTradeMenu(1));
++                              if(s.Pending.Kind==PendingKind.Amount&&s.Pending.MaxAmount>=s.Pending.Step&&s.Pending.Step>0)Do(new CommercialInvest(s.Pending.Step));
++                              if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
++                            }
++                            if(s.Pending.Screen==ScreenId.TradeMenu)Do(new SelectTradeMenu(3));
++                          }
++                          for(int st=0;st<4&&w.WorldTick<=eta+48&&gold.DiplomaticStates[18]==0&&gold.DiplomaticStates[19]==0;st++){
++                            while(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
++                            if(s.Pending.Screen==ScreenId.TownSceneView)Do(new EnterFacility(8));
++                            if(s.Pending.Screen!=ScreenId.InnMenu)break;
++                            Do(new SelectInnMenu(0));
++                            while(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
++                            if(s.Pending.Kind==PendingKind.YesNo)Answer(true);
++                          }
++                          if(s.Pending.Screen==ScreenId.InnMenu)Do(new SelectInnMenu(2));
++                          while(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
++                          Console.WriteLine($"EARLY NW actual t{w.WorldTick} relation {gold.DiplomaticStates[18]}/{gold.DiplomaticStates[19]} capital {w.Forces[19].CapitalTownId}, own {EnemyShare(65,w.PlayerForceId)}, #19 {EnemyShare(65,19)}, floor {EnemyMarketFloor(65,19)}");
++                          if(s.Pending.Screen!=ScreenId.TownSceneView||gold.DiplomaticStates[18]!=0||gold.DiplomaticStates[19]!=2)return;
++                          var changed=SqueezeEnemyAtPort(65,19,5);
++                          Console.WriteLine($"EARLY NW actual #65 commercial {changed}; t{w.WorldTick}, relative 18/19 {gold.DiplomaticStates[18]}/{gold.DiplomaticStates[19]}");
++                        }
+                       }
+ 
+                     }
