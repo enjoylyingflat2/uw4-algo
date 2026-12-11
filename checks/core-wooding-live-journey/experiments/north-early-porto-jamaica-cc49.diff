@@ -1,0 +1,26 @@
+--- Program.cs
++++ Program.cs
+@@ -1279,9 +1279,21 @@
+                               EarlyPort19(70,"特盧希優",new[]{(10170,7549),(10250,7506),(10520,7640),(10504,8000),(10488,8152),(10488,8200),(10472,8216)});
+                               if(args.Contains("--early-nw-fill-vacancy")&&fleet.CurrentTownId==70&&(fleet.NavigationFlags&8)==0&&s.Pending.Screen==ScreenId.TownSceneView&&EnemyShare(70,19)==0){
+                                 Console.WriteLine($"EARLY NW real two outer ports held at {w.WorldTick}, #66/#70 opp {EnemyShare(66,19)}/{EnemyShare(70,19)}, #65 floor shares {EnemyShare(65,19)}, #64 known {(w.Towns[64].TownFlags&2)!=0} own{EnemyShare(64,w.PlayerForceId)}");
+-                                if(args.Contains("--early-nw-offshore68"))
++                                if(args.Contains("--early-nw-offshore68")){
+                                   EarlyPort19(68,"馬拉開波",new[]{(10488,8200),(10488,8152),(10808,8240),(11450,8420),(12088,8568),(12136,8696),(12088,8744),(12072,8760)});
+-                                else
++                                  Console.WriteLine($"EARLY NW exact holdings post-Maracaibo t{w.WorldTick}: "+string.Join("|",new[]{64,65,66,67,68,70}.Select(q=>$"{q}/our{EnemyShare(q,w.PlayerForceId)}/19:{EnemyShare(q,19)}/18:{EnemyShare(q,18)}")));
++                                  if(args.Contains("--early-nw-porto-from68")&&fleet.CurrentTownId==68&&(fleet.NavigationFlags&8)==0&&s.Pending.Screen==ScreenId.TownSceneView&&EnemyShare(68,19)==0){
++                                    EarlyPort19(67,"波多韋羅",new[]{(12088,8744),(12136,8696),(12088,8568),(11128,8936),(11112,8952)});
++                                    Console.WriteLine($"EARLY NW exact holdings after Eastern Porto attempt t{w.WorldTick}: "+string.Join("|",new[]{64,65,66,67,68,70}.Select(q=>$"{q}/our{EnemyShare(q,w.PlayerForceId)}/19:{EnemyShare(q,19)}/18:{EnemyShare(q,18)}")));
++                                    if(args.Contains("--early-nw-jamaica-discover")&&fleet.CurrentTownId==67&&(fleet.NavigationFlags&8)==0&&s.Pending.Screen==ScreenId.TownSceneView&&EnemyShare(67,19)==0){
++                                      foreach(var (x,k) in w.Fleets.Select((x,k)=>(x,k)).Where(z=>z.x.CommanderPersonId<w.Persons.Length&&w.Persons[z.x.CommanderPersonId].ForceId==19&&(z.x.NavigationFlags&1)==0))
++                                         Console.WriteLine($"EARLY NW before necessary Jamaica leg current rival {k}/{x.CommanderPersonId} at {x.PosX}/{x.PosY}, port{x.CurrentTownId} order {x.ActionOrderMode}/{x.ActionTargetTownId}");
++                                      EarlyPort19(64,"牙買加",new[]{(11128,8936),(11424,8320),(11496,8072),(11480,8024)});
++                                      Console.WriteLine($"EARLY NW Jamaica real known {(w.Towns[64].TownFlags&2)!=0}, t{w.WorldTick}, dock{fleet.CurrentTownId}/{fleet.NavigationFlags}, own{EnemyShare(64,w.PlayerForceId)}, free{100-w.Towns[64].ForceShares.Sum(f=>f.SharePercent)}, foe19 {EnemyShare(64,19)}, neutral18 {gold.DiplomaticStates[18]}");
++                                    }
++
++                                  }
++                                }else
+                                   EarlyPort19(67,"波多韋羅",new[]{(10488,8200),(10488,8152),(10808,8240),(11096,8496),(11120,8896),(11096,8936),(11112,8952)});
+                               }
+ 
