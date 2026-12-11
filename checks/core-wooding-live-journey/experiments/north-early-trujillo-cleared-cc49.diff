@@ -1,0 +1,38 @@
+--- Program.cs
++++ Program.cs
+@@ -1245,14 +1245,33 @@
+                               }
+                               Console.WriteLine($"EARLY NW #19 foothold {port}, free{left}, own{EnemyShare(port,w.PlayerForceId)}, foe{EnemyShare(port,19)}, screen {s.Pending.Screen}");
+                               if(s.Pending.Screen==ScreenId.TownSceneView&&EnemyShare(port,w.PlayerForceId)>0){
+-                                var sale=SqueezeEnemyAtPort(port,19,5);
+-                                Console.WriteLine($"EARLY NW #19 live squeeze {port} {sale}, t{w.WorldTick}, war {gold.DiplomaticStates[18]}/{gold.DiplomaticStates[19]} and #65 foe{EnemyShare(65,19)}");
++                                if(args.Contains("--early-nw-fill-vacancy")&&port==70){
++                                  Do(new EnterFacility(1));
++                                  for(int tries=0;tries<7&&s.Pending.Screen==ScreenId.TradeMenu&&EnemyShare(port,19)>0&&gold.DiplomaticStates[18]==0&&gold.DiplomaticStates[19]==2;tries++){
++                                    int ourBefore=EnemyShare(port,w.PlayerForceId),theirBefore=EnemyShare(port,19);
++                                    Do(new SelectTradeMenu(1));
++                                    if(s.Pending.Kind!=PendingKind.Amount||s.Pending.MaxAmount<=0)break;
++                                    Do(new CommercialInvest(s.Pending.MaxAmount));
++                                    while(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
++                                    int oursNow=EnemyShare(port,w.PlayerForceId),foeNow=EnemyShare(port,19);
++                                    Console.WriteLine($"EARLY NW #70 fill actual t{w.WorldTick} own {ourBefore}->{oursNow}, foe {theirBefore}->{foeNow}; continue only if buying share or cutting enemy");
++                                    if(oursNow<=ourBefore&&foeNow>=theirBefore)break;
++                                  }
++                                }else{
++                                  var sale=SqueezeEnemyAtPort(port,19,5);
++                                  Console.WriteLine($"EARLY NW #19 live squeeze {port} {sale}, t{w.WorldTick}, war {gold.DiplomaticStates[18]}/{gold.DiplomaticStates[19]} and #65 foe{EnemyShare(65,19)}");
++                                }
+                                 if(s.Pending.Screen==ScreenId.TradeMenu)Do(new SelectTradeMenu(3));
+                               }
+                             }
+                             EarlyPort19(66,"美利達",new[]{(9320,7816),(9464,7752),(10088,7592),(10072,7608)});
+                             if(args.Contains("--early-nw-local19-trujillo")&&fleet.CurrentTownId==66&&(fleet.NavigationFlags&8)==0&&s.Pending.Screen==ScreenId.TownSceneView&&EnemyShare(66,19)==0){
+                               EarlyPort19(70,"特盧希優",new[]{(10170,7549),(10250,7506),(10520,7640),(10504,8000),(10488,8152),(10488,8200),(10472,8216)});
++                              if(args.Contains("--early-nw-fill-vacancy")&&fleet.CurrentTownId==70&&(fleet.NavigationFlags&8)==0&&s.Pending.Screen==ScreenId.TownSceneView&&EnemyShare(70,19)==0){
++                                Console.WriteLine($"EARLY NW real two outer ports held at {w.WorldTick}, #66/#70 opp {EnemyShare(66,19)}/{EnemyShare(70,19)}, #65 floor shares {EnemyShare(65,19)}, #64 known {(w.Towns[64].TownFlags&2)!=0} own{EnemyShare(64,w.PlayerForceId)}");
++                                EarlyPort19(67,"波多韋羅",new[]{(10488,8200),(10488,8152),(10808,8240),(11096,8496),(11120,8896),(11096,8936),(11112,8952)});
++                              }
++
+                             }
+                           }
+ 
