@@ -1,0 +1,28 @@
+--- Program.cs
++++ Program.cs
+@@ -1112,6 +1112,25 @@
+                   WestHop(68,"馬拉開波",new[]{(11128,8936),(12088,8568),(12136,8696),(12088,8744),(12072,8760)});
+                   FundNewWorld(68,15);
+                   Console.WriteLine($"EARLY NW actual south growth t{w.WorldTick}, Porto/Maracaibo holdings {EnemyShare(67,w.PlayerForceId)}/{EnemyShare(68,w.PlayerForceId)}, NW {gold.SeaAreaInfluence[6]}, E97 {s.PlayedEvents.Contains(97)}, E29/30 {s.PlayedEvents.Contains(29)}/{s.PlayedEvents.Contains(30)}, shares {EnemyShare(67,19)}/{EnemyShare(68,19)}");
++                  if(args.Contains("--north-early-nw-east-fund")&&gold.SeaAreaInfluence[6]<1000){
++                    Console.WriteLine($"EARLY NW live pools t{w.WorldTick}: "+string.Join("|",new[]{61,65,67,68}.Select(q=>$"{q}/{w.Towns[q].EconomyDev}/{w.Towns[q].MilitaryDev}/{w.Towns[q].EconomyInvestAccum}/{w.Towns[q].MilitaryInvestAccum}")));
++                    RollGrowth(68,8,false,6,1000);
++                    WestHop(63,"聖約翰",new[]{(12088,8744),(12536,7880),(12648,7912),(12664,7928)});
++                    FundNewWorld(63,8);
++                    if(gold.SeaAreaInfluence[6]<1000) {
++                      WestHop(62,"聖多明尼加",new[]{(12648,7912),(12488,7928),(12344,8040),(12296,7992),(12296,7976)});
++                      FundNewWorld(62,8);
++                    }
++                    Console.WriteLine($"EARLY NW next month east t{w.WorldTick}, now at {fleet.CurrentTownId}, NW {gold.SeaAreaInfluence[6]}, E29/30 {s.PlayedEvents.Contains(29)}/{s.PlayedEvents.Contains(30)}, E97 {s.PlayedEvents.Contains(97)}");
++                    if(gold.SeaAreaInfluence[6]>=1000){
++                      if(fleet.CurrentTownId==63)WestHop(62,"聖多明尼加",new[]{(12648,7912),(12488,7928),(12344,8040),(12296,7992),(12296,7976)});
++                      WestHop(61,"哈瓦那",new[]{(12280,7992),(11976,8088),(11688,7976),(11800,7736),(11224,7432),(10888,7384),(10872,7400),(10856,7416)});
++                      WestHop(65,"委拉克路斯",new[]{(10840,7400),(9464,7752),(9320,7816),(9304,7832)});
++                      Console.WriteLine($"EARLY NW fast E97 t{w.WorldTick}, NW {gold.SeaAreaInfluence[6]}, true E97 {s.PlayedEvents.Contains(97)}, stay own #192 {Have(192)}");
++                    }
++                    return;
++                  }
++
+                   if(gold.SeaAreaInfluence[6]>=1000){
+                     WestHop(67,"波多韋羅",new[]{(12088,8744),(12136,8696),(12088,8568),(11128,8936),(11112,8952)});
+                     WestHop(65,"委拉克路斯",new[]{(11096,8936),(10472,7672),(10248,7544),(9320,7816),(9304,7832)});
