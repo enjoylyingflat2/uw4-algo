@@ -1,0 +1,29 @@
+--- Program.cs
++++ Program.cs
+@@ -1036,6 +1036,26 @@
+             Hop(61,"哈瓦那",new[]{(19352,4296),(16880,5688),(16816,5680),(11560,7160),(11288,7160),(10856,7416)},maneuver:true,fromPier:true,maxTicks:8400,azores:true);
+             Console.WriteLine($"NORTH DIRECT NW Havana t{w.WorldTick}, elapsed {w.WorldTick-t0}, dock {fleet.CurrentTownId}/{fleet.NavigationFlags} screen {s.Pending.Screen}, E97 {s.PlayedEvents.Contains(97)}, region {gold.SeaAreaInfluence[6]}, #192/194/193 {Have(192)}/{Have(194)}/{Have(193)}, NW shares "+string.Join("|",new[]{61,62,63,64,65,66,67,68,69,70,71}.Select(i=>$"{i}:"+string.Join("/",w.Towns[i].ForceShares.Where(f=>f.SharePercent>0).Select(f=>$"{f.ForceId}/{f.SharePercent}")))));
+             foreach(var i in fleet.ShipInstanceIds.Where(x=>x<100)){var q=w.Ships[i];Console.WriteLine($"NORTH DIRECT NW live {i} HP {q.Durability} crew {q.SailorCount} W/F {q.Water}/{q.Food}");}
++            if(args.Contains("--north-direct-early-nw-invest")&&fleet.CurrentTownId==61&&(fleet.NavigationFlags&8)==0&&s.Pending.Screen==ScreenId.TownSceneView){
++              FundNewWorld(61,0);
++              foreach(int port in new[]{61,62,63,64,65,66,67,68,69,70,71}){
++                var m=w.Towns[port];int openMarket=100-m.ForceShares.Sum(x=>(int)x.SharePercent);
++                Console.WriteLine($"EARLY ATLANTIC REAL MARKET {port} t{w.WorldTick}, vacant {openMarket}, E/M {m.EconomyDev}/{m.MilitaryDev}, facility {m.FacilityBitmask}, potential {(m.EconomyDev+m.MilitaryDev+1000)*openMarket/2000}");
++              }
++              WestHop(65,"委拉克路斯",new[]{(10840,7400),(9464,7752),(9320,7816),(9304,7832)});
++              FundNewWorld(65,0);
++              if(gold.SeaAreaInfluence[6]<1000)
++              {
++                WestHop(66,"美利達",new[]{(9320,7816),(9464,7752),(10088,7592),(10072,7608)});
++                FundNewWorld(66,0);
++              }
++              Console.WriteLine($"EARLY ATLANTIC NEXT real t{w.WorldTick}, port {fleet.CurrentTownId}/{fleet.NavigationFlags}, NW {gold.SeaAreaInfluence[6]}, E97 {s.PlayedEvents.Contains(97)}, #173 {Have(173)} #187 {Have(187)}");
++              if(gold.SeaAreaInfluence[6]>=1000&&fleet.CurrentTownId==66&&s.Pending.Screen==ScreenId.TownSceneView){
++                WestHop(65,"委拉克路斯",new[]{(10088,7592),(9464,7752),(9320,7816),(9304,7832)});
++                Console.WriteLine($"EARLY ATLANTIC RETURN NW {gold.SeaAreaInfluence[6]}, E97 {s.PlayedEvents.Contains(97)}, t{w.WorldTick}");
++              }
++            }
++
+             return;
+           }
+ 
