@@ -1,0 +1,50 @@
+--- a/Program.cs
++++ b/Program.cs
+@@ -1019,7 +1019,46 @@
+             if(n%500==0)Console.WriteLine($"north sea search waypoint {idx}: {fx}/{fy} at t{w.WorldTick}");
+         }
+         Need(Have(192),"North proof claimed");
+-        if(earlyNorth){Console.WriteLine($"WEST FIRST actual #192 t{w.WorldTick}, retains no early #184/194/196/197 {new[]{184,194,196,197}.All(id=>!Have(id))}");return;}
++        if(earlyNorth){
++          Console.WriteLine($"WEST FIRST actual #192 t{w.WorldTick}, retains no early #184/194/196/197 {new[]{184,194,196,197}.All(id=>!Have(id))}");
++          if(!args.Contains("--west-first-return-africa"))return;
++          Hop(1,"布利斯特",new[]{(19544,4472),(19336,4440),(19464,4312),(19576,4296),(19592,4296),(19608,4296),(19624,4312)},maneuver:true,atSea:true,maxTicks:2000);
++          Need(fleet.CurrentTownId==1&&(fleet.NavigationFlags&8)==0&&s.Pending.Screen==ScreenId.TownSceneView,"actual Bristol en route from true #192");
++          WestHop(4,"南特",new[]{(19352,4296),(19352,4472),(19448,4696),(19864,4936)});
++          WestHop(11,"里斯本",new[]{(18888,5144),(18888,5768),(19016,5752)});
++          WestHop(31,"拉斯帕馬斯",new[]{(18912,5752),(18152,6824)});
++          WestHop(32,"綠角",new[]{(18056,6824),(17792,7024),(18056,7288),(17792,7560),(18056,7824),(18056,8376)});
++          WestHop(72,"希拉雷奧湟",new[]{(18136,8856),(18488,8968)});
++          var aa=w.Towns[72];int spare=100-aa.ForceShares.Where(x=>x.ForceId!=26).Sum(x=>(int)x.SharePercent);
++          Console.WriteLine($"WEST FIRST Africa return t{w.WorldTick} actual #72 E/M {aa.EconomyDev}/{aa.MilitaryDev}, vacancies {spare}, African influence {gold.SeaAreaInfluence[2]}, share {EnemyShare(72,w.PlayerForceId)}, facilities {aa.FacilityBitmask}");
++          if(spare>0&&aa.ForceShares.Any(x=>x.ForceId==26)){
++              Do(new EnterFacility((aa.FacilityBitmask&(1<<6))!=0?6:7));
++              for(int i=0;i<5&&s.Pending.Screen==ScreenId.PalaceMenu&&spare>0;i++){
++                int item=EnemyShare(72,w.PlayerForceId)==0?0:1;
++                if(s.Pending.MenuOptions?.Any(x=>x.Index==item&&x.Enabled)!=true)break;
++                Do(new ChooseMenuItem(item));
++                if(s.Pending.Kind!=PendingKind.Amount||s.Pending.Step<=0)break;
++                int pay=Math.Min(spare,s.Pending.MaxAmount/s.Pending.Step)*s.Pending.Step;
++                Do(new CommercialInvest(pay));if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
++                int remain=100-aa.ForceShares.Where(x=>x.ForceId!=26).Sum(x=>(int)x.SharePercent);
++                if(remain>=spare)break;spare=remain;
++              }
++              if(s.Pending.Screen==ScreenId.PalaceMenu)Do(new ChooseMenuItem(7));
++          }
++          if(s.Pending.Screen!=ScreenId.TownSceneView)return;
++          if(EnemyShare(72,w.PlayerForceId)>=28&&gold.SeaAreaInfluence[2]<2000)GrowProofPort(72,12);
++          WestHop(29,"聖喬治",new[]{(18488,9160),(19016,9560),(19864,9560),(20440,9304)});
++          Do(new EnterFacility(5));
++          if(s.Pending.Screen==ScreenId.GuildMenu)Do(new SelectGuildMenu(5));
++          if(!s.PlayedEvents.Contains(196)||!Have(165)||s.Pending.Screen!=ScreenId.TownSceneView)return;
++          Do(new EnterFacility(11));if(s.Pending.Screen!=ScreenId.TownSceneView)Do(new LeaveFacility());
++          Console.WriteLine($"WEST FIRST actual St George t{w.WorldTick}, E196/E107={s.PlayedEvents.Contains(196)}/{s.PlayedEvents.Contains(107)}, ruin10={w.RuinStates[10]}, #176={Have(176)}, Africa {gold.SeaAreaInfluence[2]}, no #184={(!Have(184))}");
++          if(!Have(176)||!s.PlayedEvents.Contains(107)||s.Pending.Screen!=ScreenId.TownSceneView)return;
++          WestHop(73,"聖多美",new[]{(20744,9976)});
++          TriggerAfricaGate();
++          Console.WriteLine($"WEST FIRST first available E124 t{w.WorldTick}: {s.PlayedEvents.Contains(124)}, Africa {gold.SeaAreaInfluence[2]}");
++          return;
++        }
+         if(args.Contains("--alex-after-four")){AlexAfterFour();return;}
+         if(args.Contains("--atlantic-after-two")){
+             Hop(1,"布利斯特",new[]{(19544,4472),(19336,4440),(19464,4312),(19576,4296),(19592,4296),(19608,4296),(19624,4312)},maneuver:true,atSea:true,maxTicks:1300);
