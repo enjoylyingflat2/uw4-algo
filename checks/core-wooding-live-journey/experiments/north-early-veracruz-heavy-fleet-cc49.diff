@@ -1,0 +1,59 @@
+--- Program.cs
++++ Program.cs
+@@ -1227,6 +1227,56 @@
+                           if(s.Pending.Screen!=ScreenId.TownSceneView||gold.DiplomaticStates[18]!=0||gold.DiplomaticStates[19]!=2)return;
+                           var changed=SqueezeEnemyAtPort(65,19,5);
+                           Console.WriteLine($"EARLY NW actual #65 commercial {changed}; t{w.WorldTick}, relative 18/19 {gold.DiplomaticStates[18]}/{gold.DiplomaticStates[19]}");
++                            if(args.Contains("--early-nw-veracruz-heavy")){
++                              if(s.Pending.Screen==ScreenId.TradeMenu)Do(new SelectTradeMenu(3));
++                              if(s.Pending.Screen!=ScreenId.TownSceneView)return;
++                              var v65=w.Towns[65];
++                              uint startHeavy=w.WorldTick;
++                              long PoolNeeded(int m){
++                                long need=0;
++                                while(m<7000){
++                                  int to=Math.Min(7000,1000*(m/1000+1));need+=(long)(to-m)*(m/1000+1)*20;m=to;
++                                }
++                                return need;
++                              }
++                              Do(new EnterFacility((v65.FacilityBitmask&(1<<7))!=0?7:6));
++                              for(int n=0;n<18&&s.Pending.Screen==ScreenId.PalaceMenu&&v65.MilitaryDev<7000&&v65.MilitaryInvestAccum<PoolNeeded(v65.MilitaryDev)&&w.WorldTick+48<=36528;n++){
++                                Do(new ChooseMenuItem(1));
++                                if(s.Pending.Kind!=PendingKind.Amount||s.Pending.Step<=0)break;
++                                long remain=PoolNeeded(v65.MilitaryDev)-v65.MilitaryInvestAccum;
++                                int quote=(int)Math.Min((long)s.Pending.MaxAmount/s.Pending.Step,(remain+s.Pending.Step-1)/s.Pending.Step)*s.Pending.Step;
++                                if(quote<=0)break;
++                                Do(new CommercialInvest(quote));while(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
++                              }
++                              if(s.Pending.Screen==ScreenId.PalaceMenu)Do(new ChooseMenuItem(7));
++                              Console.WriteLine($"EARLY NW heavy actual investments {startHeavy}->{w.WorldTick}: M{v65.MilitaryDev}, pool{v65.MilitaryInvestAccum}, needs {PoolNeeded(v65.MilitaryDev)}, #19 remaining {EnemyShare(65,19)}, screen{s.Pending.Screen}");
++                              if(v65.MilitaryDev<7000&&v65.MilitaryInvestAccum<PoolNeeded(v65.MilitaryDev))return;
++                              for(int n=0;n<12&&w.WorldTick<36576&&v65.MilitaryDev<7000&&gold.DiplomaticStates[18]==0&&gold.DiplomaticStates[19]==2;n++){
++                                while(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
++                                if(s.Pending.Screen!=ScreenId.TownSceneView)break;
++                                Do(new EnterFacility(8));if(s.Pending.Screen!=ScreenId.InnMenu)break;
++                                Do(new SelectInnMenu(0));if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId!=99)Yes();
++                                while(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
++                                if(s.Pending.Screen==ScreenId.InnMenu)Do(new SelectInnMenu(2));
++                              }
++                              while(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
++                              Console.WriteLine($"EARLY NW heavy real month t{w.WorldTick}, M{v65.MilitaryDev}, E{v65.EconomyDev}, status {gold.DiplomaticStates[18]}/{gold.DiplomaticStates[19]}, screen {s.Pending.Screen}");
++                              if(v65.MilitaryDev<7000||s.Pending.Screen!=ScreenId.TownSceneView)return;
++                              Do(new EnterFacility(2));if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==947)Yes();
++                              if(s.Pending.Screen!=ScreenId.ShipyardMenu)return;
++                              Do(new SelectShipyardMenu(3));
++                              for(int i=0;i<4;i++){
++                                Do(new SelectShipSlot(i));Do(new OpenCannonSelect());
++                                if(s.Screen.Remodel?.Cannons.Any(q=>q.CannonId==5)!=true){Console.WriteLine("EARLY NW actual #5 not in public yard");return;}
++                                Do(new SelectCannon(5));
++                                Console.WriteLine($"EARLY NW heavy actual hull {i}, #5 quote {s.Screen.Remodel!.Cost}/{s.Screen.Remodel.Days}, guns {s.Screen.Remodel.Rooms.Count(q=>q==8)}");
++                                Do(new ConfirmRemodel());while(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId is 99 or 1467)Answer(s.Pending.MsgId==1467);
++                              }
++                              Do(new SelectShipSlot(-1));Do(new SelectShipyardMenu(5));
++                              Do(new EnterFacility(3));while(s.Pending.Kind==PendingKind.YesNo)Answer(s.Pending.MsgId==54);
++                              Console.WriteLine($"EARLY NW heavy real prepared t{w.WorldTick} at {s.Pending.Screen}, proof #187 {Have(187)}, fleet "+string.Join("|",fleet.ShipInstanceIds.Where(x=>x<100).Select(x=>$"{w.Ships[x].CannonId}/{w.Ships[x].Durability}/{w.Ships[x].SailorCount}/{w.Ships[x].Water}/{w.Ships[x].Food}")));
++                              return;
++                            }
+                           if(args.Contains("--early-nw-local19-merida")&&changed.After==changed.Floor&&changed.After<changed.Before&&gold.DiplomaticStates[18]==0&&gold.DiplomaticStates[19]==2){
+                             if(s.Pending.Screen==ScreenId.TradeMenu)Do(new SelectTradeMenu(3));
+                             if(s.Pending.Screen!=ScreenId.TownSceneView)return;
