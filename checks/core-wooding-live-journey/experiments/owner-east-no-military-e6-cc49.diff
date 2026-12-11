@@ -1,0 +1,31 @@
+--- Program.cs
++++ Program.cs
+@@ -286,8 +286,9 @@
+         Do(new ChooseMenuItem(0));Need(s.Pending.Kind==PendingKind.Amount&&s.Pending.Step>0,"actual first Jakarta share price");
+         Do(new CommercialInvest(s.Pending.Step));while(s.Pending.Kind==PendingKind.YesNo)Answer(s.Pending.MsgId!=99);
+       }
++      bool leanNoMil=args.Contains("--owner-east-skip-military");
+       int put=0;long paid=0;
+-      while(w.WorldTick+48<7248 && put<17 && s.Pending.Screen==ScreenId.PalaceMenu&&EnemyShare(50,w.PlayerForceId)>0){
++      while(!leanNoMil&&w.WorldTick+48<7248 && put<17 && s.Pending.Screen==ScreenId.PalaceMenu&&EnemyShare(50,w.PlayerForceId)>0){
+         Do(new ChooseMenuItem(1));if(s.Pending.Kind!=PendingKind.Amount||s.Pending.MaxAmount<=0)return;
+         int amount=s.Pending.MaxAmount/s.Pending.Step*s.Pending.Step;if(amount<=0)return;
+         Do(new CommercialInvest(amount));while(s.Pending.Kind==PendingKind.YesNo)Answer(s.Pending.MsgId!=99);
+@@ -295,7 +296,7 @@
+       }
+       Console.WriteLine($"OWNER EAST military paid {paid}/{put}, port own {EnemyShare(50,w.PlayerForceId)}, pool {town50.MilitaryInvestAccum}, t{w.WorldTick}");
+       if(s.Pending.Screen==ScreenId.PalaceMenu)Do(new ChooseMenuItem(7));
+-      if(w.WorldTick<7248&&s.Pending.Screen==ScreenId.TownSceneView){
++      if(!leanNoMil&&w.WorldTick<7248&&s.Pending.Screen==ScreenId.TownSceneView){
+         Do(new EnterFacility(8));
+         for(int q=0;q<3&&w.WorldTick<7248&&s.Pending.Screen==ScreenId.InnMenu;q++){
+           Do(new SelectInnMenu(0));while(s.Pending.Kind==PendingKind.YesNo)Answer(s.Pending.MsgId!=99);
+@@ -303,7 +304,7 @@
+         if(s.Pending.Screen==ScreenId.InnMenu)Do(new SelectInnMenu(2));
+       }
+       Console.WriteLine($"OWNER EAST real month t{w.WorldTick} M{town50.MilitaryDev}, pool{town50.MilitaryInvestAccum}, at {s.Pending.Screen}");
+-      if(s.Pending.Screen!=ScreenId.TownSceneView||w.WorldTick<7248)return;
++      if(s.Pending.Screen!=ScreenId.TownSceneView||!leanNoMil&&w.WorldTick<7248)return;
+       Do(new EnterFacility(2));if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==947)Answer(args.Contains("--owner-east-fix-hull"));
+       while(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId is 947 or 99)Answer(s.Pending.MsgId==947&&args.Contains("--owner-east-fix-hull"));
+       Need(s.Pending.Screen==ScreenId.ShipyardMenu,"after monthly yard");
