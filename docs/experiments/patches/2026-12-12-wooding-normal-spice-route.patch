@@ -1,0 +1,83 @@
+--- a/checks/core-wooding-live-journey/Program.cs
++++ b/checks/core-wooding-live-journey/Program.cs
+@@ -318,6 +318,49 @@
+     Need(Have(185)&&s.PlayedEvents.Contains(169),"Malacca gives #185");
+     Log("Malacca after E169 choices");
+     Console.WriteLine($"First SEA material #185 at t{w.WorldTick}; #168={Have(168)}, ruin14={w.RuinStates[14]}, SEA {gold.SeaAreaInfluence[4]}, cash {gold.TreasuryGold}, E154={s.PlayedEvents.Contains(154)}.");
++    if(args.Contains("--malacca-loop")){
++        uint start=w.WorldTick,cash=gold.TreasuryGold;
++        var ship=ships[0];
++        Need(!args.Contains("--cash-rich")&&Have(185)&&fleet.CurrentTownId==47,"normal #185 berth");
++        Do(new EnterFacility(2));while(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId is 947 or 99)Answer(s.Pending.MsgId==947);
++        Do(new SelectShipyardMenu(3));Do(new SelectShipSlot(0));
++        foreach(int slot in new[]{9,10,11,16,17}){
++            Need(s.Screen.Remodel!.Rooms[slot]==9,"convert only provisions");
++            Do(new RemodelAction(slot));Need(s.Screen.Remodel!.Rooms[slot]==10,"cargo room");
++        }
++        Do(new ConfirmRemodel());while(s.Pending.Kind==PendingKind.YesNo)Answer(s.Pending.MsgId!=99);
++        if(s.Pending.Screen==ScreenId.ShipSelectView)Do(new SelectShipSlot(-1));
++        if(s.Pending.Screen==ScreenId.ShipyardMenu)Do(new SelectShipyardMenu(5));
++        Console.WriteLine($"TRADE refit t{w.WorldTick} gold {gold.TreasuryGold} cargo {ship.RoomTypes.Count(k=>k==10)}");
++        var ctx=new Uw4.Core.Rules.RuleContext(w,data.Texts,null!,GameOptions.Original);
++        var price=new Uw4.Core.Rules.PriceRules(ctx,new Uw4.Core.Rules.SpecialtyRules(ctx));
++        void Deal(int dst,bool exitOnly=false){
++            if(fleet.CurrentTownId==44){
++                var city=w.Towns[44];var cashin=gold.TreasuryGold;
++                Console.WriteLine($"TRADE Ceylon t{w.WorldTick} cash {cashin} vacant {100-city.ForceShares.Sum(k=>(int)k.SharePercent)} share {EnemyShare(44,w.PlayerForceId)} mask {city.FacilityBitmask}");
++                if(EnemyShare(44,w.PlayerForceId)==0&&city.ForceShares.Sum(k=>(int)k.SharePercent)<100) Invest((city.FacilityBitmask&64)!=0?6:7,new[]{(0,1)});
++                Console.WriteLine($"TRADE Ceylon new t{w.WorldTick} cash {gold.TreasuryGold} fee {cashin-gold.TreasuryGold} share {EnemyShare(44,w.PlayerForceId)}");
++            }
++            Do(new EnterFacility(1));Do(new SelectTradeMenu(0));
++            uint money=gold.TreasuryGold;
++            if(s.Screen.Trading==null){Console.WriteLine($"TRADE not open {s.Pending.Screen} "+string.Join("|",s.DialogLog.TakeLast(4).Select(x=>x.Text)));return;}
++            Console.WriteLine($"TRADE in {fleet.CurrentTownId} t{w.WorldTick} cash {money} "+string.Join("|",s.Screen.Trading!.Offers.Where(q=>!q.DoublePrice).Select(q=>$"{q.CommodityId}x{q.Remaining}:{q.Price}->{price.GetSellPrice(dst,q.CommodityId,q.Grade)}")));
++            for(int k=ship.CargoSlots.Length-1;k>=0;k--)if(ship.CargoSlots[k].CommodityId!=106)Do(new MoveCargoToSell(0,k));
++            if(!exitOnly)for(int k=0;k<5;k++){
++                var q=s.Screen.Trading!.Offers.Where(o=>!o.DoublePrice&&o.Remaining>0&&price.GetSellPrice(dst,o.CommodityId,o.Grade)>o.Price&&o.Price*5+3000<=money).OrderByDescending(o=>(long)price.GetSellPrice(dst,o.CommodityId,o.Grade)-o.Price).FirstOrDefault();
++                if(q==null)break;
++                Do(new BuySpecialty(q.OfferRow));
++            }
++            Do(new ConfirmTrade());if(s.Pending.Kind==PendingKind.YesNo)Yes();
++            if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
++            Console.WriteLine($"TRADE done t{w.WorldTick} cash {gold.TreasuryGold} screen {s.Pending.Screen} cargo "+string.Join(",",ship.CargoSlots.Select(x=>x.CommodityId)));
++            if(s.Pending.Screen==ScreenId.TradeMenu)Do(new SelectTradeMenu(3));
++        }
++        Deal(80);AutoHop(80,"阿鎮");if(args.Contains("--trade-west")){ Deal(44);Hop(44,"錫蘭",new[]{(30856,9352),(29160,9352),(28856,9384),(28856,9256)},maneuver:true);Deal(80,true); }else Deal(47,true);
++        Need(ship.CargoSlots.All(x=>x.CommodityId==106)&&s.Pending.Screen==ScreenId.TownSceneView&&Have(185)&&gold.TreasuryGold>cash,"positive realized trade, clear hold, retained material");
++        Console.WriteLine($"TRADE complete t{w.WorldTick} ticks {w.WorldTick-start} cash {gold.TreasuryGold} delta {(long)gold.TreasuryGold-cash} SEA {gold.SeaAreaInfluence[4]} #185 {Have(185)}");
++        return;
++    }
+     if(args.Contains("--fund-2k"))
+     {
+         RollGrowth(47,8);
+@@ -3413,7 +3456,10 @@
+     return true;
+ }
+ void Do(PlayerAction a)
+-{
++{ 
++    var ct=s.World.WorldTick;
++    var cm=ct>=10985?s.World.Forces[s.World.PlayerForceId].TreasuryGold:0;
++
+     if(s.World.WorldTick==17520&&a is SailStep)Console.WriteLine($"D365: position {s.World.Fleets[s.World.PlayerFleetId].PosX}/{s.World.Fleets[s.World.PlayerFleetId].PosY}; cash {s.World.Forces[s.World.PlayerForceId].TreasuryGold}; SEA {s.World.Forces[s.World.PlayerForceId].SeaAreaInfluence[4]}; items "+string.Join(",",new[]{167,178,184,185,192,193,194,195,196,197,198}.Where(i=>(s.World.Items[i].Flags&4)!=0)));
+     if(args.Contains("--fund-2k")&&s.World.WorldTick>=9130&&s.Pending.Screen==ScreenId.NavalBattleView&&!saekiActive&&!newWorldRetreatActive
+         &&!(newWorldReturning&&s.Screen.NavalBattle?.Ships.All(u=>u.FleetId==s.World.PlayerFleetId)==true))
+@@ -3424,12 +3470,17 @@
+     var result=s.Submit(a);Need(result.Accepted,$"{a} {result.Reason}");
+     for(int n=0;s.Pending.Kind==PendingKind.EventDialog;n++)
+         Need(n<300&&s.Submit(new AdvanceDialog()).Accepted,"advance dialogue");
++    if(ct>=10985&&cm!=s.World.Forces[s.World.PlayerForceId].TreasuryGold)Console.WriteLine($"FLOW t{ct}->{s.World.WorldTick} {a.GetType().Name} {cm}->{s.World.Forces[s.World.PlayerForceId].TreasuryGold}");
+ }
+ void Answer(bool yes)
+-{
++{ 
++    var ct=s.World.WorldTick;
++    var cm=ct>=10985?s.World.Forces[s.World.PlayerForceId].TreasuryGold:0;
++
+     Need(s.Pending.Kind==PendingKind.YesNo&&s.AnswerYesNo(yes).Accepted,"answer");
+     for(int n=0;s.Pending.Kind==PendingKind.EventDialog;n++)
+         Need(n<300&&s.Submit(new AdvanceDialog()).Accepted,"advance dialogue");
++    if(ct>=10985&&cm!=s.World.Forces[s.World.PlayerForceId].TreasuryGold)Console.WriteLine($"FLOW t{ct}->{s.World.WorldTick} {"Answer"+yes} {cm}->{s.World.Forces[s.World.PlayerForceId].TreasuryGold}");
+ }
+ void Yes()=>Answer(true);
+ void Log(string label)=>Console.WriteLine($"{label}: t{w.WorldTick}, {gold.TreasuryGold} gold, crew {ships.Sum(x=>x.SailorCount)}, water/food {ships.Sum(x=>x.Water)}/{ships.Sum(x=>x.Food)}, fatigue {fleet.Fatigue}");
