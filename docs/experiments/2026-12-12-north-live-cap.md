@@ -7,3 +7,5 @@ Core 執行 `1a250461ced88daefe0a8557ff6c244b6bf9fcb3`，官方 `ad30c4836f3b846
 - 在同一真證終點快2,245 ticks（46.77日），現金多2,437,265；沒有測地中海或新大陸，不能加到完整通關或目前真刀鞘成績。1,790 只是此路線的離港參考，不能替代真2,000的觸發條件。
 
 於乾淨工作樹取 `fad0812da15caf695c0e865ec848968665835989`，從此提交取 [補丁](patches/2026-12-12-north-live-cap.patch)，`git apply --check` 並套用。執行 `bash checks/core-wooding-live-journey/replay-first-clear.sh /path/to/uw4-game --manila-safe-wind --canary-safe-wind --north-live-cap --north-stop-192`。候選日誌 SHA256 `b23290bc35bdf87d9326e183eb1ae46b83fc0b2d9cb837e5badf878e59adbe46`。
+
+續跑核對：更早的路線在西拉庫薩有一艘零員而不准離港；只用公開配員把同274人從87／0／103／84改作69／69／68／68。此後同局真取第五證 #193 t82870，比主線 t85034 早45.08日。然而航程及下次月結吃掉了差額，真 E97 t97493 只早20刻（0.42日），雖仍多2,506,713金；抵波多韋羅後遇連續支援詢問，沒有再驗 #187。故保留北海獨立對照，不換較快協調全程的主線。五證日誌 SHA-256 `fab9aca096ab925a97bad5fa8476a2476ef32fb9569df84449afa14d511c5d04`，至 E97 嘗試日誌 `ba7ef260d00b25968226a4648752eae03a92b57b8dbdd02093a5d4a64c2f356e`。
