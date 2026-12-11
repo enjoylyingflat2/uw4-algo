@@ -1,0 +1,39 @@
+--- a/Program.cs
++++ b/Program.cs
+@@ -138,6 +138,36 @@
+ Need(s.PlayedEvents.Contains(243),"Goa E243");Log("Goa E243");
+ if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==54)Yes();
+ if(s.Pending.Screen==ScreenId.PierMenu)Do(new SelectPierMenu(3));
++if(args.Contains("--west-first-no-184"))
++{
++    bool Live(int id)=>fleet.CurrentTownId==id&&(fleet.NavigationFlags&8)==0&&s.Pending.Screen==ScreenId.TownSceneView&&s.PlayedEvents.Contains(243)&&Have(189)&&!Have(184)&&!Have(196)&&!Have(197);
++    Need(Live(43),"true Goa E243 and #189, no eastern or Indian detour proofs");
++    earlyE88SafeSail=true; earlyHavanaVacancy=true;
++    try{
++        Hop(42,"卡利亥特",new[]{(28248,8728),(28440,8853)},maneuver:true,maxTicks:1200);
++        if(!Live(42)){Console.WriteLine($"WEST FIRST stopped Calicut leg at {fleet.PosX}/{fleet.PosY} t{w.WorldTick}, {s.Pending.Screen}");return;}
++        Hop(37,"摩加迪休",new[]{(25928,8536),(25832,8856),(25176,9800),(25016,9800)},maneuver:true,maxTicks:4400);
++        Console.WriteLine($"WEST FIRST real Mogadishu {Live(37)} t{w.WorldTick}, screen {s.Pending.Screen}, has189 {Have(189)} E243 {s.PlayedEvents.Contains(243)}, #184 {Have(184)}, SEA/East {Have(196)}/{Have(197)}");
++        if(!Live(37))return;
++        Hop(36,"莫三比克",new[]{(24552,11640)},maneuver:true,maxTicks:3400);
++        if(!Live(36)){Console.WriteLine($"WEST FIRST stopped Mozambique at {fleet.PosX}/{fleet.PosY} t{w.WorldTick}, {s.Pending.Screen}");return;}
++        Hop(34,"索法拉",new[]{(24584,11864),(24016,12792),(23912,12784),(23896,12744)},maneuver:true,maxTicks:2200);
++        Console.WriteLine($"WEST FIRST early true Sofala {Live(34)} t{w.WorldTick}, screen {s.Pending.Screen}");
++        if(!Live(34))return;
++        Do(new EnterFacility(5));
++        if(s.Pending.Screen!=ScreenId.GuildMenu||s.Pending.MenuOptions?.Any(x=>x.Index==0&&x.Enabled)!=true)return;
++        Do(new SelectGuildMenu(0));
++        Console.WriteLine($"WEST FIRST actual Sofala guild item list t{w.WorldTick}: "+string.Join("|",s.Pending.ItemIds??[]));
++        if(s.Pending.ItemIds?.Contains(166)!=true)return;
++        uint cash=gold.TreasuryGold;
++        Do(new SelectItemSlot(166));Do(new ConfirmItemInfo());if(s.Pending.Kind==PendingKind.YesNo)Yes();
++        Console.WriteLine($"WEST FIRST actual Sofala #166 {Have(166)} cost {cash-gold.TreasuryGold} t{w.WorldTick}");
++        if(s.Pending.Screen==ScreenId.ItemSelectView)Do(new CancelItemSelect());
++        if(s.Pending.Screen==ScreenId.GuildMenu)Do(new SelectGuildMenu(5));
++        if(Live(34)&&Have(166)){Do(new EnterFacility(9));Console.WriteLine($"WEST FIRST Sofala ruin11 discovered {(w.RuinStates[11]&1)!=0} t{w.WorldTick}");}
++    }finally{earlyE88SafeSail=false;earlyHavanaVacancy=false;}
++    return;
++}
+ Invest(7,new[]{(0,20),(1,20),(1,16)});
+ Hop(42,"卡利亥特",new[]{(28248,8728),(28440,8853)});
+ Invest(6,new[]{(0,20),(1,15)});
