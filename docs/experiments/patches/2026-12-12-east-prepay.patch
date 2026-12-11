@@ -1,0 +1,41 @@
+--- a/checks/core-wooding-live-journey/Program.cs
++++ b/checks/core-wooding-live-journey/Program.cs
+@@ -2431,9 +2431,12 @@
+     // Retain combat fleet until a yard can fit/retire; use port resupply on short legs.
+     Hop(56,"澳門",new[]{(33272,8392),(32888,7576),(32680,7544)},maneuver:true,maxTicks:2600);
+     Stake(56);
++    bool prepayEast=args.Contains("--east-prepay");
++    if(prepayEast){Fund(10,true);Fund(10,false);}
+     ELog("Macau stock");
+     Hop(55,"泉州",new[]{(32888,7576),(33288,7288),(33320,7176)},maneuver:true,maxTicks:2600);
+     Stake(55);
++    if(prepayEast){Fund(11,true);Fund(11,false);}
+     Hop(54,"杭州",new[]{(33656,6808),(33656,6600),(33560,6600),(33480,6632)},maneuver:true,maxTicks:2600);
+     Stake(54);
+     ELog("returned Hangzhou");
+@@ -2441,6 +2444,7 @@
+     Do(new SelectShipyardMenu(5));
+     Fund(13,true);
+     Fund(6,false);
++    if(prepayEast&&gold.SeaAreaInfluence[5]<2000)Fund(10,true);
+     if(gold.SeaAreaInfluence[5]<2000)
+     {
+         Hop(55,"泉州",new[]{(33560,6600),(33656,6600),(33656,6808),(33320,7176)},maneuver:true,maxTicks:2600);
+@@ -2451,7 +2455,7 @@
+     ELog($"gates E125={s.PlayedEvents.Contains(125)} E126={s.PlayedEvents.Contains(126)} E127={s.PlayedEvents.Contains(127)}");
+     if(s.PlayedEvents.Contains(125)&&gold.SeaAreaInfluence[5]>=2000)
+     {
+-        Hop(55,"泉州",new[]{(32888,7576),(33288,7288),(33320,7176)},maneuver:true,maxTicks:2600);
++        Hop(55,"泉州",fleet.CurrentTownId==54?new[]{(33560,6600),(33656,6600),(33656,6808),(33320,7176)}:new[]{(32888,7576),(33288,7288),(33320,7176)},maneuver:true,maxTicks:2600);
+         Need(s.PlayedEvents.Contains(126),"E126 Quanzhou");
+         Hop(54,"杭州",new[]{(33656,6808),(33656,6600),(33560,6600),(33480,6632)},maneuver:true,maxTicks:2600);
+         Need(s.PlayedEvents.Contains(127),"E127 Hangzhou");
+@@ -7237,7 +7241,7 @@
+         bool turning=maneuver&&Math.Abs(Signed(heading-o.Heading))>=12;
+         if(maneuver&&o.HalfSail!=turning)Do(new ToggleHalfSail(turning));
+         int trim=turning?64:Math.Clamp(Signed(o.WindAngle-heading)/2,-40,40)/4*4;
+-        bool cayenneTrim=(id==31&&fleet.CurrentTownId==32&&args.Contains("--canary-safe-wind"))||(saekiActive&&id==49&&args.Contains("--manila-safe-wind"))||earlyHavanaVacancy||earlySanJuanWindow||id==63&&(neutralSaintJohnStage||(args.Contains("--cayenne-fast-trim")&&Have(193)&&w.WorldTick>=110912&&!s.PlayedEvents.Contains(97)));
++        bool cayenneTrim=(args.Contains("--east-prepay")&&id==55&&fleet.CurrentTownId==54&&s.PlayedEvents.Contains(125))||(id==31&&fleet.CurrentTownId==32&&args.Contains("--canary-safe-wind"))||(saekiActive&&id==49&&args.Contains("--manila-safe-wind"))||earlyHavanaVacancy||earlySanJuanWindow||id==63&&(neutralSaintJohnStage||(args.Contains("--cayenne-fast-trim")&&Have(193)&&w.WorldTick>=110912&&!s.PlayedEvents.Contains(97)));
+         bool closeCapeTrim=watchCape&&!karibib&&args.Contains("--true198-cape-wind-trim")&&Have(198);
+         if(!turning&&(closeCapeTrim||cayenneTrim||(fiveIndiaActive&&id is 34 or 36 or 37 or 74 or 75 or 76&&args.Contains("--india-fresh-trim"))))
+         {

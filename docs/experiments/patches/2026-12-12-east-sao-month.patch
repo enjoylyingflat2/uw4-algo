@@ -1,0 +1,25 @@
+--- a/checks/core-wooding-live-journey/Program.cs
++++ b/checks/core-wooding-live-journey/Program.cs
+@@ -596,6 +596,22 @@
+     if(args.Contains("--combine-east-africa")&&!s.PlayedEvents.Contains(189))
+     {
+         GrowProofPort(73,12);
++        if(args.Contains("--sao-month")&&gold.SeaAreaInfluence[2]<1000)
++        {
++            int month=Uw4.Core.Time.Calendar.At(w.WorldTick).Month;
++            uint start=w.WorldTick;
++            Do(new EnterFacility(7));
++            while(s.Pending.Screen==ScreenId.PalaceMenu&&gold.SeaAreaInfluence[2]<1000
++                &&Uw4.Core.Time.Calendar.At(w.WorldTick).Month==month&&w.WorldTick-start<31*48)
++            {
++                Do(new ChooseMenuItem(1));
++                Need(s.Pending.Kind==PendingKind.Amount&&s.Pending.Step>0,"São Tomé military quote");
++                Do(new CommercialInvest(s.Pending.MaxAmount/s.Pending.Step*s.Pending.Step));
++                if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
++            }
++            if(s.Pending.Screen==ScreenId.PalaceMenu)Do(new ChooseMenuItem(7));
++            Console.WriteLine($"Sao before #29 t{start}->{w.WorldTick} Africa {gold.SeaAreaInfluence[2]} E189 {s.PlayedEvents.Contains(189)}");
++        }
+         if(gold.SeaAreaInfluence[2]>=1000)
+         {
+             Do(new EnterFacility(3));while(s.Pending.Kind==PendingKind.YesNo)Answer(false);

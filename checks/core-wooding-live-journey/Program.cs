@@ -1078,7 +1078,7 @@ WestHop(0,"倫敦",new[]{(20936,3992),(20472,3992),(20136,4280)}); Do(new EnterF
                 Console.WriteLine($"MED CONTACT t{w.WorldTick} E31={s.PlayedEvents.Contains(31)} E12={s.PlayedEvents.Contains(12)} #182={Have(182)} seen44results={scan44}");
             }
             WestHop(20,"克里特",new[]{(22872,6008),(22808,6056)});Report();
-            if(!args.Contains("--med-65-bypass"))WestHop(17,"西拉庫薩",new[]{(22648,5976),(22360,6008),(21704,5880)});Report();
+            if(!args.Contains("--med-65-bypass")&&fleet.CurrentTownId!=17)WestHop(17,"西拉庫薩",new[]{(22648,5976),(22360,6008),(21704,5880)});Report();
             WestHop(28,"突尼斯",new[]{(21736,5880),(21656,5976),(21320,5848),(21144,5880)});Report();
             if(!Have(182)&&!Have(156))return;
             Need(s.PlayedEvents.Contains(31)&&s.PlayedEvents.Contains(12)&&s.EventScans.Any(x=>x.Kind==2&&x.W2==0&&x.W3==44),"proper result 0 over commander44");
@@ -3311,9 +3311,13 @@ void RunAfricaBattle()
                 var near=enemies.MinBy(a=>Dist(a.FineX-me.FineX,a.FineY-me.FineY))!;
                 var r=Dist(foe.FineX-me.FineX,foe.FineY-me.FineY);
                 int b=Bearing(foe.FineX-me.FineX,foe.FineY-me.FineY), off=r>82?24:r<62?90:64;
+                if (w.Fleets[foe.FleetId].CommanderPersonId==44 && args.Contains("--med-space44")) {
+                    if (n%60==0) Console.WriteLine($"MED44 t{w.WorldTick} own {me.Durability}/{me.SailorCount} foe {foe.Durability}/{foe.SailorCount} range {r:F1} nearest {Dist(near.FineX-me.FineX,near.FineY-me.FineY):F1}");
+                    off = r>91?36:r<73?105:64;
+                }
                 if(orbit==0)orbit=Math.Abs(Signed(b+off-me.Heading))<=Math.Abs(Signed(b-off-me.Heading))?1:-1;
                 int ideal=r>103?b:(b+orbit*off)&255;
-                if(Dist(near.FineX-me.FineX,near.FineY-me.FineY)<31)ideal=(Bearing(near.FineX-me.FineX,near.FineY-me.FineY)+128)&255;
+                if(Dist(near.FineX-me.FineX,near.FineY-me.FineY)<(args.Contains("--med-space44")&&w.Fleets[foe.FleetId].CommanderPersonId==44?45:31))ideal=(Bearing(near.FineX-me.FineX,near.FineY-me.FineY)+128)&255;
                 int steer=Enumerable.Range(0,32).Select(i=>i*8).Append(ideal).MinBy(h=>{
                     double an=h*Math.PI/128,dx=16*Math.Sin(an),dy=-16*Math.Cos(an);
                     var closest=enemies.Min(a=>Dist(a.FineX-me.FineX-dx,a.FineY-me.FineY-dy));
@@ -3345,7 +3349,7 @@ bool TryAfricaRetreat()
     if(!args.Contains("--fund-africa-proof")||s.Pending.Screen!=ScreenId.NavalBattleView)return false;
     if(args.Contains("--combine-east-africa"))
     {
-        if(!s.Screen.NavalBattle!.Ships.Any(x=>x.FleetId<w.Fleets.Length&&w.Fleets[x.FleetId].CommanderPersonId==197))return false;
+        if(args.Contains("--med-exit182")&&Have(182)&&!Have(193)&&s.Screen.NavalBattle!.Ships.Any(x=>x.Side is 2 or 3))Console.WriteLine($"MED LEG ACTUAL #182 t{w.WorldTick} E12 {s.PlayedEvents.Contains(12)} withdrawing at {fleet.PosX}/{fleet.PosY}"); else if(!s.Screen.NavalBattle!.Ships.Any(x=>x.FleetId<w.Fleets.Length&&w.Fleets[x.FleetId].CommanderPersonId==197))return false;
     }
     else if(!s.PlayedEvents.Contains(124))return false;
     var start=s.Screen.NavalBattle!.Ships.First(x=>x.FleetId==w.PlayerFleetId);
@@ -7313,6 +7317,12 @@ void Hop(int id,string name,(int X,int Y)[] path,bool maneuver=false,bool fromPi
         }
         if((args.Contains("--africa-escort")||args.Contains("--combine-east-africa"))&&s.Pending.Screen==ScreenId.NavalBattleView&&(s.PlayedEvents.Contains(124)||args.Contains("--combine-east-africa")&&Have(197))){if(!args.Contains("--combine-east-africa")||!TryAfricaRetreat())RunAfricaBattle();}
         else TryAfricaRetreat();
+        if (id==20 && foughtHere && args.Contains("--med-west182") && Have(182) && !Have(193) && s.Pending.Screen==ScreenId.OceanSceneView)
+        {
+            Console.WriteLine($"MED WEST t{w.WorldTick} #182 {Have(182)} E12 {s.PlayedEvents.Contains(12)} at {fleet.PosX}/{fleet.PosY} via Syracuse");
+            Hop(17,"西拉庫薩",new[]{(23280,6280),(23120,6240),(21928,6240),(21736,5976),(21704,5880)},maneuver:true,atSea:true,maxTicks:2600);
+            return;
+        }
         if(!fiveIndiaActive&&foughtHere&&args.Contains("--carib-peace-escort")&&Have(193))
         {
             Need(new[]{192,193,194,196,197}.All(Have),"five proofs after Caribbean engagement");
