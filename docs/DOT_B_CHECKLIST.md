@@ -4,6 +4,9 @@
 
 ## 目前主線：找伍丁最快通關路線
 
+- [x] **無雅加達軍投，第608.67天同局兩張亞洲真證。** Core `cc49de7`。t19146 真 #197；先探吉阿丁遺跡 #24、t27441 汶萊真 E229、t27581 同港取 #178／合 #159、t29216 真 #196。較舊最快亞洲配對早約103天，離玩家第582天仍26.67天。[同局重播](https://github.com/enjoylyingflat2/uw4-algo/commit/da656b2b4b092d63b8b89b3a39e0e9a0e335ad3d)。往西接印度/非洲前置，未視為新通關。
+
+
 - [x] **省雅加達軍投後同局真取東亞，第398.875天。** Core `cc49de7`。[無軍投打贏佐伯](https://github.com/enjoylyingflat2/uw4-algo/commit/ec4b74071785d4e57bcf0f7595276c54736ba6d3)省448,000，吉阿丁就近補給後 t19146 [真搜 #197](https://github.com/enjoylyingflat2/uw4-algo/commit/898fa45ea7103ddb417e24c5d19625224a15fa2d)，較有軍投少32.79天。兩洲證還未齊，正常開局也未驗。
 - [x] **新大陸只與 #19 交戰，已完成三港清股並真靠牙買加。** t35295 首都 #65 敵75→3 保底；t37137 #66/#67/#68 敵股同時0，#70 回補10；t37351 真靠 #64 但無空股、我方0。先驗合法開股，不以簽港時的局部零股份當滅國。[同局重播](https://github.com/enjoylyingflat2/uw4-algo/commit/5fcfcde8d29d7e46e62b183c5215b615e709fb94)。
 
