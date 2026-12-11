@@ -4011,6 +4011,78 @@ void SantoCoverOne()
                         Passage(68,"馬拉開波",new[]{(12376,8088),(12216,8568),(12136,8696),(12088,8744),(12072,8760)},true);
                         Snap19("return to vacancy");
                         if(Berth(68)&&Free(68)>0)BuyGap(68);
+                        if(!Berth(68)||!Keep()||EnemyShare(68,19)!=0||EnemyShare(63,w.PlayerForceId)<=0)return;
+                        Console.WriteLine("FLEX19 #68 crew before "+string.Join("|",ships.Select(v=>$"{v.Durability}/{v.SailorCount}")));
+                        if(ships.Any(x=>x.SailorCount==0)){
+                            Do(new OpenCrewAlloc());
+                            var rebal=s.Screen.CrewAlloc!;
+                            foreach(var step in rebal.StepsTo(rebal.AveragePreset()))Do(step);
+                            Do(new ConfirmCrewAlloc());if(s.Pending.Kind==PendingKind.YesNo)Yes();
+                            Console.WriteLine("FLEX19 #68 crew after "+string.Join("|",ships.Select(v=>$"{v.Durability}/{v.SailorCount}")));
+                            if(!Berth(68)||ships.Any(x=>x.SailorCount==0))return;
+                        }
+                        Passage(63,"聖約翰",new[]{(12088,8744),(12136,8696),(12216,8568),(12488,7984),(12488,7896),(12648,7912),(12664,7928)},false);
+                        Snap19("John approach");
+                        if(!BuyGap(63))return;
+                        Do(new EnterFacility(2));while(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId is 947 or 99)Answer(s.Pending.MsgId==947);
+                        if(s.Pending.Screen==ScreenId.ShipyardMenu)Do(new SelectShipyardMenu(5));
+                        if(!Berth(63))return;
+                        Do(new EnterFacility(4));
+                        if(s.Pending.Screen==ScreenId.TavernMenu){
+                            Do(new SelectTavernMenu(1));if(s.Pending.Kind==PendingKind.YesNo)Yes();
+                            if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
+                            Do(new SelectTavernMenu(2));
+                            for(int n=0;n<14&&s.Pending.Kind==PendingKind.YesNo;n++)Answer(s.Pending.MsgId!=99&&n<6);
+                            if(s.Pending.Kind==PendingKind.CrewAlloc){
+                                var pane=s.Screen.CrewAlloc!;
+                                int budget=pane.Target;
+                                var goals=pane.Rows.Select((r,k)=>Math.Min((int)r.Capacity,Math.Min(k==0?120:100,budget/pane.Rows.Count))).ToArray();
+                                foreach(var a in pane.StepsTo(goals))Do(a);
+                                Do(new ConfirmCrewAlloc());if(s.Pending.Kind==PendingKind.YesNo)Yes();
+                            }
+                            if(s.Pending.Screen==ScreenId.TavernMenu)Do(new SelectTavernMenu(4));
+                        }
+                        Snap19("John repaired");
+                        Console.WriteLine("FLEX19 actual team "+string.Join("|",ships.Select(v=>$"{v.Durability}/{v.SailorCount}")));
+                        if(!Berth(63)||!Keep()||EnemyShare(62,w.PlayerForceId)<=0)return;
+                        Passage(62,"聖多明尼加",new[]{(12648,7912),(12600,7880),(12424,8008),(12296,7992),(12296,7976)},false);
+                        Snap19("Santo now");
+                        if(s.Pending.Screen==ScreenId.NavalBattleView){
+                            var fight=s.Screen.NavalBattle!.Ships.Where(x=>x.Side is 2 or 3).ToArray();
+                            Console.WriteLine($"FLEX19 Santo force {w.UnderFireTownId} "+string.Join("|",fight.Select(x=>$"{x.FleetId}:{x.Durability}/{x.SailorCount}")));
+                            if(fight.Length>0&&fight.All(x=>x.FleetId==23)&&w.UnderFireTownId==98&&ships.All(x=>x.Durability>=60&&x.SailorCount>=75)){
+                                RunAfricaBattle();
+                                ships=fleet.ShipInstanceIds.Where(k=>k!=208).Select(k=>w.Ships[k]).ToArray();
+                                Snap19("Santo post");
+                            }
+                        }
+                        if(Berth(62))BuyGap(62);
+                        if(!Berth(62)||EnemyShare(62,19)>0||!Gone()||!Keep())return;
+                        int VenueAt(int k){var c=Uw4.Core.Time.Calendar.At(w.WorldTick);var t=w.Towns[k];return (int)((t.EconomyDev+t.MilitaryDev+k*7+47*(w.WorldTick/(48*365)+c.MonthIndex+c.DayInMonth))%600);}
+                        if(Free(67)<=0&&(w.Towns[62].TownFlags&4)==0&&Move(nav,office)){
+                            Console.WriteLine($"FLEX19 venue {VenueAt(62)} skill {Skill()}");
+                            if(Skill()>=150&&Skill()>VenueAt(62))Rumor(67,19);
+                            if(!Berth(62)||!Move(office,nav))return;
+                        }
+                        Passage(70,"特盧希優",new[]{(12296,7992),(12328,8040),(11640,8104),(10504,8168),(10488,8200),(10472,8216)},false);
+                        Snap19("70 return");
+                        if(s.Pending.Screen==ScreenId.NavalBattleView){
+                            var other=s.Screen.NavalBattle!.Ships.Where(x=>x.Side is 2 or 3).ToArray();
+                            Console.WriteLine($"FLEX19 retake70 {w.UnderFireTownId} "+string.Join("|",other.Select(x=>$"{x.FleetId}:{x.Durability}/{x.SailorCount}")));
+                            if(other.Length>0&&other.All(x=>x.FleetId==23)&&w.UnderFireTownId==98&&ships.All(x=>x.Durability>=60&&x.SailorCount>=75)){
+                                RunAfricaBattle();
+                                ships=fleet.ShipInstanceIds.Where(k=>k!=208).Select(k=>w.Ships[k]).ToArray();
+                                Snap19("70 post");
+                            }
+                        }
+                        if(Berth(70))BuyGap(70);
+                        if(s.Pending.Screen!=ScreenId.OceanSceneView||!Keep()||!Gone()||Free(67)<=0||ships.Length<4)return;
+                        Console.WriteLine($"FLEX19 new capital {w.Forces[19].CapitalTownId} floor {EnemyMarketFloor(67,19)} remaining rumor {PendingRumor(67,19)!=null}");
+                        Passage(67,"波多韋羅",new[]{(10808,8240),(11096,8496),(11120,8896),(11096,8936),(11112,8952)},true);
+                        Snap19("67 sprint");
+                        if(s.Pending.Screen==ScreenId.NavalBattleView)Console.WriteLine($"FLEX19 sprint {w.UnderFireTownId} "+string.Join("|",s.Screen.NavalBattle!.Ships.Where(x=>x.Side is 2 or 3).Select(x=>$"{x.FleetId}:{x.Durability}/{x.SailorCount}")));
+                        if(!BuyGap(67))return;
+                        Console.WriteLine($"FLEX19 capital {w.Forces[19].CapitalTownId} floor {EnemyMarketFloor(67,19)} hulls "+string.Join("|",fleet.ShipInstanceIds.Where(j=>j<100).Select(j=>$"{w.Ships[j].Durability}/{w.Ships[j].SailorCount}")));
                     }
 
 
