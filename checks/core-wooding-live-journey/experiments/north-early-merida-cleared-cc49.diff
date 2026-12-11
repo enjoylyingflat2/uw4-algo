@@ -1,0 +1,38 @@
+--- Program.cs
++++ Program.cs
+@@ -1227,6 +1227,35 @@
+                           if(s.Pending.Screen!=ScreenId.TownSceneView||gold.DiplomaticStates[18]!=0||gold.DiplomaticStates[19]!=2)return;
+                           var changed=SqueezeEnemyAtPort(65,19,5);
+                           Console.WriteLine($"EARLY NW actual #65 commercial {changed}; t{w.WorldTick}, relative 18/19 {gold.DiplomaticStates[18]}/{gold.DiplomaticStates[19]}");
++                          if(args.Contains("--early-nw-local19-merida")&&changed.After==changed.Floor&&changed.After<changed.Before&&gold.DiplomaticStates[18]==0&&gold.DiplomaticStates[19]==2){
++                            if(s.Pending.Screen==ScreenId.TradeMenu)Do(new SelectTradeMenu(3));
++                            if(s.Pending.Screen!=ScreenId.TownSceneView)return;
++                            void EarlyPort19(int port,string label,(int,int)[] path){
++                              Hop(port,label,path,maneuver:true,maxTicks:1700);
++                              bool reached=fleet.CurrentTownId==port&&(fleet.NavigationFlags&8)==0&&s.Pending.Screen==ScreenId.TownSceneView;
++                              Console.WriteLine($"EARLY NW #19 result toward {port}, real berth {reached} t{w.WorldTick}, screen {s.Pending.Screen}, positions {fleet.PosX}/{fleet.PosY}, war {gold.DiplomaticStates[18]}/{gold.DiplomaticStates[19]}, defenders {w.UnderFireTownId}, loaded "+string.Join("|",s.Screen.NavalBattle?.Ships.Select(p=>$"{p.Side}/{p.FleetId}/{w.Fleets[p.FleetId].CommanderPersonId}")??[]));
++                              if(!reached||gold.DiplomaticStates[18]!=0||gold.DiplomaticStates[19]!=2)return;
++                              var portNow=w.Towns[port];int left=100-portNow.ForceShares.Sum(x=>(int)x.SharePercent);
++                              if(EnemyShare(port,w.PlayerForceId)==0&&left>0&&(portNow.FacilityBitmask&(1<<7))!=0){
++                                Do(new EnterFacility(7));if(s.Pending.Screen==ScreenId.PalaceMenu&&s.Pending.MenuOptions?.Any(x=>x.Index==0&&x.Enabled)==true){
++                                  Do(new ChooseMenuItem(0));if(s.Pending.Kind==PendingKind.Amount&&s.Pending.Step>0&&s.Pending.MaxAmount>=s.Pending.Step)Do(new CommercialInvest(s.Pending.Step));
++                                  while(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
++                                }
++                                if(s.Pending.Screen==ScreenId.PalaceMenu)Do(new ChooseMenuItem(7));
++                              }
++                              Console.WriteLine($"EARLY NW #19 foothold {port}, free{left}, own{EnemyShare(port,w.PlayerForceId)}, foe{EnemyShare(port,19)}, screen {s.Pending.Screen}");
++                              if(s.Pending.Screen==ScreenId.TownSceneView&&EnemyShare(port,w.PlayerForceId)>0){
++                                var sale=SqueezeEnemyAtPort(port,19,5);
++                                Console.WriteLine($"EARLY NW #19 live squeeze {port} {sale}, t{w.WorldTick}, war {gold.DiplomaticStates[18]}/{gold.DiplomaticStates[19]} and #65 foe{EnemyShare(65,19)}");
++                                if(s.Pending.Screen==ScreenId.TradeMenu)Do(new SelectTradeMenu(3));
++                              }
++                            }
++                            EarlyPort19(66,"美利達",new[]{(9320,7816),(9464,7752),(10088,7592),(10072,7608)});
++                            if(args.Contains("--early-nw-local19-trujillo")&&fleet.CurrentTownId==66&&(fleet.NavigationFlags&8)==0&&s.Pending.Screen==ScreenId.TownSceneView&&EnemyShare(66,19)==0){
++                              EarlyPort19(70,"特盧希優",new[]{(10170,7549),(10250,7506),(10520,7640),(10504,8000),(10488,8152),(10488,8200),(10472,8216)});
++                            }
++                          }
++
+                         }
+                       }
+ 
