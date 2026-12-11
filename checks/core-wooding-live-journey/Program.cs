@@ -3866,6 +3866,52 @@ void SantoCoverOne()
                     RunAfricaBattle();
                     Trace("after intercept");
                     Console.WriteLine($"FLEX last18 t{w.WorldTick} gone={Gone()} cap={w.Forces[18].CapitalTownId} remaining={Sh(61)} E223={s.PlayedEvents.Contains(223)}; "+string.Join("|",s.DialogLog.TakeLast(6).Select(x=>x.Text)));
+                    if(!Gone()||!Keep()||s.Pending.Screen!=ScreenId.OceanSceneView||gold.DiplomaticStates[19]!=0)return;
+                    ships=fleet.ShipInstanceIds.Where(k=>k!=208).Select(k=>w.Ships[k]).ToArray();
+                    void Snap19(string msg){
+                        Console.WriteLine($"FLEX19 {msg} t{w.WorldTick} screen {s.Pending.Screen} at {fleet.PosX}/{fleet.PosY} #{fleet.CurrentTownId} nav{fleet.NavigationFlags} gone18 {Gone()} war19 {gold.DiplomaticStates[19]} proofs {Keep()} "+string.Join(" ",new[]{64,65,66,67,68,70}.Select(Hold)));
+                        Console.WriteLine("FLEX19 mobs "+string.Join(" ",Enumerable.Range(0,w.Fleets.Length).Where(i=>w.Fleets[i].CommanderPersonId<w.Persons.Length&&w.Persons[w.Fleets[i].CommanderPersonId].ForceId==19&&(w.Fleets[i].NavigationFlags&1)==0).Select(i=>$"{i}@{w.Fleets[i].PosX}/{w.Fleets[i].PosY}→{w.Fleets[i].ActionTargetTownId}")));
+                    }
+                    void Passage(int id,string name,(int,int)[] path,bool fromSea){
+                        earlyHavanaVacancy=true;earlyE88SafeSail=true;
+                        try{if(fromSea&&s.Screen.Ocean?.Anchored==true)Do(new ToggleAnchor(false));Hop(id,name,path,maneuver:true,maxTicks:1100,atSea:fromSea);}
+                        finally{earlyHavanaVacancy=false;earlyE88SafeSail=false;}
+                    }
+                    Snap19("after #18");
+                    Passage(61,"哈瓦那",new[]{(11096,7864),(10776,7768),(10536,7544),(10792,7384),(10840,7400),(10856,7416)},true);
+                    Snap19("guild port");
+                    if(!Berth(61)||!Gone()||!Keep()||gold.DiplomaticStates[19]!=0)return;
+                    Do(new EnterFacility(2));while(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId is 947 or 99)Answer(s.Pending.MsgId==947);
+                    if(s.Pending.Screen==ScreenId.ShipyardMenu)Do(new SelectShipyardMenu(5));
+                    if(!Berth(61)||!Gone()||!Keep()||gold.DiplomaticStates[19]!=0)return;
+    uint sent19=w.WorldTick;
+    Do(new EnterFacility(5));
+    if(s.Pending.Screen==ScreenId.GuildMenu&&s.Pending.MenuOptions?.Any(x=>x.Index==2&&x.Enabled)==true)Do(new SelectGuildMenu(2));
+    if(s.Pending.Screen==ScreenId.LetterMenu&&s.Pending.MenuOptions?.Any(x=>x.Index==4&&x.Enabled)==true){
+      Do(new ChooseMenuItem(4));
+      if(s.Pending.Screen==ScreenId.SelectForceView&&s.Screen.Panel is SelectListPanel list&&list.Ids.Contains(19)){
+        Do(new ChooseMenuItem(Array.IndexOf(list.Ids.ToArray(),19)));
+        if(s.Pending.Kind==PendingKind.YesNo){Console.WriteLine($"EARLY E88 letter text {s.Pending.Text}");Yes();}
+      }
+    }
+                    for(int n=0;n<8&&s.Pending.Screen!=ScreenId.TownSceneView;n++){
+                        Console.WriteLine($"FLEX19 leave {s.Pending.Screen}/{s.Pending.Kind}/{s.Pending.MsgId} {s.Pending.Text}");
+                        if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
+                        else if(s.Pending.Screen==ScreenId.LetterMenu)Do(new ChooseMenuItem(6));
+                        else if(s.Pending.Screen==ScreenId.GuildMenu)Do(new SelectGuildMenu(5));
+                        else break;
+                    }
+    var due19=w.SchemeSlots.Where(x=>x.Kind==4&&x.ForceA==w.PlayerForceId&&x.ForceB==19).Select(x=>x.ExpireTick).DefaultIfEmpty().Min();
+    Console.WriteLine($"EARLY E88 letter #19 t{sent19}->{w.WorldTick}, due19 {due19}, war {gold.DiplomaticStates[19]}, other rival {gold.DiplomaticStates[18]}, screen {s.Pending.Screen}");
+    if(due19==0||s.Pending.Screen!=ScreenId.TownSceneView)return;
+
+                    Passage(64,"牙買加",new[]{(10840,7400),(10792,7384),(10536,7544),(10776,7768),(11336,8072),(11464,8040),(11480,8024)},false);
+                    Snap19("Jamaica reached?");
+                    if(!Berth(64)||!Gone()||!Keep()||EnemyShare(64,w.PlayerForceId)<=0)return;
+                    for(int k=0;k<8&&gold.DiplomaticStates[19]==0&&w.WorldTick<due19+48;k++)if(!Night(64))return;
+                    if(gold.DiplomaticStates[19]==2&&Berth(64))Console.WriteLine($"FLEX19 market {SqueezeEnemyAtPort(64,19,5)}");
+                    Snap19("Jamaica market");
+
                 }
 
 
