@@ -1,0 +1,38 @@
+--- a/checks/core-wooding-live-journey/Program.cs
++++ b/checks/core-wooding-live-journey/Program.cs
+@@ -477,6 +477,35 @@
+                         Console.WriteLine($"GUILD paid t{w.WorldTick} before {prior} after {gold.TreasuryGold} net reward {(long)gold.TreasuryGold+140000-prior} SEA {gold.SeaAreaInfluence[4]} #185 {Have(185)} E154 {s.PlayedEvents.Contains(154)}");
+                         Need(WorldRequests.Active(w).IsEmpty&&gold.TreasuryGold+140000-prior==rq.Info.Reward&&Have(185)&&Have(167)&&Have(184)&&!s.PlayedEvents.Contains(154),"reward settled, documents retained");
+                         if(s.Pending.Screen==ScreenId.GuildMenu)Do(new SelectGuildMenu(5));
++                        if(args.Contains("--spice-earn")){
++                            ShowScale("guild-exit");
++                            long voyage=w.WorldTick;var initialSea=gold.SeaAreaInfluence[4];
++                            void Capital(int id,int limit){
++                                int own=EnemyShare(id,w.PlayerForceId);var port=w.Towns[id];int free=100-port.ForceShares.Sum(x=>(int)x.SharePercent);
++                                Console.WriteLine($"CAPITAL t{w.WorldTick} id{id} own {own} free {free} cash {gold.TreasuryGold} dev {port.EconomyDev}/{port.MilitaryDev}");
++                                if(own+free<100||own<=0||s.Pending.Screen!=ScreenId.TownSceneView)return;
++                                bool com=port.EconomyDev<port.MilitaryDev;
++                                Do(new EnterFacility(com?1:id==52?6:7));int count=0;
++                                for(int i=0;i<4&&count<limit&&gold.TreasuryGold>16000;i++){
++                                    if(com)Do(new SelectTradeMenu(1));else Do(new ChooseMenuItem(1));
++                                    Need(s.Pending.Kind==PendingKind.Amount&&s.Pending.Step>0,"owned growth offer");
++                                    int unit=s.Pending.Step,amt=Math.Min(Math.Min(limit-count,(int)gold.TreasuryGold-15500),s.Pending.MaxAmount)/unit*unit;
++                                    Console.WriteLine($"CAPITAL quote t{w.WorldTick} id{id} com {com} unit {unit} max {s.Pending.MaxAmount} paid {amt}");
++                                    Do(new CommercialInvest(amt));if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
++                                    count+=amt;
++                                    if(amt<unit||EnemyShare(id,w.PlayerForceId)<100&&id==52)break;
++                                }
++                                if(com&&s.Pending.Screen==ScreenId.TradeMenu)Do(new SelectTradeMenu(3));
++                                if(!com&&s.Pending.Screen==ScreenId.PalaceMenu)Do(new ChooseMenuItem(7));
++                                ShowScale("paid-"+id);
++                            }
++                            freight(82,false);AutoHop(82,"漢傑魯馬辰");freight(52,false);Capital(82,37440);
++                            AutoHop(52,"德爾納特");freight(47,false);Capital(52,68000);
++                            AutoHop(47,"麻六甲");freight(82,true);
++                            ShowScale("guild-funded-home");
++                            Console.WriteLine($"CAPITAL elapsed {w.WorldTick-voyage} gain {gold.SeaAreaInfluence[4]-initialSea}");
++                            Need(Have(185)&&Have(167)&&Have(184)&&!s.PlayedEvents.Contains(154)&&fleet.CurrentTownId==47&&(fleet.NavigationFlags&8)==0&&ships[0].CargoSlots.All(z=>z.CommodityId==106),"funded no E154");
++                        }
+                         return;
+                     }
+                     Do(new ChooseMenuItem(1));
