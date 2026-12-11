@@ -1840,6 +1840,11 @@ WestHop(0,"倫敦",new[]{(20936,3992),(20472,3992),(20136,4280)}); Do(new EnterF
                     for(int j=0;j<12&&s.Screen.Remodel!.Rooms[chosen]!=16;j++)Do(new RemodelAction(chosen));
                     Need(s.Screen.Remodel!.Rooms[chosen]==16,"legal type16 selected");
                 }
+                if(trueNewWorldReturn&&args.Contains("--santo-flex"))foreach(int extra in Enumerable.Range(0,deck.Rooms.Count).Where(i=>deck.Rooms[i] is 21 or 22).ToArray()){
+                    if(s.Screen.Remodel!.Rooms.Count(r=>r==9)>=13)break;
+                    for(int k=0;k<6&&s.Screen.Remodel!.Rooms[extra]!=9;k++)Do(new RemodelAction(extra));
+                    Console.WriteLine($"CAPE extended slot {extra} now {s.Screen.Remodel!.Rooms[extra]}");
+                }
                 Need(s.Screen.Remodel!.Rooms.Count(r=>r==9)==13,"confirmed 13 provision rooms before changing room type");
             }
             Do(new ConfirmRemodel());
