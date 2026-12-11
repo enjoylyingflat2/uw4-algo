@@ -1,0 +1,27 @@
+--- a/checks/core-wooding-live-journey/Program.cs
++++ b/checks/core-wooding-live-journey/Program.cs
+@@ -489,7 +489,7 @@
+                                 for(int i=0;i<4&&count<limit&&gold.TreasuryGold>16000;i++){
+                                     if(com)Do(new SelectTradeMenu(1));else Do(new ChooseMenuItem(1));
+                                     Need(s.Pending.Kind==PendingKind.Amount&&s.Pending.Step>0,"owned growth offer");
+-                                    int unit=s.Pending.Step,amt=Math.Min(Math.Min(limit-count,(int)gold.TreasuryGold-15500),s.Pending.MaxAmount)/unit*unit;
++                                    int unit=s.Pending.Step,amt=Math.Min(Math.Min(limit-count,(int)gold.TreasuryGold-(args.Contains("--next-owned")&&w.WorldTick>=23665?10600:15500)),s.Pending.MaxAmount)/unit*unit;
+                                     Console.WriteLine($"CAPITAL quote t{w.WorldTick} id{id} com {com} unit {unit} max {s.Pending.MaxAmount} paid {amt}");
+                                     Do(new CommercialInvest(amt));if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
+                                     count+=amt;
+@@ -528,6 +528,15 @@
+                                 freight(47,false);Capital(80,35000);
+                                 AutoHop(47,"麻六甲");freight(82,true);ShowScale("renewed");
+                                 Need(Have(185)&&!s.PlayedEvents.Contains(154)&&gold.TreasuryGold>=10000,"earnings retained");
++                                if(args.Contains("--next-owned")){
++                                    freight(82,false);AutoHop(82,"漢傑魯馬辰");freight(47,false);
++                                    Capital(82,44000);
++                                    AutoHop(47,"麻六甲");freight(80,false);
++                                    AutoHop(80,"阿鎮");freight(47,false);
++                                    AutoHop(47,"麻六甲");freight(82,true);
++                                    ShowScale("owned-growth");
++                                    Need(Have(185)&&!s.PlayedEvents.Contains(154)&&gold.TreasuryGold>=10000,"owned earnings retained");
++                                }
+                             }
+                         }
+                         return;
