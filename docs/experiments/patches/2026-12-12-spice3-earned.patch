@@ -1,0 +1,37 @@
+--- a/checks/core-wooding-live-journey/Program.cs
++++ b/checks/core-wooding-live-journey/Program.cs
+@@ -202,10 +202,11 @@
+             if(s.Screen.Trading==null){Console.WriteLine($"TRADE not open {s.Pending.Screen} "+string.Join("|",s.DialogLog.TakeLast(4).Select(x=>x.Text)));return;}
+             Console.WriteLine($"TRADE in {fleet.CurrentTownId} t{w.WorldTick} cash {money} "+string.Join("|",s.Screen.Trading!.Offers.Where(q=>!q.DoublePrice).Select(q=>$"{q.CommodityId}x{q.Remaining}:{q.Price}->{price.GetSellPrice(dst,q.CommodityId,q.Grade)}")));
+             for(int k=ship.CargoSlots.Length-1;k>=0;k--)if(ship.CargoSlots[k].CommodityId!=106)Do(new MoveCargoToSell(0,k));
++            long budgetSellFree=money;
+             if(!exitOnly)for(int k=0;k<5;k++){
+-                var q=s.Screen.Trading!.Offers.Where(o=>!o.DoublePrice&&o.Remaining>0&&price.GetSellPrice(dst,o.CommodityId,o.Grade)>o.Price&&o.Price*5+3000<=money).OrderByDescending(o=>(long)price.GetSellPrice(dst,o.CommodityId,o.Grade)-o.Price).FirstOrDefault();
++                var q=s.Screen.Trading!.Offers.Where(o=>!o.DoublePrice&&o.Remaining>0&&price.GetSellPrice(dst,o.CommodityId,o.Grade)>o.Price&&(Have(185)?o.Price+250<=budgetSellFree:o.Price*5+3000<=money)).OrderByDescending(o=>(long)price.GetSellPrice(dst,o.CommodityId,o.Grade)-o.Price).FirstOrDefault();
+                 if(q==null)break;
+-                Do(new BuySpecialty(q.OfferRow));
++                budgetSellFree-=q.Price;Do(new BuySpecialty(q.OfferRow));
+             }
+             Do(new ConfirmTrade());if(s.Pending.Kind==PendingKind.YesNo)Yes();
+             if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
+@@ -406,7 +407,19 @@
+     Need(Have(185)&&s.PlayedEvents.Contains(169),"Malacca gives #185");
+     Log("Malacca after E169 choices");
+     Console.WriteLine($"First SEA material #185 at t{w.WorldTick}; #168={Have(168)}, ruin14={w.RuinStates[14]}, SEA {gold.SeaAreaInfluence[4]}, cash {gold.TreasuryGold}, E154={s.PlayedEvents.Contains(154)}.");
+-    if(args.Contains("--pre-spice"))return;
++    if(args.Contains("--pre-spice")){
++        if(args.Contains("--first-earned")&&freight!=null&&!s.PlayedEvents.Contains(154)){
++            var t=w.WorldTick;var funds=gold.TreasuryGold;
++            freight(80,false);
++            AutoHop(80,"阿鎮");
++            freight(47,false);
++            AutoHop(47,"麻六甲");
++            freight(80,true);
++            Need(Have(185)&&Have(167)&&Have(184)&&s.PlayedEvents.Contains(243)&&!s.PlayedEvents.Contains(154)&&fleet.CurrentTownId==47&&(fleet.NavigationFlags&8)==0&&ships[0].CargoSlots.All(z=>z.CommodityId==106),"Malacca funded, no pursuit, empty cargo");
++            Console.WriteLine($"EARNED trade t{t}->{w.WorldTick} cash {funds}->{gold.TreasuryGold} SEA {gold.SeaAreaInfluence[4]} #185={Have(185)} E154={s.PlayedEvents.Contains(154)}");
++        }
++        return;
++    }
+     if(args.Contains("--fund-2k"))
+     {
+         RollGrowth(47,8);

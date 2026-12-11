@@ -1,0 +1,39 @@
+--- a/checks/core-wooding-live-journey/Program.cs
++++ b/checks/core-wooding-live-journey/Program.cs
+@@ -417,6 +417,36 @@
+             freight(80,true);
+             Need(Have(185)&&Have(167)&&Have(184)&&s.PlayedEvents.Contains(243)&&!s.PlayedEvents.Contains(154)&&fleet.CurrentTownId==47&&(fleet.NavigationFlags&8)==0&&ships[0].CargoSlots.All(z=>z.CommodityId==106),"Malacca funded, no pursuit, empty cargo");
+             Console.WriteLine($"EARNED trade t{t}->{w.WorldTick} cash {funds}->{gold.TreasuryGold} SEA {gold.SeaAreaInfluence[4]} #185={Have(185)} E154={s.PlayedEvents.Contains(154)}");
++            if(args.Contains("--earn-grow")){
++                void ShowScale(string mark){
++                    Console.WriteLine($"SCALE {mark} t{w.WorldTick} #{fleet.CurrentTownId} cash {gold.TreasuryGold} SEA {gold.SeaAreaInfluence[4]} #185={Have(185)} E154={s.PlayedEvents.Contains(154)} "+string.Join(" ",new[]{47,80,82,52}.Select(id=>$"{id}:{EnemyShare(id,w.PlayerForceId)}%/{w.Towns[id].EconomyDev}/{w.Towns[id].MilitaryDev}+{w.Towns[id].EconomyInvestAccum}/{w.Towns[id].MilitaryInvestAccum}")));
++                }
++                ShowScale("start");
++                freight(80,false);AutoHop(80,"阿鎮");freight(47,false);AutoHop(47,"麻六甲");freight(82,false);
++                ShowScale("short");
++                AutoHop(82,"漢傑魯馬辰");freight(47,false);
++                ShowScale("landing");
++                var p=w.Towns[82];
++                if(EnemyShare(82,w.PlayerForceId)==100&&gold.TreasuryGold>16000&&s.Pending.Screen==ScreenId.TownSceneView){
++                    bool econ=p.EconomyDev<p.MilitaryDev;
++                    Do(new EnterFacility(econ?1:7));
++                    var initial=gold.TreasuryGold;
++                    for(int i=0;i<6&&gold.TreasuryGold>15000;i++){
++                        if(econ)Do(new SelectTradeMenu(1));else Do(new ChooseMenuItem(1));
++                        Need(s.Pending.Kind==PendingKind.Amount&&s.Pending.Step>0,"earned live investment quote");
++                        int cost=s.Pending.Step, amount=Math.Min(s.Pending.MaxAmount,((int)gold.TreasuryGold-10000)/cost*cost);
++                        Console.WriteLine($"SCALE public quote t{w.WorldTick} econ={econ} unit={cost} max={s.Pending.MaxAmount} amount={amount}");
++                        Do(new CommercialInvest(amount));if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
++                        if(amount<=0||initial-gold.TreasuryGold>=36000||gold.SeaAreaInfluence[4]>1084)break;
++                    }
++                    if(econ&&s.Pending.Screen==ScreenId.TradeMenu)Do(new SelectTradeMenu(3));
++                    else if(s.Pending.Screen==ScreenId.PalaceMenu)Do(new ChooseMenuItem(7));
++                    ShowScale("invested");
++                }
++                AutoHop(47,"麻六甲");freight(82,true);
++                Need(Have(185)&&Have(167)&&Have(184)&&s.PlayedEvents.Contains(243)&&!s.PlayedEvents.Contains(154)&&fleet.CurrentTownId==47&&(fleet.NavigationFlags&8)==0&&ships[0].CargoSlots.All(z=>z.CommodityId==106),"funded postgrowth return Malacca");
++                ShowScale("home");
++            }
+         }
+         return;
+     }
