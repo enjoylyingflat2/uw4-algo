@@ -1,0 +1,40 @@
+--- a/Program.cs
++++ b/Program.cs
+@@ -1077,12 +1077,15 @@
+             if(s.Pending.Screen==ScreenId.TownSceneView&&EnemyShare(id,w.PlayerForceId)>=25&&gold.SeaAreaInfluence[2]<2000)GrowProofPort(id,n);
+             if(s.Pending.Screen==ScreenId.TownSceneView)TriggerAfricaGate();
+           }
+-          if(args.Contains("--west-first-offshore-sofala")){
++          if(args.Contains("--west-first-offshore-mozambique")){
+             Need(fleet.CurrentTownId==73&&(fleet.NavigationFlags&8)==0&&s.Pending.Screen==ScreenId.TownSceneView&&w.WorldTick==27389&&Have(176)&&Have(192),"same West-first genuine Sao Tome state");
+-            Hop(34,"索法拉",new[]{(20368,10304),(20880,11048),(21160,11960),(21592,12560),(21536,12584),(21416,13112),(21416,14320),(22088,14320),(22512,14344),(23104,14128),(23744,13568),(24080,13152),(24032,12864),(23912,12784),(23896,12744)},maneuver:true,radius:6,maxTicks:5500,karibib:true);
+-            Console.WriteLine($"WEST FIRST offshore Sofala actual t{w.WorldTick} dock{fleet.CurrentTownId}/{fleet.NavigationFlags}, world {s.Pending.Screen}, Africa {gold.SeaAreaInfluence[2]}");
++            Hop(36,"莫三比克",new[]{(20368,10304),(20880,11048),(21160,11960),(21592,12560),(21536,12584),(21416,13112),(21416,14320),(22088,14320),(22512,14344),(23104,14128),(23744,13568),(24080,13152),(24320,12864),(24512,12400),(24640,11968),(24552,11640)},maneuver:true,radius:6,maxTicks:5700,karibib:true);
++            Console.WriteLine($"WEST FIRST offshore Mozambique actual t{w.WorldTick} dock{fleet.CurrentTownId}/{fleet.NavigationFlags}, world {s.Pending.Screen}, Africa {gold.SeaAreaInfluence[2]}");
+             if(s.Pending.Screen==ScreenId.NavalBattleView)Console.WriteLine("WEST FIRST offshore actual fleet "+string.Join("|",s.Screen.NavalBattle?.Ships.Select(x=>$"{x.Side}/{x.FleetId}/{w.Fleets[x.FleetId].CommanderPersonId}")??[]));
+-            if(fleet.CurrentTownId!=34||(fleet.NavigationFlags&8)!=0||s.Pending.Screen!=ScreenId.TownSceneView)return;
++            if(fleet.CurrentTownId!=36||(fleet.NavigationFlags&8)!=0||s.Pending.Screen!=ScreenId.TownSceneView)return;
++            More(36,22);
++            if(!s.PlayedEvents.Contains(124)||s.Pending.Screen!=ScreenId.TownSceneView)return;
++            WestHop(34,"索法拉",new[]{(24584,11864),(24016,12792),(23912,12784),(23896,12744)});
+           } else {
+           if(args.Contains("--west-first-cape-direct")){
+             Need(fleet.CurrentTownId==73&&(fleet.NavigationFlags&8)==0&&s.Pending.Screen==ScreenId.TownSceneView&&w.WorldTick==27389&&Have(176)&&Have(192),"same West-first coast choice from actual Sao Tome");
+@@ -7480,7 +7483,7 @@
+            if(Math.Max(Math.Abs(o.FleetX-westX),Math.Abs(o.FleetY-westY))>=8){westX=o.FleetX;westY=o.FleetY;westProgress=w.WorldTick;}
+            int hp=w.Ships[fleet.ShipInstanceIds[0]].Durability;
+            if(n%192==0)Console.WriteLine($"WEST CAPE coast t{w.WorldTick} pos{o.FleetX}/{o.FleetY} to {p.X}/{p.Y}, W/F{o.Water}/{o.Food} hull{hp}");
+-           Need(Math.Min(o.Water,o.Food)>=32&&w.WorldTick-westProgress<=192&&hp>=52&&(!args.Contains("--west-first-offshore-sofala")||w.WorldTick-westRefill<=4000),$"West Cape reserve stop t{w.WorldTick}, pos{o.FleetX}/{o.FleetY} idx{idx}, to{p.X}/{p.Y}, W/F{o.Water}/{o.Food} hull{hp} no progress {w.WorldTick-westProgress}");
++           Need(Math.Min(o.Water,o.Food)>=32&&w.WorldTick-westProgress<=192&&hp>=52&&(!args.Contains("--west-first-offshore-mozambique")||w.WorldTick-westRefill<=4000),$"West Cape reserve stop t{w.WorldTick}, pos{o.FleetX}/{o.FleetY} idx{idx}, to{p.X}/{p.Y}, W/F{o.Water}/{o.Food} hull{hp} no progress {w.WorldTick-westProgress}");
+         }
+         if(watchCape)
+         {
+@@ -7622,7 +7625,7 @@
+                 if(m!=null)Do(new ChooseMenuItem(m.Index));
+             }
+             Log("COMBINED Karibib public supply and repair");
+-            if(karibib){Console.WriteLine($"EAST RETURN Karibib refill t{w.WorldTick} at {fleet.PosX}/{fleet.PosY}, waypoint {idx}, fatigue {fleet.Fatigue}, live "+(fleet.MobileShipIds[0]<w.MobileShips.Length?w.MobileShips[fleet.MobileShipIds[0]].SailorCount:w.Ships[fleet.ShipInstanceIds[0]].SailorCount));karibib=false;if(((args.Contains("--west-first-cape-direct")&&id==35)||(args.Contains("--west-first-offshore-sofala")&&id==34))&&s.PlayedEvents.Contains(107)&&Have(192)){idx=Array.IndexOf(path,(21536,12584));Need(idx>=0,"confirmed public offshore route after real Karibib");westAfterRefill=true;westX=fleet.PosX;westY=fleet.PosY;westProgress=westRefill=w.WorldTick;}else if(idx<=2)idx=3;}
++            if(karibib){Console.WriteLine($"EAST RETURN Karibib refill t{w.WorldTick} at {fleet.PosX}/{fleet.PosY}, waypoint {idx}, fatigue {fleet.Fatigue}, live "+(fleet.MobileShipIds[0]<w.MobileShips.Length?w.MobileShips[fleet.MobileShipIds[0]].SailorCount:w.Ships[fleet.ShipInstanceIds[0]].SailorCount));karibib=false;if(((args.Contains("--west-first-cape-direct")&&id==35)||(args.Contains("--west-first-offshore-mozambique")&&id==36))&&s.PlayedEvents.Contains(107)&&Have(192)){idx=Array.IndexOf(path,(21536,12584));Need(idx>=0,"confirmed public offshore route after real Karibib");westAfterRefill=true;westX=fleet.PosX;westY=fleet.PosY;westProgress=westRefill=w.WorldTick;}else if(idx<=2)idx=3;}
+             else if(id==35&&idx==1||id==33&&idx==2)idx++;
+             continue;
+         }
