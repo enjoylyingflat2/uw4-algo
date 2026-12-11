@@ -2224,13 +2224,20 @@ WestHop(0,"倫敦",new[]{(20936,3992),(20472,3992),(20136,4280)}); Do(new EnterF
             }
         }
         if(!trueNewWorldReturn&&!args.Contains("--basra-after-six"))return;
-        Hop(79,"馬斯利巴丹",new[]{(29160,8136)},maneuver:true,atSea:true,maxTicks:1900);
+        bool madrasReturn=trueNewWorldReturn&&args.Contains("--direct-e113-madras");
+        if(madrasReturn){
+            Need(s.Screen.Ocean!=null&&Enumerable.Range(192,7).All(Have)&&!s.PlayedEvents.Contains(113),"seven true at sea before Madras");
+            var az=w.Fleets.FirstOrDefault(f=>f.CommanderPersonId==30&&(f.NavigationFlags&1)==0);
+            Console.WriteLine($"INDIA DIRECT E113 departure t{w.WorldTick} {fleet.PosX}/{fleet.PosY} live Aziza {az?.PosX}/{az?.PosY}, order {az?.ActionTargetTownId}");
+            Hop(78,"馬德拉斯",new[]{(28936,8504)},maneuver:true,atSea:true,maxTicks:1900);
+        }
+        else Hop(79,"馬斯利巴丹",new[]{(29160,8136)},maneuver:true,atSea:true,maxTicks:1900);
         if(trueNewWorldReturn)
         {
-            Need(fleet.CurrentTownId==79&&(fleet.NavigationFlags&8)==0&&Enumerable.Range(192,7).All(Have)&&s.PlayedEvents.Contains(113)&&!s.PlayedEvents.Contains(114),"seven true proofs and natural E113 at the non-Basra berth");
+            Need(fleet.CurrentTownId==(madrasReturn?78:79)&&(fleet.NavigationFlags&8)==0&&Enumerable.Range(192,7).All(Have)&&s.PlayedEvents.Contains(113)&&!s.PlayedEvents.Contains(114),"seven true proofs and natural E113 at the non-Basra berth");
             Console.WriteLine($"WOODING E113 VERIFIED t{w.WorldTick}, first non-Basra berth #{fleet.CurrentTownId}");
         }
-        Bridge(78,"馬德拉斯",new[]{(29160,8200),(28936,8504)});
+        if(!madrasReturn)Bridge(78,"馬德拉斯",new[]{(29160,8200),(28936,8504)});
         Bridge(44,"錫蘭",new[]{(28968,8728),(28728,9144),(28856,9384),(28856,9256)});
         if(args.Contains("--india-skip-calicut-after-map"))
             Bridge(43,"哥亞",new[]{(28856,9384),(28456,9144),(28040,9048),(28040,8736),(28072,8552),(28232,8440),(28248,8424)});
@@ -7678,7 +7685,7 @@ void Hop(int id,string name,(int X,int Y)[] path,bool maneuver=false,bool fromPi
         bool turning=maneuver&&Math.Abs(Signed(heading-o.Heading))>=12;
         if(maneuver&&o.HalfSail!=turning)Do(new ToggleHalfSail(turning));
         int trim=turning?64:Math.Clamp(Signed(o.WindAngle-heading)/2,-40,40)/4*4;
-        bool cayenneTrim=(id==31&&fleet.CurrentTownId==32&&args.Contains("--canary-safe-wind"))||(saekiActive&&id==49&&args.Contains("--manila-safe-wind"))||earlyHavanaVacancy||earlySanJuanWindow||id==63&&(neutralSaintJohnStage||(args.Contains("--cayenne-fast-trim")&&Have(193)&&(w.WorldTick>=110912||args.Contains("--cayenne-calendar")&&fleet.CurrentTownId==71&&gold.SeaAreaInfluence[6]>=1000)&&!s.PlayedEvents.Contains(97)));
+        bool cayenneTrim=(id==78&&atSea&&Have(195)&&args.Contains("--direct-e113-madras")&&!s.PlayedEvents.Contains(113))||(id==31&&fleet.CurrentTownId==32&&args.Contains("--canary-safe-wind"))||(saekiActive&&id==49&&args.Contains("--manila-safe-wind"))||earlyHavanaVacancy||earlySanJuanWindow||id==63&&(neutralSaintJohnStage||(args.Contains("--cayenne-fast-trim")&&Have(193)&&(w.WorldTick>=110912||args.Contains("--cayenne-calendar")&&fleet.CurrentTownId==71&&gold.SeaAreaInfluence[6]>=1000)&&!s.PlayedEvents.Contains(97)));
         bool closeCapeTrim=watchCape&&!karibib&&args.Contains("--true198-cape-wind-trim")&&Have(198);
         if(!turning&&(closeCapeTrim||cayenneTrim||(fiveIndiaActive&&id is 34 or 36 or 37 or 74 or 75 or 76&&args.Contains("--india-fresh-trim"))))
         {
