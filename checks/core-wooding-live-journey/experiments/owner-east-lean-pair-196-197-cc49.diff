@@ -1,0 +1,106 @@
+--- Program.cs
++++ Program.cs
+@@ -560,7 +560,11 @@
+                 Console.WriteLine($"After return: SEA {gold.SeaAreaInfluence[4]}, t{w.WorldTick}, Malacca {w.Towns[47].EconomyDev}/{w.Towns[47].MilitaryDev}");
+                 if(args.Contains("--spice-harbors")&&gold.SeaAreaInfluence[4]<2000)
+                 {
+-                    AutoHop(83,"馬加撒");
++                    if(args.Contains("--owner-east-sea-second")&&!w.KnownTownIds.Contains((byte)83)){
++                      Hop(83,"馬加撒",new[]{(31400,9832),(31720,10024),(31864,10152),(32328,10440),(32512,10616),(32728,10744),(33256,10552)},maneuver:true,maxTicks:5200);
++                      Need(fleet.CurrentTownId==83&&(fleet.NavigationFlags&8)==0&&s.Pending.Screen==ScreenId.TownSceneView,"actual manual route to undiscovered Makassar");
++                      GetEmptyShares(83);
++                    }else AutoHop(83,"馬加撒");
+                     Hop(53,"安勃那",new[]{(33208,10584),(33208,10792),(33512,10856),(34200,10424)},maneuver:true);
+                     GetEmptyShares(53);
+                     if(gold.SeaAreaInfluence[4]<2000)
+@@ -569,8 +573,52 @@
+                         GetEmptyShares(52);
+                     }
+                 }
++                if(args.Contains("--owner-pair-sea-hunt")&&fleet.CurrentTownId==52&&s.Pending.Screen==ScreenId.TownSceneView){
++                    Console.WriteLine($"OWNER PAIR real last shares t{w.WorldTick}, SEA {gold.SeaAreaInfluence[4]}, ruin24 {w.RuinStates[24]}; "+string.Join("|",new[]{48,49,50,52,53,81,82,83,84,93}.Select(q=>$"{q}/{EnemyShare(q,w.PlayerForceId)}/vac{100-w.Towns[q].ForceShares.Sum(k=>k.SharePercent)}/{w.Towns[q].EconomyDev}/{w.Towns[q].MilitaryDev}")));
++                    if(gold.SeaAreaInfluence[4]<2000){
++                      Hop(93,"馬納多",new[]{(34056,9768),(33888,9808)},maneuver:true,maxTicks:1400);
++                      Need(fleet.CurrentTownId==93&&(fleet.NavigationFlags&8)==0&&s.Pending.Screen==ScreenId.TownSceneView,"actual Manado on the return route");
++                      GetEmptyShares(93);
++                    }
++                    if(fleet.CurrentTownId==93){
++                      Hop(48,"汶萊",new[]{(33616,9608),(33496,9416),(32936,9112),(32440,9656)},maneuver:true,maxTicks:2400);
++                      Need(fleet.CurrentTownId==48&&(fleet.NavigationFlags&8)==0&&s.Pending.Screen==ScreenId.TownSceneView,"actual Brunei returning to Gia Dinh");
++                    }
++                    if(fleet.CurrentTownId==48){
++                      if(gold.SeaAreaInfluence[4]<2000) {
++                        RollGrowth(48,4,true,4,2000);
++                        RollGrowth(48,4,false,4,2000);
++                      }
++                      Hop(81,"吉阿丁",new[]{(31944,8840)},maneuver:true,maxTicks:1700);
++                      Need(fleet.CurrentTownId==81&&(fleet.NavigationFlags&8)==0&&s.Pending.Screen==ScreenId.TownSceneView,"actual Gia Dinh for E230 and E259");
++                    }
++                    if(gold.SeaAreaInfluence[4]<2000||fleet.CurrentTownId!=81){
++                      Console.WriteLine($"OWNER PAIR real SEA t{w.WorldTick}, region {gold.SeaAreaInfluence[4]}, port {fleet.CurrentTownId}, no #196 yet");return;
++                    }
++                    if((w.RuinStates[24]&1)==0){Do(new EnterFacility(11));if(s.Pending.Screen!=ScreenId.TownSceneView)Do(new LeaveFacility());}
++                    Need((w.RuinStates[24]&1)!=0&&s.Pending.Screen==ScreenId.TownSceneView,"actually explore Gia Dinh ruin24");
++                    if(!s.PlayedEvents.Contains(229)){
++                      Hop(48,"汶萊",new[]{(32440,9656)},maneuver:true,maxTicks:1750);
++                      Need(fleet.CurrentTownId==48&&(fleet.NavigationFlags&8)==0&&s.Pending.Screen==ScreenId.TownSceneView,"actual Brunei for E229 outside Gia Dinh");
++                      Do(new EnterFacility(4));Need(s.PlayedEvents.Contains(229),"real E229 outside Gia Dinh after ruin24");
++                      if(s.Pending.Screen==ScreenId.TavernMenu)Do(new SelectTavernMenu(4));
++                      if(s.Pending.Screen!=ScreenId.TownSceneView)Do(new LeaveFacility());
++                      Console.WriteLine($"OWNER PAIR real Brunei E229 t{w.WorldTick}, SEA {gold.SeaAreaInfluence[4]}");
++                      Hop(81,"吉阿丁",new[]{(31944,8840)},maneuver:true,maxTicks:1750);
++                      Need(fleet.CurrentTownId==81&&(fleet.NavigationFlags&8)==0&&s.Pending.Screen==ScreenId.TownSceneView,"actual return for E230");
++                    }
++                    Do(new EnterFacility(11));Need(Have(178)&&s.PlayedEvents.Contains(230),"same berth actual #178");
++                    if(s.Pending.Screen!=ScreenId.TownSceneView)Do(new LeaveFacility());
++                    Console.WriteLine($"OWNER PAIR real #178 t{w.WorldTick}, SEA{gold.SeaAreaInfluence[4]}, E229/E230 {s.PlayedEvents.Contains(229)}/{s.PlayedEvents.Contains(230)}, #197 {Have(197)}");
++                    ClaimFirstProof();
++                    Console.WriteLine($"OWNER PAIR final t{w.WorldTick}, true #196/#197 {Have(196)}/{Have(197)}");
++                    return;
++                }
+                 if(gold.SeaAreaInfluence[4]>=2000)
+                 {
++                    if(args.Contains("--owner-east-sea-second")&&(w.Towns[fleet.CurrentTownId].FacilityBitmask&(1<<4))==0){
++                      AutoHop(81,"吉阿丁");
++                    }
+                     Do(new EnterFacility(4));Need(s.PlayedEvents.Contains(229),"actual SEA E229");
+                     if(s.Pending.Screen==ScreenId.TavernMenu)Do(new SelectTavernMenu(4));
+                     AutoHop(81,"吉阿丁");Do(new EnterFacility(11));
+@@ -3364,6 +3412,37 @@
+             if(tick%150==0)ELog($"search approach leg {leg}");
+         }
+         Need(Have(197),"East Asian proof search completed");
++        if(args.Contains("--owner-east-sea-second")){
++          void GoSea(int destPort,string nm,(int,int)[] pts,bool sea=false){
++            Hop(destPort,nm,pts,maneuver:true,atSea:sea,maxTicks:5000);
++            Console.WriteLine($"OWNER PAIR actual {nm} at t{w.WorldTick} dock{fleet.CurrentTownId}/{fleet.NavigationFlags}, {s.Pending.Screen}, SEA {gold.SeaAreaInfluence[4]}, E163 {s.PlayedEvents.Contains(163)}, #197 {Have(197)}");
++            if(s.Pending.Screen==ScreenId.NavalBattleView)Console.WriteLine("OWNER PAIR loaded "+string.Join("|",s.Screen.NavalBattle?.Ships.Select(q=>$"{q.Side}/{q.FleetId}/{w.Fleets[q.FleetId].CommanderPersonId}")??[]));
++            Need(fleet.CurrentTownId==destPort&&(fleet.NavigationFlags&8)==0&&s.Pending.Screen==ScreenId.TownSceneView,"actual paired East-to-SEA berth "+nm);
++          }
++          GoSea(54,"杭州",new[]{(34355,5762),(34460,5762),(34472,5984),(34472,6184),(34032,6480),(33562,6602),(33480,6632)},true);
++          GoSea(55,"泉州",new[]{(33560,6600),(33656,6600),(33656,6808),(33320,7176)});
++          GoSea(56,"澳門",new[]{(33288,7288),(32888,7576),(32680,7544)});
++          GoSea(81,"吉阿丁",new[]{(32456,7920),(32300,8470),(32120,8840),(31944,8840)});
++          GetEmptyShares(81);
++          if(gold.SeaAreaInfluence[4]<1000&&EnemyShare(81,w.PlayerForceId)>=25){
++            RollGrowth(81,10,true,4,1000);RollGrowth(81,10,false,4,1000);
++          }
++          if(Try163IfReady()){MughalEastMap();return;}
++          if(s.Pending.Screen==ScreenId.PierMenu)Do(new SelectPierMenu(3));
++          GoSea(48,"汶萊",new[]{(32440,9656)});
++          GetEmptyShares(48);
++          if(Try163IfReady()){MughalEastMap();return;}
++          Console.WriteLine($"OWNER PAIR SEA gate stop at t{w.WorldTick}, SEA {gold.SeaAreaInfluence[4]}, E163 {s.PlayedEvents.Contains(163)}, #196/#197 {Have(196)}/{Have(197)}");
++          if(args.Contains("--owner-pair-brunei-growth")&&fleet.CurrentTownId==48&&(fleet.NavigationFlags&8)==0&&s.Pending.Screen==ScreenId.TownSceneView){
++            Console.WriteLine($"OWNER PAIR actual baseline Brunei t{w.WorldTick} E/M {w.Towns[48].EconomyDev}/{w.Towns[48].MilitaryDev}, pools {w.Towns[48].EconomyInvestAccum}/{w.Towns[48].MilitaryInvestAccum}, earlier Gia Dinh pools {w.Towns[81].EconomyInvestAccum}/{w.Towns[81].MilitaryInvestAccum}");
++            RollGrowth(48,5,true,4,1000);RollGrowth(48,5,false,4,1000);
++            if(Try163IfReady()){MughalEastMap();return;}
++            Console.WriteLine($"OWNER PAIR actual Brunei after monthly action t{w.WorldTick}, SEA {gold.SeaAreaInfluence[4]}, E163 {s.PlayedEvents.Contains(163)}");
++          }
++
++          return;
++        }
++
+         if(args.Contains("--west-bridge"))
+         {
+             uint start=w.WorldTick;
