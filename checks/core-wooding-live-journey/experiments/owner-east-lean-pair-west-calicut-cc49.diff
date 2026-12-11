@@ -1,0 +1,27 @@
+--- Program.cs
++++ Program.cs
+@@ -618,6 +618,24 @@
+                     Console.WriteLine($"OWNER PAIR real #178 t{w.WorldTick}, SEA{gold.SeaAreaInfluence[4]}, E229/E230 {s.PlayedEvents.Contains(229)}/{s.PlayedEvents.Contains(230)}, #197 {Have(197)}");
+                     ClaimFirstProof();
+                     Console.WriteLine($"OWNER PAIR final t{w.WorldTick}, true #196/#197 {Have(196)}/{Have(197)}");
++                    if(args.Contains("--owner-pair-west")&&Have(196)&&Have(197)&&s.Pending.Screen==ScreenId.OceanSceneView){
++                      void KeepPair(int port,string label,(int,int)[] points,bool sea=false){
++                        Hop(port,label,points,maneuver:true,atSea:sea,maxTicks:5400);
++                        Console.WriteLine($"OWNER TRUE PAIR west {label} t{w.WorldTick}, dock{fleet.CurrentTownId}/{fleet.NavigationFlags}, scene {s.Pending.Screen}, #196/197 {Have(196)}/{Have(197)}, W/F "+string.Join("|",fleet.ShipInstanceIds.Where(q=>q<100).Select(q=>$"{w.Ships[q].Water}/{w.Ships[q].Food}")));
++                        if(s.Pending.Screen==ScreenId.NavalBattleView)Console.WriteLine("OWNER TRUE PAIR west actual opponents "+string.Join("|",s.Screen.NavalBattle?.Ships.Select(q=>$"{q.Side}/{q.FleetId}/{w.Fleets[q.FleetId].CommanderPersonId}")??[]));
++                        Need(fleet.CurrentTownId==port&&(fleet.NavigationFlags&8)==0&&s.Pending.Screen==ScreenId.TownSceneView&&Have(196)&&Have(197),"actual westbound berth after paired proof, "+label);
++                      }
++                      KeepPair(52,"德爾納特",new[]{(34152,9848)},true);
++                      KeepPair(53,"安勃那",new[]{(34088,9896),(34088,10296),(34200,10424)});
++                      KeepPair(83,"馬加撒",new[]{(33512,10856),(33208,10792),(33208,10584),(33256,10552)});
++                      KeepPair(51,"巴鄰旁",new[]{(32728,10744),(32512,10616),(32328,10440),(31864,10152),(31736,10104),(31608,10152)});
++                      KeepPair(47,"麻六甲",new[]{(31720,10024),(31400,9832),(31320,9736)});
++                      KeepPair(80,"阿鎮",new[]{(31224,9720),(30856,9352),(30792,9400)});
++                      KeepPair(44,"錫蘭",new[]{(30856,9352),(29160,9352),(28856,9384),(28856,9256)});
++                      KeepPair(42,"卡利亥特",new[]{(28456,9144),(28440,8853)});
++                      Console.WriteLine($"OWNER TRUE PAIR actual India t{w.WorldTick}, #184 {Have(184)} E223 {s.PlayedEvents.Contains(223)} Sheir recruited {w.Persons[37].ForceId==w.PlayerForceId} no #195 {!Have(195)}");
++                    }
++
+                     return;
+                 }
+                 if(gold.SeaAreaInfluence[4]>=2000)
