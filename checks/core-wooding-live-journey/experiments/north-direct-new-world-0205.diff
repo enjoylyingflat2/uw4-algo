@@ -1,0 +1,28 @@
+--- Program.cs
++++ Program.cs
+@@ -1021,9 +1021,24 @@
+         Need(Have(192),"North proof claimed");
+         if(earlyNorth){
+           Console.WriteLine($"WEST FIRST actual #192 t{w.WorldTick}, retains no early #184/194/196/197 {new[]{184,194,196,197}.All(id=>!Have(id))}");
+-          if(!args.Contains("--west-first-return-africa"))return;
++          if(!args.Contains("--west-first-return-africa")&&!args.Contains("--north-direct-early-nw"))return;
+           Hop(1,"布利斯特",new[]{(19544,4472),(19336,4440),(19464,4312),(19576,4296),(19592,4296),(19608,4296),(19624,4312)},maneuver:true,atSea:true,maxTicks:2000);
+           Need(fleet.CurrentTownId==1&&(fleet.NavigationFlags&8)==0&&s.Pending.Screen==ScreenId.TownSceneView,"actual Bristol en route from true #192");
++          if(args.Contains("--north-direct-early-nw")){
++            Need(!Have(194)&&!Have(193)&&!s.PlayedEvents.Contains(223),"same-world direct NW before Africa and Mediterranean proof");
++            RestoreEnergy();
++            Do(new EnterFacility(3));
++            while(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId is 54 or 962 or 99)Answer(s.Pending.MsgId==54);
++            Need(s.Pending.Screen==ScreenId.PierMenu,"Bristol public pier after resupply");
++            var b=w.Ships[fleet.ShipInstanceIds[0]];
++            Console.WriteLine($"NORTH DIRECT NW Bristol t{w.WorldTick}, hull {b.Durability}, W/F {b.Water}/{b.Food}, NW {gold.SeaAreaInfluence[6]}");
++            uint t0=w.WorldTick;
++            Hop(61,"哈瓦那",new[]{(19352,4296),(16880,5688),(16816,5680),(11560,7160),(11288,7160),(10856,7416)},maneuver:true,fromPier:true,maxTicks:8400,azores:true);
++            Console.WriteLine($"NORTH DIRECT NW Havana t{w.WorldTick}, elapsed {w.WorldTick-t0}, dock {fleet.CurrentTownId}/{fleet.NavigationFlags} screen {s.Pending.Screen}, E97 {s.PlayedEvents.Contains(97)}, region {gold.SeaAreaInfluence[6]}, #192/194/193 {Have(192)}/{Have(194)}/{Have(193)}, NW shares "+string.Join("|",new[]{61,62,63,64,65,66,67,68,69,70,71}.Select(i=>$"{i}:"+string.Join("/",w.Towns[i].ForceShares.Where(f=>f.SharePercent>0).Select(f=>$"{f.ForceId}/{f.SharePercent}")))));
++            foreach(var i in fleet.ShipInstanceIds.Where(x=>x<100)){var q=w.Ships[i];Console.WriteLine($"NORTH DIRECT NW live {i} HP {q.Durability} crew {q.SailorCount} W/F {q.Water}/{q.Food}");}
++            return;
++          }
++
+           WestHop(4,"南特",new[]{(19352,4296),(19352,4472),(19448,4696),(19864,4936)});
+           WestHop(11,"里斯本",new[]{(18888,5144),(18888,5768),(19016,5752)});
+           WestHop(31,"拉斯帕馬斯",new[]{(18912,5752),(18152,6824)});
