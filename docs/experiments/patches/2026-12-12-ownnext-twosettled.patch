@@ -1,0 +1,39 @@
+--- a/checks/core-wooding-live-journey/Program.cs
++++ b/checks/core-wooding-live-journey/Program.cs
+@@ -536,6 +536,36 @@
+                                     AutoHop(47,"麻六甲");freight(82,true);
+                                     ShowScale("owned-growth");
+                                     Need(Have(185)&&!s.PlayedEvents.Contains(154)&&gold.TreasuryGold>=10000,"owned earnings retained");
++                                    if(args.Contains("--two-month")){
++                                        for(int pass=0;pass<2;pass++){
++                                            var baseSea=gold.SeaAreaInfluence[4];
++                                            if(baseSea>=2000||gold.TreasuryGold<16000||s.PlayedEvents.Contains(154))break;
++                                            int horizon=pass==0?26208:27696; // normal 48 ticks/day calendar, not RNG
++                                            int BandCost(int id){
++                                                var p=w.Towns[id];int v=Math.Min((int)p.EconomyDev,p.MilitaryDev);
++                                                int room=1000-v%1000;
++                                                int quote=600*(v/1000+1)*10+Math.Max(0,600-room)*10;
++                                                int travel=id==52?1287:514;
++                                                bool fits=w.WorldTick+travel+192<horizon&&EnemyShare(id,w.PlayerForceId)==100;
++                                                Console.WriteLine($"BAND id{id} t{w.WorldTick} cost600={quote} fits={fits} horizon={horizon}");
++                                                return fits?quote:int.MaxValue;
++                                            }
++                                            int near=BandCost(82),far=BandCost(52);
++                                            if(near==int.MaxValue&&far==int.MaxValue)break;
++                                            int choice=near<=far?82:52;
++                                            freight(choice,false);if(gold.TreasuryGold<10000)break;
++                                            AutoHop(choice,choice==82?"漢傑魯馬辰":"德爾納特");freight(47,false);
++                                            if(gold.TreasuryGold<16000)break;
++                                            Capital(choice,44000);if(gold.TreasuryGold<10000)break;
++                                            AutoHop(47,"麻六甲");
++                                            bool shortHop=w.WorldTick<horizon&&gold.TreasuryGold>=10000&&ships[0].CargoSlots.Count(z=>z.CommodityId!=106)>=4;
++                                            freight(80,!shortHop);
++                                            if(shortHop){AutoHop(80,"阿鎮");freight(47,false);AutoHop(47,"麻六甲");freight(82,true);}
++                                            ShowScale("owned-month-"+pass);
++                                            Need(Have(185)&&!s.PlayedEvents.Contains(154),"ownership proof");
++                                            if(gold.TreasuryGold<10000||gold.SeaAreaInfluence[4]<=baseSea)break;
++                                        }
++                                    }
+                                 }
+                             }
+                         }

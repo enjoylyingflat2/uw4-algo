@@ -1,0 +1,60 @@
+--- a/checks/core-wooding-live-journey/Program.cs
++++ b/checks/core-wooding-live-journey/Program.cs
+@@ -565,6 +565,57 @@
+                                             Need(Have(185)&&!s.PlayedEvents.Contains(154),"ownership proof");
+                                             if(gold.TreasuryGold<10000||gold.SeaAreaInfluence[4]<=baseSea)break;
+                                         }
++                                        if(args.Contains("--auto-budget")){
++                                            const int stop=27902+450*48;
++                                            int stale=0;
++                                            for(int k=0;k<20&&w.WorldTick+1260<=stop&&gold.TreasuryGold>=14000&&gold.SeaAreaInfluence[4]<2000&&stale<3;k++){
++                                                var c=Uw4.Core.Time.Calendar.At(w.WorldTick);
++                                                int edge=(c.DayIndex+Uw4.Core.Time.Calendar.MonthDays[c.MonthIndex]-c.DayInMonth)*48;
++                                                int initial=gold.SeaAreaInfluence[4];
++                                                int Score(int id,int travel,int round){
++                                                    var p=w.Towns[id];int v=Math.Min((int)p.EconomyDev,p.MilitaryDev);
++                                                    int pay=Math.Min(68000,Math.Max(0,(int)gold.TreasuryGold-16000));
++                                                    int unit=Math.Max(1,v/2);pay=pay/unit*unit;
++                                                    int marginal=0;
++                                                    while(pay>0&&v<9999){pay-=(v/1000+1)*10;v++;marginal++;}
++                                                    int dt=round+3*48+48*Math.Max(1,((int)gold.TreasuryGold-16000)/(20*unit)+1);
++                                                    int before=(w.WorldTick+travel+144<=edge)?1:0;
++                                                    int score=EnemyShare(id,w.PlayerForceId)<100||w.WorldTick+dt>stop? -1:marginal*1000/Math.Max(dt,edge-(int)w.WorldTick)+before*200;
++                                                    Console.WriteLine($"PLAN {k} t{w.WorldTick} id{id} edge{edge} growth{marginal} before{before} score{score}");
++                                                    return score;
++                                                }
++                                                int b82=Score(82,514,877),b52=Score(52,1287,2336);
++                                                if(Math.Max(b82,b52)<0)break;
++                                                int id=b52>b82?52:82;
++                                                freight(id,false);if(gold.TreasuryGold<10000)break;
++                                                AutoHop(id,id==82?"漢傑魯馬辰":"德爾納特");
++                                                freight(47,false);
++                                                if(gold.TreasuryGold<10000)break;
++                                                int spend=Math.Max(0,Math.Min(68000,(int)gold.TreasuryGold-16000));
++                                                if(spend>0&&gold.SeaAreaInfluence[4]<2000)Capital(id,spend);
++                                                if(gold.TreasuryGold<10000)break;
++                                                var town=w.Towns[id];bool paid=town.EconomyInvestAccum+town.MilitaryInvestAccum>0;
++                                                AutoHop(47,"麻六甲");
++                                                bool via=w.WorldTick+550<stop&&(w.WorldTick<edge||gold.TreasuryGold<18500)&&gold.SeaAreaInfluence[4]<2000;
++                                                freight(80,!via);
++                                                if(via&&gold.TreasuryGold>=11000&&ships[0].CargoSlots.Any(z=>z.CommodityId!=106)){
++                                                    AutoHop(80,"阿鎮");freight(47,false);AutoHop(47,"麻六甲");freight(82,true);
++                                                }
++                                                ShowScale("auto-"+k);
++                                                Need(Have(185)&&!s.PlayedEvents.Contains(154)&&fleet.CurrentTownId==47,"auto stable");
++                                                if(ships[0].CargoSlots.Any(z=>z.CommodityId!=106))break;
++                                                if(gold.SeaAreaInfluence[4]>initial)stale=0;
++                                                else if(paid&&town.EconomyInvestAccum+town.MilitaryInvestAccum==0)stale++;
++                                                if(gold.TreasuryGold<10000)break;
++                                            }
++                                            if(gold.SeaAreaInfluence[4]>=2000&&gold.TreasuryGold>=10000){
++                                                Do(new EnterFacility(4));Need(s.PlayedEvents.Contains(229),"actual SEA E229");
++                                                if(s.Pending.Screen==ScreenId.TavernMenu)Do(new SelectTavernMenu(4));
++                                                AutoHop(81,"吉阿丁");Do(new EnterFacility(11));Need(Have(178),"actual #178");
++                                                ClaimFirstProof();
++                                            }
++                                        }
++
+                                     }
+                                 }
+                             }
