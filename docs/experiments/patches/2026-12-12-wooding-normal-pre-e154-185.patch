@@ -1,0 +1,115 @@
+--- a/checks/core-wooding-live-journey/Program.cs
++++ b/checks/core-wooding-live-journey/Program.cs
+@@ -173,6 +173,7 @@
+ Need(Have(167)&&Have(184)&&s.PlayedEvents.Contains(243),"Malacca opening goals");
+ Log("Malacca reached");
+ if(neonEast)GetEmptyShares(47);
++Action<int,bool>? freight=null;
+     if(args.Contains("--malacca-loop")){
+         uint start=w.WorldTick,cash=gold.TreasuryGold;
+         var ship=ships[0];
+@@ -214,7 +215,10 @@
+         Deal(80);Hop(80,"阿鎮",new[]{(31224,9720),(30856,9352),(30792,9400)},maneuver:true);if(args.Contains("--trade-west")){ Deal(44);Hop(44,"錫蘭",new[]{(30856,9352),(29160,9352),(28856,9384),(28856,9256)},maneuver:true);if(args.Contains("--return-mixed")){Deal(80);Hop(80,"阿鎮",new[]{(28856,9384),(29160,9352),(30856,9352),(30792,9400)},maneuver:true);if(args.Contains("--back-47")){Deal(47); Hop(47,"麻六甲",new[]{(30856,9352),(31224,9720),(31320,9736)},maneuver:true);Deal(80,true);}else Deal(44,true);}else Deal(80,true); }else Deal(47,true);
+         Need(ship.CargoSlots.All(x=>x.CommodityId==106)&&s.Pending.Screen==ScreenId.TownSceneView&&(Have(167)&&Have(184)&&s.PlayedEvents.Contains(243)&&!s.PlayedEvents.Contains(154))&&gold.TreasuryGold>cash,"positive realized trade, clear hold, retained material");
+         Console.WriteLine($"TRADE complete t{w.WorldTick} ticks {w.WorldTick-start} cash {gold.TreasuryGold} delta {(long)gold.TreasuryGold-cash} SEA {gold.SeaAreaInfluence[4]} E243/167/184/no154 {(Have(167)&&Have(184)&&s.PlayedEvents.Contains(243)&&!s.PlayedEvents.Contains(154))}");
+-        return;
++        if(!args.Contains("--pre-spice"))return;
++        freight=Deal;
++        Deal(81);
++
+     }
+ if(args.Contains("--malacca-ruin")){Do(new EnterFacility(11));Console.WriteLine($"Malacca ruin14={w.RuinStates[14]}, #168={Have(168)}, area={gold.SeaAreaInfluence[4]}; "+string.Join("|",s.DialogLog.TakeLast(4).Select(x=>x.Text)));return;}
+ Console.WriteLine($"SEA at Malacca: {gold.SeaAreaInfluence[4]}; ports: "+string.Join(" | ",new[]{47,48,49,50,51,80,81,82,83,84,85,86,87,93}.Select(t=>$"{t}:{w.Towns[t].EconomyDev}/{w.Towns[t].MilitaryDev} shares "+string.Join(",",w.Towns[t].ForceShares.Where(x=>x.SharePercent>0).Select(x=>$"{x.ForceId}/{x.SharePercent}")))));
+@@ -231,7 +235,7 @@
+     if(s.Pending.Screen==ScreenId.TradeMenu)Do(new SelectTradeMenu(3));
+     Need(s.PlayedEvents.Contains(239)&&w.Persons[21].ForceId==w.PlayerForceId,"first Gia Dinh Charlie");
+     Do(new OpenDeck());Put(7,21);Do(new DeckOp(DeckOpKind.Leave));
+-    Log("First Gia Dinh: Charlie at survey desk");
++    Log("First Gia Dinh: Charlie at survey desk");freight?.Invoke(51,false);
+ }
+ bool defer=args.Contains("--defer-saeki");
+ if(!defer)
+@@ -275,21 +279,62 @@
+         Do(new SelectShipSlot(-1));Do(new LeaveFacility());
+         Console.WriteLine($"Jakarta long-haul refit {when}->{w.WorldTick}; gold {cash}->{gold.TreasuryGold}; supply per ship "+string.Join(",",ships.Select(x=>x.RoomTypes.Count(r=>r==9))));
+     }
+-    Hop(51,"巴鄰旁",new[]{(31864,10152),(31736,10104),(31608,10152)},maneuver:true);GetEmptyShares(51);
++    Hop(51,"巴鄰旁",new[]{(31864,10152),(31736,10104),(31608,10152)},maneuver:true);GetEmptyShares(51);freight?.Invoke(82,false);
+     if(neonEast)
+     {
+         if(defer&&gold.SeaAreaInfluence[4]<1000)
+         {
+-            Hop(82,"漢傑魯馬辰",new[]{(31736,10104),(31864,10152),(32328,10440),(32696,10392)},maneuver:true);GetEmptyShares(82);
++            Hop(82,"漢傑魯馬辰",new[]{(31736,10104),(31864,10152),(32328,10440),(32696,10392)},maneuver:true);GetEmptyShares(82);freight?.Invoke(84,false);
+             if(gold.SeaAreaInfluence[4]<1000)
+             {
+-                Hop(84,"泗水",new[]{(32728,10808),(32552,10840)},maneuver:true);GetEmptyShares(84);
++                Hop(84,"泗水",new[]{(32728,10808),(32552,10840)},maneuver:true);GetEmptyShares(84);freight?.Invoke(83,false);
+                 if(gold.SeaAreaInfluence[4]<1000)
+                 {
+-                    Hop(83,"馬加撒",new[]{(32728,10808),(32728,10744),(33256,10552)},maneuver:true);GetEmptyShares(83);
++                    Hop(83,"馬加撒",new[]{(32728,10808),(32728,10744),(33256,10552)},maneuver:true);GetEmptyShares(83);freight?.Invoke(53,false);
+                 }
+             }
+         }
++        if(freight!=null&&gold.SeaAreaInfluence[4]<1000&&fleet.CurrentTownId==83){
++            Hop(53,"安勃那",new[]{(33208,10584),(33208,10792),(33512,10856),(34200,10424)},maneuver:true);
++            Invest(7,new[]{(0,10),(1,20)});
++            Console.WriteLine($"SPICE #53 held {EnemyShare(53,w.PlayerForceId)} t{w.WorldTick} cash {gold.TreasuryGold} SEA {gold.SeaAreaInfluence[4]}");
++            freight(52,false);
++            Hop(52,"德爾納特",new[]{(34088,10296),(34088,9896),(34152,9848)},maneuver:true);
++            Invest(6,new[]{(0,1)});
++            freight(53,true);
++            void TopUp52(int reserve){
++                for(int j=0;j<5&&gold.SeaAreaInfluence[4]<1000;j++){
++                    int left=100-w.Towns[52].ForceShares.Sum(x=>(int)x.SharePercent);
++                    if(left<=0||gold.TreasuryGold<reserve+600)break;
++                    Do(new EnterFacility(6));Do(new ChooseMenuItem(1));
++                    Need(s.Pending.Kind==PendingKind.Amount&&s.Pending.Step>0,"Ternate public quote");
++                    int cost=s.Pending.Step;
++                    int points=Math.Min(Math.Min(left,s.Pending.MaxAmount/cost),Math.Min(((int)gold.TreasuryGold-reserve)/cost,(1000-gold.SeaAreaInfluence[4]+1)/2));
++                    Do(new CommercialInvest(points*cost));if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
++                    if(s.Pending.Screen==ScreenId.PalaceMenu)Do(new ChooseMenuItem(7));
++                    Console.WriteLine($"SPICE #52 held {EnemyShare(52,w.PlayerForceId)} t{w.WorldTick} cash {gold.TreasuryGold} SEA {gold.SeaAreaInfluence[4]} cost {cost}");
++                    if(points==0)break;
++                }
++            }
++            TopUp52(5500);
++            if(gold.SeaAreaInfluence[4]<1000&&gold.TreasuryGold>5200){
++                Hop(53,"安勃那",new[]{(34088,9896),(34088,10296),(34200,10424)},maneuver:true);
++                freight(52,false);
++                Hop(52,"德爾納特",new[]{(34088,10296),(34088,9896),(34152,9848)},maneuver:true);
++                freight(53,true);
++                TopUp52(3000);
++            }
++            var city52=w.Towns[52];
++            Console.WriteLine($"SPICE pool {city52.EconomyDev}/{city52.MilitaryDev} +{city52.EconomyInvestAccum}/{city52.MilitaryInvestAccum} at t{w.WorldTick} current inf {gold.SeaAreaInfluence[4]}");
++            for(int rest=0;rest<8&&gold.SeaAreaInfluence[4]<1000;rest++){
++                Do(new EnterFacility(8));if(s.Pending.Screen!=ScreenId.InnMenu)return;
++                Do(new SelectInnMenu(0));if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==1387)Yes();
++                if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
++                if(s.Pending.Screen==ScreenId.InnMenu)Do(new SelectInnMenu(2));
++                Console.WriteLine($"SPICE rest #{rest+1} t{w.WorldTick} SEA {gold.SeaAreaInfluence[4]} cash {gold.TreasuryGold} E154={s.PlayedEvents.Contains(154)}");
++            }
++            Console.WriteLine($"PRE-SPICE t{w.WorldTick} SEA {gold.SeaAreaInfluence[4]} cash {gold.TreasuryGold} E154 {s.PlayedEvents.Contains(154)} #167 {Have(167)} #184 {Have(184)}");
++        }
+         if(gold.SeaAreaInfluence[4]<1000&&fleet.CurrentTownId==83){
+             Hop(93,"馬納多",new[]{(33096,10456),(33272,9784),(33888,9808)},maneuver:true);GetEmptyShares(93);
+             if(gold.SeaAreaInfluence[4]<1000){
+@@ -361,6 +406,7 @@
+     Need(Have(185)&&s.PlayedEvents.Contains(169),"Malacca gives #185");
+     Log("Malacca after E169 choices");
+     Console.WriteLine($"First SEA material #185 at t{w.WorldTick}; #168={Have(168)}, ruin14={w.RuinStates[14]}, SEA {gold.SeaAreaInfluence[4]}, cash {gold.TreasuryGold}, E154={s.PlayedEvents.Contains(154)}.");
++    if(args.Contains("--pre-spice"))return;
+     if(args.Contains("--fund-2k"))
+     {
+         RollGrowth(47,8);
+@@ -3261,7 +3307,7 @@
+ 
+ void GetEmptyShares(int id)
+ {
+-    int cap=id switch {50=>int.Parse(Environment.GetEnvironmentVariable("JAK")??"5"),51=>int.Parse(Environment.GetEnvironmentVariable("PAL")??"2"),_=>100};
++    int cap=id switch {53 when args.Contains("--pre-spice")=>30,50=>int.Parse(Environment.GetEnvironmentVariable("JAK")??"5"),51=>int.Parse(Environment.GetEnvironmentVariable("PAL")??"2"),_=>100};
+     if(cap<=0)return;
+     int spare=100-w.Towns[id].ForceShares.Sum(f=>(int)f.SharePercent);
+     int start=gold.SeaAreaInfluence[4];uint paid=gold.TreasuryGold, t=w.WorldTick;
