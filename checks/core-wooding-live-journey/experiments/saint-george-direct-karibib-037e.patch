@@ -1,0 +1,58 @@
+--- a/Program.cs
++++ b/Program.cs
+@@ -1873,10 +1873,16 @@
+             Do(new DeckOp(DeckOpKind.Leave));
+             State("Saint George single hull");
+         }
++        bool directKaribib=args.Contains("--saint-george-direct-karibib");
++        if(directKaribib) {
++            var hh=w.Ships[fleet.ShipInstanceIds[0]];
++            Need(fleet.CurrentTownId==29&&(fleet.NavigationFlags&8)==0&&w.WorldTick==157169&&Have(198)&&hh.SailorCount==72&&hh.Durability==90&&hh.RoomTypes.Count(x=>x==9)==13,"exact post-proof public Saint George departure");
++        } else {
+         WestHop(73,"聖多美",new[]{(20744,9976)});
+         State("Sao Tome");
+         WestHop(33,"盧安達",new[]{(20368,10304),(20880,11048),(21448,11064)});
+         State("Luanda");
++        }
+         bool SafePort(int po)
+         {
+             var owner=w.Towns[po].ForceShares[0];
+@@ -1886,6 +1892,7 @@
+         Console.WriteLine("EAST RETURN east berths "+string.Join("|",new[]{34,36,74,75,37,76}.Select(po=>$"{po}/{SafePort(po)}:"+string.Join(",",w.Towns[po].ForceShares.Select(r=>$"{r.ForceId}:{r.SharePercent}")))));
+         int dst=new[]{34,36,74,75,37,76}.First(SafePort);
+         var points=new List<(int,int)>{(21160,11960),(21592,12560),(21424,12640),(21592,12560),(21555,12800),(21550,13112),(21800,14016),(22400,14112),(22960,13888),(23648,13472),(23984,13112)};
++        if(directKaribib)points.InsertRange(0,new[]{(20424,9320),(20368,10304),(20880,11048)});
+         if(dst==34)points.AddRange(new[]{(23912,12784),(23896,12744)});
+         else
+         {
+@@ -1900,7 +1907,8 @@
+                 else points.AddRange(new[]{(25176,9800),(25832,8856),(26088,8784),(26100,8576),(26024,8584)});
+             }
+         }
+-        if(fleet.Fatigue>0&&args.Contains("--cape-lean"))
++        if(directKaribib)RestoreEnergy();
++        else if(fleet.Fatigue>0&&args.Contains("--cape-lean"))
+         {
+             Do(new EnterFacility(8));Do(new SelectInnMenu(1));Do(new SelectInnDaysMenu(1));
+             while(s.Pending.Kind==PendingKind.YesNo)Answer(s.Pending.MsgId!=99);
+@@ -7243,6 +7251,11 @@
+         var v=s.Screen.Ocean;
+         Need(v!=null&&v.Water>0&&v.Food>0,$"cannot continue to {name}, at {v?.FleetX}/{v?.FleetY}, waypoint {idx}, stores {v?.Water}/{v?.Food}");
+         var o=v!; var p=path[idx];
++        if(karibib&&args.Contains("--saint-george-direct-karibib"))
++        {
++            if(n==0)Need(o.Water==650&&o.Food==650,"actual full water and food at departure");
++            Need(Math.Min(o.Water,o.Food)>=35&&w.WorldTick<=161971,$"direct Karibib pre-refill guard t{w.WorldTick}, pos{o.FleetX}/{o.FleetY} legs{idx} water/food{o.Water}/{o.Food}");
++        }
+         if(watchCape)
+         {
+             int idm=fleet.MobileShipIds[0];
+@@ -7383,7 +7396,7 @@
+                 if(m!=null)Do(new ChooseMenuItem(m.Index));
+             }
+             Log("COMBINED Karibib public supply and repair");
+-            if(karibib){Console.WriteLine($"EAST RETURN Karibib refill t{w.WorldTick} at {fleet.PosX}/{fleet.PosY}, waypoint {idx}, fatigue {fleet.Fatigue}, live "+(fleet.MobileShipIds[0]<w.MobileShips.Length?w.MobileShips[fleet.MobileShipIds[0]].SailorCount:w.Ships[fleet.ShipInstanceIds[0]].SailorCount));karibib=false;if(idx<=2)idx=3;}
++            if(karibib){Console.WriteLine($"EAST RETURN Karibib refill t{w.WorldTick} at {fleet.PosX}/{fleet.PosY}, waypoint {idx}, fatigue {fleet.Fatigue}, live "+(fleet.MobileShipIds[0]<w.MobileShips.Length?w.MobileShips[fleet.MobileShipIds[0]].SailorCount:w.Ships[fleet.ShipInstanceIds[0]].SailorCount));karibib=false;if(args.Contains("--saint-george-direct-karibib")){idx=Array.IndexOf(path,(21555,12800));Need(idx>=0,"post village coastal exit");}else if(idx<=2)idx=3;}
+             else if(id==35&&idx==1||id==33&&idx==2)idx++;
+             continue;
+         }
