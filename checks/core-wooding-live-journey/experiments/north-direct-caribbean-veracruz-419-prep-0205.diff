@@ -1,0 +1,70 @@
+--- Program.cs
++++ Program.cs
+@@ -1044,6 +1044,67 @@
+               }
+               WestHop(65,"委拉克路斯",new[]{(10840,7400),(9464,7752),(9320,7816),(9304,7832)});
+               FundNewWorld(65,0);
++              if(args.Contains("--north-direct-veracruz-prep")&&fleet.CurrentTownId==65&&(fleet.NavigationFlags&8)==0&&s.Pending.Screen==ScreenId.TownSceneView){
++                var begin=w.WorldTick;var treas=gold.TreasuryGold;Do(new EnterFacility(2));if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==947)Answer(true);
++                Need(s.Pending.Screen==ScreenId.ShipyardMenu,"true early Veracruz yard");
++                for(int it=0;it<3;it++){
++                  Do(new SelectShipyardMenu(0));Do(new SelectShipyardBuyMenu(0));
++                  var rs=s.Screen.ShipSelect!.Rows.Where(x=>x.Enabled).ToArray();
++                  Console.WriteLine("EARLY NW PREP Veracruz yard choices "+string.Join("|",rs.Select(x=>$"{x.ShipTypeId}/{x.Name}/{x.PriceText}")));
++                  var q=rs.SingleOrDefault(x=>x.ShipTypeId==4);if(q==null)return;
++                  Do(new SelectShipSlot(q.Index));Yes();Do(new ConfirmShipName($"委拉護航{it+1}"));
++                  while(s.Pending.Kind==PendingKind.YesNo)Answer(s.Pending.MsgId!=99);
++                  if(s.Pending.Screen==ScreenId.ShipyardBuyMenu)Do(new SelectShipyardBuyMenu(2));
++                }
++                Do(new SelectShipyardMenu(3));
++                for(int fidx=0;fidx<4;fidx++){
++                  Do(new SelectShipSlot(fidx));
++                  foreach(int slot in fidx==0?new[]{9,10,11}:new[]{9,16}){
++                    for(int ar=0;ar<7&&s.Screen.Remodel!.Rooms[slot]!=8;ar++)Do(new RemodelAction(slot));
++                    Need(s.Screen.Remodel!.Rooms[slot]==8,"public gun room conversion");
++                  }
++                  Do(new OpenCannonSelect());
++                  Console.WriteLine("EARLY NW PREP guns "+string.Join("|",s.Screen.Remodel!.Cannons.Select(x=>$"{x.CannonId}/{x.Power}")));
++                  Need(s.Screen.Remodel!.Cannons.Any(x=>x.CannonId==1),"available long cannon");
++                  Do(new SelectCannon(1));
++                  var proposed=s.Screen.Remodel!;
++                  Console.WriteLine($"EARLY NW PREP real refit hull {fidx}, cost {proposed.Cost}, days {proposed.Days}, guns {proposed.Rooms.Count(x=>x==8)}, holds{proposed.Rooms.Count(x=>x==9)}");
++                  Do(new ConfirmRemodel());while(s.Pending.Kind==PendingKind.YesNo)Answer(s.Pending.MsgId!=99);
++                }
++                Do(new SelectShipSlot(-1));Do(new SelectShipyardMenu(5));
++                var cn=new Uw4.Core.Rules.RuleContext(w,data.Texts,null!,GameOptions.Original);
++                var nr=new Uw4.Core.Rules.ShipRules(cn);
++                var formed=fleet.ShipInstanceIds.Where(x=>x<100).Select(x=>w.Ships[x]).ToArray();
++                Need(formed.Length==4&&formed.All(x=>x.CannonId==1&&x.RoomTypes.Count(z=>z==8)==3),"four actual armed hulls");
++                int[] minimum=formed.Select(q=>nr.RequiredCrew(q)).ToArray();
++                Do(new EnterFacility(4));if(s.Pending.Screen==ScreenId.TownSceneView)Do(new EnterFacility(4));
++                Do(new SelectTavernMenu(1));while(s.Pending.Kind==PendingKind.YesNo)Answer(s.Pending.MsgId!=99);
++                Do(new SelectTavernMenu(2));for(int it=0;it<18&&s.Pending.Kind==PendingKind.YesNo;it++)Answer(s.Pending.MsgId!=99&&it<6);
++                var cview=s.Screen.CrewAlloc;
++                Console.WriteLine($"EARLY NW PREP live recruit target {cview?.Target}; min {string.Join("/",minimum)}; capacity {string.Join("/",cview?.Rows.Select(x=>x.Capacity)??[])}");
++                if(cview==null||cview.Rows.Count!=4||Enumerable.Range(0,4).Any(k=>cview.Rows[k].Capacity<minimum[k]))return;
++                if(cview.Target<minimum.Sum()){
++                  int rest=cview.Target;var partial=minimum.Select(k=>{int use=Math.Min(k,rest);rest-=use;return use;}).ToArray();
++                  foreach(var op in cview.StepsTo(partial))Do(op);
++                  Do(new ConfirmCrewAlloc());while(s.Pending.Kind==PendingKind.YesNo)Answer(s.Pending.MsgId!=99);
++                  if(s.Pending.Screen!=ScreenId.TavernMenu)return;
++                  Do(new SelectTavernMenu(2));for(int h=0;h<18&&s.Pending.Kind==PendingKind.YesNo;h++)Answer(s.Pending.MsgId!=99&&h<7);
++                  cview=s.Screen.CrewAlloc;
++                  Console.WriteLine($"EARLY NW PREP second public recruit target {cview?.Target}, for {minimum.Sum()} required");
++                }
++                if(cview==null||cview.Rows.Count!=4||cview.Target<minimum.Sum())return;
++                foreach(var step in cview.StepsTo(minimum))Do(step);
++                Do(new ConfirmCrewAlloc());while(s.Pending.Kind==PendingKind.YesNo)Answer(s.Pending.MsgId!=99);
++                if(s.Pending.Screen==ScreenId.TavernMenu)Do(new SelectTavernMenu(4));
++                Do(new OpenDeck());Do(new DeckOp(DeckOpKind.Slot,9));
++                var rv=s.Screen.Panel as RecommendPanel;
++                var g=(rv?.Candidates.ToArray()??[]).Select((v,i)=>(v,i)).Where(x=>x.v.Value>=100).OrderByDescending(x=>x.v.PersonId==14).ThenByDescending(x=>x.v.Value).FirstOrDefault();
++                if(g.v==null){Console.WriteLine("EARLY NW PREP no eligible gunner>=100");return;}
++                Do(new PanelOp(PanelOpKind.Pick,g.i));Do(new DeckOp(DeckOpKind.Leave));Do(new EnterFacility(3));
++                while(s.Pending.Kind==PendingKind.YesNo)Answer(s.Pending.MsgId==54);
++                Console.WriteLine($"EARLY NW PREP true finish t{begin}->{w.WorldTick}, paid {(long)treas-gold.TreasuryGold}, gunner {g.v.PersonId}/{g.v.Value}, relations {gold.DiplomaticStates[18]}/{gold.DiplomaticStates[19]}, screen {s.Pending.Screen}, ships "+string.Join("|",formed.Select((x,i)=>$"{x.ShipTypeId}/{x.Durability}/{x.SailorCount}/{minimum[i]}/{x.Water}/{x.Food}")));
++                return;
++              }
+               if(gold.SeaAreaInfluence[6]<1000)
+               {
+                 WestHop(66,"美利達",new[]{(9320,7816),(9464,7752),(10088,7592),(10072,7608)});
