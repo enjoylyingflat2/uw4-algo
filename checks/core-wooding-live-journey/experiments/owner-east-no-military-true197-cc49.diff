@@ -1,0 +1,66 @@
+--- Program.cs
++++ Program.cs
+@@ -3190,33 +3190,35 @@
+     }
+     ELog("battle result");
+     if(s.Pending.Screen==ScreenId.OceanSceneView&&s.Screen.Ocean?.Anchored==true)Do(new ToggleAnchor(false));
++    bool leanRecovery=args.Contains("--owner-east-skip-military");
+     if(args.Contains("--owner-east-brunei-recovery")&&s.Pending.Screen==ScreenId.OceanSceneView&&Have(188)&&s.PlayedEvents.Contains(6)){
+         var first=s.Screen.Ocean!;
+-        Need(Math.Abs(first.FleetX-32440)<45&&first.FleetY>=9320&&first.FleetY<9530,"real near-Brunei post-Saeki sea position");
++        var dest=leanRecovery?(81,"吉阿丁",31944,8840):(48,"汶萊",32440,9656);
++        Need(leanRecovery?(Math.Abs(first.FleetX-32244)<25&&Math.Abs(first.FleetY-8940)<25):(Math.Abs(first.FleetX-32440)<45&&first.FleetY>=9320&&first.FleetY<9530),"live post-win position near the previously chart-checked recovery port");
+         uint from=w.WorldTick;
+-        for(int z=0;z<430&&s.Pending.Screen==ScreenId.OceanSceneView;z++){
++        for(int z=0;z<480&&s.Pending.Screen==ScreenId.OceanSceneView;z++){
+           var live=s.Screen.Ocean;var main=w.Ships[fleet.ShipInstanceIds[0]];
+           int liveCrew=fleet.MobileShipIds[0]<w.MobileShips.Length?w.MobileShips[fleet.MobileShipIds[0]].SailorCount:main.SailorCount;
+           if(z%32==0)Console.WriteLine($"EA197 nearest dock guard t{w.WorldTick}, pos {fleet.PosX}/{fleet.PosY}, flagHP {main.Durability}, active crew {liveCrew}, fatigue {fleet.Fatigue}");
+-          if(live==null||main.Durability<60||liveCrew<65||w.WorldTick-from>430)break;
+-          int h=(int)Math.Round(Math.Atan2(32440-live.FleetX,-(9656-live.FleetY))*128/Math.PI)&255;
++          if(live==null||main.Durability<60||liveCrew<65||w.WorldTick-from>480)break;
++          int h=(int)Math.Round(Math.Atan2(dest.Item3-live.FleetX,-(dest.Item4-live.FleetY))*128/Math.PI)&255;
+           bool turn=Math.Abs(Signed(h-live.Heading))>=12;
+           if(live.HalfSail!=turn)Do(new ToggleHalfSail(turn));
+           int want=turn?64:Math.Clamp(Signed(live.WindAngle-h)/2,-40,40)/4*4,cur=Signed(live.SailAngle);
+           if(want!=cur)Do(new TurnSail(cur>want?-4:4));
+           Do(new SailStep(1,Heading:h));
+-          if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.Text?.Contains("汶萊")==true){Yes();break;}
++          if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.Text?.Contains(dest.Item2)==true){Yes();break;}
+           while(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId is 99 or >=70 and <=76)Answer(false);
+         }
+-        ELog("bounded post-win actual Brunei recovery");
+-        Need(fleet.CurrentTownId==48&&(fleet.NavigationFlags&8)==0&&s.Pending.Screen==ScreenId.TownSceneView,"reach nearby Brunei before attrition limit");
++        ELog("bounded post-win actual "+dest.Item2+" recovery");
++        Need(fleet.CurrentTownId==dest.Item1&&(fleet.NavigationFlags&8)==0&&s.Pending.Screen==ScreenId.TownSceneView,"reach nearby Brunei before attrition limit");
+         Do(new EnterFacility(3));while(s.Pending.Kind==PendingKind.YesNo)Answer(s.Pending.MsgId==54);
+         var survivors=fleet.ShipInstanceIds.Where(q=>q<100).Select(q=>w.Ships[q]).ToArray();
+         Need(s.Pending.Screen==ScreenId.PierMenu&&survivors.All(q=>q.Water>=150&&q.Food>=150),"actual independent restored provisions");
+-        ELog("Brunei refilled all surviving hulls");
++        ELog(dest.Item2+" refilled all surviving hulls");
+         if(fleet.Fatigue>=35&&s.Pending.Screen==ScreenId.PierMenu){
+           Do(new SelectPierMenu(3));
+-          if(s.Pending.Screen==ScreenId.TownSceneView&&(w.Towns[48].FacilityBitmask&(1<<8))!=0){
++          if(s.Pending.Screen==ScreenId.TownSceneView&&(w.Towns[dest.Item1].FacilityBitmask&(1<<8))!=0){
+             Do(new EnterFacility(8));
+             if(s.Pending.Screen==ScreenId.InnMenu){
+               Do(new SelectInnMenu(1));if(s.Pending.Screen==ScreenId.InnDaysMenu)Do(new SelectInnDaysMenu(1));
+@@ -3228,14 +3230,15 @@
+           while(s.Pending.Kind==PendingKind.YesNo)Answer(s.Pending.MsgId==54);
+         }
+         if(s.Pending.Screen!=ScreenId.PierMenu)return;
+-        Hop(49,"馬尼拉",new[]{(32440,9656),(32936,9112),(33208,8488),(33416,8392)},maneuver:true,fromPier:true,maxTicks:2200);
++        if(leanRecovery)Do(new SelectPierMenu(3));
++        else Hop(49,"馬尼拉",new[]{(32440,9656),(32936,9112),(33208,8488),(33416,8392)},maneuver:true,fromPier:true,maxTicks:2200);
+     }else if(s.Pending.Screen==ScreenId.OceanSceneView)
+         Hop(49,"馬尼拉",new[]{(33379,8442),(33394,8425),(33410,8408),(33416,8392)},maneuver:true,radius:3,atSea:true,maxTicks:400);
+     ELog("after battle dock");
+-    Need(fleet.CurrentTownId==49&&s.Pending.Screen==ScreenId.TownSceneView,"postwar Manila supplied");
++    Need(fleet.CurrentTownId==(leanRecovery?81:49)&&s.Pending.Screen==ScreenId.TownSceneView,"postwar recovery route supplied");
+     ships=fleet.ShipInstanceIds.Where(i=>i!=208).Select(i=>w.Ships[i]).ToArray();
+     // Retain combat fleet until a yard can fit/retire; use port resupply on short legs.
+-    Hop(56,"澳門",new[]{(33272,8392),(32888,7576),(32680,7544)},maneuver:true,maxTicks:2600);
++    Hop(56,"澳門",leanRecovery?new[]{(32120,8840),(32300,8470),(32456,7920),(32680,7544)}:new[]{(33272,8392),(32888,7576),(32680,7544)},maneuver:true,maxTicks:2600);
+     if(args.Contains("--owner-east-brunei-recovery")&&s.Pending.Screen==ScreenId.EventChoiceMenu){
+       var question=s.Pending.MenuOptions!.Single(o=>o.Enabled&&o.Text=="兩邊都不是。");
+       Console.WriteLine($"EA197 actual Macau E93 answers {question.Text} at t{w.WorldTick}");
