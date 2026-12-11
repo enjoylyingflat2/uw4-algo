@@ -1,0 +1,30 @@
+--- a/Program.cs
++++ b/Program.cs
+@@ -8852,6 +8852,11 @@
+         }
+         if(earlyE88SafeSail&&s.Pending.Screen is ScreenId.NavalBattleView or ScreenId.DuelView or ScreenId.BoardingView)return;
+         bool foughtHere=s.Pending.Screen==ScreenId.NavalBattleView;
++        if(foughtHere&&id==67&&caribRecoveries==1&&args.Contains("--porto-keep-on-after-battle"))
++        {
++            Console.WriteLine($"PORTO POST-CONTACT second encounter t{w.WorldTick}, actual pos {fleet.PosX}/{fleet.PosY}; no added combat input");
++            return;
++        }
+         if(watchCape&&foughtHere)
+         {
+             var bb=s.Screen.NavalBattle!;
+@@ -8882,6 +8887,15 @@
+             if(id==67&&s.PlayedEvents.Contains(181)&&!s.PlayedEvents.Contains(183)&&caribRecoveries==0)
+             {
+                 caribRecoveries++;
++                if(args.Contains("--porto-keep-on-after-battle"))
++                {
++                    Need(s.Pending.Screen==ScreenId.OceanSceneView&&fleet.PosX==10757&&fleet.PosY==8325&&ships.Min(h=>Math.Min(h.Water,h.Food))>=240,"verified first encounter exit and individual reserve, not a forced port return");
++                    Console.WriteLine($"PORTO POST-CONTACT keep destination t{w.WorldTick}, current {fleet.PosX}/{fleet.PosY}; skipping backtrack");
++                    if(s.Screen.Ocean?.Anchored==true)Do(new ToggleAnchor(false));
++                    Hop(id,name,new[]{(10816,8328),(11096,8496),(11120,8896),(11096,8936),(11112,8952)},maneuver:true,atSea:true,radius:6,maxTicks:672);
++                    Need(fleet.CurrentTownId==67&&(fleet.NavigationFlags&8)==0,"true Porto berth after contact");
++                    return;
++                }
+                 Hop(65,"委拉克路斯",new[]{(9552,7776),(9320,7816),(9304,7832)},maneuver:true,atSea:true,maxTicks:2300);
+                 Do(new EnterFacility(2));while(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId is 947 or 99)Answer(s.Pending.MsgId==947);
+                 if(s.Pending.Screen==ScreenId.ShipyardMenu)Do(new SelectShipyardMenu(5));
