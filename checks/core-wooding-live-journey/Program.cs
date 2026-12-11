@@ -3323,13 +3323,14 @@ void RunAfricaBattle()
                 var near=enemies.MinBy(a=>Dist(a.FineX-me.FineX,a.FineY-me.FineY))!;
                 var r=Dist(foe.FineX-me.FineX,foe.FineY-me.FineY);
                 int b=Bearing(foe.FineX-me.FineX,foe.FineY-me.FineY), off=r>82?24:r<62?90:64;
-                if (w.Fleets[foe.FleetId].CommanderPersonId==44 && args.Contains("--med-space44")) {
-                    if (n%60==0) Console.WriteLine($"MED44 t{w.WorldTick} own {me.Durability}/{me.SailorCount} foe {foe.Durability}/{foe.SailorCount} range {r:F1} nearest {Dist(near.FineX-me.FineX,near.FineY-me.FineY):F1}");
+                bool spaceFlex=args.Contains("--santo-flex") && foe.FleetId is 41 or 22 && ReadyForE88();
+                if (spaceFlex || w.Fleets[foe.FleetId].CommanderPersonId==44 && args.Contains("--med-space44")) {
+                    if (n%60==0) Console.WriteLine($"SPACING {foe.FleetId} t{w.WorldTick} own {me.Durability}/{me.SailorCount} foe {foe.Durability}/{foe.SailorCount} range {r:F1} nearest {Dist(near.FineX-me.FineX,near.FineY-me.FineY):F1}");
                     off = r>91?36:r<73?105:64;
                 }
                 if(orbit==0)orbit=Math.Abs(Signed(b+off-me.Heading))<=Math.Abs(Signed(b-off-me.Heading))?1:-1;
                 int ideal=r>103?b:(b+orbit*off)&255;
-                if(Dist(near.FineX-me.FineX,near.FineY-me.FineY)<(args.Contains("--med-space44")&&w.Fleets[foe.FleetId].CommanderPersonId==44?45:31))ideal=(Bearing(near.FineX-me.FineX,near.FineY-me.FineY)+128)&255;
+                if(Dist(near.FineX-me.FineX,near.FineY-me.FineY)<(spaceFlex||args.Contains("--med-space44")&&w.Fleets[foe.FleetId].CommanderPersonId==44?45:31))ideal=(Bearing(near.FineX-me.FineX,near.FineY-me.FineY)+128)&255;
                 int steer=Enumerable.Range(0,32).Select(i=>i*8).Append(ideal).MinBy(h=>{
                     double an=h*Math.PI/128,dx=16*Math.Sin(an),dy=-16*Math.Cos(an);
                     var closest=enemies.Min(a=>Dist(a.FineX-me.FineX-dx,a.FineY-me.FineY-dy));
@@ -3723,6 +3724,78 @@ void E88EarlyDeclare18()
 void SantoCoverOne()
 {
     if((args.Contains("--john-first-havana")?s.Pending.Screen is not (ScreenId.TradeMenu or ScreenId.TownSceneView):w.WorldTick!=126435)||fleet.CurrentTownId!=62||(fleet.NavigationFlags&8)!=0||gold.DiplomaticStates[18]!=2||gold.DiplomaticStates[19]!=0||EnemyShare(62,w.PlayerForceId)!=100||!ReadyForE88())return;
+    if(args.Contains("--santo-flex")){
+        string Hold(int t)=>$"#{t} known {(w.Towns[t].TownFlags&2)!=0} m{w.Towns[t].MilitaryDev} "+string.Join("/",w.Towns[t].ForceShares.Where(x=>x.ForceId!=26).Select(q=>$"{q.ForceId}:{q.SharePercent}"));
+        void Trace(string label)=>Console.WriteLine($"FLEX {label} t{w.WorldTick} {fleet.PosX}/{fleet.PosY} {s.Pending.Screen} ready={ReadyForE88()} wars {gold.DiplomaticStates[18]}/{gold.DiplomaticStates[19]} "+string.Join(" ",new[]{61,62,63,64}.Select(Hold))+" "+string.Join(",",new[]{22,41}.Select(i=>$"F{i}:{w.Fleets[i].PosX}/{w.Fleets[i].PosY}→{w.Fleets[i].ActionTargetTownId}")));
+        Trace("base");
+        if(s.Pending.Screen==ScreenId.TradeMenu)Do(new SelectTradeMenu(3));
+        if(s.Pending.Screen!=ScreenId.TownSceneView)return;
+        Console.WriteLine($"FLEX facilities mask {w.Towns[62].FacilityBitmask}");
+        earlyE88SafeSail=true;earlyHavanaVacancy=true;
+        try{ Hop(64,"牙買加",new[]{(12296,7992),(12328,8040),(11640,8104),(11496,8040),(11480,8024)},maneuver:true,maxTicks:800); }
+        finally{earlyE88SafeSail=false;earlyHavanaVacancy=false;}
+        Trace("contact");
+        if(s.Pending.Screen==ScreenId.NavalBattleView){
+            var opp=s.Screen.NavalBattle!.Ships.Where(x=>x.Side is 2 or 3).ToArray();
+            Console.WriteLine($"FLEX opponents {w.UnderFireTownId} "+string.Join("|",opp.Select(x=>$"{x.FleetId}:{x.Durability}/{x.SailorCount}")));
+            if(opp.Length>0 && opp.All(x=>x.FleetId==41||x.FleetId==22)&&opp.Select(x=>x.FleetId).Distinct().Count()==1 && w.UnderFireTownId==98){
+                RunAfricaBattle();
+                ships=fleet.ShipInstanceIds.Where(k=>k!=208).Select(k=>w.Ships[k]).ToArray();
+                Trace("post");
+                int Free(int k)=>100-w.Towns[k].ForceShares.Where(z=>z.ForceId!=26).Sum(z=>(int)z.SharePercent);
+                if(s.Pending.Screen!=ScreenId.OceanSceneView||!ReadyForE88()||gold.DiplomaticStates[19]!=0||Free(64)<=0||ships.Length<4)return;
+                earlyE88SafeSail=true; earlyHavanaVacancy=true;
+                try{if(s.Screen.Ocean?.Anchored==true)Do(new ToggleAnchor(false));Hop(64,"牙買加",new[]{(11640,8104),(11496,8040),(11480,8024)},maneuver:true,maxTicks:800,atSea:true);}
+                finally{earlyE88SafeSail=false;earlyHavanaVacancy=false;}
+                Trace("Jamaica");
+                if(s.Pending.Screen!=ScreenId.TownSceneView||fleet.CurrentTownId!=64||(fleet.NavigationFlags&8)!=0||Free(64)<=0||gold.DiplomaticStates[19]!=0)return;
+                Do(new EnterFacility((w.Towns[64].FacilityBitmask&128)!=0?7:6));
+                if(s.Pending.Screen!=ScreenId.PalaceMenu||s.Pending.MenuOptions?.Any(x=>x.Index==0&&x.Enabled)!=true)return;
+                Do(new ChooseMenuItem(0));
+                if(s.Pending.Kind!=PendingKind.Amount||s.Pending.MaxAmount<=0)return;
+                Do(new CommercialInvest(s.Pending.MaxAmount));
+                if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
+                if(s.Pending.Screen==ScreenId.PalaceMenu)Do(new ChooseMenuItem(7));
+                Trace("contract");
+                if(EnemyShare(64,w.PlayerForceId)>0&&gold.DiplomaticStates[19]==0&&s.Pending.Screen==ScreenId.TownSceneView)Console.WriteLine($"FLEX buy64 {SqueezeEnemyAtPort(64,18,4)}");
+                Trace("settled");
+                if(EnemyShare(64,18)!=0||gold.DiplomaticStates[19]!=0||Free(61)<=0||!ReadyForE88())return;
+                if(s.Pending.Screen==ScreenId.TradeMenu)Do(new SelectTradeMenu(3));
+                if(s.Pending.Screen!=ScreenId.TownSceneView)return;
+                earlyE88SafeSail=true;earlyHavanaVacancy=true;
+                try{Hop(61,"哈瓦那",new[]{(11464,8040),(11336,8072),(10776,7768),(10536,7544),(10792,7384),(10840,7400),(10856,7416)},maneuver:true,maxTicks:1450);}
+                finally{earlyE88SafeSail=false;earlyHavanaVacancy=false;}
+                Trace("Havana");
+                if(s.Pending.Screen==ScreenId.NavalBattleView){
+                    var actual=s.Screen.NavalBattle!.Ships.Where(x=>x.Side is 2 or 3).ToArray();
+                    Console.WriteLine($"FLEX Havana actual {w.UnderFireTownId} "+string.Join("|",actual.Select(x=>$"{x.FleetId}:{x.Durability}/{x.SailorCount}")));
+                    if(actual.Length>0&&actual.All(x=>x.FleetId==22)&&w.UnderFireTownId==98){
+                        RunAfricaBattle();
+                        Trace("after22");
+                        if(s.Pending.Screen!=ScreenId.OceanSceneView||!ReadyForE88()||gold.DiplomaticStates[19]!=0||Free(61)<=0)return;
+                        earlyE88SafeSail=true; earlyHavanaVacancy=true;
+                        try{if(s.Screen.Ocean?.Anchored==true)Do(new ToggleAnchor(false));Hop(61,"哈瓦那",new[]{(10944,7392),(10872,7400),(10856,7416)},maneuver:true,maxTicks:380,atSea:true);}
+                        finally{earlyE88SafeSail=false;earlyHavanaVacancy=false;}
+                        Trace("Havana after combat");
+                    } else return;
+                }
+                if(s.Pending.Screen!=ScreenId.TownSceneView||fleet.CurrentTownId!=61||(fleet.NavigationFlags&8)!=0||Free(61)<=0||gold.DiplomaticStates[19]!=0)return;
+                Do(new EnterFacility(7));
+                if(s.Pending.Screen!=ScreenId.PalaceMenu||s.Pending.MenuOptions?.Any(x=>x.Index==0&&x.Enabled)!=true)return;
+                Do(new ChooseMenuItem(0));
+                if(s.Pending.Kind!=PendingKind.Amount||s.Pending.MaxAmount<=0)return;
+                Do(new CommercialInvest(s.Pending.MaxAmount));
+                if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
+                if(s.Pending.Screen==ScreenId.PalaceMenu)Do(new ChooseMenuItem(7));
+                Trace("Havana contract");
+                if(EnemyShare(61,w.PlayerForceId)>0&&gold.DiplomaticStates[19]==0&&s.Pending.Screen==ScreenId.TownSceneView)Console.WriteLine($"FLEX buy61 {SqueezeEnemyAtPort(61,18,6)}");
+                Trace("Havana settled");
+                Console.WriteLine($"FLEX final cap {w.Forces[18].CapitalTownId} holdings "+string.Join(",",Enumerable.Range(0,w.Towns.Length).Where(i=>EnemyShare(i,18)>0).Select(i=>$"{i}:{EnemyShare(i,18)}"))+" active "+string.Join(",",Enumerable.Range(0,w.Fleets.Length).Where(i=>(w.Fleets[i].NavigationFlags&1)==0&&w.Fleets[i].CommanderPersonId<w.Persons.Length&&w.Persons[w.Fleets[i].CommanderPersonId].ForceId==18)));
+
+            }
+        }
+        return;
+    }
     uint t=w.WorldTick, money=gold.TreasuryGold;
     var c=new Uw4.Core.Rules.RuleContext(w,data.Texts,null!,GameOptions.Original);
     var a=new Uw4.Core.Rules.AbilityRules(c);var sh=new Uw4.Core.Rules.ShipRules(c);var cr=new Uw4.Core.Rules.CrewRules(c);
