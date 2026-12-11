@@ -3323,7 +3323,7 @@ void RunAfricaBattle()
                 var near=enemies.MinBy(a=>Dist(a.FineX-me.FineX,a.FineY-me.FineY))!;
                 var r=Dist(foe.FineX-me.FineX,foe.FineY-me.FineY);
                 int b=Bearing(foe.FineX-me.FineX,foe.FineY-me.FineY), off=r>82?24:r<62?90:64;
-                bool spaceFlex=args.Contains("--santo-flex") && foe.FleetId is 41 or 22 && ReadyForE88();
+                bool spaceFlex=args.Contains("--santo-flex") && foe.FleetId is 41 or 22 or 40 && ReadyForE88();
                 if (spaceFlex || w.Fleets[foe.FleetId].CommanderPersonId==44 && args.Contains("--med-space44")) {
                     if (n%60==0) Console.WriteLine($"SPACING {foe.FleetId} t{w.WorldTick} own {me.Durability}/{me.SailorCount} foe {foe.Durability}/{foe.SailorCount} range {r:F1} nearest {Dist(near.FineX-me.FineX,near.FineY-me.FineY):F1}");
                     off = r>91?36:r<73?105:64;
@@ -3911,6 +3911,73 @@ void SantoCoverOne()
                     for(int k=0;k<8&&gold.DiplomaticStates[19]==0&&w.WorldTick<due19+48;k++)if(!Night(64))return;
                     if(gold.DiplomaticStates[19]==2&&Berth(64))Console.WriteLine($"FLEX19 market {SqueezeEnemyAtPort(64,19,5)}");
                     Snap19("Jamaica market");
+                    if(s.Pending.Screen==ScreenId.TradeMenu)Do(new SelectTradeMenu(3));
+                    if(!Gone()||!Keep()||gold.DiplomaticStates[19]!=2||!Berth(64)||Sh(64)!=0||EnemyShare(64,19)>0)return;
+                    Passage(70,"特盧希優",new[]{(11496,8152),(10504,8168),(10488,8200),(10472,8216)},false);
+                    Snap19("Trujillo first");
+                    if(s.Pending.Screen==ScreenId.NavalBattleView){
+                        var actual70=s.Screen.NavalBattle!.Ships.Where(x=>x.Side is 2 or 3).ToArray();
+                        Console.WriteLine($"FLEX19 Trujillo opponents {w.UnderFireTownId}: "+string.Join("|",actual70.Select(x=>$"{x.FleetId}:{x.Durability}/{x.SailorCount}")));
+                        if(actual70.Length==5&&actual70.All(q=>q.FleetId==40)&&w.UnderFireTownId==98){
+                            RunAfricaBattle();
+                            ships=fleet.ShipInstanceIds.Where(k=>k!=208).Select(k=>w.Ships[k]).ToArray();
+                            Snap19("40 outcome");
+                            if(s.Pending.Screen!=ScreenId.OceanSceneView||!Keep()||Free(70)<=0||ships.Length<4)return;
+                            Passage(70,"特盧希優",new[]{(10504,8168),(10488,8200),(10472,8216)},true);
+                            Snap19("70 after40");
+                            if(!Berth(70)||!Gone()||!Keep()||Free(70)<=0)return;
+                            Do(new EnterFacility((w.Towns[70].FacilityBitmask&128)!=0?7:6));
+                            if(s.Pending.Screen!=ScreenId.PalaceMenu||s.Pending.MenuOptions?.Any(x=>x.Index==0&&x.Enabled)!=true)return;
+                            Do(new ChooseMenuItem(0));
+                            if(s.Pending.Kind!=PendingKind.Amount||s.Pending.MaxAmount<=0)return;
+                            Do(new CommercialInvest(s.Pending.MaxAmount));
+                            if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
+                            if(s.Pending.Screen==ScreenId.PalaceMenu)Do(new ChooseMenuItem(7));
+                            Snap19("70 contract");
+                        } else {
+                        if(actual70.Length!=0||w.UnderFireTownId!=70)return;
+                        E88SantoSiege(70,19,3300);
+                        Snap19("Trujillo siege");
+                        if(s.Pending.Screen!=ScreenId.OceanSceneView||EnemyShare(70,w.PlayerForceId)<=0)return;
+                        Passage(70,"特盧希優",new[]{(10488,8200),(10472,8216)},true);
+                    }
+                    }
+                    if(!Berth(70)||!Gone()||!Keep()||EnemyShare(70,w.PlayerForceId)<=0)return;
+                    Console.WriteLine($"FLEX19 market70 {SqueezeEnemyAtPort(70,19,6)}");
+                    Snap19("Trujillo claimed");
+                    bool BuyGap(int k) {
+                        if(!Berth(k)||!Gone()||!Keep()||gold.DiplomaticStates[19]!=2)return false;
+                        if(EnemyShare(k,w.PlayerForceId)==0&&Free(k)>0){
+                            Do(new EnterFacility((w.Towns[k].FacilityBitmask&128)!=0?7:6));
+                            if(s.Pending.Screen!=ScreenId.PalaceMenu||s.Pending.MenuOptions?.Any(x=>x.Index==0&&x.Enabled)!=true)return false;
+                            Do(new ChooseMenuItem(0));
+                            if(s.Pending.Kind!=PendingKind.Amount||s.Pending.MaxAmount<=0)return false;
+                            Do(new CommercialInvest(s.Pending.MaxAmount));
+                            if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
+                            if(s.Pending.Screen==ScreenId.PalaceMenu)Do(new ChooseMenuItem(7));
+                            Snap19($"contract {k}");
+                        }
+                        if(EnemyShare(k,w.PlayerForceId)<=0||!Berth(k))return false;
+                        Console.WriteLine($"FLEX19 buy {k} {SqueezeEnemyAtPort(k,19,6)}");
+                        if(s.Pending.Screen==ScreenId.TradeMenu)Do(new SelectTradeMenu(3));
+                        Snap19($"after {k}");
+                        return Berth(k)&&EnemyShare(k,19)<=EnemyMarketFloor(k,19)&&Keep();
+                    }
+                    if(s.Pending.Screen==ScreenId.TradeMenu)Do(new SelectTradeMenu(3));
+                    if(!Berth(70)||Free(66)<=0||EnemyShare(70,19)!=0)return;
+                    Passage(66,"美利達",new[]{(10488,8200),(10488,8152),(10504,8000),(10520,7640),(10250,7506),(10170,7549),(10072,7608)},false);
+                    Snap19("Merida");
+                    if(!BuyGap(66))return;
+                    if(Free(65)<=0)return;
+                    Passage(65,"委拉克路斯",new[]{(10080,7599),(10170,7549),(9464,7752),(9320,7816),(9304,7832)},false);
+                    Snap19("Veracruz");
+                    if(!BuyGap(65))return;
+                    Console.WriteLine($"FLEX19 cap floor {EnemyMarketFloor(65,19)} hulls "+string.Join("|",fleet.ShipInstanceIds.Where(j=>j<100).Select(j=>$"{w.Ships[j].Durability}/{w.Ships[j].SailorCount}/{w.Ships[j].Water}/{w.Ships[j].Food}")));
+                    if((w.Towns[65].FacilityBitmask&4)!=0){
+                        Do(new EnterFacility(2));while(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId is 947 or 99)Answer(s.Pending.MsgId==947);
+                        if(s.Pending.Screen==ScreenId.ShipyardMenu)Do(new SelectShipyardMenu(5));
+                    }
+                    Snap19("capital service");
 
                 }
 
