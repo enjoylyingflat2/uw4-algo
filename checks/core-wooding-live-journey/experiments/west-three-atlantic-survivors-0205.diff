@@ -1,0 +1,58 @@
+--- Program.cs
++++ Program.cs
+@@ -1431,7 +1431,7 @@
+                          Do(new OpenExplore());Need(!Have(193)&&s.AnswerYesNo(true).Accepted,"public Mediterranean chart search begins without #193");
+                          int medFound=-1;for(int z=0;z<150&&s.Pending.Kind==PendingKind.EventDialog;z++){if(s.Screen.FoundItem is {} card)medFound=card.ItemId;Need(s.Submit(new AdvanceDialog()).Accepted,"actual Mediterranean discovery dialog");}
+                          Console.WriteLine($"WEST MED actual third truth t{w.WorldTick}, medFound{medFound}, proof #192/#193/#194 {Have(192)}/{Have(193)}/{Have(194)}");
+-                         Need(medFound==193&&Have(192)&&Have(193)&&Have(194),"third true proof from the same world");return;
++                         Need(medFound==193&&Have(192)&&Have(193)&&Have(194),"third true proof from the same world");if(args.Contains("--west-three-atlantic"))AtlanticAfterFive();return;
+                        }
+                        var pt=pts[j];if(j+1<pts.Length&&Math.Abs(pt.Item1-oMed.FleetX)<8&&Math.Abs(pt.Item2-oMed.FleetY)<8)pt=pts[++j];
+                        int mH=GetH(pt.Item1-oMed.FleetX,pt.Item2-oMed.FleetY);bool turn=Math.Abs(Signed(mH-oMed.Heading))>=12;
+@@ -1957,8 +1957,9 @@
+ 
+     void AtlanticAfterFive()
+     {
+-        bool Five()=>new[]{192,193,194,196,197}.All(Have);
+-        Need(Five()&&s.Screen.Ocean!=null,"five-proof Mediterranean surface before westward route");
++        bool westThree=args.Contains("--west-three-atlantic");
++        bool Five()=>(westThree?new[]{192,193,194}:new[]{192,193,194,196,197}).All(Have);
++        Need(Five()&&s.Screen.Ocean!=null,"current proof inventory on the Mediterranean surface before westward route");
+         void Status(string label)
+         {
+             Need(Five(),"same five true proofs still carried");
+@@ -1975,11 +1976,33 @@
+         Status("Lisbon before repairs");
+         Do(new EnterFacility(2));
+         while(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId is 947 or 99)Answer(s.Pending.MsgId==947);
++        if(westThree&&s.Pending.Screen==ScreenId.ShipyardMenu){
++            Do(new SelectShipyardMenu(3));
++            for(int esc=0,shipCount=fleet.ShipInstanceIds.Count(x=>x<100);esc<shipCount;esc++){
++              Do(new SelectShipSlot(esc));
++              int targetStore=Math.Max(11,s.Screen.Remodel!.Rooms.Count(x=>x==9));
++              foreach(int room in new[]{18,22,23,11,17,24,30,25,26,27,28,29,16,9,10}){
++                if(s.Screen.Remodel!.Rooms.Count(x=>x==9)>=targetStore)break;
++                int old=s.Screen.Remodel!.Rooms[room];if(old is not (10 or 11 or 7 or 21 or 22))continue;
++                for(int k=0;k<12;k++){Do(new RemodelAction(room));int type=s.Screen.Remodel!.Rooms[room];if(type==9||type==old)break;}
++              }
++              Console.WriteLine($"WEST THREE Atlantic hull {esc}, proposed {s.Screen.Remodel!.Rooms.Count(x=>x==9)} holds and {s.Screen.Remodel.Rooms.Count(x=>x==8)} gun rooms, days {s.Screen.Remodel.Days}");
++              Need(s.Screen.Remodel.Rooms.Count(x=>x==9)>=10&&s.Screen.Remodel.Rooms.Count(x=>x==8)==2,"each crossing hull must preserve guns and carry its own minimum supply");
++              Do(new ConfirmRemodel());while(s.Pending.Kind==PendingKind.YesNo)Answer(s.Pending.MsgId!=99);
++            }
++            Do(new SelectShipSlot(-1));
++        }
+         if(s.Pending.Screen==ScreenId.ShipyardMenu)Do(new SelectShipyardMenu(5));
+         RestoreEnergy();
+         Status("Lisbon before Atlantic");
+         uint t=w.WorldTick;
+-        Hop(63,"聖約翰",new[]{(18912,5752),(17064,5592),(16936,5608),(16880,5656),(16880,5688),(16880,5656),(16816,5656),(12776,7752),(12680,7864),(12664,7928)},maneuver:true,maxTicks:9000,azores:true);
++        if(westThree){
++          Do(new EnterFacility(3));while(s.Pending.Kind==PendingKind.YesNo)Answer(s.Pending.MsgId==54);
++          var hs=fleet.ShipInstanceIds.Where(x=>x<100).Select(x=>w.Ships[x]).ToArray();
++          Status("Lisbon real full piers, check each hull");
++          Need(hs.Length>=2&&hs.All(x=>x.Water>=500&&x.Food>=500)&&s.Pending.Screen==ScreenId.PierMenu,"each ship actual independent 500 supplies at Lisbon");
++        }
++        Hop(63,"聖約翰",new[]{(18912,5752),(17064,5592),(16936,5608),(16880,5656),(16880,5688),(16880,5656),(16816,5656),(12776,7752),(12680,7864),(12664,7928)},maneuver:true,fromPier:westThree,maxTicks:9000,azores:true);
+         Status("St John landfall after "+(w.WorldTick-t)+" ticks, five proofs true");
+         if(args.Contains("--fresh-stjohn"))
+         {
