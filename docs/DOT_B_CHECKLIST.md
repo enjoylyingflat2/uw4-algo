@@ -4,6 +4,9 @@
 
 ## 目前主線：找伍丁最快通關路線
 
+- [x] **重驗現版最快完整基準與東段提前開門。** 官方 `cc49de7`、執行 `a517ef5`。真七證／E113／E114、回標題與通關紀錄仍 t180166，3,753.46 天。[重驗](https://github.com/enjoylyingflat2/uw4-algo/commit/6c687baac2d368b28a4a77e5fb1561593a5311dc)。另同局起跑東線 t8815 開佐伯 E154，[公開整備](https://github.com/enjoylyingflat2/uw4-algo/commit/26f413b76a830497829380b92846dc54fcbc147b)；還未勝佐伯、未取 #188。
+
+
 - [x] **新大陸早線第718.31天取真 #187。** Core `a517ef5`，重現 E97 t32888，再經波多韋羅、聖約翰、聖多明尼加、哈瓦那返回委拉克路斯；t34479 真 E187／#173、E121／#187，無 E188 返工、雙中立、無 E29/E30。[同局實跑](https://github.com/enjoylyingflat2/uw4-algo/commit/a34af71b251749e8418acdc14aa6aa9eff0b0914)。新大陸真證仍缺另一半 #180 和後續海搜。
 
 
