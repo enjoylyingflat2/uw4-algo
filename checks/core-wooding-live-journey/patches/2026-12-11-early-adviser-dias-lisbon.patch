@@ -1,0 +1,57 @@
+--- a/Program.cs
++++ b/Program.cs
+@@ -233,6 +233,15 @@
+           if(!s.PlayedEvents.Contains(193)&&s.Pending.Screen==ScreenId.TownSceneView){Do(new EnterFacility(4));if(s.Pending.Screen==ScreenId.TavernMenu)Do(new SelectTavernMenu(4));}
+           if(s.Pending.Screen==ScreenId.TownSceneView){Do(new EnterFacility(1));if(s.Pending.Screen==ScreenId.TradeMenu)Do(new SelectTradeMenu(3));}
+           Console.WriteLine($"WEST FIRST Seville actual mask E195 {s.PlayedEvents.Contains(195)} t{w.WorldTick}, has184 {Have(184)}, East/SEA {Have(197)}/{Have(196)}");
++          if(args.Contains("--astra-23-lisbon-proof")&&s.PlayedEvents.Contains(195)&&Live(13)){
++              uint start=w.WorldTick;
++              for(int pass=0;pass<3&&Live(13)&&!s.PlayedEvents.Contains(240);pass++){
++                Do(new EnterFacility(4));
++                if(s.Pending.Screen==ScreenId.TavernMenu)Do(new SelectTavernMenu(4));
++              }
++              Console.WriteLine($"ASTRA ADVISER real Seville E240 {s.PlayedEvents.Contains(240)} crew23={w.Persons[23].ForceId}, t{start}->{w.WorldTick}, HP state {w.Persons[23].State}, UI{s.Pending.Screen}");
++              Need(Live(13)&&s.PlayedEvents.Contains(240)&&w.Persons[23].ForceId==w.PlayerForceId,"public Seville normal recruit of Dias");
++          }
+           if(args.Contains("--west-first-north-from-seville")&&s.PlayedEvents.Contains(195)&&Live(13))WestAfterProof();
+         }
+     }finally{earlyE88SafeSail=false;earlyHavanaVacancy=false;}
+@@ -903,6 +912,38 @@
+         }
+         WestHop(12,"休達",new[]{(19248,6016),(19336,6016),(19384,6040)});
+         WestHop(11,"里斯本",new[]{(18952,5912),(18952,5800),(19016,5752)});
++        if(earlyNorth&&args.Contains("--astra-23-lisbon-proof")){
++            Need(fleet.CurrentTownId==11&&(fleet.NavigationFlags&8)==0&&s.Pending.Screen==ScreenId.TownSceneView,"actual Lisbon guild port");
++            uint before=w.WorldTick, cash=gold.TreasuryGold;
++            Do(new EnterFacility(5));Need(s.Pending.Screen==ScreenId.GuildMenu,"actual Lisbon Guild menu");
++            Do(new SelectGuildMenu(0));
++            Console.WriteLine($"ASTRA ADVISER actual Lisbon stock t{w.WorldTick}: "+string.Join(",",s.Pending.ItemIds??[]));
++            Need(s.Pending.ItemIds?.Contains(111)==true,"actual Lisbon stocked item111");
++            Do(new SelectItemSlot(111));Do(new ConfirmItemInfo());if(s.Pending.Kind==PendingKind.YesNo)Yes();
++            if(s.Pending.Screen==ScreenId.ItemSelectView)Do(new CancelItemSelect());
++            if(s.Pending.Screen==ScreenId.GuildMenu)Do(new SelectGuildMenu(5));
++            Need(Have(111)&&s.Pending.Screen==ScreenId.TownSceneView,"publicly purchased item111");
++            var ctrl=new Uw4.Core.Rules.RuleContext(w,data.Texts,null!,GameOptions.Original);
++            var ab=new Uw4.Core.Rules.AbilityRules(ctrl);
++            int base23=ab.GetPersonStat(23,8,19,0),flag=w.Persons[23].State;
++            var ship=w.Ships[fleet.ShipInstanceIds[0]];
++            int staff=Array.IndexOf(ship.RoomTypes.ToArray(),(byte)19);
++            Console.WriteLine($"ASTRA ADVISER #111 publicly purchased t{before}->{w.WorldTick}, paid {cash-gold.TreasuryGold}; 23 ability {base23}, state {flag}, existing staff slot {staff}");
++            Need(staff>=0,"normal pre-existing adviser cabin");
++            Do(new OpenDeck());if(s.Screen.Panel is DeckPanel {Personnel:true})Do(new DeckOp(DeckOpKind.ToggleMode));
++            Do(new DeckOp(DeckOpKind.Roster));Need(s.Pending.Screen==ScreenId.PersonStatusView,"public roster");
++            Do(new PanelOp(PanelOpKind.Pick,23));Do(new PanelOp(PanelOpKind.EquipSlot,2));
++            Need(s.Pending.Screen==ScreenId.EquipItemListView,"public accessory list");
++            Do(new PanelOp(PanelOpKind.Pick,111));Do(new PanelOp(PanelOpKind.Close));if(s.Pending.Kind==PendingKind.YesNo)Yes();
++            Need(w.Persons[23].EquippedItems.Contains((byte)111),"public equip of Hannibal book");
++            Do(new PanelOp(PanelOpKind.Close));
++            if(s.Screen.Panel is DeckPanel {Personnel:false})Do(new DeckOp(DeckOpKind.ToggleMode));
++            Put(staff,23);Do(new DeckOp(DeckOpKind.Leave));
++            int final=ab.GetRoleStat(2,8,0);
++            Console.WriteLine($"ASTRA ADVISER VERIFIED t{w.WorldTick}, crew23 assigned {w.FlagshipCabinPersonIds[staff]}, slot {staff}, health {w.Persons[23].State}, base {base23}, live scheming {final}, gear "+string.Join(",",w.Persons[23].EquippedItems));
++            Need(final>=150&&w.FlagshipCabinPersonIds[staff]==23,"actual early adviser reaches 150");
++            return;
++        }
+         WestHop(4,"南特",new[]{(18888,5768),(18888,5144),(19864,4936)});NorthFund(4);
+         RollGrowth(4,24,true,0,1250);
+         if(gold.SeaAreaInfluence[0]<1250)RollGrowth(4,24,false,0,1250);
