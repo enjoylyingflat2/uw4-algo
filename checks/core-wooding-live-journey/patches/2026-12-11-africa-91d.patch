@@ -1,0 +1,62 @@
+--- a/Program.cs
++++ b/Program.cs
+@@ -628,6 +628,14 @@
+                         Need(fleet.CurrentTownId==port&&(fleet.NavigationFlags&8)==0&&s.Pending.Screen==ScreenId.TownSceneView&&Have(196)&&Have(197),"actual westbound berth after paired proof, "+label);
+                       }
+                       KeepPair(52,"德爾納特",new[]{(34152,9848)},true);
++                      if(args.Contains("--astra-northwest-return")){
++                        Hop(93,"馬納多",new[]{(34056,9768),(33888,9808)},maneuver:true,maxTicks:1400);
++                        Need(fleet.CurrentTownId==93&&(fleet.NavigationFlags&8)==0&&s.Pending.Screen==ScreenId.TownSceneView,"actual Manado on westbound return");
++                        Hop(48,"汶萊",new[]{(33616,9608),(33496,9416),(32936,9112),(32440,9656)},maneuver:true,maxTicks:2400);
++                        Need(fleet.CurrentTownId==48&&(fleet.NavigationFlags&8)==0&&s.Pending.Screen==ScreenId.TownSceneView,"actual Brunei on westbound return");
++                        AutoHop(47,"麻六甲");
++                        Need(s.Pending.Screen==ScreenId.TownSceneView&&Have(196)&&Have(197),"ASTRA return to Malacca with honest proof pair");
++                      } else {
+                       KeepPair(53,"安勃那",new[]{(34088,9896),(34088,10296),(34200,10424)});
+                       KeepPair(83,"馬加撒",new[]{(33512,10856),(33208,10792),(33208,10584),(33256,10552)});
+                       KeepPair(51,"巴鄰旁",new[]{(32728,10744),(32512,10616),(32328,10440),(31864,10152),(31736,10104),(31608,10152)});
+@@ -636,6 +644,7 @@
+                         AutoHop(47,"麻六甲");
+                         Need(s.Pending.Screen==ScreenId.TownSceneView&&Have(196)&&Have(197),"actual Malacca after refilled auto course");
+                       } else KeepPair(47,"麻六甲",new[]{(31720,10024),(31400,9832),(31320,9736)});
++                      }
+                       KeepPair(80,"阿鎮",new[]{(31224,9720),(30856,9352),(30792,9400)});
+                       KeepPair(44,"錫蘭",new[]{(30856,9352),(29160,9352),(28856,9384),(28856,9256)});
+                       KeepPair(42,"卡利亥特",new[]{(28456,9144),(28440,8853)});
+@@ -945,6 +954,10 @@
+             if(s.Pending.Screen==ScreenId.PlazaMenu)Do(new LeaveFacility());
+             WestHop(72,"希拉雷奧湟",new[]{(19864,9560),(19016,9560),(18488,9160),(18488,8968)});
+             WestHop(32,"綠角",new[]{(18136,8856),(18056,8376)});
++            if(args.Contains("--astra-direct-canary")){
++                Console.WriteLine("ASTRA Cape Verde open-sea fallback without zigzags");
++                WestHop(31,"拉斯帕馬斯",new[]{(17864,8120),(17864,6944),(18152,6824)});
++            }else
+             WestHop(31,"拉斯帕馬斯",new[]{(18056,7824),(17792,7560),(18056,7288),(17792,7024),(18056,6824),(18152,6824)});
+             WestHop(13,"塞爾維亞",new[]{(19304,5976)});
+             Do(new EnterFacility(1));if(s.Pending.Screen==ScreenId.TradeMenu)Do(new SelectTradeMenu(3));
+@@ -1001,7 +1014,13 @@
+                 if(fleet.CurrentTownId!=35||(fleet.NavigationFlags&8)!=0||s.Pending.Screen!=ScreenId.TownSceneView){Console.WriteLine($"CAPE actual berth not reached t{w.WorldTick}, {s.Pending.Screen}");return;}
+                 GrowProofPort(35,30);
+                 TriggerAfricaGate();
+-                Console.WriteLine($"CAPE pre-Sofala E124 {s.PlayedEvents.Contains(124)}; auto candidates {string.Join("/",w.FlagshipCabinPersonIds)}; Cape/Sofala shares {string.Join(";",new[]{35,34}.Select(i=>string.Join(",",w.Towns[i].ForceShares.Select(f=>$"{f.ForceId}:{f.SharePercent}"))))}"); RestoreEnergy(); Hop(34,"索法拉",new[]{(22080,14070),(22400,14150),(23048,13816),(23768,13112),(23912,12784),(23896,12744)},maneuver:true,maxTicks:6500);
++                Console.WriteLine($"CAPE pre-Sofala E124 {s.PlayedEvents.Contains(124)}; auto candidates {string.Join("/",w.FlagshipCabinPersonIds)}; Cape/Sofala shares {string.Join(";",new[]{35,34}.Select(i=>string.Join(",",w.Towns[i].ForceShares.Select(f=>$"{f.ForceId}:{f.SharePercent}"))))}"); RestoreEnergy();
++                if(args.Contains("--astra-avoid-cape-east")) {
++                    Do(new EnterFacility(3));while(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId is 54 or 947 or 958 or 951 or 957 or 962 or 99)Answer(s.Pending.MsgId is 54 or 947 or 958 or 951 or 957);
++                    Need(s.Pending.Screen==ScreenId.PierMenu,"public Cape provisioning");
++                    Console.WriteLine($"ASTRA CAPE DEPART {w.WorldTick}; hulls "+string.Join("|",fleet.ShipInstanceIds.Where(q=>q<100).Select(i=>$"{w.Ships[i].Water}/{w.Ships[i].Food}/{w.Ships[i].Durability}/{w.Ships[i].SailorCount}")));
++                }
++                Hop(34,"索法拉",new[]{(22080,14070),(22400,14150),(23048,13816),(23768,13112),(23912,12784),(23896,12744)},maneuver:true,fromPier:args.Contains("--astra-avoid-cape-east"),maxTicks:6500);
+                 if(!s.PlayedEvents.Contains(124))
+                 {
+                     WestHop(36,"莫三比克",new[]{(23912,12784),(24016,12792),(24584,11864),(24552,11640)});
+@@ -12506,7 +12525,9 @@
+         if((args.Contains("--africa-escort")||args.Contains("--combine-east-africa"))&&s.Pending.Screen==ScreenId.NavalBattleView&&(s.PlayedEvents.Contains(124)||args.Contains("--combine-east-africa")&&Have(197))){
+             bool avoidPostMap=args.Contains("--africa-postmap-retreat")&&id==35&&Have(157)&&w.UnderFireTownId==98&&s.Screen.NavalBattle?.Ships.Any(q=>q.Side is 2 or 3)==true;
+             if(avoidPostMap)Console.WriteLine($"SOFALA optional encounter t{w.WorldTick} {fleet.PosX}/{fleet.PosY}; route proof map already held");
+-            if(!args.Contains("--combine-east-africa")||!TryAfricaRetreat(avoidPostMap))RunAfricaBattle();
++            bool avoidCapeEast=args.Contains("--astra-avoid-cape-east")&&id==34&&s.PlayedEvents.Contains(124)&&!Have(183)&&w.UnderFireTownId==98&&s.Screen.NavalBattle?.Ships.Any(q=>q.Side is 2 or 3)==true;
++            if(avoidCapeEast)Console.WriteLine($"ASTRA CAPE OPTIONAL {w.WorldTick} {fleet.PosX}/{fleet.PosY}; fleets "+string.Join("|",s.Screen.NavalBattle!.Ships.Select(q=>$"{q.Side}/{q.FleetId}/{w.Fleets[q.FleetId].CommanderPersonId}"))+" hulls "+string.Join("|",fleet.ShipInstanceIds.Where(q=>q<100).Select(i=>$"{w.Ships[i].Water}/{w.Ships[i].Food}/{w.Ships[i].Durability}")));
++            if(!args.Contains("--combine-east-africa")||!TryAfricaRetreat(avoidPostMap||avoidCapeEast))RunAfricaBattle();
+             if(args.Contains("--med-alex-return-after-44")&&id==20&&Have(194)&&Have(182)&&!Have(156)&&s.Pending.Screen==ScreenId.OceanSceneView&&s.PlayedEvents.Contains(12)&&s.EventScans.LastOrDefault(q=>q.Kind==2) is {W2:0,W3:44})return;
+         }
+         else TryAfricaRetreat();
