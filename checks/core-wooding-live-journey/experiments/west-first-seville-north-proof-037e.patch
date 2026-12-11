@@ -1,0 +1,71 @@
+--- a/Program.cs
++++ b/Program.cs
+@@ -233,6 +233,7 @@
+           if(!s.PlayedEvents.Contains(193)&&s.Pending.Screen==ScreenId.TownSceneView){Do(new EnterFacility(4));if(s.Pending.Screen==ScreenId.TavernMenu)Do(new SelectTavernMenu(4));}
+           if(s.Pending.Screen==ScreenId.TownSceneView){Do(new EnterFacility(1));if(s.Pending.Screen==ScreenId.TradeMenu)Do(new SelectTradeMenu(3));}
+           Console.WriteLine($"WEST FIRST Seville actual mask E195 {s.PlayedEvents.Contains(195)} t{w.WorldTick}, has184 {Have(184)}, East/SEA {Have(197)}/{Have(196)}");
++          if(args.Contains("--west-first-north-from-seville")&&s.PlayedEvents.Contains(195)&&Live(13))WestAfterProof();
+         }
+     }finally{earlyE88SafeSail=false;earlyHavanaVacancy=false;}
+     return;
+@@ -628,6 +629,7 @@
+ 
+ void WestAfterProof()
+ {
++    bool earlyNorth=args.Contains("--west-first-north-from-seville");
+     void RestoreEnergy()
+     {
+         if(fleet.Fatigue<36)return;
+@@ -639,6 +641,11 @@
+     {
+         RestoreEnergy();
+         Hop(id,name,points,maneuver:true,maxTicks:4700);
++        if(earlyNorth)Need(fleet.CurrentTownId==id&&(fleet.NavigationFlags&8)==0&&s.Pending.Screen==ScreenId.TownSceneView,$"West-first north actual {name} arrival, stop on changed encounter");
++    }
++    if(earlyNorth){
++        Need(fleet.CurrentTownId==13&&(fleet.NavigationFlags&8)==0&&s.Pending.Screen==ScreenId.TownSceneView&&s.PlayedEvents.Contains(195)&&s.PlayedEvents.Contains(243)&&!Have(184)&&!Have(194)&&!Have(196)&&!Have(197),"same West-first Seville after mask, no prior proof prerequisites assumed");
++        NorthAfterThree();return;
+     }
+     if(args.Contains("--combine-east-africa"))
+     {
+@@ -888,10 +895,12 @@
+     if(args.Contains("--north-map"))NorthFromLondon();
+     void NorthAfterThree()
+     {
++        if(!earlyNorth){
+         Need(Have(194)&&Have(196)&&Have(197)&&s.Screen.Ocean!=null,"same ocean world from three genuine proofs");
+         Hop(32,"綠角",new[]{(18136,8856),(18056,8376)},maneuver:true,atSea:true,maxTicks:5000);
+         WestHop(31,"拉斯帕馬斯",new[]{(18056,7824),(17792,7560),(18056,7288),(17792,7024),(18056,6824),(18152,6824)});
+         WestHop(13,"塞爾維亞",new[]{(19304,5976)});
++        }
+         WestHop(12,"休達",new[]{(19248,6016),(19336,6016),(19384,6040)});
+         WestHop(11,"里斯本",new[]{(18952,5912),(18952,5800),(19016,5752)});
+         WestHop(4,"南特",new[]{(18888,5768),(18888,5144),(19864,4936)});NorthFund(4);
+@@ -949,6 +958,10 @@
+         }
+         WestHop(8,"奧斯陸",new[]{(20152,4280),(20168,4264),(21176,3432),(21176,3416)}); FundGrowth(8,10);
+         WestHop(9,"哥本哈根",new[]{(21176,3432),(21368,3752),(21400,3784),(21400,3800),(21416,3816),(21416,3832),(21416,3864),(21400,3880)}); FundGrowth(9,10);
++        if(earlyNorth){
++            Do(new EnterFacility(4));if(s.Pending.Screen==ScreenId.TavernMenu)Do(new SelectTavernMenu(4));
++            Console.WriteLine($"WEST FIRST Copenhagen real E253 {s.PlayedEvents.Contains(253)} t{w.WorldTick}, screen {s.Pending.Screen}");
++        }
+         WestHop(7,"斯德哥爾摩",new[]{(21416,3896),(21704,3912),(21944,3656),(22072,3432)}); FundGrowth(7,8);
+         Do(new EnterFacility(10));
+         Console.WriteLine($"Stockholm site #3 {w.RuinStates[3]}, E123/218 {s.PlayedEvents.Contains(123)}/{s.PlayedEvents.Contains(218)}, screen {s.Pending.Screen} texts "+string.Join("|",s.DialogLog.TakeLast(5).Select(x=>x.Text)));
+@@ -991,7 +1004,7 @@
+                     if(s.Screen.FoundItem!=null)found=s.Screen.FoundItem.ItemId;
+                     Need(s.Submit(new AdvanceDialog()).Accepted,"north search dialog");
+                 }
+-                Need(found==192&&Have(192)&&Have(196)&&(!args.Contains("--north-after-three")||Have(194)&&Have(197)),"all live proof inventory checks");
++                Need(found==192&&Have(192)&&(earlyNorth||(Have(196)&&(!args.Contains("--north-after-three")||Have(194)&&Have(197)))),"all live proof inventory checks");
+                 Console.WriteLine($"NORTH PROOF #192 t{w.WorldTick}, FoundItem {found}, owned 192={Have(192)} 194={Have(194)} 196={Have(196)} 197={Have(197)}, pos {fx}/{fy}, funds {gold.TreasuryGold}; North {gold.SeaAreaInfluence[0]}, W/F {o.Water}/{o.Food}");break;
+             }
+             var p=pathToProof[idx];
+@@ -1006,6 +1019,7 @@
+             if(n%500==0)Console.WriteLine($"north sea search waypoint {idx}: {fx}/{fy} at t{w.WorldTick}");
+         }
+         Need(Have(192),"North proof claimed");
++        if(earlyNorth){Console.WriteLine($"WEST FIRST actual #192 t{w.WorldTick}, retains no early #184/194/196/197 {new[]{184,194,196,197}.All(id=>!Have(id))}");return;}
+         if(args.Contains("--alex-after-four")){AlexAfterFour();return;}
+         if(args.Contains("--atlantic-after-two")){
+             Hop(1,"布利斯特",new[]{(19544,4472),(19336,4440),(19464,4312),(19576,4296),(19592,4296),(19608,4296),(19624,4312)},maneuver:true,atSea:true,maxTicks:1300);
