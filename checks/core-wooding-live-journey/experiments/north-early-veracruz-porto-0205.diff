@@ -1,0 +1,57 @@
+--- Program.cs
++++ Program.cs
+@@ -1103,6 +1103,54 @@
+                 Do(new PanelOp(PanelOpKind.Pick,g.i));Do(new DeckOp(DeckOpKind.Leave));Do(new EnterFacility(3));
+                 while(s.Pending.Kind==PendingKind.YesNo)Answer(s.Pending.MsgId==54);
+                 Console.WriteLine($"EARLY NW PREP true finish t{begin}->{w.WorldTick}, paid {(long)treas-gold.TreasuryGold}, gunner {g.v.PersonId}/{g.v.Value}, relations {gold.DiplomaticStates[18]}/{gold.DiplomaticStates[19]}, screen {s.Pending.Screen}, ships "+string.Join("|",formed.Select((x,i)=>$"{x.ShipTypeId}/{x.Durability}/{x.SailorCount}/{minimum[i]}/{x.Water}/{x.Food}")));
++                if(!args.Contains("--north-veracruz-escort-contact")||s.Pending.Screen!=ScreenId.PierMenu)return;
++                Hop(67,"波多韋羅",new[]{(9320,7816),(10248,7544),(10472,7672),(11096,8936),(11112,8952)},maneuver:true,fromPier:true,maxTicks:2400);
++                var initial23=s.Screen.NavalBattle;
++                Console.WriteLine($"EARLY NW four ships at t{w.WorldTick}, {s.Pending.Screen} {fleet.PosX}/{fleet.PosY}, E29/E30 {s.PlayedEvents.Contains(29)}/{s.PlayedEvents.Contains(30)}, target {w.TargetOrRetreatFleetId}, underfire {w.UnderFireTownId}, first loaded "+string.Join("|",initial23?.Ships.Select(q=>$"{q.Side}/{q.FleetId}/{w.Fleets[q.FleetId].CommanderPersonId}/{q.Durability}/{q.SailorCount}/{q.FineX:F1}/{q.FineY:F1}")??[]));
++                if(!args.Contains("--north-veracruz-escort-fight")||initial23==null||w.UnderFireTownId!=98||w.TargetOrRetreatFleetId!=w.PlayerFleetId||
++                    !initial23.Ships.Any(x=>x.Side==2&&x.FleetId==23)||initial23.Ships.Any(x=>x.Side is 2 or 3&&x.FleetId!=23)||initial23.Ships.Count(x=>x.Side==0)!=4)return;
++                int roundOrbit=0,oldEvents=s.EventScans.Count;
++                double Norm(double dx1,double dy1)=>Math.Sqrt(dx1*dx1+dy1*dy1);
++                int HeadingTo(double dx1,double dy1)=>(int)Math.Round(Math.Atan2(dx1,-dy1)*128/Math.PI)&255;
++                for(int fr=0;fr<2300;fr++){
++                  if(s.Pending.Kind==PendingKind.EventDialog){Do(new AdvanceDialog());continue;}
++                  if(s.Pending.Kind==PendingKind.YesNo){Answer(false);continue;}
++                  if(s.Pending.Screen==ScreenId.BootyCargoView){Do(new CancelBootyCargo());continue;}
++                  if(s.Pending.Screen==ScreenId.DeckPersonnelView&&s.Screen.Panel is DeckPanel {VictoryFlash:true}){Do(new DeckOp(DeckOpKind.EventAdvance));continue;}
++                  if(s.Pending.Kind==PendingKind.CrewAlloc){Do(new ConfirmCrewAlloc());continue;}
++                  if(s.Pending.Screen!=ScreenId.NavalBattleView||s.Screen.NavalBattle is not {} battle)break;
++                  var fship=battle.Ships.FirstOrDefault(x=>x.Side==0&&x.MobileSlot%5==0);
++                  var foes=battle.Ships.Where(x=>x.Side==2&&x.Durability>0&&x.BattleState is not(4 or 5 or 6)).ToArray();
++                  if(fship is not {Durability:>=25,SailorCount:>=50}){Console.WriteLine($"EARLY NW four leave guard {fship?.Durability}/{fship?.SailorCount} at {w.WorldTick}");break;}
++                  if(foes.Length==0){Do(new SailStep(1,BattleFrames:1));continue;}
++                  var foe=foes.FirstOrDefault(x=>x.MobileSlot%5==0)??foes[0];
++                  var nearest=foes.MinBy(x=>Norm(x.FineX-fship.FineX,x.FineY-fship.FineY))!;
++                  var rg=Norm(foe.FineX-fship.FineX,foe.FineY-fship.FineY);
++                  var closeRange=Norm(nearest.FineX-fship.FineX,nearest.FineY-fship.FineY);
++                  int bearing=HeadingTo(foe.FineX-fship.FineX,foe.FineY-fship.FineY),offset=rg>99?38:rg<81?83:64;
++                  if(roundOrbit==0)roundOrbit=Math.Abs(Signed(bearing+offset-fship.Heading))<=Math.Abs(Signed(bearing-offset-fship.Heading))?1:-1;
++                  int want=(bearing+roundOrbit*offset)&255;
++                  if(closeRange<65)want=(HeadingTo(nearest.FineX-fship.FineX,nearest.FineY-fship.FineY)+128)&255;
++                  var chart=s.Screen.Ocean?.Chart;
++                  bool Wet(int x,int y){
++                    if(chart==null)return true;int c=chart.CellClass(x/16,y/16);if(c==0)return true;if(c==2)return false;
++                    int rx=x%16,ry=y%16;return (rx>=5||chart.CellClass(x/16-1,y/16)!=2)&&(rx<11||chart.CellClass(x/16+1,y/16)!=2)&&(ry>=5||chart.CellClass(x/16,y/16-1)!=2)&&(ry<11||chart.CellClass(x/16,y/16+1)!=2);
++                  }
++                  int turnTo=Enumerable.Range(0,32).Select(k=>k*8).Append(want).MinBy(h=>{
++                    var angle=h*Math.PI/128;var ux=Math.Sin(angle);var uy=-Math.Cos(angle);
++                    var close=foes.Min(x=>Norm(x.FineX-fship.FineX-16*ux,x.FineY-fship.FineY-16*uy));
++                    bool wet=Enumerable.Range(1,16).All(k=>Wet((int)(fship.FineX+k*ux),(int)(fship.FineY+k*uy)));
++                    return Math.Abs(Signed(h-want))+Math.Abs(Signed(h-fship.Heading))/6+(close<47?120:close<64?38:0)+(wet?0:400);
++                  });
++                  if(fr%100==0)Console.WriteLine($"EARLY NW four frame{fr} t{w.WorldTick} self {fship.Durability}/{fship.SailorCount}, foe {foe.Durability}/{foe.SailorCount}, range {rg:F1}/{closeRange:F1}, position {fship.FineX:F0}/{fship.FineY:F0}");
++                  if(s.Screen.Ocean is {} oNav){
++                    if(oNav.HalfSail)Do(new ToggleHalfSail(false));
++                    int sailAim=Math.Clamp(Signed(oNav.WindAngle-fship.Heading)/2,-48,48)/4*4,sailHave=Signed(oNav.SailAngle);
++                    if(sailAim!=sailHave)Do(new TurnSail(sailHave>sailAim?-4:4));
++                  }
++                  Do(new SailStep(1,Heading:turnTo,BattleFrames:1));
++                }
++                Console.WriteLine($"EARLY NW four result t{w.WorldTick}, {s.Pending.Screen}, scans "+string.Join("|",s.EventScans.Skip(oldEvents).Where(x=>x.Kind==2).Select(x=>$"{x.W2}/{x.W3}"))+$", E29/E30 {s.PlayedEvents.Contains(29)}/{s.PlayedEvents.Contains(30)}, 18/19 {gold.DiplomaticStates[18]}/{gold.DiplomaticStates[19]}");
+                 return;
+               }
+               if(gold.SeaAreaInfluence[6]<1000)
