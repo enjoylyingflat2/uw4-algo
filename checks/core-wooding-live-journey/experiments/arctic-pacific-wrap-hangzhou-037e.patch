@@ -1,0 +1,49 @@
+--- a/Program.cs
++++ b/Program.cs
+@@ -1866,6 +1866,19 @@
+                 Need(fleet.PosX==9607&&fleet.PosY==3458&&hull.Durability==90&&hull.Water==650&&hull.Food==650&&Have(198),"actual verified Churchill departure and all supplies");
+                 Hop(98,"衣奴維克",new[]{(10456,2680),(10616,2680),(10664,2712),(10808,2712),(10984,2536),(10984,2360),(10968,2296),(10952,2280),(10824,2248),(10632,2232),(10616,2216),(10552,2216),(10536,2232),(10344,2248),(9848,2184),(9656,2040),(9592,2008),(9432,2008),(9224,1784),(9160,1752),(7240,1768),(7160,1848),(7080,1848),(7064,1864),(6952,1896),(6888,1896),(6824,1944),(6584,2072),(6520,2088),(6344,2120),(5160,2184),(4872,2296),(4868,2320)},maneuver:true,atSea:true,radius:3,maxTicks:5100, arcticVillage:0, arcticServiced:id=>visited=id);
+               }
++              if(args.Contains("--arctic-pacific-wrap")&&visited==0&&s.Pending.Screen==ScreenId.OceanSceneView){
++                Need(fleet.PosX==4889&&fleet.PosY==2289&&hull.Durability==90&&hull.Water==650&&hull.Food==650,"actual verified Inuvik departure");
++                Hop(98,"諾母",new[]{(4568,2232),(2824,2056),(2488,2056),(2248,2088),(1944,2168),(1496,2328),(1448,2392),(1448,2440),(1616,2460)},maneuver:true,atSea:true,radius:4,maxTicks:3600,arcticVillage:5,arcticServiced:id=>visited=id);
++                if(visited!=5||s.Pending.Screen!=ScreenId.OceanSceneView)return;
++                Need(fleet.PosX is >=1588 and <=1616&&fleet.PosY is >=2454 and <=2462,"actual wet connector from safe Nome prompt band");
++                Hop(98,"科爾夫",new[]{(840,2888),(38920,3368),(38456,3368),(38384,3324)},maneuver:true,atSea:true,radius:4,maxTicks:3600,arcticVillage:22,arcticServiced:id=>visited=id);
++                if(visited!=22||s.Pending.Screen!=ScreenId.OceanSceneView)return;
++                Hop(98,"北海道",new[]{(38168,3816),(37112,4856),(35944,5352),(35848,5352),(35728,5292)},maneuver:true,atSea:true,radius:4,maxTicks:3600,arcticVillage:18,arcticServiced:id=>visited=id);
++                if(visited!=18||s.Pending.Screen!=ScreenId.OceanSceneView)return;
++                Console.WriteLine($"ARCTIC East arrived in Hokkaido t{w.WorldTick} pos{fleet.PosX}/{fleet.PosY}");
++                Hop(54,"杭州",new[]{(35800,5576),(35800,5672),(35656,6088),(35592,6136),(34520,6584),(33544,6600),(33480,6632)},maneuver:true,atSea:true,radius:4,maxTicks:3300);
++                Console.WriteLine($"ARCTIC Hangzhou true {fleet.CurrentTownId==54&&(fleet.NavigationFlags&8)==0}, screen{s.Pending.Screen}, t{w.WorldTick}, proof198 {Have(198)}, W/F {hull.Water}/{hull.Food}");
++              }
+             } finally {earlyE88SafeSail=false;earlyHavanaVacancy=false;}
+             Console.WriteLine($"ARCTIC endpoint village {visited}, t{w.WorldTick} screen{s.Pending.Screen} proof198 {Have(198)} hull {hull.Durability} w/f {hull.Water}/{hull.Food}");
+             return;
+@@ -7271,7 +7284,9 @@
+         var o=v!; var p=path[idx];
+         if(arcticVillage>=0){
+             if(n%240==0)Console.WriteLine($"ARCTIC target{arcticVillage} t{w.WorldTick} pos{o.FleetX}/{o.FleetY} idx{idx} W/F{o.Water}/{o.Food}, fatigue{o.Fatigue}, wind{o.WindAngle}/{o.WindSpeed}");
+-            if(Math.Max(Math.Abs(o.FleetX-watchX),Math.Abs(o.FleetY-watchY))>=8){watchX=o.FleetX;watchY=o.FleetY;lastProp=w.WorldTick;}
++            int prevXDist=Math.Abs(o.FleetX-watchX);
++            if(arcticVillage==22&&prevXDist>20000)Console.WriteLine($"ARCTIC observed Pacific world seam {watchX}->{o.FleetX} t{w.WorldTick}");
++            if(Math.Max(Math.Min(prevXDist,40000-prevXDist),Math.Abs(o.FleetY-watchY))>=8){watchX=o.FleetX;watchY=o.FleetY;lastProp=w.WorldTick;}
+             Need(Math.Min(o.Water,o.Food)>=30&&w.Ships[fleet.ShipInstanceIds[0]].Durability>=55&&w.WorldTick-lastProp<=240,$"Arctic actual reserves or movement t{w.WorldTick}, {o.FleetX}/{o.FleetY} aiming {p.X}/{p.Y} idx {idx}, W/F{o.Water}/{o.Food}, stalled {w.WorldTick-lastProp}");
+         }
+         if(watchCape)
+@@ -7286,8 +7301,13 @@
+             Console.WriteLine($"FIVE INDIA cape progress t{w.WorldTick} {o.FleetX}/{o.FleetY} leg {idx} W/F {o.Water}/{o.Food} fatigue {fleet.Fatigue} status {w.PlayerFleetStatus}");
+ 
+         if((id==56||args.Contains("--atlantic-after-five")&&Have(193)&&id is 27 or 63)&&n%300==0)Console.WriteLine($"Macau progress t{w.WorldTick}, pos {o.FleetX}/{o.FleetY}, leg {idx}, water {o.Water}/{o.Food}");
+-        if(idx<path.Length-1&&Math.Abs(p.X-o.FleetX)<=radius&&Math.Abs(p.Y-o.FleetY)<=radius)p=path[++idx];
+-        int heading=(int)Math.Round(Math.Atan2(p.X-o.FleetX,-(p.Y-o.FleetY))*128/Math.PI)&255;
++        int Dx(int x) {
++           int dx=x-o.FleetX;
++           if(arcticVillage>=0){if(dx<-20000)dx+=40000;else if(dx>20000)dx-=40000;}
++           return dx;
++        }
++        if(idx<path.Length-1&&Math.Abs(Dx(p.X))<=radius&&Math.Abs(p.Y-o.FleetY)<=radius)p=path[++idx];
++        int heading=(int)Math.Round(Math.Atan2(Dx(p.X),-(p.Y-o.FleetY))*128/Math.PI)&255;
+         bool turning=maneuver&&Math.Abs(Signed(heading-o.Heading))>=12;
+         if(maneuver&&o.HalfSail!=turning)Do(new ToggleHalfSail(turning));
+         int trim=turning?64:Math.Clamp(Signed(o.WindAngle-heading)/2,-40,40)/4*4;
