@@ -1,0 +1,184 @@
+--- Program.cs
++++ Program.cs
+@@ -279,6 +279,121 @@
+     Need(fleet.CurrentTownId==50&&(fleet.NavigationFlags&8)==0&&s.Pending.Screen==ScreenId.TownSceneView,"actual early Jakarta without E154");
+     var t0=w.WorldTick; var town50=w.Towns[50];
+     Console.WriteLine($"OWNER EAST Jakarta true t{t0}, E154 {s.PlayedEvents.Contains(154)}, E/M {town50.EconomyDev}/{town50.MilitaryDev}, region {gold.SeaAreaInfluence[4]}, roles "+string.Join("/",w.FlagshipCabinPersonIds));
++    if(args.Contains("--owner-east-jakarta-ready")){
++      int cityFacility=(town50.FacilityBitmask&(1<<7))!=0?7:6;
++      Do(new EnterFacility(cityFacility));Need(s.Pending.Screen==ScreenId.PalaceMenu,"Jakarta public investment entrance");
++      if(EnemyShare(50,w.PlayerForceId)==0){
++        Do(new ChooseMenuItem(0));Need(s.Pending.Kind==PendingKind.Amount&&s.Pending.Step>0,"actual first Jakarta share price");
++        Do(new CommercialInvest(s.Pending.Step));while(s.Pending.Kind==PendingKind.YesNo)Answer(s.Pending.MsgId!=99);
++      }
++      int put=0;long paid=0;
++      while(w.WorldTick+48<7248 && put<17 && s.Pending.Screen==ScreenId.PalaceMenu&&EnemyShare(50,w.PlayerForceId)>0){
++        Do(new ChooseMenuItem(1));if(s.Pending.Kind!=PendingKind.Amount||s.Pending.MaxAmount<=0)return;
++        int amount=s.Pending.MaxAmount/s.Pending.Step*s.Pending.Step;if(amount<=0)return;
++        Do(new CommercialInvest(amount));while(s.Pending.Kind==PendingKind.YesNo)Answer(s.Pending.MsgId!=99);
++        paid+=amount;put++;
++      }
++      Console.WriteLine($"OWNER EAST military paid {paid}/{put}, port own {EnemyShare(50,w.PlayerForceId)}, pool {town50.MilitaryInvestAccum}, t{w.WorldTick}");
++      if(s.Pending.Screen==ScreenId.PalaceMenu)Do(new ChooseMenuItem(7));
++      if(w.WorldTick<7248&&s.Pending.Screen==ScreenId.TownSceneView){
++        Do(new EnterFacility(8));
++        for(int q=0;q<3&&w.WorldTick<7248&&s.Pending.Screen==ScreenId.InnMenu;q++){
++          Do(new SelectInnMenu(0));while(s.Pending.Kind==PendingKind.YesNo)Answer(s.Pending.MsgId!=99);
++        }
++        if(s.Pending.Screen==ScreenId.InnMenu)Do(new SelectInnMenu(2));
++      }
++      Console.WriteLine($"OWNER EAST real month t{w.WorldTick} M{town50.MilitaryDev}, pool{town50.MilitaryInvestAccum}, at {s.Pending.Screen}");
++      if(s.Pending.Screen!=ScreenId.TownSceneView||w.WorldTick<7248)return;
++      Do(new EnterFacility(2));if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==947)Answer(args.Contains("--owner-east-fix-hull"));
++      while(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId is 947 or 99)Answer(s.Pending.MsgId==947&&args.Contains("--owner-east-fix-hull"));
++      Need(s.Pending.Screen==ScreenId.ShipyardMenu,"after monthly yard");
++      for(int q=0;q<4;q++){
++        Do(new SelectShipyardMenu(0));Do(new SelectShipyardBuyMenu(0));
++        var row=s.Screen.ShipSelect!.Rows.SingleOrDefault(x=>x.Enabled&&x.ShipTypeId==7);
++        Console.WriteLine($"OWNER EAST actual escort {q} type7 {row?.PriceText}");
++        if(row==null)return;
++        Do(new SelectShipSlot(row.Index));Yes();Do(new ConfirmShipName($"汶萊護航{q+1}"));
++        while(s.Pending.Kind==PendingKind.YesNo)Answer(s.Pending.MsgId!=99);
++        if(s.Pending.Screen==ScreenId.ShipyardBuyMenu)Do(new SelectShipyardBuyMenu(2));
++      }
++      Do(new SelectShipyardMenu(3));
++      for(int row=0;row<5;row++){
++        Do(new SelectShipSlot(row));
++        foreach(int slot in row==0?new[]{9,10,11}:new[]{9,10,16}){
++          for(int k=0;k<8&&s.Screen.Remodel!.Rooms[slot]!=8;k++)Do(new RemodelAction(slot));
++          Need(s.Screen.Remodel!.Rooms[slot]==8,"public gunroom installation");
++        }
++        if(row!=0){
++          int original=s.Screen.Remodel!.Rooms[24];
++          for(int k=0;k<12;k++){Do(new RemodelAction(24));if(s.Screen.Remodel!.Rooms[24] is var qtype&&(qtype==9||qtype==original))break;}
++        }
++        Do(new OpenCannonSelect());var cannon=s.Screen.Remodel!.Cannons;
++        int pick=cannon.Any(x=>x.CannonId==5)?5:1;
++        Need(cannon.Any(x=>x.CannonId==pick),"actual range cannon choice");
++        Do(new SelectCannon(pick));
++        var r=s.Screen.Remodel!;
++        Console.WriteLine($"OWNER EAST actual proposed hull/weapon {row}/{pick}, gun{r.Rooms.Count(x=>x==8)}, holds{r.Rooms.Count(x=>x==9)}, quote{r.Cost}/{r.Days}");
++        Need(r.Rooms.Count(x=>x==9)>=3&&r.Rooms.Count(x=>x==8)>=3,"combat hull with supply");
++        Do(new ConfirmRemodel());while(s.Pending.Kind==PendingKind.YesNo)Answer(s.Pending.MsgId!=99);
++      }
++      Do(new SelectShipSlot(-1));Do(new SelectShipyardMenu(5));
++      var ready=fleet.ShipInstanceIds.Where(x=>x<100).Select(x=>w.Ships[x]).ToArray();
++      var shRules=new Uw4.Core.Rules.ShipRules(new Uw4.Core.Rules.RuleContext(w,data.Texts,null!,GameOptions.Original));
++      var requirements=ready.Select(x=>shRules.RequiredCrew(x)).ToArray();
++      Need(ready.Length==5,"five actual owned war hulls");
++      Do(new EnterFacility(4));if(s.Pending.Screen==ScreenId.TownSceneView)Do(new EnterFacility(4));
++      Do(new SelectTavernMenu(1));while(s.Pending.Kind==PendingKind.YesNo)Answer(s.Pending.MsgId!=99);
++      for(int recruit=0;recruit<2&&s.Pending.Screen==ScreenId.TavernMenu;recruit++){
++        Do(new SelectTavernMenu(2));for(int h=0;h<22&&s.Pending.Kind==PendingKind.YesNo;h++)Answer(s.Pending.MsgId!=99&&h<8);
++        var crews=s.Screen.CrewAlloc;
++        Console.WriteLine($"OWNER EAST actual crew pool {crews?.Target}, needed {string.Join("/",requirements)}, pass{recruit}");
++        if(crews==null||crews.Rows.Count!=5||Enumerable.Range(0,5).Any(k=>crews.Rows[k].Capacity<requirements[k]))return;
++        int remaining=crews.Target;var plan=requirements.Select(x=>{int y=Math.Min(remaining,x);remaining-=y;return y;}).ToArray();
++        foreach(var z in crews.StepsTo(plan))Do(z);
++        Do(new ConfirmCrewAlloc());while(s.Pending.Kind==PendingKind.YesNo)Answer(s.Pending.MsgId!=99);
++        if(plan.SequenceEqual(requirements))break;
++      }
++      if(s.Pending.Screen==ScreenId.TavernMenu)Do(new SelectTavernMenu(4));
++      if(s.Pending.Screen!=ScreenId.TownSceneView||Enumerable.Range(0,5).Any(k=>ready[k].SailorCount<requirements[k]))return;
++      Do(new OpenDeck());Put(9,35);Put(8,24);Do(new DeckOp(DeckOpKind.Leave));
++      Do(new EnterFacility(3));while(s.Pending.Kind==PendingKind.YesNo)Answer(s.Pending.MsgId==54);
++      Console.WriteLine($"OWNER EAST actual Jakarta ready t{t0}->{w.WorldTick}, "+string.Join("|",ready.Select(x=>$"{x.ShipTypeId}/{x.Durability}/{x.SailorCount}/{x.CannonId}/{x.Water}/{x.Food}")));
++      if(s.Pending.Screen!=ScreenId.PierMenu)return;
++      Hop(48,"汶萊",new[]{(31880,9960),(32152,9688),(32440,9656)},maneuver:true,fromPier:true,maxTicks:2100);
++      Console.WriteLine($"OWNER EAST truth toward Brunei t{w.WorldTick}, dock{fleet.CurrentTownId}/{fleet.NavigationFlags}, {s.Pending.Screen}, actual loaded "+string.Join("|",s.Screen.NavalBattle?.Ships.Select(q=>$"{q.Side}/{q.FleetId}/{w.Fleets[q.FleetId].CommanderPersonId}")??[]));
++      if(fleet.CurrentTownId!=48||(fleet.NavigationFlags&8)!=0||s.Pending.Screen!=ScreenId.TownSceneView)return;
++      Do(new EnterFacility(3));while(s.Pending.Kind==PendingKind.YesNo)Answer(s.Pending.MsgId==54);
++      Console.WriteLine($"OWNER EAST actual Brunei E154 {s.PlayedEvents.Contains(154)} t{w.WorldTick}, no #188 {!Have(188)}");
++      if(args.Contains("--owner-east-giadin")&&s.PlayedEvents.Contains(154)&&!Have(188)){
++        if(s.Pending.Screen==ScreenId.PierMenu)Do(new SelectPierMenu(3));
++        if(s.Pending.Screen!=ScreenId.TownSceneView)return;
++        void FixAt(int port){
++          Console.WriteLine($"OWNER EAST port{port} t{w.WorldTick}, yard {(w.Towns[port].FacilityBitmask&(1<<2))!=0}, real fleet "+string.Join("|",fleet.ShipInstanceIds.Where(q=>q<100).Select(q=>$"{q}/{w.Ships[q].Durability}/{w.Ships[q].SailorCount}/{w.Ships[q].Water}/{w.Ships[q].Food}")));
++          if((w.Towns[port].FacilityBitmask&(1<<2))==0||s.Pending.Screen!=ScreenId.TownSceneView)return;
++          Do(new EnterFacility(2));while(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId is 947 or 99)Answer(s.Pending.MsgId==947);
++          if(s.Pending.Screen==ScreenId.ShipyardMenu)Do(new SelectShipyardMenu(5));
++        }
++        FixAt(48);
++        if(s.Pending.Screen!=ScreenId.TownSceneView)return;
++        Hop(81,"吉阿丁",new[]{(32440,9656),(31944,8840)},maneuver:true,maxTicks:1700);
++        Console.WriteLine($"OWNER EAST after E154 GiaDinh actual t{w.WorldTick} {fleet.CurrentTownId}/{fleet.NavigationFlags}, {s.Pending.Screen}, E27 {s.PlayedEvents.Contains(27)}, actual loaded "+string.Join("|",s.Screen.NavalBattle?.Ships.Select(q=>$"{q.Side}/{q.FleetId}/{w.Fleets[q.FleetId].CommanderPersonId}/{q.Durability}/{q.SailorCount}")??[]));
++        if(fleet.CurrentTownId!=81||(fleet.NavigationFlags&8)!=0||s.Pending.Screen!=ScreenId.TownSceneView)return;
++        FixAt(81);
++        if(s.Pending.Screen!=ScreenId.TownSceneView)return;
++        Do(new EnterFacility(1));if(s.Pending.Screen==ScreenId.TradeMenu)Do(new SelectTradeMenu(3));
++        Need(s.PlayedEvents.Contains(239)&&w.Persons[21].ForceId==w.PlayerForceId&&s.Pending.Screen==ScreenId.TownSceneView,"genuine early #21 joins via Gia Dinh E239");
++        Do(new OpenDeck());Put(7,21);Do(new DeckOp(DeckOpKind.Leave));
++        Console.WriteLine($"OWNER EAST true Charlie t{w.WorldTick} slot{w.FlagshipCabinPersonIds[7]}, E239 {s.PlayedEvents.Contains(239)}, true #188 {Have(188)}, E27 {s.PlayedEvents.Contains(27)}, flagship current {w.Ships[fleet.ShipInstanceIds[0]].Durability}");
++      var fleet4=w.Fleets[4];
++      Console.WriteLine($"OWNER EAST Saeki live fleet4 t{w.WorldTick}, x/y{fleet4.PosX}/{fleet4.PosY}, nav {fleet4.NavigationFlags}, currenttown {fleet4.CurrentTownId}, actionmode {fleet4.ActionOrderMode} target{fleet4.ActionTargetTownId}; our x/y {fleet.PosX}/{fleet.PosY}");
++      if(args.Contains("--owner-east-live-saeki")&&s.Pending.Screen==ScreenId.TownSceneView&&w.Ships[fleet.ShipInstanceIds[0]].Durability>=60){
++        Do(new EnterFacility(3));while(s.Pending.Kind==PendingKind.YesNo)Answer(s.Pending.MsgId==54);
++        if(s.Pending.Screen==ScreenId.PierMenu)LiveSaeki();
++      }
++      }
++
++      return;
++    }
+     Do(new EnterFacility(2));if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==947)Answer(false);
+     Need(s.Pending.Screen==ScreenId.ShipyardMenu,"early Jakarta has public yard");
+     Do(new SelectShipyardMenu(0));Do(new SelectShipyardBuyMenu(0));
+@@ -2893,8 +3008,11 @@
+ 
+ void LiveSaeki()
+ {
+-    Need(!s.PlayedEvents.Contains(154)&&!Have(188),"start with natural E154 unopened");
++    bool ownerEarlier=args.Contains("--owner-east-live-saeki");
++    Need(!Have(188),"start with genuine missing #188");
+     saekiActive=true;
++    if(!ownerEarlier){
++    Need(!s.PlayedEvents.Contains(154),"start with natural E154 unopened");
+     if(s.Pending.Screen==ScreenId.PierMenu)Do(new SelectPierMenu(3));
+     if(args.Contains("--arm-long"))ArmLong();
+     if(args.Contains("--escort"))HireEscort();
+@@ -2911,7 +3029,9 @@
+         Do(new EnterFacility(3));
+         while(s.Pending.Kind==PendingKind.YesNo)Answer(s.Pending.MsgId is 54 or 958 or 951 or 957);
+     }
+-    Need(s.PlayedEvents.Contains(154)&&s.Pending.Screen==ScreenId.PierMenu,"legitimate E154 in Manila");
++    }
++    Need(s.PlayedEvents.Contains(154)&&s.Pending.Screen==ScreenId.PierMenu,"legitimate E154 and real departure pier");
++    if(ownerEarlier)ships=fleet.ShipInstanceIds.Where(i=>i<100).Select(i=>w.Ships[i]).ToArray();
+     var sk=w.Fleets[4];
+     Console.WriteLine($"SAEKI ACTIVE @{w.WorldTick} player {fleet.PosX}/{fleet.PosY} enemy {sk.PosX}/{sk.PosY} dock {sk.CurrentTownId} nav {sk.NavigationFlags} order {sk.ActionOrderMode} target {sk.ActionTargetTownId}");
+     Do(new SelectPierMenu(0));Do(new SelectDepartMenu(0));
+@@ -2951,12 +3071,14 @@
+     }
+     Need(s.Pending.Screen is ScreenId.NavalBattleView or ScreenId.BoardingView or ScreenId.DuelView,"live battle opened");
+     Console.WriteLine($"LIVE BATTLE t{w.WorldTick}, E27={s.PlayedEvents.Contains(27)} "+string.Join("|",s.Screen.NavalBattle?.Ships.Select(a=>$"{a.FleetId}/{a.MobileSlot}/{a.ShipSlot}/{a.Durability}/{a.SailorCount}/{a.FineX:F1},{a.FineY:F1}/{a.Heading}/{a.CannonName}")??[]));
++    if(ownerEarlier&&(s.Screen.NavalBattle is not {} nv||!s.PlayedEvents.Contains(27)||!nv.Ships.Any(q=>q.Side==2&&q.FleetId==4)||nv.Ships.Any(q=>q.Side is 2 or 3&&q.FleetId!=4)))return;
+     int lastHP=-1,lastMy=-1,orbitSign=0;
+     for(int n=0;n<8500&&!Have(188);n++)
+     {
+         if(s.Pending.Kind==PendingKind.YesNo){Answer(false);continue;}
+         if(s.Pending.Screen==ScreenId.BootyCargoView){Do(new CancelBootyCargo());continue;}
+         if(s.Pending.Screen==ScreenId.DeckPersonnelView&&s.Screen.Panel is DeckPanel {VictoryFlash:true}){Do(new DeckOp(DeckOpKind.EventAdvance));continue;}
++        if(ownerEarlier&&s.Pending.Screen is ScreenId.BoardingView or ScreenId.DuelView)break;
+         if(s.Pending.Screen==ScreenId.BoardingView){Do(new ContinueBoarding());continue;}
+         if(s.Pending.Screen==ScreenId.DuelView){Do(new ContinueDuel());continue;}
+         if(s.Pending.Kind==PendingKind.CrewAlloc)
+@@ -2969,17 +3091,18 @@
+         if(s.Pending.Screen!=ScreenId.NavalBattleView)break;
+         var v=s.Screen.NavalBattle!;
+         var me=v.Ships.First(a=>a.FleetId==w.PlayerFleetId&&a.MobileSlot==0);
++        if(ownerEarlier&&(me.Durability<30||me.SailorCount<50))break;
+         var foe=v.Ships.FirstOrDefault(a=>a.FleetId==4&&a.Side==2&&a.MobileSlot%5==0&&a.BattleState is not (4 or 5 or 6));
+         Need(foe!=null,"battle target must be living Saeki flagship"); var e=foe!;
+         var threats=v.Ships.Where(a=>a.Side is 2 or 3 && a.Durability>0&&a.BattleState is not (4 or 5 or 6)).ToArray();
+         double range=Dist(e.FineX-me.FineX,e.FineY-me.FineY);
+         int bearing=Bearing(e.FineX-me.FineX,e.FineY-me.FineY);
+-        double targetRange=ships[0].CannonId==5?86:args.Contains("--orbit-far")?64:52;
++        double targetRange=ownerEarlier||ships[0].CannonId==5?86:args.Contains("--orbit-far")?64:52;
+         int off=range>targetRange+7?36:range<targetRange-8?105:64;
+         var near=threats.OrderBy(t=>Dist(t.FineX-me.FineX,t.FineY-me.FineY)).First();
+         if(orbitSign==0)orbitSign=Math.Abs(Signed(bearing+off-me.Heading))<=Math.Abs(Signed(bearing-off-me.Heading))?1:-1;
+         int ideal=(bearing+orbitSign*off)&255;
+-        if(Dist(near.FineX-me.FineX,near.FineY-me.FineY)<31)
++        if(Dist(near.FineX-me.FineX,near.FineY-me.FineY)<(ownerEarlier?61:31))
+             ideal=(Bearing(near.FineX-me.FineX,near.FineY-me.FineY)+128)&255;
+         int ScoreHeading(int h)
+         {
