@@ -1,0 +1,53 @@
+--- a/Program.cs
++++ b/Program.cs
+@@ -1862,6 +1862,10 @@
+               Hop(98,"鱈角",new[]{(11144,7176),(11288,6920),(12192,5388)},maneuver:true,radius:4,maxTicks:3800, arcticVillage:6, arcticServiced:id=>visited=id);
+               if(visited!=6||s.Pending.Screen!=ScreenId.OceanSceneView){Console.WriteLine($"ARCTIC stopped before confirmed Cape Cod departure {s.Pending.Screen} t{w.WorldTick}");return;}
+               Hop(98,"邱吉爾",new[]{(12200,5432),(13608,5224),(14152,4824),(14184,4744),(14184,4696),(13816,4024),(12824,3256),(11720,3000),(10936,3048),(10824,3112),(9600,3460)},maneuver:true,atSea:true,radius:4,maxTicks:6500,arcticVillage:3,arcticServiced:id=>visited=id);
++              if(args.Contains("--arctic-inuvik")&&visited==3&&s.Pending.Screen==ScreenId.OceanSceneView){
++                Need(fleet.PosX==9607&&fleet.PosY==3458&&hull.Durability==90&&hull.Water==650&&hull.Food==650&&Have(198),"actual verified Churchill departure and all supplies");
++                Hop(98,"衣奴維克",new[]{(10456,2680),(10616,2680),(10664,2712),(10808,2712),(10984,2536),(10984,2360),(10968,2296),(10952,2280),(10824,2248),(10632,2232),(10616,2216),(10552,2216),(10536,2232),(10344,2248),(9848,2184),(9656,2040),(9592,2008),(9432,2008),(9224,1784),(9160,1752),(7240,1768),(7160,1848),(7080,1848),(7064,1864),(6952,1896),(6888,1896),(6824,1944),(6584,2072),(6520,2088),(6344,2120),(5160,2184),(4872,2296),(4868,2320)},maneuver:true,atSea:true,radius:3,maxTicks:5100, arcticVillage:0, arcticServiced:id=>visited=id);
++              }
+             } finally {earlyE88SafeSail=false;earlyHavanaVacancy=false;}
+             Console.WriteLine($"ARCTIC endpoint village {visited}, t{w.WorldTick} screen{s.Pending.Screen} proof198 {Have(198)} hull {hull.Durability} w/f {hull.Water}/{hull.Food}");
+             return;
+@@ -6750,7 +6754,7 @@
+ 
+ }
+ 
+-void Hop(int id,string name,(int X,int Y)[] path,bool maneuver=false,bool fromPier=false,int radius=8,bool atSea=false,int maxTicks=2200,bool azores=false,bool karibib=false,int arcticVillage=0,Action<int>? arcticServiced=null)
++void Hop(int id,string name,(int X,int Y)[] path,bool maneuver=false,bool fromPier=false,int radius=8,bool atSea=false,int maxTicks=2200,bool azores=false,bool karibib=false,int arcticVillage=-1,Action<int>? arcticServiced=null)
+ {
+     if(!atSea)
+     {
+@@ -6779,6 +6783,8 @@
+         }
+     }
+     bool watchCape=karibib&&args.Contains("--cape-entertainer");
++    int watchX=fleet.PosX,watchY=fleet.PosY;
++    uint lastProp=w.WorldTick;
+     int idx=0;
+     for(int n=0;n<maxTicks;n++)
+     {
+@@ -7263,9 +7269,10 @@
+         var v=s.Screen.Ocean;
+         Need(v!=null&&v.Water>0&&v.Food>0,$"cannot continue to {name}, at {v?.FleetX}/{v?.FleetY}, waypoint {idx}, stores {v?.Water}/{v?.Food}");
+         var o=v!; var p=path[idx];
+-        if(arcticVillage>0){
++        if(arcticVillage>=0){
+             if(n%240==0)Console.WriteLine($"ARCTIC target{arcticVillage} t{w.WorldTick} pos{o.FleetX}/{o.FleetY} idx{idx} W/F{o.Water}/{o.Food}, fatigue{o.Fatigue}, wind{o.WindAngle}/{o.WindSpeed}");
+-            Need(Math.Min(o.Water,o.Food)>=30&&w.Ships[fleet.ShipInstanceIds[0]].Durability>=55,"Arctic per-hull food and durability reserve");
++            if(Math.Max(Math.Abs(o.FleetX-watchX),Math.Abs(o.FleetY-watchY))>=8){watchX=o.FleetX;watchY=o.FleetY;lastProp=w.WorldTick;}
++            Need(Math.Min(o.Water,o.Food)>=30&&w.Ships[fleet.ShipInstanceIds[0]].Durability>=55&&w.WorldTick-lastProp<=240,$"Arctic actual reserves or movement t{w.WorldTick}, {o.FleetX}/{o.FleetY} aiming {p.X}/{p.Y} idx {idx}, W/F{o.Water}/{o.Food}, stalled {w.WorldTick-lastProp}");
+         }
+         if(watchCape)
+         {
+@@ -7385,7 +7392,7 @@
+             }
+         }
+         if(s.Pending.Kind!=PendingKind.YesNo)continue;
+-        if(arcticVillage>0&&s.Pending.MsgId is >=70 and <=76&&s.Pending.Text?.Contains(name,StringComparison.Ordinal)==true) {
++        if(arcticVillage>=0&&s.Pending.MsgId is >=70 and <=76&&s.Pending.Text?.Contains(name,StringComparison.Ordinal)==true) {
+             Console.WriteLine($"ARCTIC real dock offer {name} t{w.WorldTick} pos {fleet.PosX}/{fleet.PosY}");
+             Yes();
+             Need(s.Pending.Screen==ScreenId.VillageMenu&&(w.VillageDiscoveredBitmask&(1u<<arcticVillage))!=0,"actual discovered named supply village menu");
