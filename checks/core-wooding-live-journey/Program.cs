@@ -1465,7 +1465,14 @@ WestHop(0,"倫敦",new[]{(20936,3992),(20472,3992),(20136,4280)}); Do(new EnterF
             Fund(71,0);
             var town=w.Towns[71]; uint start=w.WorldTick, cash=gold.TreasuryGold;
             int invest=0, wait=0; long paid=0;
-            Need(start==106880 && Five() && s.PlayedEvents.Contains(223),"same verified Cayenne prefix, five proofs + E223");
+            bool liveMonth=args.Contains("--cayenne-calendar");
+            bool ownsPort=fleet.CurrentTownId==71 && s.Pending.Screen==ScreenId.TownSceneView && town.ForceShares.Where(q=>q.ForceId==w.PlayerForceId).Sum(q=>(int)q.SharePercent)==100;
+            Need((liveMonth?ownsPort:start==106880) && Five() && s.PlayedEvents.Contains(223),"verified Cayenne prefix, five proofs + E223");
+            uint MonthEdge() {
+                var c=Uw4.Core.Time.Calendar.At(w.WorldTick);
+                return (uint)(c.DayIndex+Uw4.Core.Time.Calendar.MonthDays[c.MonthIndex]-c.DayInMonth)*48u;
+            }
+            uint edge=MonthEdge();
             void State(string label) => Console.WriteLine($"CAYENNE EARLY {label} t{w.WorldTick} NW {gold.SeaAreaInfluence[6]}, E/M {town.EconomyDev}/{town.MilitaryDev}, pools {town.EconomyInvestAccum}/{town.MilitaryInvestAccum}, investDays {invest}, lodgingDays {wait}, paid {paid}, treasury {gold.TreasuryGold}");
             void Pay(bool e,int n) {
                 if(n<=0)return;
@@ -1501,8 +1508,8 @@ WestHop(0,"倫敦",new[]{(20936,3992),(20472,3992),(20136,4280)}); Do(new EnterF
                 return Math.Min(9999,value);
             }
             State("start");
-            Pay(true,4); Pay(false,4); State("pre-month1"); WaitUntil(107952); State("month1");
-            Pay(true,6); Pay(false,8); State("pre-month2"); WaitUntil(109440); State("month2");
+            Pay(true,4); Pay(false,4); State("pre-month1"); WaitUntil(liveMonth?edge:107952); edge=MonthEdge(); State("month1");
+            Pay(true,6); Pay(false,8); State("pre-month2"); WaitUntil(liveMonth?edge:109440); edge=MonthEdge(); State("month2");
             int e=town.EconomyDev,m=town.MilitaryDev,inf=gold.SeaAreaInfluence[6];
             var last = (from a in Enumerable.Range(0,31) from b in Enumerable.Range(0,31-a)
                         let te=Convert(e,town.EconomyInvestAccum+a*20L*Math.Max(1,e/2))
@@ -1510,7 +1517,7 @@ WestHop(0,"倫敦",new[]{(20936,3992),(20472,3992),(20136,4280)}); Do(new EnterF
                         let power=inf+(te+tm-e-m)/20
                         where power>=1000 orderby a+b,power descending select (a,b,power)).First();
             Console.WriteLine($"CAYENNE EARLY final predicted with fresh pools E{last.a}/M{last.b}: {last.power}");
-            Pay(true,last.a); Pay(false,last.b); State("pre-month3"); WaitUntil(110880); State("first-threshold");
+            Pay(true,last.a); Pay(false,last.b); State("pre-month3"); WaitUntil(liveMonth?edge:110880); State("first-threshold");
             Need(Five()&&s.PlayedEvents.Contains(223)&&gold.SeaAreaInfluence[6]>=1000,"true third-month threshold with five proofs");
             Console.WriteLine($"CAYENNE EARLY SUCCESS elapsed {w.WorldTick-start}, treasury net {cash-gold.TreasuryGold}, E97 {s.PlayedEvents.Contains(97)} (not tested after leaving Cayenne)");
             if(!args.Contains("--cayenne-early-downstream"))return;
@@ -3349,7 +3356,7 @@ bool TryAfricaRetreat()
     if(!args.Contains("--fund-africa-proof")||s.Pending.Screen!=ScreenId.NavalBattleView)return false;
     if(args.Contains("--combine-east-africa"))
     {
-        if(args.Contains("--med-exit182")&&Have(182)&&!Have(193)&&s.Screen.NavalBattle!.Ships.Any(x=>x.Side is 2 or 3))Console.WriteLine($"MED LEG ACTUAL #182 t{w.WorldTick} E12 {s.PlayedEvents.Contains(12)} withdrawing at {fleet.PosX}/{fleet.PosY}"); else if(!s.Screen.NavalBattle!.Ships.Any(x=>x.FleetId<w.Fleets.Length&&w.Fleets[x.FleetId].CommanderPersonId==197))return false;
+        if(args.Contains("--porto-early-exit")&&Have(193)&&s.PlayedEvents.Contains(181)&&!s.PlayedEvents.Contains(183)&&s.Screen.NavalBattle!.Ships.Any(x=>x.Side is 2 or 3)) Console.WriteLine($"PORTO NEAR t{w.WorldTick} {fleet.PosX}/{fleet.PosY} public retreat"); else if(args.Contains("--med-exit182")&&Have(182)&&!Have(193)&&s.Screen.NavalBattle!.Ships.Any(x=>x.Side is 2 or 3))Console.WriteLine($"MED LEG ACTUAL #182 t{w.WorldTick} E12 {s.PlayedEvents.Contains(12)} withdrawing at {fleet.PosX}/{fleet.PosY}"); else if(!s.Screen.NavalBattle!.Ships.Any(x=>x.FleetId<w.Fleets.Length&&w.Fleets[x.FleetId].CommanderPersonId==197))return false;
     }
     else if(!s.PlayedEvents.Contains(124))return false;
     var start=s.Screen.NavalBattle!.Ships.First(x=>x.FleetId==w.PlayerFleetId);
@@ -7241,7 +7248,7 @@ void Hop(int id,string name,(int X,int Y)[] path,bool maneuver=false,bool fromPi
         bool turning=maneuver&&Math.Abs(Signed(heading-o.Heading))>=12;
         if(maneuver&&o.HalfSail!=turning)Do(new ToggleHalfSail(turning));
         int trim=turning?64:Math.Clamp(Signed(o.WindAngle-heading)/2,-40,40)/4*4;
-        bool cayenneTrim=(id==31&&fleet.CurrentTownId==32&&args.Contains("--canary-safe-wind"))||(saekiActive&&id==49&&args.Contains("--manila-safe-wind"))||earlyHavanaVacancy||earlySanJuanWindow||id==63&&(neutralSaintJohnStage||(args.Contains("--cayenne-fast-trim")&&Have(193)&&w.WorldTick>=110912&&!s.PlayedEvents.Contains(97)));
+        bool cayenneTrim=(id==31&&fleet.CurrentTownId==32&&args.Contains("--canary-safe-wind"))||(saekiActive&&id==49&&args.Contains("--manila-safe-wind"))||earlyHavanaVacancy||earlySanJuanWindow||id==63&&(neutralSaintJohnStage||(args.Contains("--cayenne-fast-trim")&&Have(193)&&(w.WorldTick>=110912||args.Contains("--cayenne-calendar")&&fleet.CurrentTownId==71&&gold.SeaAreaInfluence[6]>=1000)&&!s.PlayedEvents.Contains(97)));
         bool closeCapeTrim=watchCape&&!karibib&&args.Contains("--true198-cape-wind-trim")&&Have(198);
         if(!turning&&(closeCapeTrim||cayenneTrim||(fiveIndiaActive&&id is 34 or 36 or 37 or 74 or 75 or 76&&args.Contains("--india-fresh-trim"))))
         {
@@ -7334,7 +7341,7 @@ void Hop(int id,string name,(int X,int Y)[] path,bool maneuver=false,bool fromPi
                 Hop(61,name,new[]{(11336,7416),(10856,7416)},maneuver:true,atSea:true,radius:5,maxTicks:3200);
                 return;
             }
-            if(id==67&&s.PlayedEvents.Contains(181)&&!s.PlayedEvents.Contains(183)&&caribRecoveries==0)
+            if(id==67&&s.PlayedEvents.Contains(181)&&!s.PlayedEvents.Contains(183)&&caribRecoveries==0&&!args.Contains("--porto-early-exit"))
             {
                 caribRecoveries++;
                 Hop(65,"委拉克路斯",new[]{(9552,7776),(9320,7816),(9304,7832)},maneuver:true,atSea:true,maxTicks:2300);
