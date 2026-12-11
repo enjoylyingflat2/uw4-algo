@@ -1,0 +1,21 @@
+--- Program.cs
++++ Program.cs
+@@ -1107,6 +1107,18 @@
+                 Hop(67,"波多韋羅",new[]{(9320,7816),(10248,7544),(10472,7672),(11096,8936),(11112,8952)},maneuver:true,fromPier:true,maxTicks:2400);
+                 var initial23=s.Screen.NavalBattle;
+                 Console.WriteLine($"EARLY NW four ships at t{w.WorldTick}, {s.Pending.Screen} {fleet.PosX}/{fleet.PosY}, E29/E30 {s.PlayedEvents.Contains(29)}/{s.PlayedEvents.Contains(30)}, target {w.TargetOrRetreatFleetId}, underfire {w.UnderFireTownId}, first loaded "+string.Join("|",initial23?.Ships.Select(q=>$"{q.Side}/{q.FleetId}/{w.Fleets[q.FleetId].CommanderPersonId}/{q.Durability}/{q.SailorCount}/{q.FineX:F1}/{q.FineY:F1}")??[]));
++                if(args.Contains("--north-early-porto-invest")&&fleet.CurrentTownId==67&&(fleet.NavigationFlags&8)==0&&s.Pending.Screen==ScreenId.TownSceneView){
++                  FundNewWorld(67,10);
++                  WestHop(68,"馬拉開波",new[]{(11128,8936),(12088,8568),(12136,8696),(12088,8744),(12072,8760)});
++                  FundNewWorld(68,15);
++                  Console.WriteLine($"EARLY NW actual south growth t{w.WorldTick}, Porto/Maracaibo holdings {EnemyShare(67,w.PlayerForceId)}/{EnemyShare(68,w.PlayerForceId)}, NW {gold.SeaAreaInfluence[6]}, E97 {s.PlayedEvents.Contains(97)}, E29/30 {s.PlayedEvents.Contains(29)}/{s.PlayedEvents.Contains(30)}, shares {EnemyShare(67,19)}/{EnemyShare(68,19)}");
++                  if(gold.SeaAreaInfluence[6]>=1000){
++                    WestHop(67,"波多韋羅",new[]{(12088,8744),(12136,8696),(12088,8568),(11128,8936),(11112,8952)});
++                    WestHop(65,"委拉克路斯",new[]{(11096,8936),(10472,7672),(10248,7544),(9320,7816),(9304,7832)});
++                    Console.WriteLine($"EARLY NW actual E97 return t{w.WorldTick}, NW {gold.SeaAreaInfluence[6]}, E97 {s.PlayedEvents.Contains(97)}");
++                  }
++                  return;
++                }
+                 if(!args.Contains("--north-veracruz-escort-fight")||initial23==null||w.UnderFireTownId!=98||w.TargetOrRetreatFleetId!=w.PlayerFleetId||
+                     !initial23.Ships.Any(x=>x.Side==2&&x.FleetId==23)||initial23.Ships.Any(x=>x.Side is 2 or 3&&x.FleetId!=23)||initial23.Ships.Count(x=>x.Side==0)!=4)return;
+                 int roundOrbit=0,oldEvents=s.EventScans.Count;
