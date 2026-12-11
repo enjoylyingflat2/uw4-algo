@@ -1,0 +1,48 @@
+--- a/checks/core-wooding-live-journey/Program.cs
++++ b/checks/core-wooding-live-journey/Program.cs
+@@ -318,6 +318,36 @@
+     Need(Have(185)&&s.PlayedEvents.Contains(169),"Malacca gives #185");
+     Log("Malacca after E169 choices");
+     Console.WriteLine($"First SEA material #185 at t{w.WorldTick}; #168={Have(168)}, ruin14={w.RuinStates[14]}, SEA {gold.SeaAreaInfluence[4]}, cash {gold.TreasuryGold}, E154={s.PlayedEvents.Contains(154)}.");
++    if(args.Contains("--n49")){
++        void At(string tag){
++            var sk=w.Fleets[4];Console.WriteLine($"N49 {tag} t{w.WorldTick} player {fleet.PosX}/{fleet.PosY} dock {fleet.CurrentTownId} enemy {sk.PosX}/{sk.PosY} dock {sk.CurrentTownId} flags {sk.NavigationFlags} SEA {gold.SeaAreaInfluence[4]} cash {gold.TreasuryGold}");
++        }
++        Need(!args.Contains("--cash-rich")&&Have(185)&&w.WorldTick==10985&&gold.TreasuryGold==19834&&fleet.CurrentTownId==47,"true opening");
++        At("start");
++        Hop(81,"吉阿丁",new[]{(31400,9832),(31720,10024),(31880,9960),(31944,8840)},maneuver:true);
++        At("81");
++        Hop(49,"馬尼拉",new[]{(32120,8840),(33304,8392),(33416,8392)},maneuver:true);
++        At("49");
++        var p=w.Towns[49];
++        Need(fleet.CurrentTownId==49&&p.ForceShares.All(x=>x.SharePercent==0)&&p.EconomyDev==200&&p.MilitaryDev==300&&gold.TreasuryGold>=13500,"live 49 100% vacant");
++        Invest(7,new[]{(0,20)}); At("contract");
++        int Owned49()=>p.ForceShares.Where(f=>f.ForceId==w.PlayerForceId).Sum(f=>(int)f.SharePercent);
++        for(int i=0;i<5;i++){
++            bool mil=p.MilitaryDev/2<p.EconomyDev/2;
++            int count=Owned49();
++            if(i==4)Need(count==100,"full before development");
++            Do(new EnterFacility(mil?7:1));
++            if(mil)Do(new ChooseMenuItem(1));else Do(new SelectTradeMenu(1));
++            Console.WriteLine($"N49 current E={p.EconomyDev} M={p.MilitaryDev} own={count} pools {p.EconomyInvestAccum}/{p.MilitaryInvestAccum} military={mil} step {s.Pending.Step}");
++            Need(s.Pending.Kind==PendingKind.Amount&&s.Pending.Step>0&&s.Pending.Step==Math.Min(p.MilitaryDev/2,p.EconomyDev/2)&&s.Pending.MaxAmount>=s.Pending.Step*20&&gold.TreasuryGold>=s.Pending.Step*20+10000,"current legal low quote");
++            Do(new CommercialInvest(s.Pending.Step*20));while(s.Pending.Kind==PendingKind.YesNo)Answer(false);
++            if(mil)Do(new ChooseMenuItem(7));else Do(new SelectTradeMenu(3));
++            At(mil?"military":"commercial");
++        }
++        Need(p.ForceShares.Any(f=>f.ForceId==w.PlayerForceId&&f.SharePercent==100),"true Manila 100%");
++        Console.WriteLine($"N49 paid pools {p.EconomyInvestAccum}/{p.MilitaryInvestAccum} own {Owned49()} retained #185 {Have(185)} E154 {s.PlayedEvents.Contains(154)}");Log("N49 final");
++        return;
++    }
+     if(args.Contains("--fund-2k"))
+     {
+         RollGrowth(47,8);
+@@ -3418,7 +3448,7 @@
+     if(args.Contains("--fund-2k")&&s.World.WorldTick>=9130&&s.Pending.Screen==ScreenId.NavalBattleView&&!saekiActive&&!newWorldRetreatActive
+         &&!(newWorldReturning&&s.Screen.NavalBattle?.Ships.All(u=>u.FleetId==s.World.PlayerFleetId)==true))
+     {
+-        Console.WriteLine("Encounter "+string.Join(" | ",s.Screen.NavalBattle?.Ships.Select(x=>$"{x.FleetId}/{s.World.Fleets[x.FleetId].CommanderPersonId}/{x.ForceName}/{x.ShipSlot}")??[])+$"; t{s.World.WorldTick}");
++        Console.WriteLine($"N49 BLOCK t{s.World.WorldTick} player {s.World.Fleets[s.World.PlayerFleetId].PosX}/{s.World.Fleets[s.World.PlayerFleetId].PosY} enemy {s.World.Fleets[4].PosX}/{s.World.Fleets[4].PosY}");Console.WriteLine("Encounter "+string.Join(" | ",s.Screen.NavalBattle?.Ships.Select(x=>$"{x.FleetId}/{s.World.Fleets[x.FleetId].CommanderPersonId}/{x.ForceName}/{x.ShipSlot}")??[])+$"; t{s.World.WorldTick}");
+         Need(false,"stop at encounter to compare route");
+     }
+     var result=s.Submit(a);Need(result.Accepted,$"{a} {result.Reason}");
