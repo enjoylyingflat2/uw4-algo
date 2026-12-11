@@ -3791,6 +3791,83 @@ void SantoCoverOne()
                 if(EnemyShare(61,w.PlayerForceId)>0&&gold.DiplomaticStates[19]==0&&s.Pending.Screen==ScreenId.TownSceneView)Console.WriteLine($"FLEX buy61 {SqueezeEnemyAtPort(61,18,6)}");
                 Trace("Havana settled");
                 Console.WriteLine($"FLEX final cap {w.Forces[18].CapitalTownId} holdings "+string.Join(",",Enumerable.Range(0,w.Towns.Length).Where(i=>EnemyShare(i,18)>0).Select(i=>$"{i}:{EnemyShare(i,18)}"))+" active "+string.Join(",",Enumerable.Range(0,w.Fleets.Length).Where(i=>(w.Fleets[i].NavigationFlags&1)==0&&w.Fleets[i].CommanderPersonId<w.Persons.Length&&w.Persons[w.Fleets[i].CommanderPersonId].ForceId==18)));
+                if(s.Pending.Screen==ScreenId.TradeMenu)Do(new SelectTradeMenu(3));
+                if(args.Contains("--flex-floor")) LastHavana();
+                void LastHavana(){
+                    const int foe=18,havana=61;
+                    bool Berth(int k)=>fleet.CurrentTownId==k&&(fleet.NavigationFlags&8)==0&&s.Pending.Screen==ScreenId.TownSceneView;
+                    bool Keep()=>ReadyForE88()&&s.PlayedEvents.Contains(223)&&!s.PlayedEvents.Contains(88);
+                    bool Sole()=>EnemyShare(61,18)==1 && !Enumerable.Range(0,w.Towns.Length).Any(i=>i!=61&&EnemyShare(i,18)>0);
+        int Sh(int t)=>EnemyShare(t,foe);
+        bool Gone()=>w.Forces[foe].CapitalTownId==98&&!Enumerable.Range(0,w.Towns.Length).Any(t=>Sh(t)>0)
+            &&!w.Fleets.Any(f=>(f.NavigationFlags&1)==0&&f.CommanderPersonId<w.Persons.Length&&w.Persons[f.CommanderPersonId].ForceId==foe);
+        bool Night(int port){
+            if(!Berth(port)||!Keep())return false;
+            uint t=w.WorldTick;
+            Do(new EnterFacility(8));if(s.Pending.Screen!=ScreenId.InnMenu)return false;
+            Do(new SelectInnMenu(0));if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==1387)Yes();
+            if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
+            if(s.Pending.Screen==ScreenId.InnMenu)Do(new SelectInnMenu(2));
+            return w.WorldTick==t+48&&Berth(port)&&Keep();
+        }
+        Uw4.Data.SchemeSlot? PendingRumor(int town)=>w.SchemeSlots.FirstOrDefault(q=>q.Kind==8&&q.ForceA==w.PlayerForceId&&q.ForceB==foe&&q.TargetTownId==town);
+        bool Rumor(int town){
+            if(s.Pending.Screen!=ScreenId.TownSceneView||!Keep()||Sh(town)<=0||PendingRumor(town)!=null)return false;
+            Do(new EnterFacility(4));if(s.Pending.Screen!=ScreenId.TavernMenu)return false;
+            if(s.Pending.MenuOptions?.Any(q=>q.Index==3&&q.Enabled)!=true){Do(new SelectTavernMenu(4));return false;}
+            Do(new SelectTavernMenu(3));if(s.Pending.Screen!=ScreenId.PlanMenu)return false;
+            if(s.Pending.MenuOptions?.Any(q=>q.Index==8&&q.Enabled)!=true){Do(new ChooseMenuItem(10));if(s.Pending.Screen==ScreenId.TavernMenu)Do(new SelectTavernMenu(4));return false;}
+            Do(new ChooseMenuItem(8));if(s.Screen.Panel is not SelectListPanel rs||!rs.Ids.Contains(foe))return false;
+            Do(new ChooseMenuItem(Array.IndexOf(rs.Ids.ToArray(),foe)));
+            if(s.Screen.Panel is not SelectListPanel ts||!ts.Ids.Contains(town))return false;
+            Do(new ChooseMenuItem(Array.IndexOf(ts.Ids.ToArray(),town)));
+            Console.WriteLine($"AFRICA JAMAICA18 public rumor target {town} t{w.WorldTick}, {s.Pending.MsgId}: {s.Pending.Text}");
+            if(s.Pending.Kind!=PendingKind.YesNo)return false;
+            Yes();if(s.Pending.Screen==ScreenId.TavernMenu)Do(new SelectTavernMenu(4));
+            var p=PendingRumor(town);
+            Console.WriteLine($"AFRICA JAMAICA18 real order {town}, due {p?.ExpireTick}, shares {Sh(town)}, cash {gold.TreasuryGold}");
+            return p!=null;
+        }
+        bool Move(int from,int to){
+            if(from<0||to<0||w.FlagshipCabinPersonIds[from]!=21||w.FlagshipCabinPersonIds[to]!=236)return false;
+            Do(new OpenDeck());if(s.Screen.Panel is DeckPanel {Personnel:false})Do(new DeckOp(DeckOpKind.ToggleMode));
+            Do(new DeckOp(DeckOpKind.Slot,from));
+            if(s.Screen.Panel is not DeckPanel d||d.HeldPersonId!=21)return false;
+            Do(new DeckOp(DeckOpKind.Slot,to));Do(new DeckOp(DeckOpKind.Leave));
+            return w.FlagshipCabinPersonIds[to]==21;
+        }
+
+                    if(!Berth(61)||!Keep()||!Sole()||gold.DiplomaticStates[18]!=2)return;
+                    var rc=new Uw4.Core.Rules.RuleContext(w,data.Texts,null!,GameOptions.Original);
+                    int Skill()=>new Uw4.Core.Rules.AbilityRules(rc).GetRoleStat(2,8,0);
+                    int Venue(){var c=Uw4.Core.Time.Calendar.At(w.WorldTick);var town=w.Towns[havana];return (int)((town.EconomyDev+town.MilitaryDev+havana*7+47*(w.WorldTick/(48*365)+c.MonthIndex+c.DayInMonth))%600);}
+                    int nav=Array.IndexOf(w.FlagshipCabinPersonIds.ToArray(),(byte)21),office=Array.IndexOf(w.Ships[fleet.ShipInstanceIds[0]].RoomTypes.ToArray(),(byte)19);
+                    Console.WriteLine($"FLEX staff slot {office} nav21 {nav} person {(office<0?-1:w.FlagshipCabinPersonIds[office])}, skill {Skill()}, threshold {Venue()}, flags {w.Towns[61].TownFlags}");
+                    if(Skill()<150 && !Move(nav,office))return;
+                    Console.WriteLine($"FLEX after staffing {Skill()}, venue {Venue()}");
+                    if(Skill()<150||(w.Towns[61].TownFlags&4)!=0)return;
+                    for(int night=0;night<13&&Skill()<=Venue();night++)if(!Night(61)||!Sole())return;
+                    Console.WriteLine($"FLEX before order at t{w.WorldTick}, threshold {Venue()}, skill {Skill()}");
+                    if(Skill()<=Venue()||!Sole()||!Berth(61)||!Rumor(61))return;
+                    var due=PendingRumor(61)?.ExpireTick??0;
+                    for(int d=0;d<14&&w.WorldTick<=due+48&&!Gone()&&PendingRumor(61)!=null;d++)if(!Night(61))break;
+                    Trace("settlement");
+                    Console.WriteLine($"FLEX completed18 t{w.WorldTick} gone={Gone()} cap={w.Forces[18].CapitalTownId} remaining={Sh(61)}, pending={PendingRumor(61)!=null}, office={office} E223={s.PlayedEvents.Contains(223)}; "+string.Join("|",s.DialogLog.TakeLast(6).Select(x=>x.Text)));
+                    if(Gone()||!Berth(61)||!Sole()||!Keep()||gold.DiplomaticStates[18]!=2||gold.DiplomaticStates[19]!=0||w.Fleets[22].ActionTargetTownId!=64)return;
+                    if(!Move(office,nav))return;
+                    earlyHavanaVacancy=true;earlyE88SafeSail=true;
+                    try{Hop(64,"牙買加",new[]{(10840,7400),(10792,7384),(10536,7544),(10776,7768),(11336,8072),(11464,8040),(11480,8024)},maneuver:true,maxTicks:950);}
+                    finally{earlyHavanaVacancy=false;earlyE88SafeSail=false;}
+                    Trace("intercept");
+                    if(s.Pending.Screen!=ScreenId.NavalBattleView)return;
+                    var target=s.Screen.NavalBattle!.Ships.Where(x=>x.Side is 2 or 3).ToArray();
+                    Console.WriteLine($"FLEX intercept force {w.UnderFireTownId} "+string.Join("|",target.Select(x=>$"{x.FleetId}:{x.Durability}/{x.SailorCount}")));
+                    if(target.Length==0||target.Any(x=>x.FleetId!=22)||w.UnderFireTownId!=98)return;
+                    RunAfricaBattle();
+                    Trace("after intercept");
+                    Console.WriteLine($"FLEX last18 t{w.WorldTick} gone={Gone()} cap={w.Forces[18].CapitalTownId} remaining={Sh(61)} E223={s.PlayedEvents.Contains(223)}; "+string.Join("|",s.DialogLog.TakeLast(6).Select(x=>x.Text)));
+                }
+
 
             }
         }
