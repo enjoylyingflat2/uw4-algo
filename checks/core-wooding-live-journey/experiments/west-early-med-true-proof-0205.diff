@@ -1,0 +1,54 @@
+--- Program.cs
++++ Program.cs
+@@ -1396,6 +1396,51 @@
+                      Do(new SailStep(1,Heading:steer,BattleFrames:1));
+                    }
+                    Console.WriteLine($"WEST MED BATTLE outcome t{w.WorldTick} {s.Pending.Screen}, result "+string.Join("|",s.EventScans.Skip(scans).Where(x=>x.Kind==2).Select(x=>$"{x.W2}/{x.W3}"))+$", E12 {s.PlayedEvents.Contains(12)}, #182 {Have(182)}, #192/#194 {Have(192)}/{Have(194)}");
++                   if(args.Contains("--west-med-true-proof")&&s.PlayedEvents.Contains(12)&&Have(182)&&!Have(193)&&s.EventScans.Skip(scans).Any(x=>x.Kind==2&&x.W2==0&&x.W3==44)&&s.Pending.Screen==ScreenId.OceanSceneView){
++                     Log("WEST MED post-44");
++                     Console.WriteLine($"WEST MED post-fight real xyz {fleet.PosX}/{fleet.PosY}, HP "+string.Join("/",hulls.Select(q=>q.Durability)));
++                     Hop(20,"克里特",new[]{(23600,6296),(23592,6208),(23216,6160),(22936,6080),(22872,6008),(22808,6056)},maneuver:true,atSea:true,maxTicks:2600);
++                     bool actualCrete=fleet.CurrentTownId==20&&(fleet.NavigationFlags&8)==0&&s.Pending.Screen==ScreenId.TownSceneView;
++                     Console.WriteLine($"WEST MED direct Crete {actualCrete}, t{w.WorldTick}, screen {s.Pending.Screen}, coordinates {fleet.PosX}/{fleet.PosY}, loaded "+string.Join("|",s.Screen.NavalBattle?.Ships.Select(q=>$"{q.Side}/{q.FleetId}/{w.Fleets[q.FleetId].CommanderPersonId}")??[]));
++                     if(!actualCrete)return;
++                     if((w.Towns[20].FacilityBitmask&(1<<2))!=0){
++                       Do(new EnterFacility(2));while(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId is 947 or 99)Answer(s.Pending.MsgId==947);
++                       if(s.Pending.Screen==ScreenId.ShipyardMenu)Do(new SelectShipyardMenu(5));
++                     }
++                     void OpenActualMedPier(){
++                       for(int it=0;it<3&&s.Pending.Screen==ScreenId.TownSceneView;it++){
++                         Do(new EnterFacility(3));
++                         while(s.Pending.Kind==PendingKind.YesNo)Answer(s.Pending.MsgId==54);
++                         Console.WriteLine($"WEST MED pier actual port{fleet.CurrentTownId} t{w.WorldTick}, {s.Pending.Screen}, E256 {s.PlayedEvents.Contains(256)} #156 {Have(156)}");
++                       }
++                       Need(s.Pending.Screen==ScreenId.PierMenu,"real Mediterranean pier, after map transition if any");
++                     }
++                     void ContinueMed(int port,string nm,(int,int)[] path){
++                       OpenActualMedPier();
++                       Hop(port,nm,path,maneuver:true,fromPier:true,maxTicks:2600);
++                       Need(fleet.CurrentTownId==port&&(fleet.NavigationFlags&8)==0&&s.Pending.Screen==ScreenId.TownSceneView,"same-world actual "+nm);
++                     }
++                     ContinueMed(17,"西拉庫薩",new[]{(22648,5976),(22360,6008),(21704,5880)});
++                     ContinueMed(28,"突尼斯",new[]{(21736,5880),(21656,5976),(21320,5848),(21144,5880)});
++                     OpenActualMedPier();Need(s.PlayedEvents.Contains(256)&&Have(156),"real Mediterranean chart #156");
++                     Do(new SelectPierMenu(0));Do(new SelectDepartMenu(0));
++                     var pts=new[]{(21264,5880),(21288,6162),(21252,6200),(21136,6216)};
++                     for(int f=0,j=0;f<2200&&s.Pending.Screen==ScreenId.OceanSceneView;f++){
++                       var oMed=s.Screen.Ocean!;int mdx=oMed.FleetX-w.Items[193].PosX,mdy=oMed.FleetY-w.Items[193].PosY;
++                       if(mdx*mdx+mdy*mdy<=28*28){
++                         Do(new OpenExplore());Need(!Have(193)&&s.AnswerYesNo(true).Accepted,"public Mediterranean chart search begins without #193");
++                         int medFound=-1;for(int z=0;z<150&&s.Pending.Kind==PendingKind.EventDialog;z++){if(s.Screen.FoundItem is {} card)medFound=card.ItemId;Need(s.Submit(new AdvanceDialog()).Accepted,"actual Mediterranean discovery dialog");}
++                         Console.WriteLine($"WEST MED actual third truth t{w.WorldTick}, medFound{medFound}, proof #192/#193/#194 {Have(192)}/{Have(193)}/{Have(194)}");
++                         Need(medFound==193&&Have(192)&&Have(193)&&Have(194),"third true proof from the same world");return;
++                       }
++                       var pt=pts[j];if(j+1<pts.Length&&Math.Abs(pt.Item1-oMed.FleetX)<8&&Math.Abs(pt.Item2-oMed.FleetY)<8)pt=pts[++j];
++                       int mH=GetH(pt.Item1-oMed.FleetX,pt.Item2-oMed.FleetY);bool turn=Math.Abs(Signed(mH-oMed.Heading))>=12;
++                       if(oMed.HalfSail!=turn)Do(new ToggleHalfSail(turn));
++                       int mTrim=turn?64:Math.Clamp(Signed(oMed.WindAngle-mH)/2,-40,40)/4*4,mSail=Signed(oMed.SailAngle);
++                       if(mTrim!=mSail)Do(new TurnSail(mSail>mTrim?-4:4));
++                       Do(new SailStep(1,Heading:mH));while(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId is 99 or >=70 and <=76)Answer(false);
++                     }
++                   }
+                    return;
+                  }
+                  if(args.Contains("--west-med-preflight")&&s.PlayedEvents.Contains(108)&&s.Pending.Screen==ScreenId.TownSceneView){
