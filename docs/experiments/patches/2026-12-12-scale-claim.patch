@@ -1,0 +1,44 @@
+--- a/checks/core-wooding-live-journey/Program.cs
++++ b/checks/core-wooding-live-journey/Program.cs
+@@ -446,6 +446,41 @@
+                 AutoHop(47,"麻六甲");freight(82,true);
+                 Need(Have(185)&&Have(167)&&Have(184)&&s.PlayedEvents.Contains(243)&&!s.PlayedEvents.Contains(154)&&fleet.CurrentTownId==47&&(fleet.NavigationFlags&8)==0&&ships[0].CargoSlots.All(z=>z.CommodityId==106),"funded postgrowth return Malacca");
+                 ShowScale("home");
++                Console.WriteLine("GUILD known "+string.Join(" ",new[]{47,48,49,50,51,52,53,80,81,82,83,84,93}.Select(id=>$"{id}:guild{(w.Towns[id].FacilityBitmask&32)!=0}/share{EnemyShare(id,w.PlayerForceId)}")));
++                if((w.Towns[47].FacilityBitmask&32)==0)return;
++                Do(new EnterFacility(5));if(s.Pending.Screen!=ScreenId.GuildMenu)return;
++                Console.WriteLine("GUILD options "+string.Join("|",s.Pending.MenuOptions!.Select(q=>$"{q.Index}:{q.Text}/{q.Enabled}")));
++                if(!s.Pending.MenuOptions!.Any(q=>q.Index==3&&q.Enabled))return;
++                Do(new SelectGuildMenu(3));if(s.Pending.Screen!=ScreenId.GuildRequestMenu)return;
++                int nreq=s.Pending.MenuOptions!.Count-1;
++                for(int iq=0;iq<nreq;iq++){
++                    Do(new ChooseMenuItem(iq));
++                    var rq=(RequestInfoPanel)s.Screen.Panel!;
++                    Console.WriteLine($"GUILD {iq} t{w.WorldTick} {rq.Info.Kind} {rq.Info.Reward} {rq.Info.Description}");
++                    var job=WorldRequests.Slots(w)[rq.Info.PoolIndex];
++                    Console.WriteLine($"OFFER issuer {job.IssuerTownId} town {job.TargetTownId} kind {job.Kind} gold {rq.Info.Reward}");
++                    if(job.Kind==5&&job.TargetTownId==44&&rq.Info.Reward>=20000&&EnemyShare(44,w.PlayerForceId)>0){
++                        Do(new ChooseMenuItem(0));if(s.Pending.Kind==PendingKind.YesNo)Yes();
++                        if(s.Pending.Screen==ScreenId.GuildMenu)Do(new SelectGuildMenu(5));
++                        Need(WorldRequests.Active(w).Kind==5,"accepted Ceylon");
++                        freight(80,false);AutoHop(80,"阿鎮");freight(44,false);
++                        Hop(44,"錫蘭",new[]{(30856,9352),(29160,9352),(28856,9384),(28856,9256)},maneuver:true);
++                        var before=gold.TreasuryGold;
++                        Do(new EnterFacility(4));if(s.Pending.Screen==ScreenId.TavernMenu)Do(new SelectTavernMenu(4));
++                        Console.WriteLine($"DEBT t{w.WorldTick} before {before} collected {gold.TreasuryGold}");
++                        Need(gold.TreasuryGold==before+140000,"Ceylon debt collected");
++                        freight(80,false);Hop(80,"阿鎮",new[]{(28856,9384),(29160,9352),(30856,9352),(30792,9400)},maneuver:true);
++                        freight(47,false);AutoHop(47,"麻六甲");freight(80,true);
++                        uint prior=gold.TreasuryGold;
++                        Do(new EnterFacility(5));
++                        if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==2878)Answer(false);
++                        Console.WriteLine($"GUILD paid t{w.WorldTick} before {prior} after {gold.TreasuryGold} net reward {(long)gold.TreasuryGold+140000-prior} SEA {gold.SeaAreaInfluence[4]} #185 {Have(185)} E154 {s.PlayedEvents.Contains(154)}");
++                        Need(WorldRequests.Active(w).IsEmpty&&gold.TreasuryGold+140000-prior==rq.Info.Reward&&Have(185)&&Have(167)&&Have(184)&&!s.PlayedEvents.Contains(154),"reward settled, documents retained");
++                        if(s.Pending.Screen==ScreenId.GuildMenu)Do(new SelectGuildMenu(5));
++                        return;
++                    }
++                    Do(new ChooseMenuItem(1));
++                }
+             }
+         }
+         return;
