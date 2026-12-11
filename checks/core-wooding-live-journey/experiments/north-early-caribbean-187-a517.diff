@@ -1,0 +1,40 @@
+--- Program.cs
++++ Program.cs
+@@ -1127,6 +1127,37 @@
+                       WestHop(61,"哈瓦那",new[]{(12280,7992),(11976,8088),(11688,7976),(11800,7736),(11224,7432),(10888,7384),(10872,7400),(10856,7416)});
+                       WestHop(65,"委拉克路斯",new[]{(10840,7400),(9464,7752),(9320,7816),(9304,7832)});
+                       Console.WriteLine($"EARLY NW fast E97 t{w.WorldTick}, NW {gold.SeaAreaInfluence[6]}, true E97 {s.PlayedEvents.Contains(97)}, stay own #192 {Have(192)}");
++                      if(args.Contains("--north-early-nw-riddles")&&s.PlayedEvents.Contains(97)&&!Have(173)&&s.Pending.Screen==ScreenId.TownSceneView){
++                        void ExactPuzzle(int evt,string? expected){
++                          Do(new EnterFacility(4));
++                          if(s.Pending.Screen==ScreenId.EventChoiceMenu){
++                            var option=s.Pending.MenuOptions!.Single(x=>x.Enabled&&x.Text==expected);
++                            Console.WriteLine($"EARLY NW real E{evt} public selects {option.Index}/{option.Text} at t{w.WorldTick}");
++                            Do(new ChooseMenuItem(option.Index));
++                          }
++                          if(s.Pending.Screen==ScreenId.TavernMenu)Do(new SelectTavernMenu(4));
++                          Need(s.PlayedEvents.Contains(evt)&&s.Pending.Screen==ScreenId.TownSceneView,$"E{evt} complete and true port scene");
++                        }
++                        ExactPuzzle(181,null);
++                        WestHop(67,"波多韋羅",new[]{(9320,7816),(10248,7544),(10472,7672),(11096,8936),(11112,8952)});
++                        ExactPuzzle(183,"山上小屋的屋簷");
++                        WestHop(63,"聖約翰",new[]{(11128,8936),(12600,7880),(12648,7912),(12664,7928)});
++                        ExactPuzzle(185,"平穩和協調");
++                        if(args.Contains("--early-nw-riddle-west-coast")){
++                          WestHop(62,"聖多明尼加",new[]{(12648,7912),(12488,7928),(12344,8040),(12296,7992),(12296,7976)});
++                          WestHop(61,"哈瓦那",new[]{(12280,7992),(11976,8088),(11688,7976),(11800,7736),(11224,7432),(10888,7384),(10872,7400),(10856,7416)});
++                          Hop(65,"委拉克路斯",new[]{(10840,7400),(9464,7752),(9320,7816),(9304,7832)},maneuver:true,maxTicks:2400);
++                          bool actualVera=fleet.CurrentTownId==65&&(fleet.NavigationFlags&8)==0&&s.Pending.Screen==ScreenId.TownSceneView;
++                          Console.WriteLine($"EARLY NW RIDDLE COAST real Veracruz {actualVera} t{w.WorldTick}, E29/E30 {s.PlayedEvents.Contains(29)}/{s.PlayedEvents.Contains(30)}, pos {fleet.PosX}/{fleet.PosY}, screen {s.Pending.Screen}, loaded "+string.Join("|",s.Screen.NavalBattle?.Ships.Select(q=>$"{q.Side}/{q.FleetId}/{w.Fleets[q.FleetId].CommanderPersonId}")??[]));
++                          if(!actualVera)return;
++                        }else WestHop(65,"委拉克路斯",new[]{(12648,7912),(11896,7704),(11640,7848),(11176,7800),(10088,7528),(9320,7816),(9304,7832)});
++                        ExactPuzzle(187,"朋友");
++                        Need(Have(173)&&!s.PlayedEvents.Contains(188),"earned #173 directly, no E188 detour");
++                        Do(new EnterFacility(11));
++                        Console.WriteLine($"EARLY NW actual t{w.WorldTick}, E121 {s.PlayedEvents.Contains(121)}, E187 {s.PlayedEvents.Contains(187)}, #173/#187 {Have(173)}/{Have(187)}, NW {gold.SeaAreaInfluence[6]}, E29/E30 {s.PlayedEvents.Contains(29)}/{s.PlayedEvents.Contains(30)}, two factions {gold.DiplomaticStates[18]}/{gold.DiplomaticStates[19]}");
++                        Need(Have(187)&&s.PlayedEvents.Contains(121)&&Have(192),"real #187 plus previous North true proof in the same world");
++                      }
++
+                     }
+                     return;
+                   }
