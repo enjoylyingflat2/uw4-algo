@@ -1,0 +1,72 @@
+--- Program.cs
++++ Program.cs
+@@ -1291,6 +1291,60 @@
+                  }
+                  if(s.Pending.Screen!=ScreenId.TownSceneView&&s.Pending.Kind==PendingKind.Action)Do(new LeaveFacility());
+                  Console.WriteLine($"WEST FIRST MED actual Alexandria t{w.WorldTick} dock{fleet.CurrentTownId}/{fleet.NavigationFlags}, E254/E108 {s.PlayedEvents.Contains(254)}/{s.PlayedEvents.Contains(108)}, ruin9 {w.RuinStates[9]}, #37 {w.Persons[37].ForceId==w.PlayerForceId}, #175 {Have(175)}, 192/194 {Have(192)}/{Have(194)}, need no184 {(!Have(184))}");
++                 if(args.Contains("--west-med-3hull")&&s.PlayedEvents.Contains(108)&&s.Pending.Screen==ScreenId.TownSceneView){
++                   uint t=w.WorldTick; var cash=gold.TreasuryGold;
++                   Do(new EnterFacility(2));if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==947)Answer(true);
++                   Need(s.Pending.Screen==ScreenId.ShipyardMenu,"Alexandria public shipyard");
++                   for(int i=0;i<2;i++){
++                     Do(new SelectShipyardMenu(0));Do(new SelectShipyardBuyMenu(0));
++                     var ship=s.Screen.ShipSelect!.Rows.SingleOrDefault(x=>x.Enabled&&x.ShipTypeId==6);
++                     if(ship==null){Console.WriteLine("WEST MED ARM #6 not an actual purchase choice");return;}
++                     Console.WriteLine($"WEST MED ARM stock #6 actual {ship.PriceText} t{w.WorldTick}");
++                     Do(new SelectShipSlot(ship.Index));Yes();Do(new ConfirmShipName($"亞力山卓護航{i+1}"));
++                     while(s.Pending.Kind==PendingKind.YesNo)Answer(s.Pending.MsgId!=99);
++                     if(s.Pending.Screen==ScreenId.ShipyardBuyMenu)Do(new SelectShipyardBuyMenu(2));
++                   }
++                   Do(new SelectShipyardMenu(3));
++                   for(int i=0;i<3;i++){
++                     Do(new SelectShipSlot(i));
++                     if(i==0)foreach(int slot in new[]{9,10}){
++                       for(int convert=0;convert<5&&s.Screen.Remodel!.Rooms[slot]!=8;convert++)Do(new RemodelAction(slot));
++                       Need(s.Screen.Remodel!.Rooms[slot]==8,"legally convert flagship vacant room");
++                     }
++                     Do(new OpenCannonSelect());Need(s.Screen.Remodel!.Cannons.Any(c=>c.CannonId==1),"actual Alexandria range option");
++                     Do(new SelectCannon(1));
++                     var q=s.Screen.Remodel!;
++                     Console.WriteLine($"WEST MED ARM refit {i}, real cost {q.Cost}, days {q.Days}, guns {q.Rooms.Count(r=>r==8)}");
++                     Need(q.Days<=4,"bounded prep");
++                     Do(new ConfirmRemodel());while(s.Pending.Kind==PendingKind.YesNo)Answer(s.Pending.MsgId!=99);
++                   }
++                   Do(new SelectShipSlot(-1));Do(new SelectShipyardMenu(5));
++                   var ctx=new Uw4.Core.Rules.RuleContext(w,data.Texts,null!,GameOptions.Original);
++                   var sh=new Uw4.Core.Rules.ShipRules(ctx);
++                   var hulls=fleet.ShipInstanceIds.Where(i=>i<100).Select(i=>w.Ships[i]).ToArray();
++                   Need(hulls.Length==3&&hulls.All(x=>x.CannonId==1&&x.RoomTypes.Count(r=>r==8)>=2),"three public two-gun hulls");
++                   int[] needed=hulls.Select(x=>sh.RequiredCrew(x)).ToArray();
++                   Do(new EnterFacility(4));if(s.Pending.Screen==ScreenId.TownSceneView)Do(new EnterFacility(4));
++                   Do(new SelectTavernMenu(1));while(s.Pending.Kind==PendingKind.YesNo)Answer(s.Pending.MsgId!=99);
++                   Do(new SelectTavernMenu(2));for(int i=0;i<16&&s.Pending.Kind==PendingKind.YesNo;i++)Answer(s.Pending.MsgId!=99&&i<6);
++                   var cv=s.Screen.CrewAlloc;
++                   Console.WriteLine($"WEST MED ARM actual recruit target {cv?.Target}; need {string.Join("/",needed)}; capacity {string.Join("/",cv?.Rows.Select(x=>x.Capacity)??[])}");
++                   if(cv==null||cv.Rows.Count!=3||cv.Target<needed.Sum()||Enumerable.Range(0,3).Any(i=>cv.Rows[i].Capacity<needed[i]))return;
++                   foreach(var step in cv.StepsTo(needed))Do(step);
++                   Do(new ConfirmCrewAlloc());while(s.Pending.Kind==PendingKind.YesNo)Answer(s.Pending.MsgId!=99);
++                   if(s.Pending.Screen==ScreenId.TavernMenu)Do(new SelectTavernMenu(4));
++                   Do(new OpenDeck());Do(new DeckOp(DeckOpKind.Slot,9));
++                   var rec=s.Screen.Panel as RecommendPanel;
++                   var gunner=(rec?.Candidates.ToArray()??[]).Select((x,i)=>(x,i)).Where(z=>z.x.Value>=100).OrderByDescending(z=>z.x.PersonId==14).ThenByDescending(z=>z.x.Value).FirstOrDefault();
++                   if(gunner.x==null){Console.WriteLine("WEST MED ARM no live ≥100 gunner candidate "+string.Join("|",rec?.Candidates.Select(x=>$"{x.PersonId}/{x.Value}")??[]));return;}
++                   Do(new PanelOp(PanelOpKind.Pick,gunner.i));Do(new DeckOp(DeckOpKind.Leave));
++                   Do(new EnterFacility(3));while(s.Pending.Kind==PendingKind.YesNo)Answer(s.Pending.MsgId!=99);
++                   Console.WriteLine($"WEST MED ARM prepared t{t}->{w.WorldTick}, paid {(long)cash-gold.TreasuryGold}, gunner {gunner.x.PersonId}/{gunner.x.Value}, ship "+string.Join("|",hulls.Select((q,i)=>$"{q.ShipTypeId}/HP{q.Durability}/crew{q.SailorCount}/{needed[i]}/W{q.Water}/F{q.Food}")));
++                   if(s.Pending.Screen!=ScreenId.PierMenu||w.WorldTick-t>960||hulls.Any(x=>x.Durability<65||Math.Min(x.Water,x.Food)<50*x.RoomTypes.Count(y=>y==9)))return;
++                   Hop(20,"克里特",new[]{(23448,6472),(22872,6008),(22808,6056)},maneuver:true,fromPier:true,maxTicks:1600);
++                   Console.WriteLine($"WEST MED ARM contact t{w.WorldTick}, screen{s.Pending.Screen}, dock{fleet.CurrentTownId}/{fleet.NavigationFlags} at {fleet.PosX}/{fleet.PosY}, E31 {s.PlayedEvents.Contains(31)}, #182 {Have(182)}, all loaded "+string.Join("|",s.Screen.NavalBattle?.Ships.Select(x=>$"{x.Side}/{x.FleetId}/{w.Fleets[x.FleetId].CommanderPersonId}/{x.Durability}/{x.SailorCount}")??[]));
++                   return;
++                 }
+                  if(args.Contains("--west-med-preflight")&&s.PlayedEvents.Contains(108)&&s.Pending.Screen==ScreenId.TownSceneView){
+                    var f9=w.Forces[9];var liveHull=w.Ships[fleet.ShipInstanceIds[0]];var p25=w.Towns[25];var t=w.WorldTick;
+                    Console.WriteLine($"WEST MED current target #9 capital {f9.CapitalTownId}, overlord {f9.OverlordForceId}, state {f9.DiplomaticStates[w.PlayerForceId]}, treasury {f9.TreasuryGold}; force-9 live fleets "+string.Join("|",w.Fleets.Select((f,i)=>(f,i)).Where(x=>x.f.CommanderPersonId<w.Persons.Length&&w.Persons[x.f.CommanderPersonId].ForceId==9&&(x.f.NavigationFlags&1)==0).Select(x=>$"{x.i}/{x.f.CommanderPersonId}/{x.f.PosX}/{x.f.PosY}/{x.f.ActionTargetTownId}/{x.f.ActionOrderMode}/{string.Join(",",x.f.ShipInstanceIds.Where(q=>q<100).Select(q=>$"{w.Ships[q].ShipTypeId}:{w.Ships[q].Durability}:{w.Ships[q].SailorCount}"))}")));
+@@ -3325,7 +3379,7 @@
+     Do(new SelectShipyardMenu(3));Do(new SelectShipSlot(0));
+     foreach(int slot in new[]{9,10,11,18})
+     {
+-        for(int n=0;n<5&&s.Screen.Remodel!.Rooms[slot]!=8;n++)Do(new RemodelAction(slot));
++        for(int convert=0;convert<5&&s.Screen.Remodel!.Rooms[slot]!=8;convert++)Do(new RemodelAction(slot));
+         Need(s.Screen.Remodel!.Rooms[slot]==8,"arm four broadside rooms");
+     }
+     Do(new OpenCannonSelect());
