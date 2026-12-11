@@ -1,0 +1,31 @@
+--- a/checks/core-wooding-live-journey/Program.cs
++++ b/checks/core-wooding-live-journey/Program.cs
+@@ -608,10 +608,26 @@
+                                                 else if(paid&&town.EconomyInvestAccum+town.MilitaryInvestAccum==0)stale++;
+                                                 if(gold.TreasuryGold<10000)break;
+                                             }
++                                            if(args.Contains("--terminal52")){
++                                                Need(w.WorldTick==48317&&gold.SeaAreaInfluence[4]==1795&&gold.TreasuryGold==49012,"paid prefix");
++                                                Console.WriteLine($"EAST52 Ambon share {EnemyShare(53,w.PlayerForceId)}");
++                                                freight(52,false);AutoHop(52,"德爾納特");
++                                                for(int r=0;r<34&&w.WorldTick<60317;r++){
++                                                    bool finish=gold.SeaAreaInfluence[4]>=2000||w.WorldTick>59600;
++                                                    freight(53,finish);
++                                                    ShowScale("east52-"+r);
++                                                    if(finish||gold.SeaAreaInfluence[4]>=2000||gold.TreasuryGold<14000||EnemyShare(53,w.PlayerForceId)==0)break;
++                                                    if(gold.TreasuryGold>21000)Capital(52,Math.Min((int)gold.TreasuryGold-16000,66000));
++                                                    AutoHop(53,"安勃那");
++                                                    freight(52,false);if(gold.TreasuryGold<10000)break;
++                                                    AutoHop(52,"德爾納特");
++                                                    Need(!s.PlayedEvents.Contains(154)&&Have(185),"still clear");
++                                                }
++                                            }
+                                             if(gold.SeaAreaInfluence[4]>=2000&&gold.TreasuryGold>=10000){
+-                                                Do(new EnterFacility(4));Need(s.PlayedEvents.Contains(229),"actual SEA E229");
++                                                Do(new EnterFacility(4));Need(s.PlayedEvents.Contains(229),"actual SEA E229");ShowScale("E229");
+                                                 if(s.Pending.Screen==ScreenId.TavernMenu)Do(new SelectTavernMenu(4));
+-                                                AutoHop(81,"吉阿丁");Do(new EnterFacility(11));Need(Have(178),"actual #178");
++                                                AutoHop(81,"吉阿丁");Do(new EnterFacility(11));Need(Have(178),"actual #178");ShowScale("E178");
+                                                 ClaimFirstProof();
+                                             }
+                                         }
