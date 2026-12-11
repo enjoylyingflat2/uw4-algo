@@ -1,0 +1,31 @@
+--- a/Program.cs
++++ b/Program.cs
+@@ -4932,7 +4932,27 @@
+         }
+         Fund(63,0);
+         Hop(71,"卡恩內",new[]{(12696,7936),(12744,7984),(13240,8728),(14216,9384),(14104,9384)},maneuver:true,radius:6,maxTicks:6200);
+-        if(args.Contains("--cayenne-early")) {
++        if(args.Contains("--astra-cayenne-balanced")){
++          Fund(71,0);
++          var at=w.Towns[71];int changed=0;
++          void FundExact(bool c,int n){
++            if(n<1||gold.SeaAreaInfluence[6]>=1000) return;
++            Do(new EnterFacility(c?1:7));Need(s.Pending.Screen==(c?ScreenId.TradeMenu:ScreenId.PalaceMenu),"balanced actual facility");
++            for(int j=0;j<n&&gold.SeaAreaInfluence[6]<1000;j++){
++              if(c)Do(new SelectTradeMenu(1));else Do(new ChooseMenuItem(1));
++              Need(s.Pending.Kind==PendingKind.Amount&&s.Pending.MaxAmount>0,"balanced live quote");
++              Do(new CommercialInvest(s.Pending.MaxAmount));while(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);changed++;
++            }
++            if(s.Pending.Screen==ScreenId.TradeMenu)Do(new SelectTradeMenu(3));
++            if(s.Pending.Screen==ScreenId.PalaceMenu)Do(new ChooseMenuItem(7));
++          }
++          void Scan(string stage)=>Console.WriteLine($"ASTRA BALANCED {stage} t{w.WorldTick} E/M {at.EconomyDev}/{at.MilitaryDev} pools {at.EconomyInvestAccum}/{at.MilitaryInvestAccum} NW {gold.SeaAreaInfluence[6]} paid actions {changed}");
++          Scan("first berth and ownership");
++          FundExact(true,17);FundExact(false,12);Scan("month 1");
++          FundExact(true,15);FundExact(false,16);Scan("month 2");
++          if(gold.SeaAreaInfluence[6]>=1000)Console.WriteLine($"ASTRA BALANCED improvement {81757-w.WorldTick} ticks vs baseline E97 influence local");
++        }
++        else if(args.Contains("--cayenne-early")) {
+             Fund(71,0);
+             var town=w.Towns[71]; uint start=w.WorldTick, cash=gold.TreasuryGold;
+             int invest=0, wait=0; long paid=0;
