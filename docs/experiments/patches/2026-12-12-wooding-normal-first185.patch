@@ -1,0 +1,125 @@
+--- a/checks/core-wooding-live-journey/Program.cs
++++ b/checks/core-wooding-live-journey/Program.cs
+@@ -17,6 +17,7 @@
+ var w=s.World;
+ var fleet=w.Fleets[w.PlayerFleetId];
+ var gold=w.Forces[w.PlayerForceId];
++Console.WriteLine($"Opening E37 {s.PlayedEvents.Contains(37)} t{w.WorldTick} gold {gold.TreasuryGold}");
+ if(args.Contains("--cash-rich"))
+ {
+     Console.WriteLine($"Experiment changes only current initial treasury: {gold.TreasuryGold} -> 99990000 (no seed or other state changes).");
+@@ -138,7 +139,8 @@
+ Need(s.PlayedEvents.Contains(243),"Goa E243");Log("Goa E243");
+ if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==54)Yes();
+ if(s.Pending.Screen==ScreenId.PierMenu)Do(new SelectPierMenu(3));
+-Invest(7,new[]{(0,20),(1,20),(1,16)});
++int limit=int.Parse(Environment.GetEnvironmentVariable("GOA")??"15");
++Invest(7,new[]{(0,20),(1,20),(1,limit)});
+ Hop(42,"卡利亥特",new[]{(28248,8728),(28440,8853)});
+ Invest(6,new[]{(0,20),(1,15)});
+ Need(s.PlayedEvents.Contains(100),"Calicut E100");Log("Calicut E100");
+@@ -207,7 +209,7 @@
+         Hop(50,"雅加達",new[]{(32152,9688),(31880,9960),(31960,10680)},maneuver:true);
+     }
+     GetEmptyShares(50);
+-    if(neonEast)Invest(7,new[]{(1,20),(1,20),(1,20)});
++    
+     Log("Rich SEA: Brunei and Jakarta available stakes");
+     if(args.Contains("--long-haul"))
+     {
+@@ -245,6 +247,12 @@
+                 }
+             }
+         }
++        if(gold.SeaAreaInfluence[4]<1000&&fleet.CurrentTownId==83){
++            Hop(93,"馬納多",new[]{(33096,10456),(33272,9784),(33888,9808)},maneuver:true);GetEmptyShares(93);
++            if(gold.SeaAreaInfluence[4]<1000){
++                Hop(48,"汶萊",new[]{(33496,9416),(32936,9112),(32440,9656)},maneuver:true);GetEmptyShares(48);
++            }
++        }
+         if(Try163IfReady())MughalEastMap();
+         else Console.WriteLine($"First E163 reach attempt t{w.WorldTick}: SEA {gold.SeaAreaInfluence[4]}, E154={s.PlayedEvents.Contains(154)}.");
+         return;
+@@ -2224,21 +2232,21 @@
+             }
+         }
+         if(!trueNewWorldReturn&&!args.Contains("--basra-after-six"))return;
+-        bool madrasReturn=trueNewWorldReturn&&args.Contains("--direct-e113-madras");
+-        if(madrasReturn){
+-            Need(s.Screen.Ocean!=null&&Enumerable.Range(192,7).All(Have)&&!s.PlayedEvents.Contains(113),"seven true at sea before Madras");
+-            var az=w.Fleets.FirstOrDefault(f=>f.CommanderPersonId==30&&(f.NavigationFlags&1)==0);
+-            Console.WriteLine($"INDIA DIRECT E113 departure t{w.WorldTick} {fleet.PosX}/{fleet.PosY} live Aziza {az?.PosX}/{az?.PosY}, order {az?.ActionTargetTownId}");
+-            Hop(78,"馬德拉斯",new[]{(28936,8504)},maneuver:true,atSea:true,maxTicks:1900);
+-        }
+-        else Hop(79,"馬斯利巴丹",new[]{(29160,8136)},maneuver:true,atSea:true,maxTicks:1900);
++        if(trueNewWorldReturn&&args.Contains("--santo-flex")){
++            if(s.Screen.Ocean?.Anchored==true)Do(new ToggleAnchor(false));
++            Hop(44,"錫蘭",new[]{(29400,8344),(29224,8984),(28856,9384),(28856,9256)},maneuver:true,atSea:true,maxTicks:1900);
++            Need(fleet.CurrentTownId==44&&(fleet.NavigationFlags&8)==0&&Enumerable.Range(192,7).All(Have)&&s.PlayedEvents.Contains(113)&&!s.PlayedEvents.Contains(114),"seven true proofs and natural E113 at Ceylon");
++            Console.WriteLine($"WOODING E113 VERIFIED t{w.WorldTick}, first non-Basra berth #{fleet.CurrentTownId}");
++        }else{
++        Hop(79,"馬斯利巴丹",new[]{(29160,8136)},maneuver:true,atSea:true,maxTicks:1900);
+         if(trueNewWorldReturn)
+         {
+-            Need(fleet.CurrentTownId==(madrasReturn?78:79)&&(fleet.NavigationFlags&8)==0&&Enumerable.Range(192,7).All(Have)&&s.PlayedEvents.Contains(113)&&!s.PlayedEvents.Contains(114),"seven true proofs and natural E113 at the non-Basra berth");
++            Need(fleet.CurrentTownId==79&&(fleet.NavigationFlags&8)==0&&Enumerable.Range(192,7).All(Have)&&s.PlayedEvents.Contains(113)&&!s.PlayedEvents.Contains(114),"seven true proofs and natural E113 at the non-Basra berth");
+             Console.WriteLine($"WOODING E113 VERIFIED t{w.WorldTick}, first non-Basra berth #{fleet.CurrentTownId}");
+         }
+-        if(!madrasReturn)Bridge(78,"馬德拉斯",new[]{(29160,8200),(28936,8504)});
+-        Bridge(44,"錫蘭",new[]{(28968,8728),(28728,9144),(28856,9384),(28856,9256)});
++        Bridge(78,"馬德拉斯",new[]{(29160,8200),(28936,8504)});
++        }
++        if(fleet.CurrentTownId!=44)Bridge(44,"錫蘭",new[]{(28968,8728),(28728,9144),(28856,9384),(28856,9256)});
+         if(args.Contains("--india-skip-calicut-after-map"))
+             Bridge(43,"哥亞",new[]{(28856,9384),(28456,9144),(28040,9048),(28040,8736),(28072,8552),(28232,8440),(28248,8424)});
+         else Bridge(42,"卡利亥特",new[]{(28456,9144),(28440,8853)});
+@@ -3006,7 +3014,7 @@
+                     Do(new ChooseMenuItem(Owned()==0?0:1));
+                     if(s.Pending.Kind!=PendingKind.Amount)break;
+                     int spare=100-town.ForceShares.Sum(f=>(int)f.SharePercent);
+-                    int bags=Math.Min(spare,s.Pending.MaxAmount/s.Pending.Step);
++                int bags=Math.Min(spare,s.Pending.MaxAmount/s.Pending.Step);
+                     publicCost+=bags*s.Pending.Step;Do(new CommercialInvest(bags*s.Pending.Step));
+                     if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
+                     if(bags==0 || town.ForceShares.Sum(f=>(int)f.SharePercent)>=100)break;
+@@ -3210,16 +3218,19 @@
+ 
+ void GetEmptyShares(int id)
+ {
++    int cap=id switch {50=>int.Parse(Environment.GetEnvironmentVariable("JAK")??"5"),51=>int.Parse(Environment.GetEnvironmentVariable("PAL")??"2"),_=>100};
++    if(cap<=0)return;
+     int spare=100-w.Towns[id].ForceShares.Sum(f=>(int)f.SharePercent);
+     int start=gold.SeaAreaInfluence[4];uint paid=gold.TreasuryGold, t=w.WorldTick;
+     if(id<=10&&args.Contains("--north-after-three")&&spare<=0)return;
+     Do(new EnterFacility((args.Contains("--north-map")||id<=10&&args.Contains("--north-after-three")) ? ((w.Towns[id].FacilityBitmask & (1<<6))!=0?6:7) : (id is 52 or 54 or 57?6:7)));
+     Need(s.Pending.Screen==ScreenId.PalaceMenu,"governor for real share buy");
+-    for(int j=0;j<5&&spare>0;j++)
++    for(int j=0;j<5&&cap>0&&spare>0;j++)
+     {
+         Do(new ChooseMenuItem(j==0?0:1));
++        Console.WriteLine($"FUNDCHECK town{id} t{w.WorldTick} attempt{j} cash {gold.TreasuryGold} free {spare} step {s.Pending.Step} max {s.Pending.MaxAmount} panel {s.Pending.Kind} msg {s.DialogLog.LastOrDefault()?.Text}");
+         Need(s.Pending.Kind==PendingKind.Amount&&s.Pending.Step>0,"offer for real share buy");
+-        int bags=Math.Min(spare,s.Pending.MaxAmount/s.Pending.Step);
++        int bags=Math.Min(cap,Math.Min(spare,Math.Min(s.Pending.MaxAmount/s.Pending.Step,Math.Max(0,((int)gold.TreasuryGold-3000)/s.Pending.Step)))); cap-=bags;
+         if(bags==0){Do(new CommercialInvest(0));break;}
+         Do(new CommercialInvest(bags*s.Pending.Step));
+         if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
+@@ -3430,7 +3441,9 @@
+         Do(new ChooseMenuItem(menu));
+         int cost=s.Pending.Step*bags;
+         Need(s.Pending.Kind==PendingKind.Amount&&cost>0&&cost<=s.Pending.MaxAmount&&gold.TreasuryGold>=cost,"live investment quote");
++        Console.WriteLine($"LIVE {fleet.CurrentTownId} t{w.WorldTick} {menu}x{bags} cost {cost} gold {gold.TreasuryGold} area {string.Join(",",gold.SeaAreaInfluence)}");
+         Do(new CommercialInvest(cost));
++        Console.WriteLine($"POST {fleet.CurrentTownId} t{w.WorldTick} {menu}x{bags} cost {cost} gold {gold.TreasuryGold} area {string.Join(",",gold.SeaAreaInfluence)}");
+         if(s.Pending.MsgId==99&&s.Pending.Kind==PendingKind.YesNo)Answer(false);
+     }
+     Do(new ChooseMenuItem(7));
+@@ -7685,7 +7698,7 @@
+         bool turning=maneuver&&Math.Abs(Signed(heading-o.Heading))>=12;
+         if(maneuver&&o.HalfSail!=turning)Do(new ToggleHalfSail(turning));
+         int trim=turning?64:Math.Clamp(Signed(o.WindAngle-heading)/2,-40,40)/4*4;
+-        bool cayenneTrim=(id==78&&atSea&&Have(195)&&args.Contains("--direct-e113-madras")&&!s.PlayedEvents.Contains(113))||(id==31&&fleet.CurrentTownId==32&&args.Contains("--canary-safe-wind"))||(saekiActive&&id==49&&args.Contains("--manila-safe-wind"))||earlyHavanaVacancy||earlySanJuanWindow||id==63&&(neutralSaintJohnStage||(args.Contains("--cayenne-fast-trim")&&Have(193)&&(w.WorldTick>=110912||args.Contains("--cayenne-calendar")&&fleet.CurrentTownId==71&&gold.SeaAreaInfluence[6]>=1000)&&!s.PlayedEvents.Contains(97)));
++        bool cayenneTrim=(id==31&&fleet.CurrentTownId==32&&args.Contains("--canary-safe-wind"))||(saekiActive&&id==49&&args.Contains("--manila-safe-wind"))||earlyHavanaVacancy||earlySanJuanWindow||id==63&&(neutralSaintJohnStage||(args.Contains("--cayenne-fast-trim")&&Have(193)&&(w.WorldTick>=110912||args.Contains("--cayenne-calendar")&&fleet.CurrentTownId==71&&gold.SeaAreaInfluence[6]>=1000)&&!s.PlayedEvents.Contains(97)));
+         bool closeCapeTrim=watchCape&&!karibib&&args.Contains("--true198-cape-wind-trim")&&Have(198);
+         if(!turning&&(closeCapeTrim||cayenneTrim||(fiveIndiaActive&&id is 34 or 36 or 37 or 74 or 75 or 76&&args.Contains("--india-fresh-trim"))))
+         {
