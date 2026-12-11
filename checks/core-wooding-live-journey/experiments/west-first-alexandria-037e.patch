@@ -1,0 +1,41 @@
+--- a/Program.cs
++++ b/Program.cs
+@@ -1260,10 +1260,37 @@
+              var o=s.Screen.Ocean;if(o==null||Math.Min(o.Water,o.Food)<30)return;
+              int dx=o.FleetX-18408,dy=o.FleetY-8872;
+              if(dx*dx+dy*dy<=28*28){
+-                 Do(new OpenExplore());if(s.Pending.Kind!=PendingKind.YesNo)return;Yes();
++                 Do(new OpenExplore());if(s.Pending.Kind!=PendingKind.YesNo)return;
++                 Need(!Have(194)&&s.AnswerYesNo(true).Accepted,"public African proof search with #194 not held before action");
+                  int found=-1;
+                  for(int k=0;k<150&&s.Pending.Kind==PendingKind.EventDialog;k++){if(s.Screen.FoundItem is {} f)found=f.ItemId;Need(s.Submit(new AdvanceDialog()).Accepted,"actual Africa west-first discovery dialogue");}
+                  Console.WriteLine($"WEST FIRST actual Africa truth t{w.WorldTick}, found{found}, #194 {Have(194)}, #192 {Have(192)}, #184 {Have(184)}, East/SEA {Have(197)}/{Have(196)}");
++                 if(!args.Contains("--west-first-early-alexandria")||!Have(194)||!Have(192)||s.Pending.Screen!=ScreenId.OceanSceneView)return;
++                 Need(found==194,"actual #194 discovery card; preserve same West-first world");
++                 Hop(32,"綠角",new[]{(18136,8856),(18056,8376)},maneuver:true,atSea:true,maxTicks:3000);
++                 Need(fleet.CurrentTownId==32&&(fleet.NavigationFlags&8)==0&&s.Pending.Screen==ScreenId.TownSceneView,"actual Cape Verde from claimed #194");
++                 WestHop(31,"拉斯帕馬斯",new[]{(18056,7824),(17792,7560),(18056,7288),(17792,7024),(18056,6824),(18152,6824)});
++                 WestHop(13,"塞爾維亞",new[]{(19304,5976)});
++                 WestHop(12,"休達",new[]{(19248,6016),(19336,6016),(19384,6040)});
++                 void TryE253(int port){
++                   if(s.PlayedEvents.Contains(253)||fleet.CurrentTownId!=port||(w.Towns[port].FacilityBitmask&(1<<4))==0||s.Pending.Screen!=ScreenId.TownSceneView)return;
++                   Do(new EnterFacility(4));if(s.Pending.Screen==ScreenId.TavernMenu)Do(new SelectTavernMenu(4));
++                   Console.WriteLine($"WEST FIRST MED actual E253 at {port} t{w.WorldTick}: {s.PlayedEvents.Contains(253)}");
++                 }
++                 WestHop(27,"阿爾及爾",new[]{(20328,5896)});TryE253(27);
++                 WestHop(28,"突尼斯",new[]{(20456,5800),(21160,5784),(21144,5880)});TryE253(28);
++                 WestHop(17,"西拉庫薩",new[]{(21320,5848),(21656,5976),(21736,5880),(21704,5880)});
++                 WestHop(20,"克里特",new[]{(22360,6008),(22648,5976),(22808,6056)});
++                 WestHop(25,"亞力山卓",new[]{(22872,6008),(23448,6472)});TryE253(25);
++                 if(!s.PlayedEvents.Contains(253)||s.Pending.Screen!=ScreenId.TownSceneView)return;
++                 Do(new EnterFacility(9));
++                 foreach(var want in new[]{"三個全都明白","2","8","34"}){
++                   var opt=s.Pending.MenuOptions?.Where(x=>x.Enabled&&x.Text.Normalize(System.Text.NormalizationForm.FormKC).Contains(want,StringComparison.Ordinal)).ToArray();
++                   if(s.Pending.Screen!=ScreenId.EventChoiceMenu||opt?.Length!=1)return;
++                   Do(new ChooseMenuItem(opt[0].Index));
++                 }
++                 if(s.Pending.Screen!=ScreenId.TownSceneView&&s.Pending.Kind==PendingKind.Action)Do(new LeaveFacility());
++                 Console.WriteLine($"WEST FIRST MED actual Alexandria t{w.WorldTick} dock{fleet.CurrentTownId}/{fleet.NavigationFlags}, E254/E108 {s.PlayedEvents.Contains(254)}/{s.PlayedEvents.Contains(108)}, ruin9 {w.RuinStates[9]}, #37 {w.Persons[37].ForceId==w.PlayerForceId}, #175 {Have(175)}, 192/194 {Have(192)}/{Have(194)}, need no184 {(!Have(184))}");
+                  return;
+              }
+              bool nwest=o.FleetX<18420||o.FleetY<8945;
