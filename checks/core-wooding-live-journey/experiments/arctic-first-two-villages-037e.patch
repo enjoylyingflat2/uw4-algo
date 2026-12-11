@@ -1,0 +1,151 @@
+--- a/Program.cs
++++ b/Program.cs
+@@ -1766,37 +1766,10 @@
+             if(s.Pending.Screen==ScreenId.ShipyardMenu)Do(new SelectShipyardMenu(5));
+             RestoreEnergy();
+         }
+-        State(trueNewWorldReturn?$"verified #198 handoff at port #{fleet.CurrentTownId}":"Veracruz");
+-        if(s.Pending.Screen!=ScreenId.TownSceneView)
+-        {
+-            Console.WriteLine($"EAST initial screen {s.Pending.Screen} {s.Pending.Kind}");
+-        }
+-        if(!trueNewWorldReturn||fleet.CurrentTownId==65)
+-            WestHop(61,"哈瓦那",new[]{(9320,7816),(9464,7752),(10840,7400),(10856,7416)});
+-        if(!trueNewWorldReturn||fleet.CurrentTownId==61)
+-        {
+-            Service();State("Havana rested");
+-            WestHop(63,"聖約翰",new[]{(10864,7408),(10872,7400),(11448,7400),(12648,7912),(12656,7920),(12664,7928)});
+-        }
+-        RestoreEnergy();State("St John rested");
+-        Hop(11,"里斯本",new[]{(12680,7864),(12776,7752),(16816,5656),(16880,5656),(16880,5688),(16880,5656),(16936,5608),(17064,5592),(18912,5752),(19016,5752)},maneuver:true,maxTicks:14000,azores:true);
+-        State("Lisbon arrived");
+-        if(!args.Contains("--west-africa-after-lisbon"))return;
+-        Service();
+-        State("Lisbon ready for western Africa");
+-        WestHop(31,"拉斯帕馬斯",new[]{(18912,5752),(18152,6824)});
+-        State("Las Palmas");
+-        WestHop(32,"綠角",new[]{(18056,6824),(17792,7024),(18056,7288),(17792,7560),(18056,7824),(18056,8376)});
+-        State("Cape Verde");
+-        WestHop(72,"希拉雷奧湟",new[]{(18136,8856),(18488,8968)});
+-        State("Sierra Leone");
+-        WestHop(29,"聖喬治",new[]{(18488,9160),(19016,9560),(19864,9560),(20440,9304)});
+-        State("Saint George");
+-        if(!args.Contains("--east-of-cape"))return;
+-        if(args.Contains("--cape-lean"))
++        void FitLean()
+         {
+             Do(new EnterFacility(2));while(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId is 947 or 99)Answer(s.Pending.MsgId==947);
+-            Need(s.Pending.Screen==ScreenId.ShipyardMenu,"Saint George public shipyard");
++            Need(s.Pending.Screen==ScreenId.ShipyardMenu,"actual public shipyard for fitting");
+             int toSell=trueNewWorldReturn?fleet.ShipInstanceIds.Count(i=>i!=208)-1:4;
+             if(toSell>0)Do(new SelectShipyardMenu(1));
+             for(int i=0;i<toSell;i++)
+@@ -1814,7 +1787,7 @@
+             foreach(int slot in Enumerable.Range(0,ships[0].RoomTypes.Length).Where(i=>ships[0].RoomTypes[i]==8).ToArray())
+             {
+                 for(int t=0;t<10&&s.Screen.Remodel!.Rooms[slot]!=9;t++)Do(new RemodelAction(slot));
+-                Need(s.Screen.Remodel!.Rooms[slot]==9,"Saint George expedition replaces guns with provisions");
++                Need(s.Screen.Remodel!.Rooms[slot]==9,"expedition replaces guns with provisions");
+             }
+             if(args.Contains("--cape-entertainer"))
+             {
+@@ -1871,8 +1844,55 @@
+                 Console.WriteLine($"CAPE entertained departure t{w.WorldTick}, room {room}, actor {w.FlagshipCabinPersonIds[room]}, crew {ships[0].SailorCount}, stores {ships[0].RoomTypes.Count(r=>r==9)}");
+             }
+             Do(new DeckOp(DeckOpKind.Leave));
+-            State("Saint George single hull");
++            State("single-hull expedition fit");
++        }
++        State(trueNewWorldReturn?$"verified #198 handoff at port #{fleet.CurrentTownId}":"Veracruz");
++        if(args.Contains("--arctic-first-two-villages"))
++        {
++            Need(trueNewWorldReturn&&fleet.CurrentTownId==61&&(fleet.NavigationFlags&8)==0,"same-world true Havana after #198");
++            Service();FitLean();
++            var hull=w.Ships[fleet.ShipInstanceIds[0]];
++            int req=new Uw4.Core.Rules.ShipRules(new Uw4.Core.Rules.RuleContext(w,data.Texts,null!,GameOptions.Original)).RequiredCrew(hull);
++            Need(s.Pending.Screen==ScreenId.TownSceneView&&hull.SailorCount>=req&&hull.Durability>=80&&hull.RoomTypes.Count(r=>r==9)>=13,"real long-sail single hull and role coverage");
++            Console.WriteLine($"ARCTIC Havana ready t{w.WorldTick} hull {hull.Durability}, crew {hull.SailorCount}/{req}, stores {hull.RoomTypes.Count(r=>r==9)}");
++            int visited=0;
++            earlyE88SafeSail=true;
++            earlyHavanaVacancy=true;
++            try {
++              Hop(98,"鱈角",new[]{(11144,7176),(11288,6920),(12192,5388)},maneuver:true,radius:4,maxTicks:3800, arcticVillage:6, arcticServiced:id=>visited=id);
++              if(visited!=6||s.Pending.Screen!=ScreenId.OceanSceneView){Console.WriteLine($"ARCTIC stopped before confirmed Cape Cod departure {s.Pending.Screen} t{w.WorldTick}");return;}
++              Hop(98,"邱吉爾",new[]{(12200,5432),(13608,5224),(14152,4824),(14184,4744),(14184,4696),(13816,4024),(12824,3256),(11720,3000),(10936,3048),(10824,3112),(9600,3460)},maneuver:true,atSea:true,radius:4,maxTicks:6500,arcticVillage:3,arcticServiced:id=>visited=id);
++            } finally {earlyE88SafeSail=false;earlyHavanaVacancy=false;}
++            Console.WriteLine($"ARCTIC endpoint village {visited}, t{w.WorldTick} screen{s.Pending.Screen} proof198 {Have(198)} hull {hull.Durability} w/f {hull.Water}/{hull.Food}");
++            return;
+         }
++        if(s.Pending.Screen!=ScreenId.TownSceneView)
++        {
++            Console.WriteLine($"EAST initial screen {s.Pending.Screen} {s.Pending.Kind}");
++        }
++        if(!trueNewWorldReturn||fleet.CurrentTownId==65)
++            WestHop(61,"哈瓦那",new[]{(9320,7816),(9464,7752),(10840,7400),(10856,7416)});
++        if(!trueNewWorldReturn||fleet.CurrentTownId==61)
++        {
++            Service();State("Havana rested");
++            WestHop(63,"聖約翰",new[]{(10864,7408),(10872,7400),(11448,7400),(12648,7912),(12656,7920),(12664,7928)});
++        }
++        RestoreEnergy();State("St John rested");
++        Hop(11,"里斯本",new[]{(12680,7864),(12776,7752),(16816,5656),(16880,5656),(16880,5688),(16880,5656),(16936,5608),(17064,5592),(18912,5752),(19016,5752)},maneuver:true,maxTicks:14000,azores:true);
++        State("Lisbon arrived");
++        if(!args.Contains("--west-africa-after-lisbon"))return;
++        Service();
++        State("Lisbon ready for western Africa");
++        WestHop(31,"拉斯帕馬斯",new[]{(18912,5752),(18152,6824)});
++        State("Las Palmas");
++        WestHop(32,"綠角",new[]{(18056,6824),(17792,7024),(18056,7288),(17792,7560),(18056,7824),(18056,8376)});
++        State("Cape Verde");
++        WestHop(72,"希拉雷奧湟",new[]{(18136,8856),(18488,8968)});
++        State("Sierra Leone");
++        WestHop(29,"聖喬治",new[]{(18488,9160),(19016,9560),(19864,9560),(20440,9304)});
++        State("Saint George");
++        if(!args.Contains("--east-of-cape"))return;
++        if(args.Contains("--cape-lean")) FitLean();
+         WestHop(73,"聖多美",new[]{(20744,9976)});
+         State("Sao Tome");
+         WestHop(33,"盧安達",new[]{(20368,10304),(20880,11048),(21448,11064)});
+@@ -6730,7 +6750,7 @@
+ 
+ }
+ 
+-void Hop(int id,string name,(int X,int Y)[] path,bool maneuver=false,bool fromPier=false,int radius=8,bool atSea=false,int maxTicks=2200,bool azores=false,bool karibib=false)
++void Hop(int id,string name,(int X,int Y)[] path,bool maneuver=false,bool fromPier=false,int radius=8,bool atSea=false,int maxTicks=2200,bool azores=false,bool karibib=false,int arcticVillage=0,Action<int>? arcticServiced=null)
+ {
+     if(!atSea)
+     {
+@@ -7243,6 +7263,10 @@
+         var v=s.Screen.Ocean;
+         Need(v!=null&&v.Water>0&&v.Food>0,$"cannot continue to {name}, at {v?.FleetX}/{v?.FleetY}, waypoint {idx}, stores {v?.Water}/{v?.Food}");
+         var o=v!; var p=path[idx];
++        if(arcticVillage>0){
++            if(n%240==0)Console.WriteLine($"ARCTIC target{arcticVillage} t{w.WorldTick} pos{o.FleetX}/{o.FleetY} idx{idx} W/F{o.Water}/{o.Food}, fatigue{o.Fatigue}, wind{o.WindAngle}/{o.WindSpeed}");
++            Need(Math.Min(o.Water,o.Food)>=30&&w.Ships[fleet.ShipInstanceIds[0]].Durability>=55,"Arctic per-hull food and durability reserve");
++        }
+         if(watchCape)
+         {
+             int idm=fleet.MobileShipIds[0];
+@@ -7361,6 +7385,22 @@
+             }
+         }
+         if(s.Pending.Kind!=PendingKind.YesNo)continue;
++        if(arcticVillage>0&&s.Pending.MsgId is >=70 and <=76&&s.Pending.Text?.Contains(name,StringComparison.Ordinal)==true) {
++            Console.WriteLine($"ARCTIC real dock offer {name} t{w.WorldTick} pos {fleet.PosX}/{fleet.PosY}");
++            Yes();
++            Need(s.Pending.Screen==ScreenId.VillageMenu&&(w.VillageDiscoveredBitmask&(1u<<arcticVillage))!=0,"actual discovered named supply village menu");
++            var hull=w.Ships[fleet.ShipInstanceIds[0]];
++            Console.WriteLine($"ARCTIC arrival {name} t{w.WorldTick} hull {hull.Durability} crew {hull.SailorCount} W/F{hull.Water}/{hull.Food}, fatigue {fleet.Fatigue}");
++            foreach(var item in new[]{"補給","住宿","修理船","出港"}){
++                var selected=s.Pending.MenuOptions?.FirstOrDefault(x=>x.Text==item&&x.Enabled);
++                if(selected!=null)Do(new ChooseMenuItem(selected.Index));
++            }
++            int cap=hull.RoomTypes.Count(x=>x==9)*50;
++            Need(Math.Min(hull.Water,hull.Food)==cap&&s.Pending.Screen==ScreenId.OceanSceneView&&Have(198),"actual named village supplied before departure");
++            Console.WriteLine($"ARCTIC serviced {name} t{w.WorldTick} pos {fleet.PosX}/{fleet.PosY} hull {hull.Durability} W/F{hull.Water}/{hull.Food} fatigue {fleet.Fatigue}");
++            arcticServiced?.Invoke(arcticVillage);
++            return;
++        }
+         if((id==35||fiveIndiaActive&&id is 34 or 36 or 37 or 74 or 75 or 76&&args.Contains("--india-cape-bypass"))&&(args.Contains("--east-india-full")||fiveIndiaActive)&&s.Pending.Text?.Contains("卡里比布")==true)
+         {
+             Yes();
