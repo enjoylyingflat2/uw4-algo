@@ -1,0 +1,74 @@
+--- a/Program.cs
++++ b/Program.cs
+@@ -1084,8 +1084,70 @@
+             if(s.Pending.Screen==ScreenId.NavalBattleView)Console.WriteLine("WEST FIRST offshore actual fleet "+string.Join("|",s.Screen.NavalBattle?.Ships.Select(x=>$"{x.Side}/{x.FleetId}/{w.Fleets[x.FleetId].CommanderPersonId}")??[]));
+             if(fleet.CurrentTownId!=36||(fleet.NavigationFlags&8)!=0||s.Pending.Screen!=ScreenId.TownSceneView)return;
+             More(36,22);
++            Console.WriteLine($"WEST SOFALA actual E124 {s.PlayedEvents.Contains(124)} t{w.WorldTick}, region {gold.SeaAreaInfluence[2]}, #34 held {EnemyShare(34,w.PlayerForceId)}, foe12 share {EnemyShare(34,12)}, diplomacy {w.Forces[12].DiplomaticStates[w.PlayerForceId]}");
+             if(!s.PlayedEvents.Contains(124)||s.Pending.Screen!=ScreenId.TownSceneView)return;
+-            WestHop(34,"索法拉",new[]{(24584,11864),(24016,12792),(23912,12784),(23896,12744)});
++            if(args.Contains("--west-first-sofala-retreat")){
++               Hop(34,"索法拉",new[]{(24584,11864),(24016,12792),(23912,12784),(23896,12744)},maneuver:true,radius:6,maxTicks:1500);
++               bool Port()=>fleet.CurrentTownId==34&&(fleet.NavigationFlags&8)==0&&s.Pending.Screen==ScreenId.TownSceneView;
++               bool Wet(Uw4.Core.Sailing.ISeaChart ch,double x,double y){
++                 if(y<0||y>=20000)return false;
++                 int px=(int)x,py=(int)y,tx=px/16,ty=py/16;
++                 int cell=ch.CellClass(tx,ty);
++                 if(cell==0)return true;if(cell==2)return false;
++                 int cx=(px%16)<5?-1:(px%16)>=11?1:0,cy=(py%16)<5?-1:(py%16)>=11?1:0;
++                 return (cx==0||ch.CellClass(tx+cx,ty)!=2)&&(cy==0||ch.CellClass(tx,ty+cy)!=2);
++               }
++               if(!Port()){
++                 var batt=s.Screen.NavalBattle;var chart=s.Screen.Ocean?.Chart;
++                 if(s.Pending.Screen!=ScreenId.NavalBattleView||batt==null||chart==null){Console.WriteLine($"WEST SOFALA no escape target {s.Pending.Screen} t{w.WorldTick}");return;}
++                 var enemy=batt.Ships.Where(x=>x.Side==2&&x.Durability>0).ToArray();
++                 var own=batt.Ships.FirstOrDefault(x=>x.Side==0&&x.MobileSlot==0);
++                 var ship=w.Ships[fleet.ShipInstanceIds[0]];
++                 double Dist(double x,double y)=>enemy.Min(e=>Math.Sqrt((x-e.FineX)*(x-e.FineX)+(y-e.FineY)*(y-e.FineY)));
++                 Console.WriteLine($"WEST SOFALA actual battle preflight t{w.WorldTick}, at{fleet.PosX}/{fleet.PosY}, underfire{w.UnderFireTownId}, target{w.TargetOrRetreatFleetId}, supplies {ship.Water}/{ship.Food}, loaded "+string.Join("|",batt.Ships.Select(x=>$"{x.Side}/{x.FleetId}/{w.Fleets[x.FleetId].CommanderPersonId}/{x.Durability}/{x.SailorCount}/{x.FineX:F0}/{x.FineY:F0}")));
++                 if(w.UnderFireTownId!=98||w.TargetOrRetreatFleetId!=w.PlayerFleetId||batt.Ships.Any(x=>x.Side==1||x.Side==3)||enemy.Length==0||enemy.Select(x=>x.FleetId).Distinct().Count()!=1||own is not {Durability:>=60,SailorCount:>=50}||Math.Min(ship.Water,ship.Food)<100||Dist(own.FineX,own.FineY)<58)return;
++                 int rival=enemy[0].FleetId,cmd=w.Fleets[rival].CommanderPersonId;
++                 if(cmd>=197)return;
++                 int seen=s.EventScans.Count;
++                 for(int frame=0;frame<360&&s.Pending.Screen==ScreenId.NavalBattleView;frame++){
++                   if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99){Answer(false);continue;}
++                   var lv=s.Screen.NavalBattle;
++                   if(lv==null||s.Pending.Kind!=PendingKind.Action)break;
++                   var me=lv.Ships.FirstOrDefault(x=>x.Side==0&&x.MobileSlot==0);
++                   var live=lv.Ships.Where(x=>x.Side==2&&x.FleetId==rival&&x.Durability>0).ToArray();
++                   if(me is not {Durability:>=55,SailorCount:>=45}||live.Length==0||lv.Ships.Any(x=>x.Side==3||x.Side==2&&x.FleetId!=rival))break;
++                   double Gap(double x,double y)=>live.Min(e=>Math.Sqrt((x-e.FineX)*(x-e.FineX)+(y-e.FineY)*(y-e.FineY)));
++                   double now=Gap(me.FineX,me.FineY);
++                   var options=Enumerable.Range(0,32).Select(k=>8*k).Select(h0=>{
++                     double sin=Math.Sin(h0*Math.PI/128),cos=Math.Cos(h0*Math.PI/128);
++                     return (h0,gap:Gap(me.FineX+48*sin,me.FineY-48*cos),safe:Enumerable.Range(1,14).All(k=>Wet(chart,me.FineX+k*4*sin,me.FineY-k*4*cos)));
++                   }).Where(x=>x.safe&&x.gap>=now+4).ToArray();
++                   if(options.Length==0)break;
++                   int h=options.MaxBy(x=>x.gap-Math.Abs(Signed(x.h0-me.Heading))*.12).h0;
++                   if(s.Screen.Ocean is {} o){
++                     if(o.Anchored)Do(new ToggleAnchor(false));if(o.HalfSail)Do(new ToggleHalfSail(false));
++                     int trim=Math.Clamp(Signed(o.WindAngle-h)/2,-56,56)/4*4,sa=Signed(o.SailAngle);
++                     if(trim!=sa)Do(new TurnSail(sa>trim?-4:4));
++                   }
++                   if(frame%48==0)Console.WriteLine($"WEST SOFALA live escape t{w.WorldTick} frame{frame}, h{h}, gap{now:F1}, HP {me.Durability}/{me.SailorCount}");
++                   Do(new SailStep(1,Heading:h,BattleFrames:1));
++                 }
++                 Console.WriteLine($"WEST SOFALA actual escape result t{w.WorldTick} {s.Pending.Screen}, pos{fleet.PosX}/{fleet.PosY}, results "+string.Join("|",s.EventScans.Skip(seen).Where(x=>x.Kind==2).Select(x=>$"{x.W2}/{x.W3}")));
++                 if(s.Pending.Screen!=ScreenId.OceanSceneView||!s.EventScans.Skip(seen).Any(x=>x.Kind==2&&x.W2==2&&x.W3==cmd)||ship.Durability<55||ship.SailorCount<45)return;
++                 var route=new[]{(24208,12736),(24048,12832),(23912,12784),(23896,12744)};
++                 int start=-1;
++                 for(int i=route.Length-1;i>=0;i--){
++                    int dx=route[i].Item1-fleet.PosX,dy=route[i].Item2-fleet.PosY;
++                    int n=Math.Max(1,(int)Math.Ceiling(Math.Max(Math.Abs(dx),Math.Abs(dy))/4.0));
++                    if(n>140)continue;
++                    if(Enumerable.Range(1,n).All(k=>Wet(chart,fleet.PosX+dx*k/(double)n,fleet.PosY+dy*k/(double)n))){start=i;break;}
++                 }
++                 if(start<0)return;
++                 Hop(34,"索法拉",route.Skip(start).ToArray(),maneuver:true,atSea:true,radius:6,maxTicks:720);
++               }
++               Console.WriteLine($"WEST SOFALA real berth after branch {Port()} t{w.WorldTick}, {s.Pending.Screen}");
++               if(!Port())return;
++            }else WestHop(34,"索法拉",new[]{(24584,11864),(24016,12792),(23912,12784),(23896,12744)});
+           } else {
+           if(args.Contains("--west-first-cape-direct")){
+             Need(fleet.CurrentTownId==73&&(fleet.NavigationFlags&8)==0&&s.Pending.Screen==ScreenId.TownSceneView&&w.WorldTick==27389&&Have(176)&&Have(192),"same West-first coast choice from actual Sao Tome");
