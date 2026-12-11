@@ -1,0 +1,80 @@
+--- a/Program.cs
++++ b/Program.cs
+@@ -164,7 +164,76 @@
+         Console.WriteLine($"WEST FIRST actual Sofala #166 {Have(166)} cost {cash-gold.TreasuryGold} t{w.WorldTick}");
+         if(s.Pending.Screen==ScreenId.ItemSelectView)Do(new CancelItemSelect());
+         if(s.Pending.Screen==ScreenId.GuildMenu)Do(new SelectGuildMenu(5));
+-        if(Live(34)&&Have(166)){Do(new EnterFacility(9));Console.WriteLine($"WEST FIRST Sofala ruin11 discovered {(w.RuinStates[11]&1)!=0} t{w.WorldTick}");}
++        if(Live(34)&&Have(166)){
++          Do(new EnterFacility(9));Console.WriteLine($"WEST FIRST Sofala ruin11 discovered {(w.RuinStates[11]&1)!=0} t{w.WorldTick}");
++        }
++        if(args.Contains("--west-first-reach-seville")&&Have(166)&&(w.RuinStates[11]&1)!=0){
++          if(s.Pending.Screen!=ScreenId.TownSceneView)Do(new LeaveFacility());
++          if(!Live(34))return;
++          FundAfrica(34);
++          void Sail(int id,string name,(int,int)[] path,int max=4900) {
++             if(fleet.Fatigue>=35&&(w.Towns[fleet.CurrentTownId].FacilityBitmask&(1<<8))!=0){
++                Do(new EnterFacility(8));if(s.Pending.Screen==ScreenId.InnMenu){Do(new SelectInnMenu(1));Do(new SelectInnDaysMenu(1));while(s.Pending.Kind==PendingKind.YesNo)Answer(s.Pending.MsgId!=99);if(s.Pending.Screen==ScreenId.InnMenu)Do(new SelectInnMenu(2));}
++             }
++             if(s.Pending.Screen==ScreenId.TownSceneView)Hop(id,name,path,maneuver:true,maxTicks:max);
++             Console.WriteLine($"WEST FIRST Northbound actual target {id}, berth {fleet.CurrentTownId}/{fleet.NavigationFlags}, t{w.WorldTick}, screen {s.Pending.Screen}");
++          }
++          Sail(35,"開普敦",new[]{(23768,13112),(23048,13816),(22168,13912),(22088,13832)});
++          if(!Live(35))return;FundAfrica(35);
++          Sail(33,"盧安達",new[]{(21960,13832),(21424,12640),(21592,12560),(21160,11960),(21344,11080),(21448,11064)});
++          if(!Live(33))return;FundAfrica(33);
++          Sail(73,"聖多美",new[]{(20744,9976)});
++          if(!Live(73))return;FundAfrica(73);
++          if(!s.PlayedEvents.Contains(189)&&gold.SeaAreaInfluence[2]<1000&&EnemyShare(73,w.PlayerForceId)>=28)GrowProofPort(73,18);
++          if(!s.PlayedEvents.Contains(189)&&gold.SeaAreaInfluence[2]>=1000){
++             Do(new EnterFacility(3));while(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId is 54 or 99)Answer(s.Pending.MsgId==54);
++             if(s.Pending.Screen==ScreenId.PierMenu)Do(new SelectPierMenu(3));
++          }
++          Console.WriteLine($"WEST FIRST E189 {s.PlayedEvents.Contains(189)}, influence {gold.SeaAreaInfluence[2]}, t{w.WorldTick}, actual {fleet.CurrentTownId}");
++          if(!Live(73))return;
++          Sail(29,"聖喬治",new[]{(20440,9304)});
++          if(!Live(29))return;
++          if(!s.PlayedEvents.Contains(189)&&args.Contains("--west-first-invest-stops")) {
++            void Actual(string l,int id){
++              var tt=w.Towns[id];Console.WriteLine($"WEST FIRST extra investment {l} port{id} t{w.WorldTick}, Africa {gold.SeaAreaInfluence[2]}, own {EnemyShare(id,w.PlayerForceId)}, E/M {tt.EconomyDev}/{tt.MilitaryDev}, pool {tt.EconomyInvestAccum}/{tt.MilitaryInvestAccum}, shares "+string.Join("|",tt.ForceShares.Select(z=>$"{z.ForceId}:{z.SharePercent}")));
++            }
++            Actual("first",29);
++            FundAfrica(29);
++            Actual("after buying actual slots",29);
++            if(!Live(29))return;
++            Sail(72,"希拉雷奧湟",new[]{(19864,9560),(19016,9560),(18488,9160),(18488,8968)});
++            if(!Live(72))return;
++            Actual("arrival",72);
++            FundAfrica(72);
++            Actual("after buying actual slots",72);
++            if(!Live(72)||!s.PlayedEvents.Contains(189))return;
++            Sail(29,"聖喬治",new[]{(18488,9160),(19016,9560),(19864,9560),(20440,9304)});
++            if(!Live(29))return;
++          }
++          if(!s.PlayedEvents.Contains(189))return;
++          Do(new EnterFacility(5));if(s.Pending.Screen==ScreenId.GuildMenu)Do(new SelectGuildMenu(5));
++          if(s.Pending.Screen==ScreenId.TownSceneView&&!s.PlayedEvents.Contains(191))Do(new EnterFacility(0));
++          foreach(var phrase in new[]{"深夜的薔薇","將薔薇整朵摘下","水牛仰望著候鳥"}) {
++             if(s.Pending.Screen!=ScreenId.EventChoiceMenu)break;
++             var opt=s.Pending.MenuOptions?.SingleOrDefault(x=>x.Enabled&&x.Text.Contains(phrase));
++             if(opt==null)return;Do(new ChooseMenuItem(opt.Index));
++          }
++          Console.WriteLine($"WEST FIRST saint george E190/E191 {s.PlayedEvents.Contains(190)}/{s.PlayedEvents.Contains(191)} t{w.WorldTick}");
++          if(!s.PlayedEvents.Contains(190)||!s.PlayedEvents.Contains(191))return;
++          if(s.Pending.Screen==ScreenId.PlazaMenu)Do(new LeaveFacility());
++          Sail(72,"希拉雷奧湟",new[]{(19864,9560),(19016,9560),(18488,9160),(18488,8968)});
++          if(!Live(72))return;
++          Sail(32,"綠角",new[]{(18136,8856),(18056,8376)});if(!Live(32))return;
++          Sail(31,"拉斯帕馬斯",new[]{(18056,7824),(17792,7560),(18056,7288),(17792,7024),(18056,6824),(18152,6824)});if(!Live(31))return;
++          Sail(13,"塞爾維亞",new[]{(19304,5976)});if(!Live(13))return;
++          Do(new EnterFacility(1));if(s.Pending.Screen==ScreenId.TradeMenu)Do(new SelectTradeMenu(3));
++          if(!s.PlayedEvents.Contains(192))return;
++          Do(new EnterFacility(3));while(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId is 54 or 99)Answer(s.Pending.MsgId==54);
++          if(s.Pending.Screen==ScreenId.PierMenu)Do(new SelectPierMenu(3));
++          if(!s.PlayedEvents.Contains(193)&&s.Pending.Screen==ScreenId.TownSceneView){Do(new EnterFacility(4));if(s.Pending.Screen==ScreenId.TavernMenu)Do(new SelectTavernMenu(4));}
++          if(s.Pending.Screen==ScreenId.TownSceneView){Do(new EnterFacility(1));if(s.Pending.Screen==ScreenId.TradeMenu)Do(new SelectTradeMenu(3));}
++          Console.WriteLine($"WEST FIRST Seville actual mask E195 {s.PlayedEvents.Contains(195)} t{w.WorldTick}, has184 {Have(184)}, East/SEA {Have(197)}/{Have(196)}");
++        }
+     }finally{earlyE88SafeSail=false;earlyHavanaVacancy=false;}
+     return;
+ }
