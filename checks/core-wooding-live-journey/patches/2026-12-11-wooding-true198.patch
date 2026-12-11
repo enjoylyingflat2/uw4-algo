@@ -1,0 +1,286 @@
+--- a/Program.cs
++++ b/Program.cs
+@@ -4309,6 +4309,40 @@
+                                                            if(args.Contains("--last66-send-capital-rumor")&&lastOwned.SequenceEqual(new[]{65})){
+                                                                if(s.Pending.Screen==ScreenId.TradeMenu)Do(new SelectTradeMenu(3));
+                                                                if(!Real(66))return false;
++                                                               if(args.Contains("--last66-hold-and-plan")){
++                                                                   bool aSent=false;
++                                                                   for(int cycle=0;cycle<60 && Real(66) && w.Forces[19].CapitalTownId!=98;cycle++){
++                                                                       if(EnemyShare(66,19)>0){
++                                                                           var rec=SqueezeEnemyAtPort(66,19,4);
++                                                                           Console.WriteLine($"LIVE Merida after counterattack t{w.WorldTick} {rec}");
++                                                                           if(s.Pending.Screen==ScreenId.TradeMenu)Do(new SelectTradeMenu(3));
++                                                                       }
++                                                                       bool noPlans=!w.SchemeSlots.Any(q=>q.ForceA==w.PlayerForceId&&q.ForceB==19&&q.Kind==8&&q.TargetTownId==65);
++                                                                       if(Real(66)&&EnemyShare(66,19)==0&&noPlans&&EnemyShare(65,19)>0){
++                                                                           if(FiveSantoRumor(66,65,8,19))aSent=true;
++                                                                       }
++                                                                       if(s.Pending.Screen!=ScreenId.TownSceneView||w.Forces[19].CapitalTownId==98)break;
++                                                                       Do(new EnterFacility(7));
++                                                                       if(s.Pending.Screen!=ScreenId.PalaceMenu)break;
++                                                                       if(s.Pending.MenuOptions?.Any(q=>q.Index==1&&q.Enabled)==true){
++                                                                           Do(new ChooseMenuItem(1));
++                                                                           if(s.Pending.Kind==PendingKind.Amount&&s.Pending.MaxAmount>0)Do(new CommercialInvest(s.Pending.MaxAmount));
++                                                                           while(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
++                                                                       }
++                                                                       if(s.Pending.Screen==ScreenId.PalaceMenu)Do(new ChooseMenuItem(7));
++                                                                       while(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
++                                                                       
++                                                                       Console.WriteLine($"LIVE hold/plan day {cycle}, t{w.WorldTick} sent {aSent}, #65 {EnemyShare(65,19)} #66 {EnemyShare(66,19)} M{w.Towns[66].MilitaryDev}/{w.Towns[66].MilitaryInvestAccum}, cap {w.Forces[19].CapitalTownId}, screen {s.Pending.Screen}/{s.Pending.Kind}");
++                                                                   }
++                                                                   Console.WriteLine($"LIVE Merida hold final t{w.WorldTick} cap {w.Forces[19].CapitalTownId} rivals "+string.Join("|",Enumerable.Range(0,97).Where(t=>EnemyShare(t,19)>0).Select(t=>$"{t}:{EnemyShare(t,19)}")));
++                                                                   if(args.Contains("--last66-then18")&&w.Forces[19].CapitalTownId==98&&Enumerable.Range(0,97).All(t=>EnemyShare(t,19)==0)){
++      bool ok=AfterEsquivel18();
++      if(ok&&args.Contains("--astra-modern-proof")&&Real(67)&&s.PlayedEvents.Contains(88))
++         RunNewWorldProofFromE88Berth();
++      return ok;
++   }
++                                                                   return EnemyShare(port,19)==0;
++                                                               }
+                                                                bool aimedAtCap=FiveSantoRumor(66,65,8,19);
+                                                                Console.WriteLine($"LIVE at outport zero first legal capital scheme {aimedAtCap} t{w.WorldTick}; capital {EnemyShare(65,19)}, at #66 {EnemyShare(66,19)}");
+                                                            }
+@@ -10855,9 +10889,200 @@
+     Need(w.WorldTick==t&&gold.TreasuryGold==money&&gold.DiplomaticStates[18]==2&&gold.DiplomaticStates[19]==0&&EnemyShare(62,w.PlayerForceId)==100,"reversible Santo peek no purchase/departure");
+ }
+ 
++bool AfterEsquivel18()
++{
++ bool Real(int p)=>fleet.CurrentTownId==p&&(fleet.NavigationFlags&8)==0&&s.Pending.Screen==ScreenId.TownSceneView;
++ bool Move(int to,(int,int)[] path){
++    Do(new EnterFacility(3));while(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId is 54 or 99)Answer(s.Pending.MsgId==54);
++    if(s.Pending.Screen!=ScreenId.PierMenu)return false;
++    earlyE88SafeSail=true;
++    try{Hop(to,w.TownStatics[to].Name,path,fromPier:true,maneuver:true,maxTicks:1700);}
++    catch(InvalidOperationException e){Console.WriteLine("LIVE second faction travel "+e.Message);}
++    finally{earlyE88SafeSail=false;}
++    return Real(to);
++ }
++ uint Send18(int port){
++    if(!Real(port)||(w.Towns[port].FacilityBitmask&(1<<5))==0)return 0;
++    Do(new EnterFacility(5));
++    if(s.Pending.Screen==ScreenId.GuildMenu&&s.Pending.MenuOptions?.Any(k=>k.Index==2&&k.Enabled)==true)Do(new SelectGuildMenu(2));
++    if(s.Pending.Screen==ScreenId.LetterMenu&&s.Pending.MenuOptions?.Any(k=>k.Index==4&&k.Enabled)==true){
++        Do(new ChooseMenuItem(4));
++        if(s.Pending.Screen==ScreenId.SelectForceView&&s.Screen.Panel is SelectListPanel foes&&foes.Ids.Contains(18)){
++           Do(new ChooseMenuItem(Array.IndexOf(foes.Ids.ToArray(),18)));
++           if(s.Pending.Kind==PendingKind.YesNo){Console.WriteLine("LIVE second faction letter "+s.Pending.Text);Yes();}
++        }
++    }
++    if(s.Pending.Screen==ScreenId.LetterMenu)Do(new ChooseMenuItem(6));
++    if(s.Pending.Screen==ScreenId.GuildMenu)Do(new SelectGuildMenu(5));
++    if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
++    return w.SchemeSlots.Where(q=>q.Kind==4&&q.ForceA==w.PlayerForceId&&q.ForceB==18).Select(q=>q.ExpireTick).DefaultIfEmpty().Min();
++ }
++ if(!Real(66)||gold.DiplomaticStates[18]!=0)return false;
++ uint due=Send18(66);
++ Console.WriteLine($"LIVE second faction Merida letter due {due} t{w.WorldTick}");
++ if(!Real(66))return false;
++ if(!Move(61,new[]{(10088,7592),(10160,7544),(10240,7512),(10664,7256),(10856,7240),(10840,7400),(10856,7416)}))return false;
++ if(w.Ships[fleet.ShipInstanceIds[0]].Durability<65&&(w.Towns[61].FacilityBitmask&(1<<2))!=0){
++    Do(new EnterFacility(2));while(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId is 947 or 99)Answer(s.Pending.MsgId==947);
++    if(s.Pending.Screen==ScreenId.ShipyardMenu)Do(new SelectShipyardMenu(5));
++ }
++ if(due==0)due=Send18(61);
++ Console.WriteLine($"LIVE second faction Havana actual declaration due {due} t{w.WorldTick}; enemy #19 cap {w.Forces[19].CapitalTownId}");
++ if(due==0||!Real(61))return false;
++ if(!Move(63,new[]{(10872,7416),(11400,7416),(11816,7712),(12368,7792),(12536,7904),(12664,7928)}))return false;
++ if(gold.DiplomaticStates[18]!=2){
++    Do(new EnterFacility(8));
++    for(int q=0;q<13&&gold.DiplomaticStates[18]!=2&&s.Pending.Screen==ScreenId.InnMenu;q++){
++       Do(new SelectInnMenu(0));if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==1387)Yes();
++       if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
++    }
++    if(s.Pending.Screen==ScreenId.InnMenu)Do(new SelectInnMenu(2));
++ }
++ if(!Real(63)||gold.DiplomaticStates[18]!=2)return false;
++ Console.WriteLine($"LIVE second faction #63 market {SqueezeEnemyAtPort(63,18,5)} t{w.WorldTick}");
++ Console.WriteLine("LIVE second faction all holdings "+string.Join("|",Enumerable.Range(0,97).Where(t=>EnemyShare(t,18)>0).Select(t=>$"{t}:{EnemyShare(t,18)}")));
++ if(!args.Contains("--last18-santo-havana")||EnemyShare(63,18)>0)return EnemyShare(63,18)==0;
++ if(s.Pending.Screen==ScreenId.TradeMenu)Do(new SelectTradeMenu(3));
++ bool SecureBerth(int port,(int,int)[] path,(int,int)[] close){
++   if(Move(port,path))return true;
++   if(s.Pending.Screen!=ScreenId.NavalBattleView||w.UnderFireTownId!=port||s.Screen.NavalBattle?.Ships.All(z=>z.Side is not (2 or 3))!=true)return false;
++   E88SantoSiege(port,18,2400,()=>s.Screen.NavalBattle?.Ships.FirstOrDefault(z=>z.Side==0&&z.MobileSlot==0) is {Durability:>=55,SailorCount:>=65});
++   if(s.Pending.Screen!=ScreenId.OceanSceneView||EnemyShare(port,w.PlayerForceId)==0)return false;
++   if(s.Screen.Ocean?.Anchored==true)Do(new ToggleAnchor(false));
++   earlyE88SafeSail=true;
++   try{Hop(port,w.TownStatics[port].Name,close,maneuver:true,atSea:true,maxTicks:470);}
++   catch(InvalidOperationException e){Console.WriteLine("LIVE #18 recapture berth "+e.Message);}
++   finally{earlyE88SafeSail=false;}
++   return Real(port);
++ }
++ void Military(int town,int limit,int target, bool whileEnemy){
++    int auth=(w.Towns[town].FacilityBitmask&(1<<7))!=0?7:6;
++    if((w.Towns[town].FacilityBitmask&(1<<auth))==0)return;
++    Do(new EnterFacility(auth));
++    for(int n=0;n<limit&&s.Pending.Screen==ScreenId.PalaceMenu&&(whileEnemy?EnemyShare(town,18)>target:w.Towns[town].MilitaryInvestAccum<target);n++){
++      if(s.Pending.MenuOptions?.Any(q=>q.Index==1&&q.Enabled)!=true)break;
++      Do(new ChooseMenuItem(1));
++      if(s.Pending.Kind!=PendingKind.Amount||s.Pending.MaxAmount<=0)break;
++      var amount=s.Pending.MaxAmount;
++      Do(new CommercialInvest(amount));while(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
++      Console.WriteLine($"LIVE #18 port #{town} military t{w.WorldTick} paid {amount} enemies {EnemyShare(town,18)}, M/pool {w.Towns[town].MilitaryDev}/{w.Towns[town].MilitaryInvestAccum}");
++    }
++    if(s.Pending.Screen==ScreenId.PalaceMenu)Do(new ChooseMenuItem(7));
++ }
++ if(!Real(63)||!SecureBerth(62,new[]{(12648,7928),(12528,7912),(12480,7928),(12392,8016),(12344,8016),(12296,7976)},new[]{(12296,7992),(12296,7976)}))return false;
++ Military(62,5,0,true);
++ if(!Real(62)||EnemyShare(62,18)>0)return false;
++ void Alt(string mark)=>Console.WriteLine($"ASTRA MODERN {mark} t{w.WorldTick}, pos {fleet.PosX}/{fleet.PosY}, screen {s.Pending.Screen}, #22 {w.Fleets[22].PosX}/{w.Fleets[22].PosY}, mode/target {w.Fleets[22].ActionOrderMode}/{w.Fleets[22].ActionTargetTownId}, stocks "+string.Join("|",fleet.ShipInstanceIds.Where(x=>x<100).Select(x=>$"{w.Ships[x].Water}/{w.Ships[x].Food}"))+"; all foe holdings "+string.Join("|",Enumerable.Range(0,97).Where(t=>EnemyShare(t,18)>0).Select(t=>$"{t}:{EnemyShare(t,18)}")));
++ if(args.Contains("--astra-modern-jamaica")){
++   Alt("departure Santo");
++   if(!Move(64,new[]{(12280,7992),(12184,8064),(12000,8080),(11648,8056),(11512,8056),(11480,8024)})){
++     Alt("Jamaica intercepted");
++     int scan=s.EventScans.Count;
++     if(!args.Contains("--astra-modern-turn22")||s.Pending.Screen!=ScreenId.NavalBattleView||w.UnderFireTownId!=98||s.Screen.NavalBattle?.Ships.Where(z=>z.Side is 2 or 3).All(z=>z.FleetId==22)!=true||!E88Retreat41(22))return false;
++     if(!s.EventScans.Skip(scan).Any(z=>z.Kind==2&&z.W2==2))return false;
++     Alt("verified retreat Jamaica");
++     if(s.Screen.Ocean?.Anchored==true)Do(new ToggleAnchor(false));
++     earlyE88SafeSail=true;
++     try{Hop(64,w.TownStatics[64].Name,new[]{(11648,8056),(11512,8056),(11480,8024)},maneuver:true,atSea:true,maxTicks:600);}
++     catch(InvalidOperationException e){Console.WriteLine("ASTRA MODERN after retreat re-approach "+e.Message);}
++     finally{earlyE88SafeSail=false;}
++     if(!Real(64)){Alt("Jamaica after retreat no berth");return false;}
++   }
++   Alt("true Jamaica");
++   if(args.Contains("--astra-modern-repair64")&&(w.Towns[64].FacilityBitmask&(1<<2))!=0&&w.Ships[fleet.ShipInstanceIds[0]].Durability<70){
++     Do(new EnterFacility(2));while(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId is 947 or 99)Answer(s.Pending.MsgId==947);
++     if(s.Pending.Screen==ScreenId.ShipyardMenu)Do(new SelectShipyardMenu(5));
++     if(!Real(64))return false;
++     Alt("Jamaica repaired");
++   }
++   if(EnemyShare(64,w.PlayerForceId)<=0)return false;
++   Military(64,4,0,true);Alt("market Jamaica");
++   if(!Real(64)||EnemyShare(64,18)>0)return false;
++   if(!args.Contains("--astra-modern-havana")||EnemyShare(61,18)<=1)return true;
++   if(args.Contains("--astra-modern-send-open")){
++     Console.WriteLine($"ASTRA MODERN Havana scheme {FiveSantoRumor(64,61,8,18)}");
++     if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
++     if(s.Pending.Screen==ScreenId.TavernMenu)Do(new SelectTavernMenu(4));
++     if(!Real(64))return false;
++   }
++   if(!SecureBerth(61,new[]{(11512,8056),(11648,8056),(11688,7976),(11800,7736),(11224,7432),(10888,7384),(10872,7400),(10856,7416)},new[]{(10872,7400),(10856,7416)})){Alt("Havana stopped");return false;}
++   Alt("true Havana");
++   if(EnemyShare(61,w.PlayerForceId)==0&&w.Towns[61].ForceShares.Where(z=>z.ForceId!=26).Sum(z=>(int)z.SharePercent)<100){
++     Do(new EnterFacility(7));
++     if(s.Pending.Screen==ScreenId.PalaceMenu&&s.Pending.MenuOptions?.Any(z=>z.Index==0&&z.Enabled)==true){
++       Do(new ChooseMenuItem(0));if(s.Pending.Kind==PendingKind.Amount)Do(new CommercialInvest(s.Pending.MaxAmount));
++       if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
++     }
++     if(s.Pending.Screen==ScreenId.PalaceMenu)Do(new ChooseMenuItem(7));
++   }
++   if(Real(61)&&EnemyShare(61,w.PlayerForceId)>0){
++      Console.WriteLine($"ASTRA MODERN squeeze Havana {SqueezeEnemyAtPort(61,18,6)}");
++      if(s.Pending.Screen==ScreenId.TradeMenu)Do(new SelectTradeMenu(3));
++   }
++   Alt("market Havana");
++   if(!args.Contains("--astra-modern-proof"))return Real(61)&&EnemyShare(61,18)<=3;
++   bool Gone(int f)=>w.Forces[f].CapitalTownId==98&&Enumerable.Range(0,w.Towns.Length).All(t=>EnemyShare(t,f)==0)
++            && !w.Fleets.Any(q=>(q.NavigationFlags&1)==0&&q.CommanderPersonId<w.Persons.Length&&w.Persons[q.CommanderPersonId].ForceId==f);
++   bool LastOnly()=>Enumerable.Range(0,w.Towns.Length).All(t=>t==61||EnemyShare(t,18)==0)&&EnemyShare(61,18) is >0 and <=2;
++   bool Sent8(){
++     bool ok=FiveSantoRumor(61,61,8,18);
++     if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
++     if(s.Pending.Screen==ScreenId.TavernMenu)Do(new SelectTavernMenu(4));
++     return ok;
++   }
++   if(!Real(61)||!Gone(19)||!LastOnly())return false;
++   if((w.Towns[61].FacilityBitmask&(1<<2))!=0&&fleet.ShipInstanceIds.Where(x=>x<100).Any(x=>w.Ships[x].Durability<55)){
++     Do(new EnterFacility(2));while(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId is 947 or 99)Answer(s.Pending.MsgId==947);
++     if(s.Pending.Screen==ScreenId.ShipyardMenu)Do(new SelectShipyardMenu(5));
++   }
++   bool sent=false;
++   for(int j=0;j<12&&Real(61)&&LastOnly()&&!sent;j++){
++     sent=Sent8();if(!sent&&Real(61))Military(61,1,9999999,false);
++   }
++   if(sent&&Real(61)&&LastOnly())Console.WriteLine($"ASTRA MODERN backup capital rumor {Sent8()}");
++   Alt($"capital rumor sent {sent}");
++   if(!sent||!Real(61)||!Gone(19))return false;
++   bool HarbourGuard()=>!Gone(18)&&w.Fleets.Any(q=>(q.NavigationFlags&1)==0&&q.CommanderPersonId<w.Persons.Length&&w.Persons[q.CommanderPersonId].ForceId==18&&Math.Max(Math.Abs(q.PosX-w.TownStatics[61].SeaEntryX),Math.Abs(q.PosY-w.TownStatics[61].SeaEntryY))<160);
++   if(HarbourGuard()){
++     Do(new EnterFacility(8));
++     for(int n=0;n<13&&HarbourGuard()&&s.Pending.Screen==ScreenId.InnMenu;n++){
++       if(!w.SchemeSlots.Any(q=>q.Kind==8&&q.ForceA==w.PlayerForceId&&q.ForceB==18&&q.TargetTownId==61))break;
++       Do(new SelectInnMenu(0));if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==1387)Yes();
++       if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
++     }
++     if(s.Pending.Screen==ScreenId.InnMenu)Do(new SelectInnMenu(2));
++     Alt($"capital harbor guard before departure: {HarbourGuard()}, gone {Gone(18)}/{Gone(19)}");
++     if(!Real(61)||HarbourGuard())return false;
++   }
++   if(args.Contains("--astra-modern-direct-67")){
++     if(!Move(67,new[]{(10840,7400),(10736,7416),(10664,7440),(10560,7528),(10544,7544),(10544,7584),(11120,8896),(11112,8952)})){Alt("direct hard #67 stopped");return false;}
++   }else{
++     if(!Move(64,new[]{(10872,7400),(10888,7384),(11224,7432),(11800,7736),(11688,7976),(11648,8056),(11512,8056),(11480,8024)})){Alt("via Jamaica #67 stopped");return false;}
++     if(!Move(67,new[]{(11496,8040),(11512,8056),(11416,8224),(11264,8544),(11120,8896),(11112,8952)})){Alt("from Jamaica #67 stopped");return false;}
++   }
++   if(Real(67)&&(!Gone(18)||!s.PlayedEvents.Contains(88))){
++     Do(new EnterFacility(8));
++     for(int j=0;j<13&&!Gone(18)&&s.Pending.Screen==ScreenId.InnMenu;j++){
++       if(!w.SchemeSlots.Any(q=>q.Kind==8&&q.ForceA==w.PlayerForceId&&q.ForceB==18&&q.TargetTownId==61))break;
++       Do(new SelectInnMenu(0));if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==1387)Yes();
++       if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
++     }
++     if(s.Pending.Screen==ScreenId.InnMenu)Do(new SelectInnMenu(2));
++   }
++   Alt($"terminal #67 E88 {s.PlayedEvents.Contains(88)} flag50 {(w.EventFlags[50/32]&(1u<<(50%32)))!=0} gone {Gone(18)}/{Gone(19)}");
++   return Real(67)&&Gone(18)&&Gone(19)&&s.PlayedEvents.Contains(88);
++
++ }
++ if(!SecureBerth(61,new[]{(12400,8008),(12416,7992),(12432,7944),(12432,7912),(12376,7856),(12312,7808),(12224,7776),(12152,7760),(11856,7560),(11536,7488),(11406,7452),(11334,7428),(11310,7412),(11160,7376),(11006,7340),(10942,7348),(10872,7400),(10856,7416)},new[]{(10872,7400),(10856,7416)}))return false;
++ Console.WriteLine($"LIVE #18 #61 capital market {SqueezeEnemyAtPort(61,18,6)} t{w.WorldTick}");
++ if(s.Pending.Screen==ScreenId.TradeMenu)Do(new SelectTradeMenu(3));
++ Console.WriteLine("LIVE #18 after capital preparation all holdings "+string.Join("|",Enumerable.Range(0,97).Where(t=>EnemyShare(t,18)>0).Select(t=>$"{t}:{EnemyShare(t,18)}")));
++ return Real(61)&&EnemyShare(61,18)<=3;
++}
++
+ bool FiveSantoRumor(int source=63,int target=62,int kind=8,int foe=18)
+ {
+-  if(fleet.CurrentTownId!=source||(fleet.NavigationFlags&8)!=0||s.Pending.Screen!=ScreenId.TownSceneView||(foe==18?gold.DiplomaticStates[18]!=2:!(gold.DiplomaticStates[foe]==0||kind==6&&gold.DiplomaticStates[foe]==2&&(args.Contains("--owner-b534-maracaibo-lure")||args.Contains("--capital-lure-last-defenders")&&source==65&&target==65&&foe==19)||kind==8&&foe==19&&source==65&&target==66&&gold.DiplomaticStates[19]==2&&args.Contains("--live-last-outpost-rumor")||kind==8&&foe==19&&source==68&&target==65&&gold.DiplomaticStates[19]==2&&args.Contains("--live-68-plan-capital")||kind==8&&foe==19&&source==66&&target==65&&gold.DiplomaticStates[19]==2&&args.Contains("--last66-send-capital-rumor")||kind==8&&foe==19&&source==66&&target==67&&gold.DiplomaticStates[19]==2&&args.Contains("--post-merida-south-rumor")||kind==8&&foe==19&&(source==70||source==64||source==67&&args.Contains("--capital-jamaica-porto-window"))&&target==64&&gold.DiplomaticStates[19]==2&&args.Contains("--rat-market-jamaica-next")))||foe==18&&gold.DiplomaticStates[19]!=0||!(ReadyForE88()||args.Contains("--first19-neutral-foothold")&&source==67&&target==67&&foe==19&&kind==8&&gold.DiplomaticStates[18]==0&&gold.DiplomaticStates[19]==0&&s.PlayedEvents.Contains(97)&&s.PlayedEvents.Contains(183)&&new[]{192,193,194,196,197}.All(Have)))return false;
++  if(fleet.CurrentTownId!=source||(fleet.NavigationFlags&8)!=0||s.Pending.Screen!=ScreenId.TownSceneView||(foe==18?gold.DiplomaticStates[18]!=2:!(gold.DiplomaticStates[foe]==0||kind==6&&gold.DiplomaticStates[foe]==2&&(args.Contains("--owner-b534-maracaibo-lure")||args.Contains("--capital-lure-last-defenders")&&source==65&&target==65&&foe==19)||kind==8&&foe==19&&source==65&&target==66&&gold.DiplomaticStates[19]==2&&args.Contains("--live-last-outpost-rumor")||kind==8&&foe==19&&source==68&&target==65&&gold.DiplomaticStates[19]==2&&args.Contains("--live-68-plan-capital")||kind==8&&foe==19&&source==66&&target==65&&gold.DiplomaticStates[19]==2&&args.Contains("--last66-send-capital-rumor")||kind==8&&foe==19&&source==66&&target==67&&gold.DiplomaticStates[19]==2&&args.Contains("--post-merida-south-rumor")||kind==8&&foe==19&&(source==70||source==64||source==67&&args.Contains("--capital-jamaica-porto-window"))&&target==64&&gold.DiplomaticStates[19]==2&&args.Contains("--rat-market-jamaica-next")))||foe==18&&gold.DiplomaticStates[19]!=0&&!(args.Contains("--last66-then18")&&w.Forces[19].CapitalTownId==98)||!(ReadyForE88()||args.Contains("--first19-neutral-foothold")&&source==67&&target==67&&foe==19&&kind==8&&gold.DiplomaticStates[18]==0&&gold.DiplomaticStates[19]==0&&s.PlayedEvents.Contains(97)&&s.PlayedEvents.Contains(183)&&new[]{192,193,194,196,197}.All(Have)))return false;
+   var ship=w.Ships[fleet.ShipInstanceIds[0]];int room=Array.IndexOf(ship.RoomTypes.ToArray(),(byte)19);
+   if(room<0){
+     int edit=Enumerable.Range(0,ship.RoomTypes.Length).Where(k=>ship.RoomTypes[k] is 14 or 15 or 16 or 17 or 20&&w.FlagshipCabinPersonIds[k]==236).OrderByDescending(k=>ship.RoomTypes[k]==17).ThenByDescending(k=>ship.RoomTypes[k]).FirstOrDefault(-1);
+@@ -11347,26 +11572,27 @@
+      var me=s.Screen.NavalBattle!.Ships.First(q=>q.FleetId==w.PlayerFleetId&&q.MobileSlot==0);
+      var foe=s.Screen.NavalBattle!.Ships.Where(q=>q.FleetId==foeId&&q.Side==2).ToArray();
+      bool last38=foeId==38&&args.Contains("--last70-withdraw38");
++     bool modern22=foeId==22&&args.Contains("--astra-modern-turn22");
+      bool last66North=last38&&args.Contains("--last66-north-withdraw38")&&fleet.PosX<=10330&&fleet.PosY<=7620;
+      bool scheme23=foeId==23&&args.Contains("--scheme-east-e29")&&fleet.PosX>=11000;
+      bool capital23=foeId==23&&(args.Contains("--capital-escape-nw")||scheme23);
+      bool west40=foeId==40&&args.Contains("--porto-wide-west-first");
+      var enemyFlag=foe.FirstOrDefault(v=>v.MobileSlot%5==0);
+-     if((west40||capital23||last38)&&(n%24==0||me.Durability<55||me.SailorCount<64))
++     if((west40||capital23||last38||modern22)&&(n%24==0||me.Durability<55||me.SailorCount<64))
+        Console.WriteLine($"LIVE #{foeId} escape frame {n} t{w.WorldTick}, hp {me.Durability}/{me.SailorCount}, own {me.FineX:F0}/{me.FineY:F0} h{me.Heading}, foe flagship {enemyFlag?.FineX:F0}/{enemyFlag?.FineY:F0}, axis {Math.Abs(me.FineX-(enemyFlag?.FineX??me.FineX)):F0}/{Math.Abs(me.FineY-(enemyFlag?.FineY??me.FineY)):F0}");
+-     if(me.Durability<((west40||capital23||last38)?55:65)||me.SailorCount<((west40||capital23||last38)?64:80)||foe.Length==0||west40&&n>=410||capital23&&n>=550||last38&&n>=400)break;
++     if(me.Durability<((west40||capital23||last38||modern22)?55:65)||me.SailorCount<((west40||capital23||last38||modern22)?64:80)||foe.Length==0||west40&&n>=410||capital23&&n>=550||last38&&n>=400)break;
+      double D(double x,double y)=>foe.Min(f=>(f.FineX-x)*(f.FineX-x)+(f.FineY-y)*(f.FineY-y));
+      int heading=(foeId==41?Enumerable.Range(1,12).Select(j=>j*16):Enumerable.Range(0,32).Select(j=>j*8)).OrderByDescending(h=>{
+         double a=h*Math.PI/128;int px=(int)(me.FineX+24*Math.Sin(a)),py=(int)(me.FineY-24*Math.Cos(a));
+         if(chart?.CellClass(px/16,py/16)==2)return -1e8;
+         return D(px,py)-Math.Abs(Signed(h-me.Heading))*65;
+      }).First();
+-     if((west40||capital23||last38)&&chart!=null){
++     if((west40||capital23||last38||modern22)&&chart!=null){
+        bool Ray(int h){
+          var theta=h*Math.PI/128;
+          return Enumerable.Range(1,11).All(k=>chart.CellClass((int)(me.FineX+k*4*Math.Sin(theta))/16,(int)(me.FineY-k*4*Math.Cos(theta))/16)!=2);
+        }
+-       heading=last38?(last66North?(Ray(12)?12:Ray(0)?0:Ray(24)?24:heading):(Ray(112)?112:Ray(104)?104:Ray(120)?120:heading)):scheme23?(Ray(48)?48:Ray(40)?40:Ray(56)?56:heading):capital23?(Ray(232)?232:Ray(240)?240:Ray(248)?248:heading):(Ray(208)?208:Ray(216)?216:heading);
++       heading=modern22?(Ray(72)?72:Ray(64)?64:Ray(80)?80:heading):last38?(last66North?(Ray(12)?12:Ray(0)?0:Ray(24)?24:heading):(Ray(112)?112:Ray(104)?104:Ray(120)?120:heading)):scheme23?(Ray(48)?48:Ray(40)?40:Ray(56)?56:heading):capital23?(Ray(232)?232:Ray(240)?240:Ray(248)?248:heading):(Ray(208)?208:Ray(216)?216:heading);
+      }
+      var o=s.Screen.Ocean;
+      if(o!=null){
+@@ -11387,7 +11613,7 @@
+ {
+     var st=w.TownStatics[town];
+     int h=st.IsMajorPort?24:16,cx=st.MapX+h,cy=st.MapY+h;
+-    bool closeShot=(town==35&&args.Contains("--luanda-cape-close-siege"))||(town==66&&args.Contains("--hm-merida-close-shot"))||(town==70&&args.Contains("--hm-merida-decoy-crew70"))||(town==67&&args.Contains("--post-merida-south-close"))||(town==68&&args.Contains("--porto-then-maracaibo"));
++    bool closeShot=(town is (61 or 62) && args.Contains("--last18-close-fire"))||(town==35&&args.Contains("--luanda-cape-close-siege"))||(town==66&&args.Contains("--hm-merida-close-shot"))||(town==70&&args.Contains("--hm-merida-decoy-crew70"))||(town==67&&args.Contains("--post-merida-south-close"))||(town==68&&args.Contains("--porto-then-maracaibo"));
+     int min=w.Towns[town].MilitaryDev, side=0; uint start=w.WorldTick;
+     var chart=s.Screen.Ocean?.Chart;
+     bool Clear(int x,int y)=>chart?.CellClass(x/16,y/16)!=2;
