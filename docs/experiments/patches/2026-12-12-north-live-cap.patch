@@ -1,0 +1,47 @@
+--- a/checks/core-wooding-live-journey/Program.cs
++++ b/checks/core-wooding-live-journey/Program.cs
+@@ -808,6 +808,36 @@
+         var share=w.Towns[port].ForceShares.Where(f=>f.ForceId==w.PlayerForceId).Sum(f=>(int)f.SharePercent);
+         Console.WriteLine($"NORTH LIVE port {port}, own {share}, E/M {w.Towns[port].EconomyDev}/{w.Towns[port].MilitaryDev}, North {gold.SeaAreaInfluence[0]}.");
+         if(share<10||gold.SeaAreaInfluence[0]>=2000)return;
++        if(port==2&&args.Contains("--north-live-cap")&&share>=25&&gold.SeaAreaInfluence[0]>=1500)
++        {
++            // Model only already-paid public pools. Retain the actual 2000 check in Stockholm.
++            int PoolGain(int id)
++            {
++                var city=w.Towns[id];
++                int pct=city.ForceShares.Where(f=>f.ForceId==w.PlayerForceId).Sum(q=>(int)q.SharePercent);
++                int Growth(int d,long amount)
++                {
++                    int before=d;
++                    while(d<9999&&amount>0)
++                    {
++                        int band=d/1000+1, price=band*(pct==100?10:20);
++                        int inc=(int)Math.Min(band*1000-d,Math.Max(1L,amount/price));
++                        d+=inc;amount-=inc*price;
++                    }
++                    return Math.Min(d,9999)-before;
++                }
++                return pct*(Growth(city.EconomyDev,city.EconomyInvestAccum)+Growth(city.MilitaryDev,city.MilitaryInvestAccum))/2000;
++            }
++            int Forecast()=>gold.SeaAreaInfluence[0]+PoolGain(2)+PoolGain(3);
++            uint started=w.WorldTick,startCash=gold.TreasuryGold;
++            for(int n=0;n<budget&&Forecast()<1790&&gold.SeaAreaInfluence[0]<2000;n++)
++            {
++                RollGrowth(2,1,true,0,2000);
++                if(Forecast()<1790)RollGrowth(2,1,false,0,2000);
++            }
++            Console.WriteLine($"NORTH CAP Amsterdam t{started}->{w.WorldTick} paid net {(long)startCash-gold.TreasuryGold}, actual {gold.SeaAreaInfluence[0]} pending 2/3 {PoolGain(2)}/{PoolGain(3)}, forecast {Forecast()}");
++            return;
++        }
+         RollGrowth(port,budget,true,0,2000);
+         if(gold.SeaAreaInfluence[0]<2000)RollGrowth(port,budget,false,0,2000);
+     }
+@@ -907,6 +937,7 @@
+             if(n%500==0)Console.WriteLine($"north sea search waypoint {idx}: {fx}/{fy} at t{w.WorldTick}");
+         }
+         Need(Have(192),"North proof claimed");
++        if(args.Contains("--north-stop-192"))return;
+         if(args.Contains("--alex-after-four")){AlexAfterFour();return;}
+         if(args.Contains("--atlantic-after-two")){
+             Hop(1,"布利斯特",new[]{(19544,4472),(19336,4440),(19464,4312),(19576,4296),(19592,4296),(19608,4296),(19624,4312)},maneuver:true,atSea:true,maxTicks:1300);
