@@ -1,0 +1,57 @@
+--- Program.cs
++++ Program.cs
+@@ -3235,13 +3235,54 @@
+     ships=fleet.ShipInstanceIds.Where(i=>i!=208).Select(i=>w.Ships[i]).ToArray();
+     // Retain combat fleet until a yard can fit/retire; use port resupply on short legs.
+     Hop(56,"澳門",new[]{(33272,8392),(32888,7576),(32680,7544)},maneuver:true,maxTicks:2600);
++    if(args.Contains("--owner-east-brunei-recovery")&&s.Pending.Screen==ScreenId.EventChoiceMenu){
++      var question=s.Pending.MenuOptions!.Single(o=>o.Enabled&&o.Text=="兩邊都不是。");
++      Console.WriteLine($"EA197 actual Macau E93 answers {question.Text} at t{w.WorldTick}");
++      Do(new ChooseMenuItem(question.Index));
++      if(s.Pending.Screen==ScreenId.PlazaMenu)Do(new LeaveFacility());
++      Need(s.PlayedEvents.Contains(93)&&Have(170)&&s.Pending.Screen==ScreenId.TownSceneView,"Macau E93 finished through public answer, holding #170");
++    }
+     Stake(56);
++    if(args.Contains("--owner-east-seoul-first")&&s.Pending.Screen==ScreenId.TownSceneView){Fund(6,true);Fund(4,false);}
+     ELog("Macau stock");
+     Hop(55,"泉州",new[]{(32888,7576),(33288,7288),(33320,7176)},maneuver:true,maxTicks:2600);
+     Stake(55);
+     Hop(54,"杭州",new[]{(33656,6808),(33656,6600),(33560,6600),(33480,6632)},maneuver:true,maxTicks:2600);
+     Stake(54);
+     ELog("returned Hangzhou");
++    if(args.Contains("--owner-east-seoul-first")&&!Have(186)){
++      Need(Have(170)&&s.PlayedEvents.Contains(93),"require E93 and genuine #170 before Seoul");
++      if(gold.SeaAreaInfluence[5]<2000){Fund(8,true);Fund(6,false);}
++      Hop(57,"京城",new[]{(33624,6552),(33944,6104),(34056,6008)},maneuver:true,maxTicks:4400);
++      Need(fleet.CurrentTownId==57&&(fleet.NavigationFlags&8)==0&&s.Pending.Screen==ScreenId.TownSceneView,"legitimate Gyeongseong arrival");
++      Stake(57);
++      Do(new EnterFacility(11));
++      foreach(var pick in new[]{(0,"戰"),(2,"人"),(1,"行"),(1,"靜")}){
++        Need(s.Pending.MenuOptions?.Any(q=>q.Index==pick.Item1&&q.Enabled&&q.Text.Contains(pick.Item2))==true,"live E162 response");
++        Do(new ChooseMenuItem(pick.Item1));
++      }
++      Need(Have(186)&&s.PlayedEvents.Contains(162),"actual #186 from E162");
++      if(s.Pending.Screen!=ScreenId.TownSceneView)Do(new LeaveFacility());
++      Do(new EnterFacility(5));Do(new SelectGuildMenu(0));
++      if(s.Pending.ItemIds?.Contains(169)==true){Do(new SelectItemSlot(169));Do(new ConfirmItemInfo());Yes();}
++      else{
++        var cmd=WorldRequests.Slots(w).Take(WorldRequests.PoolCount).Select((slot,i)=>(slot,i)).Where(q=>q.slot.IssuerTownId==57).ToArray();
++        int offer=Array.FindIndex(cmd,z=>z.slot.Kind==7&&z.slot.ItemId==169);
++        Need(offer>=0,"#169 must be a genuine sale or transport offer");
++        Do(new CancelItemSelect());Do(new SelectGuildMenu(3));Do(new ChooseMenuItem(offer));
++        Need(s.Screen.Panel is RequestInfoPanel rp&&rp.Info.Kind==7&&rp.Info.PoolIndex==cmd[offer].i,"actual item 169 transport request");
++        Do(new ChooseMenuItem(0));Yes();
++      }
++      Need(Have(169),"same-world Beijing map");
++      if(s.Pending.Screen==ScreenId.ItemSelectView)Do(new CancelItemSelect());
++      if(s.Pending.Screen==ScreenId.GuildMenu)Do(new SelectGuildMenu(5));
++      ELog("early Gyeongseong genuine #186/#169");
++      Hop(54,"杭州",new[]{(33944,6104),(33624,6552),(33480,6632)},maneuver:true,maxTicks:4400);
++      Need(fleet.CurrentTownId==54&&s.Pending.Screen==ScreenId.TownSceneView,"actual Hangzhou after Seoul");
++      Do(new EnterFacility(11));Need((w.RuinStates[16]&1)!=0,"real Hangzhou ruin16 gained after #169");
++      if(s.Pending.Screen!=ScreenId.TownSceneView)Do(new LeaveFacility());
++      ELog("real early Hangzhou ruin16");
++    }
+     Do(new EnterFacility(2));if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==947)Yes();
+     Do(new SelectShipyardMenu(5));
+     Fund(13,true);
