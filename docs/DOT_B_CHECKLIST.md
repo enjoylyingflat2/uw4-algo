@@ -4,6 +4,10 @@
 
 ## 目前主線：找伍丁最快通關路線
 
+- [x] **省雅加達軍投後同局真取東亞，第398.875天。** Core `cc49de7`。[無軍投打贏佐伯](https://github.com/enjoylyingflat2/uw4-algo/commit/ec4b74071785d4e57bcf0f7595276c54736ba6d3)省448,000，吉阿丁就近補給後 t19146 [真搜 #197](https://github.com/enjoylyingflat2/uw4-algo/commit/898fa45ea7103ddb417e24c5d19625224a15fa2d)，較有軍投少32.79天。兩洲證還未齊，正常開局也未驗。
+- [x] **新大陸只與 #19 交戰，已完成三港清股並真靠牙買加。** t35295 首都 #65 敵75→3 保底；t37137 #66/#67/#68 敵股同時0，#70 回補10；t37351 真靠 #64 但無空股、我方0。先驗合法開股，不以簽港時的局部零股份當滅國。[同局重播](https://github.com/enjoylyingflat2/uw4-algo/commit/5fcfcde8d29d7e46e62b183c5215b615e709fb94)。
+
+
 - [x] **重驗現版最快完整基準與東段提前開門。** 官方 `cc49de7`、執行 `a517ef5`。真七證／E113／E114、回標題與通關紀錄仍 t180166，3,753.46 天。[重驗](https://github.com/enjoylyingflat2/uw4-algo/commit/6c687baac2d368b28a4a77e5fb1561593a5311dc)。另同局起跑東線 t8815 開佐伯 E154，[公開整備](https://github.com/enjoylyingflat2/uw4-algo/commit/26f413b76a830497829380b92846dc54fcbc147b)；還未勝佐伯、未取 #188。
 
 
