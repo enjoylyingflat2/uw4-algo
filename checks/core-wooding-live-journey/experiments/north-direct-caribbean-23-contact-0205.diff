@@ -1,0 +1,64 @@
+--- Program.cs
++++ Program.cs
+@@ -1057,7 +1057,60 @@
+                   RollGrowth(70,7,true,6,1000);
+                   RollGrowth(70,7,false,6,1000);
+                 }
+-                WestHop(67,"波多韋羅",new[]{(10488,8200),(10488,8152),(10808,8240),(11096,8496),(11120,8896),(11096,8936),(11112,8952)});
++                var coast70To67=new[]{(10488,8200),(10488,8152),(10808,8240),(11096,8496),(11120,8896),(11096,8936),(11112,8952)};
++                if(!args.Contains("--north-direct-nw-escape"))WestHop(67,"波多韋羅",coast70To67);
++                else{
++                  Hop(67,"波多韋羅",coast70To67,maneuver:true,maxTicks:2200);
++                  bool Porto()=>fleet.CurrentTownId==67&&(fleet.NavigationFlags&8)==0&&s.Pending.Screen==ScreenId.TownSceneView;
++                  if(!Porto()){
++                    var nb=s.Screen.NavalBattle;var sea=s.Screen.Ocean;var ch=sea?.Chart;
++                    Console.WriteLine($"NW EARLY exact stop t{w.WorldTick} {s.Pending.Screen}/{s.Pending.Kind}/{s.Pending.MsgId} at {fleet.PosX}/{fleet.PosY}, underfire {w.UnderFireTownId}, target {w.TargetOrRetreatFleetId}, relation {gold.DiplomaticStates[18]}/{gold.DiplomaticStates[19]}, loads "+string.Join("|",nb?.Ships.Select(x=>$"{x.Side}/{x.FleetId}/{w.Fleets[x.FleetId].CommanderPersonId}/{x.ShipSlot}/{x.Durability}/{x.SailorCount}/{x.FineX:F0}/{x.FineY:F0}")??[]));
++                    if(nb==null||sea==null||ch==null||w.UnderFireTownId!=98||w.TargetOrRetreatFleetId!=w.PlayerFleetId||nb.Ships.Any(x=>x.Side is 1 or 3))return;
++                    var me0=nb.Ships.FirstOrDefault(x=>x.Side==0&&x.MobileSlot%5==0);
++                    var foes0=nb.Ships.Where(x=>x.Side==2&&x.Durability>0).ToArray();var opponents=foes0.Select(x=>x.FleetId).Distinct().ToArray();
++                    if(opponents.Length!=1||me0 is not {Durability:>=60,SailorCount:>=50}||Math.Min(sea.Water,sea.Food)<100)return;
++                    int opp=opponents[0],cmd=w.Fleets[opp].CommanderPersonId;
++                    if(cmd>=197||opponents[0]==62)return;
++                    double Near(IEnumerable<(double FineX,double FineY)> foes,double x,double y)=>foes.Min(e=>Math.Sqrt((e.FineX-x)*(e.FineX-x)+(e.FineY-y)*(e.FineY-y)));
++                    bool Wet(int x,int y){
++                      int q=ch.CellClass(x/16,y/16),rx=x%16,ry=y%16;if(q==0)return true;if(q==2)return false;
++                      return (rx>=5||ch.CellClass(x/16-1,y/16)!=2)&&(rx<11||ch.CellClass(x/16+1,y/16)!=2)&&(ry>=5||ch.CellClass(x/16,y/16-1)!=2)&&(ry<11||ch.CellClass(x/16,y/16+1)!=2);
++                    }
++                    if(Near(foes0.Select(x=>((double)x.FineX,(double)x.FineY)),me0.FineX,me0.FineY)<58)return;
++                    var oldScans=s.EventScans.Count;
++                    for(int fr=0;fr<360;fr++){
++                      if(s.Pending.Kind==PendingKind.EventDialog){Do(new AdvanceDialog());continue;}
++                      if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99){Answer(false);continue;}
++                      if(s.Pending.Screen!=ScreenId.NavalBattleView||s.Screen.NavalBattle is not {} live)break;
++                      var me=live.Ships.FirstOrDefault(x=>x.Side==0&&x.MobileSlot%5==0);
++                      if(me is not {Durability:>=55,SailorCount:>=45}||live.Ships.Any(x=>x.Side==3||x.Side==2&&x.FleetId!=opp))break;
++                      var enemies=live.Ships.Where(x=>x.Side==2&&x.Durability>0).ToArray();if(enemies.Length==0)break;
++                      var now=Near(enemies.Select(x=>((double)x.FineX,(double)x.FineY)),me.FineX,me.FineY);
++                      var best=Enumerable.Range(0,32).Select(k=>8*k).Select(h=>{
++                        var a=h*Math.PI/128;double ux=Math.Sin(a),uy=-Math.Cos(a);
++                        return (h,gap:Near(enemies.Select(x=>((double)x.FineX,(double)x.FineY)),me.FineX+48*ux,me.FineY+48*uy),wet:Enumerable.Range(1,14).All(k=>Wet((int)(me.FineX+k*4*ux),(int)(me.FineY+k*4*uy))));
++                      }).Where(z=>z.wet&&z.gap>=now+4).OrderByDescending(z=>z.gap-Math.Abs(Signed(z.h-me.Heading))/2.0).ToArray();
++                      if(best.Length==0)break;
++                      int hs=best[0].h;
++                      if(s.Screen.Ocean is {} oEsc){
++                        if(oEsc.HalfSail)Do(new ToggleHalfSail(false));
++                        int aim=Math.Clamp(Signed(oEsc.WindAngle-hs)/2,-40,40)/4*4, angle=Signed(oEsc.SailAngle);
++                        if(aim!=angle)Do(new TurnSail(angle>aim?-4:4));
++                      }
++                      Do(new SailStep(1,Heading:hs,BattleFrames:1));
++                    }
++                    bool withdrew=s.EventScans.Skip(oldScans).Any(z=>z.Kind==2&&z.W2==2&&z.W3==cmd);
++                    Console.WriteLine($"NW EARLY ESCAPE t{w.WorldTick} at{fleet.PosX}/{fleet.PosY}, screen {s.Pending.Screen}, actual withdrew {withdrew}");
++                    if(!withdrew||s.Pending.Screen!=ScreenId.OceanSceneView||gold.DiplomaticStates[18]!=0||gold.DiplomaticStates[19]!=0)return;
++                    bool Link((int,int) g){
++                      int ax=fleet.PosX,ay=fleet.PosY;int m=Math.Max(Math.Abs(g.Item1-ax),Math.Abs(g.Item2-ay));
++                      return Enumerable.Range(1,m).All(k=>Wet(ax+(g.Item1-ax)*k/m,ay+(g.Item2-ay)*k/m));
++                    }
++                    int kResume=Link(coast70To67[2])?2:Link(coast70To67[1])?1:-1;if(kResume<0)return;
++                    Hop(67,"波多韋羅",coast70To67.Skip(kResume).ToArray(),maneuver:true,atSea:true,maxTicks:1800);
++                  }
++                  if(!Porto())return;
++                }
+                 FundNewWorld(67,0);
+                 if(EnemyShare(67,w.PlayerForceId)>=50&&gold.SeaAreaInfluence[6]<1000){
+                   RollGrowth(67,10,true,6,1000);
