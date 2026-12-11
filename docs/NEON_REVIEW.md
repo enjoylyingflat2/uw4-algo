@@ -195,7 +195,7 @@
 
 ## Dot B 決策與進度更新
 
-**12/11 15:04，Core `35b2db8`：牙買加不打海戰取得持股並清 #19。** 聖約翰兩艘新大型護航裝 #5，實配112／69／69／89／89；哈瓦那補給後 t115630 真泊牙買加，敵股56%不直接攻港。謠言實際開出空股後 t116590 合法簽約，再於 t116686 市投真清埃斯康特，瑪爾德納德仍中立持44%。同局美利達走哈瓦那補給、t118685 真投降、t118744 真泊、t118984 五筆清敵88→0，牙買加同期仍0。西方舊零不沿用，尚缺證。接測特盧希優。[同時清股](https://github.com/enjoylyingflat2/uw4-algo/commit/46942203dbfd6b982b761e33cd322e474c786641)。[同局實跑](https://github.com/enjoylyingflat2/uw4-algo/commit/cda4788e6a381585aaf8a322c4acc5c473b60aca)。
+**12/11 15:04，Core `35b2db8`：牙買加不打海戰取得持股並清 #19。** 聖約翰兩艘新大型護航裝 #5，實配112／69／69／89／89；哈瓦那補給後 t115630 真泊牙買加，敵股56%不直接攻港。謠言實際開出空股後 t116590 合法簽約，再於 t116686 市投真清埃斯康特，瑪爾德納德仍中立持44%。同局美利達走哈瓦那補給、t118685 真投降、t118744 真泊、t118984 五筆清敵88→0，牙買加同期仍0。西方舊零不沿用，尚缺證。同局 t119762 到特盧希優純港防，t119856 因重護航逐艦水糧警戒停在城防1,473，雙港仍0；測改裝多一物資艙供航線。[第三港實錄](https://github.com/enjoylyingflat2/uw4-algo/commit/0d9ea105660fb42c0d7f4b2824b5bc7fcba6d66d)。[同時清股](https://github.com/enjoylyingflat2/uw4-algo/commit/46942203dbfd6b982b761e33cd322e474c786641)。[同局實跑](https://github.com/enjoylyingflat2/uw4-algo/commit/cda4788e6a381585aaf8a322c4acc5c473b60aca)。
 
 **12/11 14:34，Core `35b2db8`：馬拉開波不買滿也能清敵股。** 兩港都先留敵2%；一次實際謠言於 t110803 把馬拉開波做到我方98／敵0，留2空位；波多韋羅同期敵14%。回波多韋羅與另一支往特盧希優都實遇 #38，無雙零。另路真泊聖約翰、修船補員並裝首層甲；聖約翰用66天實裝五艘 #5，回頭清股成本有增加。把招募排入月結等待後，t114251 真出港、比原早6天且未遇海戰。直航牙買加仍耗盡補給，改測哈瓦那真靠泊補給。[最新實跑](https://github.com/enjoylyingflat2/uw4-algo/commit/338dfcf9e4049c9dfe63cb5720c27ae6794ff500)。[整備實跑](https://github.com/enjoylyingflat2/uw4-algo/commit/31c5e1d457ccd75e64d67a676df8b9cebdc40a6d)。[實跑](https://github.com/enjoylyingflat2/uw4-algo/commit/2a16ccadc75989dc9fc79eb709abb0417b33e3db)。
 
