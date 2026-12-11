@@ -1,0 +1,22 @@
+--- Program.cs
++++ Program.cs
+@@ -1050,6 +1050,19 @@
+                 FundNewWorld(66,0);
+               }
+               Console.WriteLine($"EARLY ATLANTIC NEXT real t{w.WorldTick}, port {fleet.CurrentTownId}/{fleet.NavigationFlags}, NW {gold.SeaAreaInfluence[6]}, E97 {s.PlayedEvents.Contains(97)}, #173 {Have(173)} #187 {Have(187)}");
++              if(args.Contains("--north-direct-porto-first")&&fleet.CurrentTownId==66&&s.Pending.Screen==ScreenId.TownSceneView&&gold.DiplomaticStates[18]==0&&gold.DiplomaticStates[19]==0){
++                Hop(67,"波多韋羅",new[]{(10170,7549),(10250,7506),(10520,7640),(10504,8000),(10488,8152),(10808,8240),(11096,8496),(11120,8896),(11096,8936),(11112,8952)},maneuver:true,maxTicks:2000);
++                Console.WriteLine($"EARLY PORTO first contact t{w.WorldTick} screen{s.Pending.Screen} at {fleet.PosX}/{fleet.PosY} dock{fleet.CurrentTownId}/{fleet.NavigationFlags} relation {gold.DiplomaticStates[18]}/{gold.DiplomaticStates[19]}, actual loaded "+string.Join("|",s.Screen.NavalBattle?.Ships.Select(x=>$"{x.Side}/{x.FleetId}/{w.Fleets[x.FleetId].CommanderPersonId}")??[]));
++                if(fleet.CurrentTownId!=67||(fleet.NavigationFlags&8)!=0||s.Pending.Screen!=ScreenId.TownSceneView)return;
++                FundNewWorld(67,0);
++                if(EnemyShare(67,w.PlayerForceId)>=50){
++                  RollGrowth(67,9,true,6,1000);
++                  RollGrowth(67,9,false,6,1000);
++                }
++                Console.WriteLine($"EARLY PORTO first stage t{w.WorldTick}, true berth, NW {gold.SeaAreaInfluence[6]}, owned {EnemyShare(67,w.PlayerForceId)}, E97 {s.PlayedEvents.Contains(97)}, #187 {Have(187)}, both neutral {gold.DiplomaticStates[18]}/{gold.DiplomaticStates[19]}");
++                return;
++              }
++
+               if(gold.SeaAreaInfluence[6]>=1000&&fleet.CurrentTownId==66&&s.Pending.Screen==ScreenId.TownSceneView){
+                 WestHop(65,"委拉克路斯",new[]{(10088,7592),(9464,7752),(9320,7816),(9304,7832)});
+                 Console.WriteLine($"EARLY ATLANTIC RETURN NW {gold.SeaAreaInfluence[6]}, E97 {s.PlayedEvents.Contains(97)}, t{w.WorldTick}");
