@@ -1,0 +1,55 @@
+--- a/Program.cs
++++ b/Program.cs
+@@ -1298,6 +1298,8 @@
+                                 if(s.Pending.Screen!=ScreenId.PierMenu||Enumerable.Range(0,5).Any(k=>material[k].SailorCount<goal[k])||material[0].Durability<60||material.Any(q=>Math.Min(q.Water,q.Food)<100))return;
+                    int scans=s.EventScans.Count;
+                    int GetH(double x,double y)=>(int)Math.Round(Math.Atan2(x,-y)*128/Math.PI)&255;
++                                if(args.Contains("--astra-live-basha"))AstraBashaIntercept();
++                                else
+                                 Hop(20,"克里特",new[]{(23448,6472),(22872,6008),(22808,6056)},maneuver:true,fromPier:true,maxTicks:1600);
+                                 Console.WriteLine($"AFRICA PAIR MED contact t{w.WorldTick}, {s.Pending.Screen}, E31 {s.PlayedEvents.Contains(31)}, participants "+string.Join("|",s.Screen.NavalBattle?.Ships.Select(q=>$"{q.Side}/{q.FleetId}/{w.Fleets[q.FleetId].CommanderPersonId}/{q.Durability}/{q.SailorCount}")??[]));
+                    bool alreadyInCrete=fleet.CurrentTownId==20&&(fleet.NavigationFlags&8)==0&&s.Pending.Screen==ScreenId.TownSceneView&&Have(182)&&s.PlayedEvents.Contains(12)&&s.EventScans.Skip(scans).Any(x=>x.Kind==2&&x.W2==0&&x.W3==44);
+@@ -11738,6 +11740,43 @@
+ 
+ }
+ 
++void AstraBashaIntercept()
++{
++    string Obs(int i){var f=w.Fleets[i];return $"{i}/{f.CommanderPersonId}:{f.PosX}/{f.PosY},port{f.CurrentTownId},nav{f.NavigationFlags},order{f.ActionOrderMode},target{f.ActionTargetTownId}";}
++    var faction9=w.Fleets.Select((f,i)=>(f,i)).Where(z=>z.f.CommanderPersonId<w.Persons.Length&&w.Persons[z.f.CommanderPersonId].ForceId==9).ToArray();
++    Console.WriteLine("ASTRA BASHA FACTION9 ALL "+string.Join("|",faction9.Select(z=>Obs(z.i))));
++    Console.WriteLine("ASTRA BASHA FACTION9 HOLDINGS "+string.Join("|",w.Towns.Select((q,i)=>(q,i)).Where(z=>z.q.ForceShares.Any(x=>x.ForceId==9&&x.SharePercent>0)).Select(z=>$"{z.i}/{w.TownStatics[z.i].Name}/{z.q.ForceShares.Single(x=>x.ForceId==9).SharePercent}/{z.q.MilitaryDev}")));
++    var eligible=faction9.Where(z=>(z.f.NavigationFlags&8)!=0&&z.f.PosX>=18500&&z.f.PosX<=24100&&z.f.PosY>=4600&&z.f.PosY<=6540).OrderBy(z=>(Math.Abs(z.f.PosX-fleet.PosX)+Math.Abs(z.f.PosY-fleet.PosY))).ToArray();
++    if(eligible.Length==0){Console.WriteLine("ASTRA BASHA no live near-Mediterranean first-sight target; no departure");return;}
++    int chosen=eligible[0].i;
++    Console.WriteLine($"ASTRA BASHA ALTERNATE {Obs(chosen)} for real #9 sight; existing combat checks expected allied/enemy slots");
++    Console.WriteLine($"ASTRA BASHA PUBLIC PLAN t{w.WorldTick}, selected {Obs(chosen)}");
++    Do(new SelectPierMenu(0));Do(new SelectDepartMenu(0));
++    var coast=File.ReadAllBytes(Path.Combine(data.DataDir,"world_cellclass.bin"));
++    int C(int x,int y)=>x<0||x>=2500||y<0||y>=1250?2:coast[y*2500+x];
++    bool Wet(double x,double y){int a=(int)x,b=(int)y;if(a<0||a>=40000||b<0||b>=20000)return false;int i=a/16,j=b/16,rx=a%16,ry=b%16;return C(i,j)==0||C(i,j)!=2&&(!(rx<5&&C(i-1,j)==2)&&!(rx>=11&&C(i+1,j)==2)&&!(ry<5&&C(i,j-1)==2)&&!(ry>=11&&C(i,j+1)==2));}
++    int Bearing(double dx,double dy)=>(int)Math.Round(Math.Atan2(dx,-dy)*128/Math.PI)&255;
++    bool Clear(double x,double y,int h){double dx=Math.Sin(h*Math.PI/128),dy=-Math.Cos(h*Math.PI/128);for(int r=2;r<=24;r+=3)if(!Wet(x+r*dx,y+r*dy))return false;return true;}
++    int lastX=-1,lastY=-1,still=0;
++    for(int n=0;n<720&&s.Pending.Screen==ScreenId.OceanSceneView;n++){
++        var o=s.Screen.Ocean!;var foe=w.Fleets[chosen];
++        int dx=foe.PosX-o.FleetX,dy=foe.PosY-o.FleetY;
++        var own=fleet.ShipInstanceIds.Where(i=>i<100).Select(i=>w.Ships[i]).ToArray();
++        still=lastX==o.FleetX&&lastY==o.FleetY?still+1:0;lastX=o.FleetX;lastY=o.FleetY;
++        if(n%48==0)Console.WriteLine($"ASTRA BASHA WINDOW t{w.WorldTick} pos{o.FleetX}/{o.FleetY}, selected {Obs(chosen)}, distance {Math.Sqrt(dx*dx+dy*dy):F0}, minimum W/F {own.Min(h=>h.Water)}/{own.Min(h=>h.Food)}");
++        if(own.Any(h=>Math.Min(h.Water,h.Food)<48)||still>75)break;
++        int aim=Bearing(dx,dy);
++        int h=Enumerable.Range(-8,17).Select(k=>(aim+k*8)&255).OrderBy(v=>Math.Abs(Signed(v-aim))).FirstOrDefault(v=>Clear(o.FleetX,o.FleetY,v),aim);
++        bool turning=Math.Abs(Signed(h-o.Heading))>=12;
++        if(o.HalfSail!=turning)Do(new ToggleHalfSail(turning));
++        int trim=turning?64:Math.Clamp(Signed(o.WindAngle-h)/2,-48,48)/4*4;int sail=Signed(o.SailAngle);
++        if(sail!=trim)Do(new TurnSail(sail>trim?-4:4));
++        Do(new SailStep(1,Heading:h));
++        if(s.Pending.Kind==PendingKind.YesNo)Answer(false);
++    }
++    Console.WriteLine($"ASTRA BASHA CONTACT t{w.WorldTick}, {s.Pending.Screen}, E31 {s.PlayedEvents.Contains(31)}, selected {Obs(chosen)}; battle "+string.Join("|",s.Screen.NavalBattle?.Ships.Select(x=>$"{x.Side}/{x.FleetId}")??[]));
++}
++
+ void Hop(int id,string name,(int X,int Y)[] path,bool maneuver=false,bool fromPier=false,int radius=8,bool atSea=false,int maxTicks=2200,bool azores=false,bool karibib=false)
+ {
+     bool luandaTrim=args.Contains("--luanda-cape-short-trim")&&id==35&&fromPier&&fleet.CurrentTownId==33;
