@@ -1,0 +1,62 @@
+--- Program.cs
++++ Program.cs
+@@ -1343,6 +1343,59 @@
+                    if(s.Pending.Screen!=ScreenId.PierMenu||w.WorldTick-t>960||hulls.Any(x=>x.Durability<65||Math.Min(x.Water,x.Food)<50*x.RoomTypes.Count(y=>y==9)))return;
+                    Hop(20,"克里特",new[]{(23448,6472),(22872,6008),(22808,6056)},maneuver:true,fromPier:true,maxTicks:1600);
+                    Console.WriteLine($"WEST MED ARM contact t{w.WorldTick}, screen{s.Pending.Screen}, dock{fleet.CurrentTownId}/{fleet.NavigationFlags} at {fleet.PosX}/{fleet.PosY}, E31 {s.PlayedEvents.Contains(31)}, #182 {Have(182)}, all loaded "+string.Join("|",s.Screen.NavalBattle?.Ships.Select(x=>$"{x.Side}/{x.FleetId}/{w.Fleets[x.FleetId].CommanderPersonId}/{x.Durability}/{x.SailorCount}")??[]));
++                   if(!args.Contains("--west-med-44-battle")||s.Pending.Screen!=ScreenId.NavalBattleView||s.Screen.NavalBattle is not {} initial||!initial.Ships.Any(x=>x.Side==1&&x.FleetId==14)||!initial.Ships.Any(x=>x.Side==2&&x.FleetId==13)||initial.Ships.Any(x=>x.Side is 2 or 3&&x.FleetId!=13))return;
++                   var target=w.TargetOrRetreatFleetId;
++                   Console.WriteLine($"WEST MED BATTLE t{w.WorldTick} target {target}, underfire {w.UnderFireTownId}, initial "+string.Join("|",initial.Ships.Select(x=>$"{x.Side}/{x.FleetId}/{x.MobileSlot}/{x.FineX:F0}/{x.FineY:F0}/{x.Heading}")));
++                   int orbit=0;int scans=s.EventScans.Count;
++                   double Dist(double x,double y)=>Math.Sqrt(x*x+y*y);
++                   int GetH(double x,double y)=>(int)Math.Round(Math.Atan2(x,-y)*128/Math.PI)&255;
++                   for(int frame=0;frame<2100;frame++){
++                     if(s.Pending.Kind==PendingKind.EventDialog){Do(new AdvanceDialog());continue;}
++                     if(s.Pending.Kind==PendingKind.YesNo){Answer(false);continue;}
++                     if(s.Pending.Screen==ScreenId.BootyCargoView){Do(new CancelBootyCargo());continue;}
++                     if(s.Pending.Screen==ScreenId.DeckPersonnelView&&s.Screen.Panel is DeckPanel {VictoryFlash:true}){Do(new DeckOp(DeckOpKind.EventAdvance));continue;}
++                     if(s.Pending.Kind==PendingKind.CrewAlloc){Do(new ConfirmCrewAlloc());continue;}
++                     if(s.Pending.Screen!=ScreenId.NavalBattleView||s.Screen.NavalBattle is not {} battle)break;
++                     var me=battle.Ships.FirstOrDefault(x=>x.Side==0&&x.MobileSlot%5==0);
++                     var enemies=battle.Ships.Where(x=>x.Side==2&&x.Durability>0&&x.BattleState is not(4 or 5 or 6)).ToArray();
++                     var ally=battle.Ships.FirstOrDefault(x=>x.Side==1&&x.FleetId==14&&x.MobileSlot%5==0);
++                     if(me is not {Durability:>=28,SailorCount:>=45}||(target==14&&ally is not {Durability:>=12,SailorCount:>=40})){
++                       Console.WriteLine($"WEST MED watch stop t{w.WorldTick}: me {me?.Durability}/{me?.SailorCount}, required ally {ally?.Durability}/{ally?.SailorCount}");break;
++                     }
++                     if(enemies.Length==0){Do(new SailStep(1,BattleFrames:1));continue;}
++                     var e=enemies.FirstOrDefault(x=>x.MobileSlot%5==0)??enemies[0];
++                     var near=enemies.MinBy(x=>Dist(x.FineX-me.FineX,x.FineY-me.FineY))!;
++                     var gap=Dist(e.FineX-me.FineX,e.FineY-me.FineY);
++                     var closest=Dist(near.FineX-me.FineX,near.FineY-me.FineY);
++                     int b=GetH(e.FineX-me.FineX,e.FineY-me.FineY),off=gap>98?40:gap<81?83:64;
++                     if(orbit==0)orbit=Math.Abs(Signed(b+off-me.Heading))<Math.Abs(Signed(b-off-me.Heading))?1:-1;
++                     int desired=(b+orbit*off)&255;
++                     if(closest<64)desired=(GetH(near.FineX-me.FineX,near.FineY-me.FineY)+128)&255;
++                     var chart=s.Screen.Ocean?.Chart;
++                     int steer=Enumerable.Range(0,32).Select(k=>k*8).Append(desired).MinBy(h=>{
++                       double a=h*Math.PI/128, dx=Math.Sin(a),dy=-Math.Cos(a);
++                       var ne=enemies.Min(x=>Dist(x.FineX-me.FineX-14*dx,x.FineY-me.FineY-14*dy));
++                       bool StepWet(int x,int y){
++                         if(chart==null)return true;
++                         int cell=chart.CellClass(x/16,y/16),rx=x%16,ry=y%16;
++                         if(cell==2)return false;
++                         if(cell==0)return true;
++                         return (rx>=5||chart.CellClass(x/16-1,y/16)!=2)&&(rx<11||chart.CellClass(x/16+1,y/16)!=2)
++                           &&(ry>=5||chart.CellClass(x/16,y/16-1)!=2)&&(ry<11||chart.CellClass(x/16,y/16+1)!=2);
++                       }
++                       bool wet=Enumerable.Range(1,16).All(k=>StepWet((int)(me.FineX+dx*k),(int)(me.FineY+dy*k)));
++                       return Math.Abs(Signed(h-desired))+Math.Abs(Signed(h-me.Heading))/5+(ne<45?110:ne<63?36:0)+(wet?0:300);
++                     });
++                     if(me.FineY>6440)steer=0;
++                     if(frame%80==0)Console.WriteLine($"WEST MED BATTLE frame{frame} t{w.WorldTick} flagship {me.Durability}/{me.SailorCount}, #44 {e.Durability}/{e.SailorCount}, #45 {ally?.Durability}/{ally?.SailorCount}, distance {gap:F1}/{closest:F1} at{me.FineX:F0}/{me.FineY:F0}, heading {me.Heading}->{steer}");
++                     if(s.Screen.Ocean is {} bOcean){
++                       if(bOcean.HalfSail)Do(new ToggleHalfSail(false));
++                       int bTrim=Math.Clamp(Signed(bOcean.WindAngle-me.Heading)/2,-48,48)/4*4,bSail=Signed(bOcean.SailAngle);
++                       if(bTrim!=bSail)Do(new TurnSail(bSail>bTrim?-4:4));
++                     }
++                     Do(new SailStep(1,Heading:steer,BattleFrames:1));
++                   }
++                   Console.WriteLine($"WEST MED BATTLE outcome t{w.WorldTick} {s.Pending.Screen}, result "+string.Join("|",s.EventScans.Skip(scans).Where(x=>x.Kind==2).Select(x=>$"{x.W2}/{x.W3}"))+$", E12 {s.PlayedEvents.Contains(12)}, #182 {Have(182)}, #192/#194 {Have(192)}/{Have(194)}");
+                    return;
+                  }
+                  if(args.Contains("--west-med-preflight")&&s.PlayedEvents.Contains(108)&&s.Pending.Screen==ScreenId.TownSceneView){
