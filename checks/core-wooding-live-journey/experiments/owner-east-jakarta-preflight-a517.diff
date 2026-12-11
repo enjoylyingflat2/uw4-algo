@@ -1,0 +1,27 @@
+--- Program.cs
++++ Program.cs
+@@ -271,6 +271,24 @@
+ Need(Have(167)&&Have(184)&&s.PlayedEvents.Contains(243),"Malacca opening goals");
+ Log("Malacca reached");
+ if(neonEast)GetEmptyShares(47);
++if(args.Contains("--owner-east-jakarta-preflight")){
++    Hop(51,"巴鄰旁",new[]{(31400,9832),(31720,10024),(31608,10152)},maneuver:true,maxTicks:2800);
++    Need(fleet.CurrentTownId==51&&(fleet.NavigationFlags&8)==0&&s.Pending.Screen==ScreenId.TownSceneView,"same-game Palembang");
++    GetEmptyShares(51);
++    Hop(50,"雅加達",new[]{(31736,10104),(31864,10152),(31960,10680)},maneuver:true,maxTicks:2700);
++    Need(fleet.CurrentTownId==50&&(fleet.NavigationFlags&8)==0&&s.Pending.Screen==ScreenId.TownSceneView,"actual early Jakarta without E154");
++    var t0=w.WorldTick; var town50=w.Towns[50];
++    Console.WriteLine($"OWNER EAST Jakarta true t{t0}, E154 {s.PlayedEvents.Contains(154)}, E/M {town50.EconomyDev}/{town50.MilitaryDev}, region {gold.SeaAreaInfluence[4]}, roles "+string.Join("/",w.FlagshipCabinPersonIds));
++    Do(new EnterFacility(2));if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==947)Answer(false);
++    Need(s.Pending.Screen==ScreenId.ShipyardMenu,"early Jakarta has public yard");
++    Do(new SelectShipyardMenu(0));Do(new SelectShipyardBuyMenu(0));
++    Console.WriteLine("OWNER EAST public stock "+string.Join("|",s.Screen.ShipSelect!.Rows.Where(x=>x.Enabled).Select(x=>$"{x.ShipTypeId}/{x.Name}/{x.PriceText}")));
++    Do(new SelectShipSlot(-1));Do(new SelectShipyardBuyMenu(2));
++    Do(new SelectShipyardMenu(3));Do(new SelectShipSlot(0));Do(new OpenCannonSelect());
++    Console.WriteLine("OWNER EAST public guns "+string.Join("|",s.Screen.Remodel!.Cannons.Select(x=>$"{x.CannonId}/{x.Power}/{x.Tier}")));
++    Console.WriteLine($"OWNER EAST preflight no tick advance at yard {t0}/{w.WorldTick}");
++    return;
++}
+ if(args.Contains("--malacca-ruin")){Do(new EnterFacility(11));Console.WriteLine($"Malacca ruin14={w.RuinStates[14]}, #168={Have(168)}, area={gold.SeaAreaInfluence[4]}; "+string.Join("|",s.DialogLog.TakeLast(4).Select(x=>x.Text)));return;}
+ Console.WriteLine($"SEA at Malacca: {gold.SeaAreaInfluence[4]}; ports: "+string.Join(" | ",new[]{47,48,49,50,51,80,81,82,83,84,85,86,87,93}.Select(t=>$"{t}:{w.Towns[t].EconomyDev}/{w.Towns[t].MilitaryDev} shares "+string.Join(",",w.Towns[t].ForceShares.Where(x=>x.SharePercent>0).Select(x=>$"{x.ForceId}/{x.SharePercent}")))));
+ Hop(81,"吉阿丁",new[]{(31400,9832),(31720,10024),(31880,9960),(31944,8840)},maneuver:true);
