@@ -1,0 +1,41 @@
+--- a/checks/core-wooding-live-journey/Program.cs
++++ b/checks/core-wooding-live-journey/Program.cs
+@@ -2763,11 +2763,29 @@
+         for(int r=2;r<=24;r+=3){var (dx,dy)=Ray(h,r);if(!Clear(x+dx,y+dy))return false;}
+         return true;
+     }
++    int prevX=sk.PosX,prevY=sk.PosY,portSide=0;
+     for(int n=0;n<1700&&s.Pending.Screen==ScreenId.OceanSceneView;n++)
+     {
+         var o=s.Screen.Ocean!;
+         Need(o.Water>0&&o.Food>0,"hunt safety stores");
+         int toward=Bearing(sk.PosX-o.FleetX,sk.PosY-o.FleetY);
++        if(args.Contains("--oblique")){
++            double current=Dist(sk.PosX-o.FleetX,sk.PosY-o.FleetY);
++            int dx=sk.PosX-prevX,dy=sk.PosY-prevY;prevX=sk.PosX;prevY=sk.PosY;
++            if(current<340){
++                if(portSide==0){
++                    int chosen=Enumerable.Range(0,2).Select(j=>j==0?-1:1).OrderByDescending(side=>{
++                        var r=Ray(toward+side*48,80);
++                        return (ClearAhead(o.FleetX,o.FleetY,(toward+side*48)&255)?1000:0)+(Clear(o.FleetX+r.X,o.FleetY+r.Y)?500:0)-(r.X*dx+r.Y*dy)/80;
++                    }).First();
++                    portSide=chosen;
++                }
++                int off=current>245?25:current>160?39:49;
++                int target=(toward+portSide*off)&255;
++                if(n%4==0)Console.WriteLine($"OBLIQUE {n} t{w.WorldTick} r{current:F1} p{o.FleetX}/{o.FleetY} sk{sk.PosX}/{sk.PosY} v{dx}/{dy} bearing{toward} heading{o.Heading} target{target}");
++                toward=target;
++            }
++        }
+         int heading=Enumerable.Range(-8,17).Select(k=>(toward+8*k)&255)
+             .OrderBy(h=>Math.Abs(Signed(h-toward))).FirstOrDefault(h=>ClearAhead(o.FleetX,o.FleetY,h),toward);
+         bool turn=Math.Abs(Signed(heading-o.Heading))>=12;
+@@ -2814,7 +2832,7 @@
+         bool emit=cycle<lastCycle;
+         if(emit)shots++;
+         double closestNow=Dist(near.FineX-me.FineX,near.FineY-me.FineY);
+-        bool abort=v.Ships.Any(x=>x.FleetId==w.PlayerFleetId&&x.Durability<=25)||n>=2750||closestNow<30||me.Durability<=22||ships[0].Water<100||ships[0].Food<100;
++        bool abort=(n==0&&args.Contains("--oblique")&&(range<60||Math.Abs(Signed(bearing-me.Heading)) is <34 or >100))||v.Ships.Any(x=>x.FleetId==w.PlayerFleetId&&x.Durability<=25)||n>=2750||closestNow<30||me.Durability<=22||ships[0].Water<100||ships[0].Food<100;
+         if(emit||hp!=previous||abort||n%60==0||n==465)Console.WriteLine($"OBS {n} t{w.WorldTick} HP {hp} support={w.BattleGuns[1].ReloadCounter}/{w.BattleGuns[1].ReloadMax} fired={emit} shots={shots} reload={cycle} r={range:F1} nearest={closestNow:F1} rel={Signed(bearing-me.Heading)} stop={abort}");
+         previous=hp;lastCycle=cycle;
+         if(abort){Console.WriteLine($"DUAL HALT t{w.WorldTick} E6={s.PlayedEvents.Contains(6)} #188={Have(188)}");return;}

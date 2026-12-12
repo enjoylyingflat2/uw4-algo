@@ -1,0 +1,39 @@
+--- a/checks/core-wooding-live-journey/Program.cs
++++ b/checks/core-wooding-live-journey/Program.cs
+@@ -933,6 +933,13 @@
+                             if(s.Screen.Remodel!.Rooms[j]!=10)continue;
+                             for(int n=0;n<6&&s.Screen.Remodel!.Rooms[j]!=9;n++)Do(new RemodelAction(j));
+                         }
++                        if(args.Contains("--paired-curve")){
++                            Do(new OpenCannonSelect());
++                            Console.WriteLine("PAIR options "+string.Join("|",s.Screen.Remodel!.Cannons.Select(q=>$"{q.CannonId}:{q.Name}")));
++                            if(!s.Screen.Remodel!.Cannons.Any(q=>q.CannonId==1))return;
++                            Do(new SelectCannon(1));
++                            Console.WriteLine($"PAIR quote t{w.WorldTick} {s.Screen.Remodel!.CannonName} fee{s.Screen.Remodel!.Cost} days{s.Screen.Remodel!.Days} funds{gold.TreasuryGold}");
++                        }
+                         Console.WriteLine($"DUAL escort {s.Screen.Remodel!.Cost} days{s.Screen.Remodel!.Days} supply{s.Screen.Remodel!.Rooms.Count(x=>x==9)} cash{gold.TreasuryGold}");
+                         if(s.Screen.Remodel!.Cost>gold.TreasuryGold-22000)return;
+                         AcceptLayout();Do(new LeaveFacility());
+@@ -2800,7 +2807,7 @@
+     Need(s.Pending.Screen is ScreenId.NavalBattleView or ScreenId.BoardingView or ScreenId.DuelView,"live battle opened");
+     Console.WriteLine($"LIVE BATTLE t{w.WorldTick}, E27={s.PlayedEvents.Contains(27)} "+string.Join("|",s.Screen.NavalBattle?.Ships.Select(a=>$"{a.FleetId}/{a.MobileSlot}/{a.ShipSlot}/{a.Durability}/{a.SailorCount}/{a.FineX:F1},{a.FineY:F1}/{a.Heading}/{a.CannonName}")??[]));
+     Need(ships[0].CannonId==1&&ships[0].RoomTypes.Count(r=>r==8)==3&&ships[0].RoomTypes.Count(r=>r==9)==8&&w.FlagshipCabinPersonIds[18]==35,"contrast actual load");
+-    int lastCycle=-1,shots=0;string previous="";
++    int lastCycle=-1,shots=0,priorCover=-1,coverShots=0;string previous="",dues="";
+     int lastHP=-1,lastMy=-1,orbitSign=0;
+     for(int n=0;n<8500&&!Have(188);n++)
+     {
+@@ -2833,6 +2840,13 @@
+         if(emit)shots++;
+         double closestNow=Dist(near.FineX-me.FineX,near.FineY-me.FineY);
+         bool abort=(n==0&&args.Contains("--oblique")&&(range<60||Math.Abs(Signed(bearing-me.Heading)) is <34 or >100))||v.Ships.Any(x=>x.FleetId==w.PlayerFleetId&&x.Durability<=25)||n>=2750||closestNow<30||me.Durability<=22||ships[0].Water<100||ships[0].Food<100;
++        int coverCycle=w.BattleGuns[1].ReloadCounter;
++        if(coverCycle<priorCover)coverShots++;
++        if(n%120==0||coverCycle<priorCover||hp!=previous||abort||dues.Split(',').Contains("1")){
++            var aux=v.Ships.First(x=>x.FleetId==w.PlayerFleetId&&x.MobileSlot==1);
++            Console.WriteLine($"PAIR f{n} t{w.WorldTick} cover{coverShots} cycle{coverCycle} hp{hp} impactDuePrev[{dues}] closest{threats.Min(a=>Dist(a.FineX-aux.FineX,a.FineY-aux.FineY)):F1}");
++        }
++        priorCover=coverCycle;dues=string.Join(",",w.BattleShells.Where(q=>q.TotalFlightTicks>0&&q.FlightTick+1==q.TotalFlightTicks).Select(q=>q.FirerSlot));
+         if(emit||hp!=previous||abort||n%60==0||n==465)Console.WriteLine($"OBS {n} t{w.WorldTick} HP {hp} support={w.BattleGuns[1].ReloadCounter}/{w.BattleGuns[1].ReloadMax} fired={emit} shots={shots} reload={cycle} r={range:F1} nearest={closestNow:F1} rel={Signed(bearing-me.Heading)} stop={abort}");
+         previous=hp;lastCycle=cycle;
+         if(abort){Console.WriteLine($"DUAL HALT t{w.WorldTick} E6={s.PlayedEvents.Contains(6)} #188={Have(188)}");return;}

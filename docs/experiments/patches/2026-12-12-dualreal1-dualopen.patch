@@ -1,0 +1,169 @@
+--- a/checks/core-wooding-live-journey/Program.cs
++++ b/checks/core-wooding-live-journey/Program.cs
+@@ -952,6 +952,7 @@
+                         var f4=w.Fleets[4];
+                         Console.WriteLine($"DUAL end t{w.WorldTick} cash{gold.TreasuryGold} E154={s.PlayedEvents.Contains(154)} F4 {f4.PosX}/{f4.PosY} dock{f4.CurrentTownId} flags{f4.NavigationFlags} target{f4.ActionTargetTownId} "+string.Join(" | ",ships.Select(h=>$"type{h.ShipTypeId} hull{h.Durability} crew{h.SailorCount} supply{h.RoomTypes.Count(z=>z==9)} water{h.Water}/{h.Food} gunRooms{h.RoomTypes.Count(z=>z==8)} crewRooms{h.RoomTypes.Count(z=>z==7)} cannon{h.CannonId}")));
+                         Need(gold.TreasuryGold>=15000&&!s.PlayedEvents.Contains(154)&&ships.All(h=>h.SailorCount>=100&&h.Water>0&&h.Food>0),"funded readiness");
++                        if(args.Contains("--dual-open"))DualBrunei();
+                     }
+ 
+                 }
+@@ -2718,6 +2719,149 @@
+ 
+ }
+ 
++void DualBrunei()
++{
++    Need(!s.PlayedEvents.Contains(154)&&!Have(188),"start with natural E154 unopened");
++    saekiActive=true;
++    if(s.Pending.Screen==ScreenId.PierMenu)Do(new SelectPierMenu(3));
++    if(args.Contains("--arm-long"))ArmLong();
++    if(args.Contains("--escort"))HireEscort();
++    Hop(55,"泉州",new[]{(33560,6600),(33656,6600),(33656,6808),(33320,7176)},maneuver:true,maxTicks:3800);
++    int launch=48;
++    if(s.Pending.Screen==ScreenId.TownSceneView)
++    {
++        Hop(56,"澳門",new[]{(33288,7288),(32888,7576),(32680,7544)},maneuver:true,maxTicks:2600);
++        Hop(81,"吉阿丁",new[]{(32120,8840),(31944,8840)},maneuver:true,maxTicks:3000);
++        Hop(48,"汶萊",new[]{(32120,8840),(32440,9656)},maneuver:true,maxTicks:2800);
++    }
++    Need(fleet.CurrentTownId==launch&&(fleet.NavigationFlags&8)==0,"battle route arrives launch port unarmed story");
++    for(int i=0;i<3&&s.Pending.Screen==ScreenId.TownSceneView;i++)
++    {
++        Do(new EnterFacility(3));
++        while(s.Pending.Kind==PendingKind.YesNo)Answer(s.Pending.MsgId is 54 or 958 or 951 or 957);
++    }
++    Need(s.PlayedEvents.Contains(154)&&s.Pending.Screen==ScreenId.PierMenu,"legitimate E154 in Brunei");
++    var sk=w.Fleets[4];
++    Console.WriteLine($"SAEKI ACTIVE @{w.WorldTick} player {fleet.PosX}/{fleet.PosY} enemy {sk.PosX}/{sk.PosY} dock {sk.CurrentTownId} nav {sk.NavigationFlags} order {sk.ActionOrderMode} target {sk.ActionTargetTownId}");
++    Need(Math.Abs(sk.PosX-fleet.PosX)>=96||Math.Abs(sk.PosY-fleet.PosY)>=96,"no point blank port");Console.WriteLine($"OPEN stocks {ships[0].Water}/{ships[0].Food} cash {gold.TreasuryGold}");
++    Do(new SelectPierMenu(0));Do(new SelectDepartMenu(0));
++    var sea=File.ReadAllBytes(Path.Combine(data.DataDir,"world_cellclass.bin"));
++    bool Clear(double x,double y)
++    {
++        int a=((int)x%40000+40000)%40000,b=(int)y;
++        if(b is <0 or >=20000)return false;
++        int tx=a/16,ty=b/16,rx=a%16,ry=b%16;
++        int C(int cx,int cy)=>cy is <0 or >=1250?2:sea[cy*2500+((cx+2500)%2500)];
++        int cell=C(tx,ty);
++        return cell!=2&&(cell==0||(!(rx<5&&C(tx-1,ty)==2)&&!(rx>=11&&C(tx+1,ty)==2)&&!(ry<5&&C(tx,ty-1)==2)&&!(ry>=11&&C(tx,ty+1)==2)));
++    }
++    int Bearing(double dx,double dy)=>(int)Math.Round(Math.Atan2(dx,-dy)*128/Math.PI)&255;
++    (double X,double Y) Ray(int head,double d)=>(d*Math.Sin(head*Math.PI/128),-d*Math.Cos(head*Math.PI/128));
++    double Dist(double dx,double dy)=>Math.Sqrt(dx*dx+dy*dy);
++    bool ClearAhead(double x,double y,int h)
++    {
++        for(int r=2;r<=24;r+=3){var (dx,dy)=Ray(h,r);if(!Clear(x+dx,y+dy))return false;}
++        return true;
++    }
++    for(int n=0;n<1700&&s.Pending.Screen==ScreenId.OceanSceneView;n++)
++    {
++        var o=s.Screen.Ocean!;
++        Need(o.Water>0&&o.Food>0,"hunt safety stores");
++        int toward=Bearing(sk.PosX-o.FleetX,sk.PosY-o.FleetY);
++        int heading=Enumerable.Range(-8,17).Select(k=>(toward+8*k)&255)
++            .OrderBy(h=>Math.Abs(Signed(h-toward))).FirstOrDefault(h=>ClearAhead(o.FleetX,o.FleetY,h),toward);
++        bool turn=Math.Abs(Signed(heading-o.Heading))>=12;
++        if(o.HalfSail!=turn)Do(new ToggleHalfSail(turn));
++        int trim=Math.Clamp(Signed(o.WindAngle-heading)/2,-48,48)/4*4;
++        int sail=Signed(o.SailAngle);
++        if(sail!=trim)Do(new TurnSail(sail>trim?-4:4));
++        Do(new SailStep(1,Heading:heading));
++        if(s.Pending.Kind==PendingKind.YesNo)Answer(false);
++        if(n%160==0)Console.WriteLine($"HUNT {n} t{w.WorldTick} {fleet.PosX}/{fleet.PosY} enemy {sk.PosX}/{sk.PosY} mode {sk.ActionOrderMode} target {sk.ActionTargetTownId}");
++    }
++    Need(s.Pending.Screen is ScreenId.NavalBattleView or ScreenId.BoardingView or ScreenId.DuelView,"live battle opened");
++    Console.WriteLine($"LIVE BATTLE t{w.WorldTick}, E27={s.PlayedEvents.Contains(27)} "+string.Join("|",s.Screen.NavalBattle?.Ships.Select(a=>$"{a.FleetId}/{a.MobileSlot}/{a.ShipSlot}/{a.Durability}/{a.SailorCount}/{a.FineX:F1},{a.FineY:F1}/{a.Heading}/{a.CannonName}")??[]));
++    Need(ships[0].CannonId==1&&ships[0].RoomTypes.Count(r=>r==8)==3&&ships[0].RoomTypes.Count(r=>r==9)==8&&w.FlagshipCabinPersonIds[18]==35,"contrast actual load");
++    int lastCycle=-1,shots=0;string previous="";
++    int lastHP=-1,lastMy=-1,orbitSign=0;
++    for(int n=0;n<8500&&!Have(188);n++)
++    {
++        if(s.Pending.Kind==PendingKind.YesNo){Answer(false);continue;}
++        if(s.Pending.Screen==ScreenId.BootyCargoView){Do(new CancelBootyCargo());continue;}
++        if(s.Pending.Screen==ScreenId.DeckPersonnelView&&s.Screen.Panel is DeckPanel {VictoryFlash:true}){Do(new DeckOp(DeckOpKind.EventAdvance));continue;}
++        if(s.Pending.Screen==ScreenId.BoardingView){Do(new ContinueBoarding());continue;}
++        if(s.Pending.Screen==ScreenId.DuelView){Do(new ContinueDuel());continue;}
++        if(s.Pending.Kind==PendingKind.CrewAlloc)
++        {
++            var ids=fleet.ShipInstanceIds.Where(k=>k!=208).ToArray();
++            int count=s.Pending.CrewTarget;
++            for(int j=0;j<ids.Length;j++){int amount=count/(ids.Length-j);Do(new AdjustCrewAlloc(j,amount));count-=amount;}
++            Do(new ConfirmCrewAlloc());continue;
++        }
++        if(s.Pending.Screen!=ScreenId.NavalBattleView)break;
++        var v=s.Screen.NavalBattle!;
++        var me=v.Ships.First(a=>a.FleetId==w.PlayerFleetId&&a.MobileSlot==0);
++        var foe=v.Ships.FirstOrDefault(a=>a.FleetId==4&&a.Side==2&&a.MobileSlot%5==0&&a.BattleState is not (4 or 5 or 6));
++        Need(foe!=null,"battle target must be living Saeki flagship"); var e=foe!;
++        var threats=v.Ships.Where(a=>a.Side is 2 or 3 && a.Durability>0&&a.BattleState is not (4 or 5 or 6)).ToArray();
++        double range=Dist(e.FineX-me.FineX,e.FineY-me.FineY);
++        int bearing=Bearing(e.FineX-me.FineX,e.FineY-me.FineY);
++        double targetRange=ships[0].CannonId is 1 or 5?86:args.Contains("--orbit-far")?64:52;
++        int off=range>targetRange+7?36:range<targetRange-8?105:64;
++        var near=threats.OrderBy(t=>Dist(t.FineX-me.FineX,t.FineY-me.FineY)).First();
++        var hp=string.Join(",",v.Ships.Select(x=>$"{x.MobileSlot}:{x.Durability}"));
++        int cycle=w.BattleGuns[0].ReloadCounter;
++        bool emit=cycle<lastCycle;
++        if(emit)shots++;
++        double closestNow=Dist(near.FineX-me.FineX,near.FineY-me.FineY);
++        bool abort=v.Ships.Any(x=>x.FleetId==w.PlayerFleetId&&x.Durability<=25)||n>=2750||closestNow<30||me.Durability<=22||ships[0].Water<100||ships[0].Food<100;
++        if(emit||hp!=previous||abort||n%60==0||n==465)Console.WriteLine($"OBS {n} t{w.WorldTick} HP {hp} support={w.BattleGuns[1].ReloadCounter}/{w.BattleGuns[1].ReloadMax} fired={emit} shots={shots} reload={cycle} r={range:F1} nearest={closestNow:F1} rel={Signed(bearing-me.Heading)} stop={abort}");
++        previous=hp;lastCycle=cycle;
++        if(abort){Console.WriteLine($"DUAL HALT t{w.WorldTick} E6={s.PlayedEvents.Contains(6)} #188={Have(188)}");return;}
++        if(orbitSign==0)orbitSign=Math.Abs(Signed(bearing+off-me.Heading))<=Math.Abs(Signed(bearing-off-me.Heading))?1:-1;
++        int ideal=(bearing+orbitSign*off)&255;
++        if(Dist(near.FineX-me.FineX,near.FineY-me.FineY)<31)
++            ideal=(Bearing(near.FineX-me.FineX,near.FineY-me.FineY)+128)&255;
++        int ScoreHeading(int h)
++        {
++            var (dx,dy)=Ray(h,16);
++            double closest=threats.Min(t=>Dist(t.FineX-me.FineX-dx,t.FineY-me.FineY-dy));
++            int boardPenalty=closest<19?180:closest<31?60:0;
++            return Math.Abs(Signed(h-ideal))+Math.Abs(Signed(h-me.Heading))/4+boardPenalty+(ClearAhead(me.FineX,me.FineY,h)?0:350);
++        }
++        if(range>140)ideal=bearing;
++        int steer=Enumerable.Range(0,32).Select(i=>i*8).Append(ideal).OrderBy(ScoreHeading).First();
++        if(n%90==0||me.Durability!=lastMy||e.Durability!=lastHP)
++        {
++            Console.WriteLine($"FIGHT {n} t{w.WorldTick} self {me.Durability}/{me.SailorCount}/{me.Heading} enemy {e.Durability}/{e.SailorCount}/{e.Heading} r {range:F1} rel {Signed(bearing-me.Heading)} steer {steer} shells {v.Shells.Count} gun {w.BattleGuns[0].ReloadCounter}/{w.BattleGuns[0].ReloadMax} flags {e.BattleFlags}; stores {ships[0].Water}/{ships[0].Food}");
++            lastMy=me.Durability;lastHP=e.Durability;
++        }
++        var o=s.Screen.Ocean;
++        if(n<2)Console.WriteLine($"FOE TRACK telemetry ocean {o!=null}; gun {w.BattleGuns[0].ReloadCounter}/{w.BattleGuns[0].ReloadMax}; speed {s.SailTrace().Speed}");
++        if(o!=null)
++        {
++            bool anchor=args.Contains("--anchor")&&range>=80&&range<=94&&Math.Abs(Signed(bearing-me.Heading)) is >=35 and <=93
++                &&Dist(near.FineX-me.FineX,near.FineY-me.FineY)>24;
++            if(o.Anchored!=anchor)Do(new ToggleAnchor(anchor));
++            bool half=args.Contains("--half-battle")&&Math.Abs(Signed(steer-me.Heading))>28;
++            if(o.HalfSail!=half)Do(new ToggleHalfSail(half));
++            if(!half)
++            {
++                int trim=Math.Clamp(Signed(o.WindAngle-me.Heading)/2,-48,48)/4*4;
++                int sail=Signed(o.SailAngle);
++                if(sail!=trim)Do(new TurnSail(sail>trim?-4:4));
++            }
++        }
++        Do(new SailStep(1,Heading:steer,BattleFrames:1));
++    }
++    Console.WriteLine($"SAEKI OUTCOME t{w.WorldTick}: E27={s.PlayedEvents.Contains(27)} E6={s.PlayedEvents.Contains(6)} item188={Have(188)}; scans "+string.Join("|",s.EventScans.Where(a=>a.Kind==2).TakeLast(8).Select(a=>$"{a.W1}/{a.W2}/{a.W3}"))+"; "+string.Join("|",s.DialogLog.TakeLast(9).Select(a=>a.Text)));
++    Need(Have(188)&&s.PlayedEvents.Contains(6)&&s.EventScans.Any(k=>k.Kind==2&&k.W2==0&&k.W3==4),"true result0 commander4 E6 + #188");
++    if(args.Contains("--proof197"))East197();
++}
++
++
++
++
+ void LiveSaeki()
+ {
+     Need(!s.PlayedEvents.Contains(154)&&!Have(188),"start with natural E154 unopened");
+@@ -8144,7 +8288,7 @@
+         bool turning=maneuver&&Math.Abs(Signed(heading-o.Heading))>=12;
+         if(maneuver&&o.HalfSail!=turning)Do(new ToggleHalfSail(turning));
+         int trim=turning?64:Math.Clamp(Signed(o.WindAngle-heading)/2,-40,40)/4*4;
+-        bool cayenneTrim=(id==31&&fleet.CurrentTownId==32&&args.Contains("--canary-safe-wind"))||(saekiActive&&id==49&&args.Contains("--manila-safe-wind"))||earlyHavanaVacancy||earlySanJuanWindow||id==63&&(neutralSaintJohnStage||(args.Contains("--cayenne-fast-trim")&&Have(193)&&(w.WorldTick>=110912||args.Contains("--cayenne-calendar")&&fleet.CurrentTownId==71&&gold.SeaAreaInfluence[6]>=1000)&&!s.PlayedEvents.Contains(97)));
++        bool cayenneTrim=(id==31&&fleet.CurrentTownId==32&&args.Contains("--canary-safe-wind"))||(saekiActive&&(id==49||args.Contains("--dual-open")&&(id is 48 or 81))&&args.Contains("--manila-safe-wind"))||earlyHavanaVacancy||earlySanJuanWindow||id==63&&(neutralSaintJohnStage||(args.Contains("--cayenne-fast-trim")&&Have(193)&&(w.WorldTick>=110912||args.Contains("--cayenne-calendar")&&fleet.CurrentTownId==71&&gold.SeaAreaInfluence[6]>=1000)&&!s.PlayedEvents.Contains(97)));
+         bool closeCapeTrim=watchCape&&!karibib&&args.Contains("--true198-cape-wind-trim")&&Have(198);
+         if(!turning&&(closeCapeTrim||cayenneTrim||(fiveIndiaActive&&id is 34 or 36 or 37 or 74 or 75 or 76&&args.Contains("--india-fresh-trim"))))
+         {
