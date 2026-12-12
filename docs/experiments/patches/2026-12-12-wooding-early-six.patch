@@ -1,0 +1,201 @@
+--- a/checks/core-wooding-normal-triangle/Program.cs
++++ b/checks/core-wooding-normal-triangle/Program.cs
+@@ -2729,11 +2729,11 @@
+ Need(w.Items[193].PosX==21112&&w.Items[193].PosY==6216&&ships.Length>=1,"survivors and #193 coordinates");
+ Hop(193,"海上尋寶",new[]{(21252,6200),(21136,6216)},maneuver:true,radius:6);
+ Med("TrueMed"); HullLine("MedReady");
+-Northern("MedReady");if(w.WorldTick>103507)return;
++Northern("MedReady");
+ Need(Have(193)&&Have(196)&&Have(197)&&ships.Length>=1,"four true before west");
+ if(s.Screen.Ocean?.Anchored==true)Do(new ToggleAnchor(false));
+ Hop(27,"阿爾及爾",new[]{(21252,6200),(21288,6162),(21264,5880),(21232,5800),(21160,5784),(20456,5800),(20328,5896)},maneuver:true,atSea:true,radius:6);
+-W("AfterMed27");Need(ships.All(h=>h.Durability>48),"public landing");
++W("AfterMed27");Need(ships.All(h=>h.Durability>30),"public landing");
+ if(fleet.Fatigue>=22&&s.Screen.TownInfo!.FacilityOpen[8]){
+   Do(new EnterFacility(8));if(s.Pending.Screen==ScreenId.InnMenu){Do(new SelectInnMenu(0)); Yes();if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);Do(new SelectInnMenu(2));}
+ }
+@@ -2742,6 +2742,184 @@
+ W("AfterMed31");
+ Hop(32,"綠角",new[]{(18056,6824),(17792,7024),(18056,7288),(17792,7560),(18056,7824),(18056,8376)},maneuver:true,radius:6);
+ W("AfterMed32");AfricaBook("NoEast");AFClues("AfterMed");Rival11("AfterMed");
++Northern("Atlantic2");AfricaBook("PostMed");Rival11("PostMed");
++Hop(72,"希拉雷奧",new[]{(18136,8856),(18488,8968)},maneuver:true,radius:6);
++Northern("Post72");Rival11("Post72");
++Hop(29,"聖喬治",new[]{(18488,9160),(19016,9560),(19864,9560),(20440,9304)},maneuver:true,radius:6);
++Northern("Home29");CashAF("Home29");HullLine("Home29");
++if(gold.StrategicPosture[1]!=w.Forces[12].StrategicPosture[1])return;
++int PreRel12()=>Uw4.Core.Rules.SchemeRules.State(w,w.PlayerForceId,12);
++int EarlyL12=w.Forces[12].LeaderPersonId;
++Console.WriteLine($"AF9 letter target t{w.WorldTick} F12={PreRel12()} leader={EarlyL12} met={w.Persons[EarlyL12].TalkMark}");
++if(PreRel12()==2){
++ if(w.Persons[EarlyL12].TalkMark==0){Do(new EnterFacility(4));if(s.Pending.Screen==ScreenId.TavernMenu)Do(new SelectTavernMenu(1));if(s.Pending.Screen==ScreenId.TavernMenu)Do(new SelectTavernMenu(4));Console.WriteLine($"AF9 tavern {EarlyL12} met={w.Persons[EarlyL12].TalkMark}");}
++ Do(new OpenDeck());Put(15,24);Do(new DeckOp(DeckOpKind.Leave));Do(new EnterFacility(5));
++ Do(new SelectGuildMenu(2));GuildOut("truceAfrica");Need(s.Pending.MenuOptions!.Any(a=>a.Index==3&&a.Enabled),"eligible truce");
++ Do(new ChooseMenuItem(3));var preOpts12=(SelectListPanel)s.Screen.Panel!;
++ int preK12=preOpts12.Ids.ToList().IndexOf(12);Need(preK12>=0&&preOpts12.Ids[preK12]==12,"only 12");Do(new ChooseMenuItem(preK12));
++ Console.WriteLine($"AF9 REQUEST t{w.WorldTick} option{preK12} id{preOpts12.Ids[preK12]} confirm={s.Pending.Text}");
++ Need(s.Pending.Kind==PendingKind.YesNo,"F12 actual");Yes();if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);if(s.Pending.Screen==ScreenId.LetterMenu)Do(new ChooseMenuItem(6));
++ if(s.Pending.Screen==ScreenId.GuildMenu)Do(new SelectGuildMenu(5));
++ if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);Do(new OpenDeck());Put(8,24);Do(new DeckOp(DeckOpKind.Leave));
++ Console.WriteLine($"AF9 truce sent t{w.WorldTick} cash{gold.TreasuryGold} F12={PreRel12()}");
++}
++Do(new EnterFacility(2));if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==947)Yes();if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
++Do(new SelectShipyardMenu(3));for(int h9=0;h9<3;h9++){
++var refE=ships[h9];Do(new SelectShipSlot(h9));
++foreach(int k9 in Enumerable.Range(0,refE.RoomTypes.Length).Where(i=>refE.RoomTypes[i]==8).Take(2)){
++for(int l9=0;l9<9&&s.Screen.Remodel!.Rooms[k9]!=9;l9++)Do(new RemodelAction(k9));Need(s.Screen.Remodel!.Rooms[k9]==9,"real supply");}
++var planE=s.Screen.Remodel!;
++Console.WriteLine($"SouthStore t{w.WorldTick} h{h9} fee{planE.Cost} d{planE.Days} cargo{planE.Rooms.Count(a=>a==10)} sup{planE.Rooms.Count(a=>a==9)}");
++Need(planE.Cost<=12000&&planE.Days<=5&&planE.Rooms.Count(a=>a==9)>=6,"reserve");
++Do(new ConfirmRemodel());if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);}
++Do(new SelectShipSlot(-1));Do(new LeaveFacility());HullLine("PaidSouth");
++Hop(73,"聖多美",new[]{(20744,9976)},maneuver:true,radius:6);CashAF("At73south");
++Hop(33,"盧安達",new[]{(20744,9928),(20632,9944),(20632,10024),(21080,10536),(21448,11064)},maneuver:true,radius:6);CashAF("At33south");
++if(PreRel12()==2)return;
++if(s.PlayedEvents.Contains(124)){
++AfricaBook("actual35");Console.WriteLine($"STATE12 {Uw4.Core.Rules.SchemeRules.State(w,w.PlayerForceId,12)}");
++Hop(35,"開普敦",new[]{(21344,11080),(21048,11608),(21960,13832),(22088,13832)},maneuver:true,radius:6);CashAF("Cape35");
++Hop(34,"索法拉",new[]{(22168,13912),(23048,13816),(23768,13112),(23896,12744)},maneuver:true,radius:6);CashAF("Arrival34");
++Do(new EnterFacility(9));Need(Have(183),"Sofala E221 #183");if(s.Pending.Screen!=ScreenId.TownSceneView)Do(new LeaveFacility());
++Do(new EnterFacility(3));while(s.Pending.Kind==PendingKind.YesNo)Answer(false);
++if(s.Pending.Screen==ScreenId.PierMenu)Do(new SelectPierMenu(3));
++Need(Have(157)&&s.PlayedEvents.Contains(257)&&(w.Items[194].Flags&3)==1,"Africa chart #157");CashAF("Map");
++Console.WriteLine($"EarlyChart #183={Have(183)} #157={Have(157)} E221={s.PlayedEvents.Contains(221)} E257={s.PlayedEvents.Contains(257)}");
++if(Have(157)&&(w.Items[194].Flags&3)==1)Console.WriteLine($"Early194 {w.Items[194].PosX}/{w.Items[194].PosY}");}
++void IndianNow(string lab){Console.WriteLine($"INNOW {lab} t{w.WorldTick} cash{gold.TreasuryGold} india{gold.SeaAreaInfluence[3]} state{s.Pending.Screen} "+string.Join("|",new[]{38,39,40,41,42,43,44,45,76,77,78,79}.Select(q=>$"{q}:{Share(q)}/{Empty11(q)} {w.Towns[q].EconomyDev}/{w.Towns[q].MilitaryDev}")));Northern(lab);}
++IndianNow("Sofala");
++Hop(36,"莫三比克",new[]{(23912,12784),(24016,12792),(24584,11864),(24552,11640)},maneuver:true,radius:6);
++Hop(37,"摩加迪休",new[]{(24760,10824),(25016,9800)},maneuver:true,radius:6);
++Hop(76,"索哥德拉",new[]{(25176,9800),(25832,8856),(26088,8784),(26100,8576),(26024,8584)},maneuver:true,radius:6);IndianNow("Socotra");
++if(Empty11(76)>0||Share(76)>0)PreShares(76,100,520000);
++if(Share(76)==100){for(int inv=0;inv<5;inv++)GrowEarly(76,false,20,500000);IndianNow("Rich76");}
++Hop(43,"哥亞",new[]{(26140,8550),(28248,8424)},maneuver:true,radius:6);IndianNow("Goa");
++if(Empty11(43)>0||Share(43)>0)PreShares(43,100,500000);
++Hop(42,"卡利亥特",new[]{(28248,8728),(28440,8853)},maneuver:true,radius:6);IndianNow("Calicut");
++if(s.PlayedEvents.Contains(100)){
++    Hop(78,"馬德拉斯",new[]{(28456,9144),(28728,9144),(28968,8728),(28936,8504)},maneuver:true,radius:7);
++    Console.WriteLine($"MOGUL E101 t{w.WorldTick} p{fleet.CurrentTownId} screen{s.Pending.Screen} played="+string.Join(",",s.PlayedEvents.TakeLast(5)));
++    Need(s.PlayedEvents.Contains(101),"E101");
++    Hop(79,"馬斯利巴丹",new[]{(29160,8200),(29160,8136)},maneuver:true,radius:7);
++    Need(s.PlayedEvents.Contains(102),"E102");
++    Console.WriteLine($"MOGUL E102 t{w.WorldTick} p{fleet.CurrentTownId} screen{s.Pending.Screen} cash{gold.TreasuryGold} India{gold.SeaAreaInfluence[3]} E223={s.PlayedEvents.Contains(223)}");
++    if(s.Pending.Screen==ScreenId.PlazaMenu)Do(new LeaveFacility());
++    Hop(45,"加爾各答",new[]{(29672,7816),(29768,7592)},maneuver:true,radius:7);
++    Do(new EnterFacility(4));Need(s.PlayedEvents.Contains(197)&&s.Pending.Kind==PendingKind.Menu,"Calcutta E197");
++    Console.WriteLine($"MOGUL E197 t{w.WorldTick} menu="+string.Join("|",s.Pending.MenuOptions!.Select(z=>z.Text)));
++    Do(new ChooseMenuItem(2));
++    Hop(79,"馬斯利巴丹",new[]{(29672,7816),(29160,8136)},maneuver:true,radius:7);
++    Hop(78,"馬德拉斯",new[]{(29160,8200),(28936,8504)},maneuver:true,radius:7);
++    Console.WriteLine($"MOGUL E103 t{w.WorldTick} p{fleet.CurrentTownId} screen{s.Pending.Screen} played="+string.Join(",",s.PlayedEvents.TakeLast(5)));
++    Do(new EnterFacility(8));Need(Have(167)&&s.PlayedEvents.Contains(198),"real #167");
++    if(s.Pending.Screen==ScreenId.InnMenu)Do(new SelectInnMenu(2));
++    if(stockQty()>0)Freight(78,false);
++    Console.WriteLine($"MOGUL E198 t{w.WorldTick} p{fleet.CurrentTownId} cash{gold.TreasuryGold} India{gold.SeaAreaInfluence[3]} E223={s.PlayedEvents.Contains(223)} #167={Have(167)}");
++void ClearSea(params(int x,int y)[] track){
++int previous=-1;
++for(int d=0;d<=6;d++){
++var fleetAz=w.Fleets.FirstOrDefault(z=>z.CommanderPersonId==30&&(z.NavigationFlags&1)==0);
++if(fleetAz==null)return;
++int dist=track.Min(t=>Math.Max(Math.Abs(t.x-fleetAz.PosX),Math.Abs(t.y-fleetAz.PosY)));
++Console.WriteLine($"EarlyAz t{w.WorldTick} p{fleet.CurrentTownId} xy{fleetAz.PosX}/{fleetAz.PosY} target{fleetAz.ActionTargetTownId} d{dist}");
++if(dist>=460||dist>=(Have(158)?240:270)&&previous>=0&&dist-previous>75)return;
++Need(d<6,"watch next step");previous=dist;
++Do(new EnterFacility(8));Do(new SelectInnMenu(0));while(s.Pending.Kind==PendingKind.YesNo)Answer(s.Pending.MsgId!=99);
++if(s.Pending.Screen==ScreenId.InnMenu)Do(new SelectInnMenu(2));}}
++Hop(44,"錫蘭",new[]{(28968,8728),(28728,9144),(28856,9256)},maneuver:true,radius:7);
++ClearSea((28856,9384),(28328,9552),(28248,9224),(28248,8944),(28440,8853));
++Hop(42,"卡利亥特",new[]{(28856,9384),(28328,9552),(28248,8944),(28440,8853)},maneuver:true,radius:7);
++    for(int jW=0;jW<2&&s.Pending.Screen==ScreenId.TownSceneView&&(!s.PlayedEvents.Contains(224)||!Have(184));jW++)Do(new EnterFacility(11));
++    Console.WriteLine($"MOGUL TEMPLE t{w.WorldTick} p{fleet.CurrentTownId} cash{gold.TreasuryGold} E224={s.PlayedEvents.Contains(224)} E118={s.PlayedEvents.Contains(118)} E223={s.PlayedEvents.Contains(223)} #184={Have(184)} #196={Have(196)} #197={Have(197)}");
++IndianNow("Mogul");
++void IndiaBetween(bool east)
++{
++if(east)
++{
++Hop(41,"荷姆",new[]{(25928,7112),(26200,7112),(26264,7000)},maneuver:true,radius:6);
++Hop(40,"馬斯喀特",new[]{(26344,7176),(26520,7368)},maneuver:true,radius:6);
++if(Have(158)||args.Contains("--india-all-east-via-karachi"))
++{
++Hop(77,"喀拉蚩",new[]{(26744,7400),(27360,7560),(27824,7744),(27880,7704)},maneuver:true,radius:6);
++Hop(43,"哥亞",new[]{(27880,7816),(28024,8120),(28248,8424)},maneuver:true,radius:6);
++}
++else
++{
++Hop(43,"哥亞",new[]{(26744,7400),(28248,8424)},maneuver:true,radius:6);
++}
++Hop(42,"卡利亥特",new[]{(28248,8728),(28440,8853)},maneuver:true,radius:6);
++}
++else
++{
++Hop(43,"哥亞",new[]{(28248,8728),(28248,8424)},maneuver:true,radius:6);
++Hop(40,"馬斯喀特",new[]{(26744,7400),(26520,7368)},maneuver:true,radius:6);
++Hop(41,"荷姆",new[]{(26344,7176),(26264,7000)},maneuver:true,radius:6);
++ClearSea((26264,7000),(26200,7112),(26064,7112),(25928,7112));
++Hop(38,"巴斯拉",new[]{(26200,7112),(25928,7112),(25368,6712)},maneuver:true,radius:6);
++}
++}
++IndiaBetween(false);
++Do(new EnterFacility(11));
++Need(s.PlayedEvents.Contains(225),"genuine E225");
++IndianNow("INDIA E225 Basra");
++Console.WriteLine($"E228={s.PlayedEvents.Contains(228)} choice "+string.Join(" / ",(s.Pending.MenuOptions??[]).Select(m=>m.Index+":"+m.Text)));
++if(s.Pending.Screen==ScreenId.EventChoiceMenu)Do(new ChooseMenuItem(0));
++IndiaBetween(true);
++Do(new EnterFacility(11));
++if(s.Pending.Screen==ScreenId.EventChoiceMenu)
++{
++var choice=s.Pending.MenuOptions!.First(x=>x.Enabled&&x.Text.Contains("知道")&&!x.Text.Contains("不"));
++Do(new ChooseMenuItem(choice.Index));
++}
++Need(s.PlayedEvents.Contains(226),"genuine E226 with #37 active");
++IndianNow("INDIA E226 Calicut");
++IndiaBetween(false);
++if(!Have(177))
++{
++Do(new EnterFacility(11));
++if(s.Pending.Screen==ScreenId.EventChoiceMenu)Do(new ChooseMenuItem(s.Pending.MenuOptions!.Single(x=>x.Enabled&&x.Text.Contains("拜託謝爾")).Index));
++}
++Need(Have(177),"genuine E228 awarded #177");
++IndianNow("INDIA Basra #177");
++Do(new EnterFacility(3));if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==54)Yes();
++Need(Have(158)&&s.PlayedEvents.Contains(258),"genuine Indian map #158");
++IndianNow("INDIA E258 map #158");
++if(s.Pending.Screen==ScreenId.PierMenu)Do(new SelectPierMenu(3));
++if(Have(158)&&(w.Items[195].Flags&3)==1) Console.WriteLine($"Public195 t{w.WorldTick} {w.Items[195].PosX}/{w.Items[195].PosY}");
++Need(Have(158)&&(w.Items[195].Flags&3)==1&&w.Items[195].PosX==29240&&w.Items[195].PosY==8040,"true #195");
++ClearSea((26264,7000),(26200,7112),(26064,7112),(25928,7112));
++Hop(41,"荷姆",new[]{(25928,7112),(26200,7112),(26264,7000)},maneuver:true,radius:6);
++Hop(40,"馬斯喀特",new[]{(26344,7176),(26520,7368)},maneuver:true,radius:6);
++ClearSea((26744,7400),(27360,7560),(27824,7744),(27880,7704));
++Hop(77,"喀拉蚩",new[]{(26744,7400),(27360,7560),(27824,7744),(27880,7704)},maneuver:true,radius:6);
++ClearSea((27880,7816),(28024,8120),(28248,8424));
++Hop(43,"哥亞",new[]{(27880,7816),(28024,8120),(28248,8424)},maneuver:true,radius:6);
++ClearSea((28248,8728),(28248,8944),(28328,9552),(28856,9384));
++Hop(44,"錫蘭",new[]{(28248,8728),(28248,8944),(28328,9552),(28856,9384),(28856,9256)},maneuver:true,radius:6);
++ClearSea((28728,9144),(28968,8728),(28936,8504));
++Hop(78,"馬德拉斯",new[]{(28728,9144),(28968,8728),(28936,8504)},maneuver:true,radius:6);
++ClearSea((29160,8200),(29160,8136),(29240,8040));
++Hop(79,"馬斯利巴丹",new[]{(29160,8200),(29160,8136)},maneuver:true,radius:6);
++Hop(-195,"海上",new[]{(29208,8096),(29240,8040)},maneuver:true,radius:6);
++Need(Have(195)&&Have(192)&&Have(193)&&Have(196)&&Have(197),"actual five");
++IndianNow("Five");HullLine("Five");
++if(s.Screen.Ocean?.Anchored==true)Do(new ToggleAnchor(false));
++Hop(78,"馬德拉斯",new[]{(29288,8088),(29256,8168),(29160,8200),(28936,8504)},maneuver:true,radius:6,atSea:true);
++ClearSea((28968,8728),(28728,9144),(28856,9256));
++Hop(44,"錫蘭",new[]{(28968,8728),(28728,9144),(28856,9256)},maneuver:true,radius:6);
++ClearSea((28856,9384),(28400,9434),(28000,9480),(27600,9528),(27200,9576),(26800,9624),(26400,9672),(26000,9720),(25600,9768),(25176,9800));
++Hop(37,"摩加迪休",new[]{(28856,9384),(25176,9800),(25016,9800)},maneuver:true,radius:6);
++CashAF("Somalia");HullLine("Somalia");
++Hop(36,"莫三比克",new[]{(24552,11640)},maneuver:true,radius:6);
++Hop(34,"索法拉",new[]{(24584,11864),(24016,12792),(23912,12784),(23896,12744)},maneuver:true,radius:6);
++Hop(35,"開普敦",new[]{(23768,13112),(23048,13816),(22168,13912),(22088,13832)},maneuver:true,radius:6);
++Rival11("SouthCape");Hop(72,"希拉雷奧",new[]{(21960,13832),(20904,11832),(19528,10280),(19016,9560),(18488,9160),(18488,8968)},maneuver:true,radius:6);
++Need(Have(157)&&(w.Items[194].Flags&3)==1&&w.Items[194].PosX==18408&&w.Items[194].PosY==8872,"real public #194");
++Hop(-194,"海上",new[]{(18424,8968),(18392,8904),(18408,8872)},maneuver:true,radius:6);
++Need(Have(194)&&Have(195)&&Have(192)&&Have(193)&&Have(196)&&Have(197),"six actual");
++IndianNow("Six");HullLine("Six");
++}
++if(w.WorldTick>106754)return;
+ (int count,long cost,long gross) SmallBook(int start,int dest){
+   var lots9=new List<(long pay,long gain)>();
+   for(int j=0;j<5;j++){
