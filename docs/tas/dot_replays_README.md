@@ -1,3 +1,5 @@
+> 這份說明從遊戲倉庫 `docs/dot-tas/replays/README.md` 複製過來。帶子 `.gz` 和指令只在遊戲倉庫原位置有效。伍丁的 `uw4-action-tape/1` 才用 `tape-replay`，不要改檔名充當影片帶。
+
 # 伍丁第 222 天北海證：固定操作紀錄
 
 - 資料：[`wooding-503005-day222.tape.json.gz`](./wooding-503005-day222.tape.json.gz)，標準 `uw4-action-tape/1` JSON 的 gzip 壓縮版。

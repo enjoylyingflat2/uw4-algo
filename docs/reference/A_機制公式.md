@@ -1,3 +1,7 @@
+> 本文提到的 `ports.json`、`route_px.json`、`influence_towns.json` 沒有附上，資料入口改看 `docs/DEV_GUIDE.md` 第七節。
+>
+> **12/12 起作廢的部分**：本文裡「禁止預看亂數、多種子、十年合格線、等算力」等說法已作廢，現行規則看 `README.md` 第二節。
+
 # A｜速通宏觀規劃用的機制公式（錢、勢力值、交易、航行、時間）
 
 > 依據：Core `D:\UW4_PPO_core`（commit `7423cbd`），路徑前綴 `S = src/Uw4.Core/`；開局資料 `saves/newgame_5.json`（伍丁，勢力 F13，首都巴斯拉 #38）。

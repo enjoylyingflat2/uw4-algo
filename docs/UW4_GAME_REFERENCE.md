@@ -1,3 +1,5 @@
+> **12/12 註記**：本文寫的 core-audit 版本已過時，本輪版本看 `README.md` 第四節。文中的 `ports.json`、`route_px.json`、`influence_towns.json` 沒有附上，地圖資料改看 `docs/DEV_GUIDE.md` 第七節。
+
 # `uw4-game` 開發參考與資料索引
 
 > 本文件彙整 `enjoylyingflat2/uw4-game`（`origin/core-audit` commit `1a71a75a`）中，設計速通演算法最常查閱的進度現況、Bot 進入點、資料檔結構、規則書目錄與 Core 關鍵公式，讓 Dot 不必從零翻遍整個遊戲倉庫。
