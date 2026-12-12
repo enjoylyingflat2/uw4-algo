@@ -10,3 +10,13 @@ dotnet bin/Release/net10.0/Replay.dll /path/to/uw4-game huamei-a-503003-mascat.j
 ```
  
 雲端研究版的實測輸出：`8474 actions; 273 checkpoints; tick 29315; gold 28195; 1a0f82e7fa4849bb`。未驗正式新 Core 皆相同；若用精簡 SDK，建置時另加 `-p:EnableTargetingPackDownload=false -p:DisableTransitiveFrameworkReferenceDownloads=true`。
+
+## 可重播的 A 分支（各自從標題，不能拼接）
+
+| 錄帶 | 終點 | 獨立重播 |
+| --- | --- | --- |
+| `huamei-a-503003-capital300k.jsonl.gz` | 杭州，304,533 金、8 空艙、26 航日 | 2,612 步／72 錨 |
+| `huamei-a-503003-bowl-giadin.jsonl.gz` | 30 萬分支續領黑琉璃碗、到吉阿丁 321,238 金 | 3,435 步／94 錨 |
+| `huamei-a-503003-eight-holds-calicut.jsonl.gz` | 8 艙先投資分支到卡利亥特，119,482 金、持 #171 | 5,239 步／115 錨 |
+
+用前述命令替換錄帶名稱。三條都不是七證成績。更早的六／八／十貨艙比較在 [huamei-opening](../huamei-opening)。
