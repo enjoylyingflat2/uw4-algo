@@ -1,0 +1,130 @@
+--- a/checks/core-wooding-normal-triangle/Program.cs
++++ b/checks/core-wooding-normal-triangle/Program.cs
+@@ -3133,6 +3133,119 @@
+ if(s.Pending.Kind==PendingKind.Item)Do(new CancelItemSelect());
+ if(s.Pending.Screen==ScreenId.GuildMenu)Do(new SelectGuildMenu(5));
+ HullLine("Hannibal");Survey20("after11");
++Need(Have(111)&&w.FlagshipCabinPersonIds[7]==21&&w.FlagshipCabinPersonIds[slot10]==236,"book #111 and assigned surveyor");
++Do(new OpenDeck());if(s.Screen.Panel is DeckPanel {Personnel:false})Do(new DeckOp(DeckOpKind.ToggleMode));
++Do(new DeckOp(DeckOpKind.Slot,7));Do(new DeckOp(DeckOpKind.Slot,slot10));Do(new DeckOp(DeckOpKind.ToggleMode));Do(new DeckOp(DeckOpKind.Slot,slot10));
++Console.WriteLine($"CORAL naked {local20.Schemes.Scheming()} person{w.FlagshipCabinPersonIds[slot10]}");
++Do(new PanelOp(PanelOpKind.EquipSlot,2));Do(new PanelOp(PanelOpKind.Pick,111));Do(new PanelOp(PanelOpKind.Close));Yes();
++Do(new PanelOp(PanelOpKind.Close));Do(new DeckOp(DeckOpKind.Leave));
++Console.WriteLine($"CORAL actual book t{w.WorldTick} skill{local20.Schemes.Scheming()} E{local20.Schemes.PlanEstimate(21,12)} items"+string.Join("/",w.GetPerson(21).EquippedItems));
++Need(w.GetPerson(21).EquippedItems.Contains((byte)111),"carried equipment");
++bool issued23=false;
++void Read23(string tag){
++Console.WriteLine($"CORAL {tag} t{w.WorldTick} p{fleet.CurrentTownId} gold{gold.TreasuryGold} AF{gold.SeaAreaInfluence[2]} #34={Share(34)}+{Empty11(34)} state{Rel12()} skill{local20.Schemes.Scheming()} E{local20.Schemes.PlanEstimate(21,12)} plan{issued23} fatigue{fleet.Fatigue} slots"+string.Join("/",w.Towns[34].ForceShares.Select(q=>$"{q.ForceId}:{q.SharePercent}")));
++}
++void Try23(){
++ int port=fleet.CurrentTownId;Read23("open");
++ if(issued23||!s.Screen.TownInfo!.FacilityOpen[4]||local20.Schemes.Scheming()<200||!local20.Schemes.PlanTowns(12,port).Contains(34)||Share(34)>0||Empty11(34)>0||Rel12()!=2)return;
++ Do(new EnterFacility(4));if(s.Pending.Screen!=ScreenId.TavernMenu)return;
++ Console.WriteLine($"CORAL tavern p{port} "+string.Join("/",s.Pending.MenuOptions!.Select(q=>q.Text)));
++ if(s.Pending.MenuOptions!.Any(q=>q.Enabled&&q.Index==3)){
++ Do(new SelectTavernMenu(3));Need(s.Pending.MenuOptions!.Any(q=>q.Enabled&&q.Index==9),"legal purchase #9");
++ Do(new ChooseMenuItem(9));var f23=(SelectListPanel)s.Screen.Panel!;int j23=f23.Ids.ToList().IndexOf(12);Need(j23>=0,"real F12");Do(new ChooseMenuItem(j23));
++ var p23=(SelectListPanel)s.Screen.Panel!;int i23=p23.Ids.ToList().IndexOf(34);Need(i23>=0,"real #34");Do(new ChooseMenuItem(i23));
++ Console.WriteLine($"CORAL confirmed F{f23.Ids[j23]} p{p23.Ids[i23]} t{w.WorldTick} {s.Pending.Text}");
++ Need(s.Pending.Kind==PendingKind.YesNo&&s.Pending.Text?.Contains("索法拉")==true,"F12 only #34");Yes();issued23=true;
++ if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
++ if(s.Pending.Screen==ScreenId.PlanMenu)Do(new ChooseMenuItem(10));
++ }
++ if(s.Pending.Screen==ScreenId.TavernMenu)Do(new SelectTavernMenu(4));Read23("closed");
++}
++Hop(31,"拉斯帕馬斯",new[]{(18952,5800),(18952,5912),(18152,6824)},maneuver:true,radius:6);
++Hop(32,"綠角",new[]{(18056,6824),(17792,7024),(18056,7288),(17792,7560),(18056,7824),(18056,8376)},maneuver:true,radius:6);
++Try23();
++if(SmallBook(32,33).gross>5000)FreightN(33,90000);
++Hop(72,"希拉雷奧",new[]{(18136,8856),(18488,8968)},maneuver:true,radius:6);Try23();
++Hop(29,"聖喬治",new[]{(18488,9160),(19016,9560),(19864,9560),(20440,9304)},maneuver:true,radius:6);Try23();
++Hop(33,"盧安達",new[]{(20632,10024),(21080,10536),(21448,11064)},maneuver:true,radius:6);
++if(stockQty()>0)Freight(33,false);Try23();Read23("Luanda");
++Console.WriteLine("CORAL notices "+string.Join("|",s.DialogLog.TakeLast(90).Where(z=>z.Text.Contains("收買")||z.Text.Contains("索法拉")||z.Text.Contains("佔有率")||z.Text.Contains("失敗")||z.Text.Contains("經紀人")).Select(q=>q.Text)));
++Coral21("Market33");HullLine("Market33");ReAF("Market33");
++int CountGem(int id)=>ships.Sum(h=>h.CargoSlots.Count(c=>c.CommodityId==id));
++void LoadGem(int id,int units,int gm=0){
++ int old=CountGem(id);long before=gold.TreasuryGold;
++ Do(new EnterFacility(1));if(s.Pending.Screen==ScreenId.EventChoiceMenu)Do(new ChooseMenuItem(s.Pending.MenuOptions!.Single(x=>x.Enabled&&x.Text=="不問").Index));Do(new SelectTradeMenu(0));var offer=s.Screen.Trading!.Offers.FirstOrDefault(z=>z.CommodityId==id&&!z.DoublePrice&&(gm==0||z.Grade==gm));
++ Console.WriteLine($"CORAL quote {id} t{w.WorldTick} p{fleet.CurrentTownId} q{offer?.Remaining} price{offer?.Price} grade{offer?.Grade} count{units} pre{stockQty()}");
++ Need(offer!=null&&offer.Remaining>=units&&gold.TreasuryGold>units*offer.Price+65000,"live legal quota");
++ int left=units;
++ for(int i=0;i<ships.Length&&left>0;i++){
++ int space=ships[i].RoomTypes.Count(r=>r==10)-ships[i].CargoSlots.Count(c=>c.CommodityId<106);if(space<1)continue;Do(new SelectShip(i));
++ for(int k=0;k<space&&left>0;k++){var q=s.Screen.Trading!.Offers.Single(z=>z.CommodityId==id&&!z.DoublePrice&&z.Remaining>0);Do(new BuySpecialty(q.OfferRow));left--;}
++ }
++ Need(left==0,"filled exact");Do(new ConfirmTrade());Yes();if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
++ Do(new SelectTradeMenu(3));Need(CountGem(id)==old+units,"physical freight");Console.WriteLine($"CORAL paid p{fleet.CurrentTownId} t{w.WorldTick} item{id} count{CountGem(id)} paid{before-gold.TreasuryGold} cash{gold.TreasuryGold}");
++}
++
++void Notice24(string tag){Read23(tag);Console.WriteLine("CORAL data "+string.Join("|",s.DialogLog.TakeLast(60).Where(z=>z.Text.Contains("收買")||z.Text.Contains("索法拉")||z.Text.Contains("佔有率")||z.Text.Contains("失敗")||z.Text.Contains("經紀人")||z.Text.Contains("中間商")).Select(q=>q.Text)));}
++LoadGem(68,7);Notice24("loaded33");
++for(int d=0;d<11&&w.WorldTick<144288&&Share(34)==0&&Empty11(34)==0;d++){
++ Do(new EnterFacility(8));Need(s.Pending.Screen==ScreenId.InnMenu,"inn");
++ Do(new SelectInnMenu(0));Yes();
++ while(s.Pending.Kind==PendingKind.YesNo){Console.WriteLine($"CORAL offer{ s.Pending.MsgId} t{w.WorldTick} {s.Pending.Text} cash{gold.TreasuryGold}");Answer(s.Pending.MsgId==402&&gold.TreasuryGold>65000);}
++ if(s.Pending.Screen==ScreenId.InnMenu)Do(new SelectInnMenu(2));
++ Read23("day");
++ if(s.DialogLog.TakeLast(5).Any(z=>z.Text.Contains("索法拉")||z.Text.Contains("中間商")))break;
++}
++Notice24("answer");Coral21("wait33");ReAF("after33");
++Do(new OpenDeck());if(s.Screen.Panel is DeckPanel {Personnel:false})Do(new DeckOp(DeckOpKind.ToggleMode));Do(new DeckOp(DeckOpKind.Slot,slot10));Do(new DeckOp(DeckOpKind.Slot,7));Do(new DeckOp(DeckOpKind.Leave));Need(w.FlagshipCabinPersonIds[7]==21,"Charlie returned");
++Hop(29,"聖喬治",new[]{(21080,10536),(20536,10072),(20440,9304)},maneuver:true,radius:6);
++Hop(72,"希拉雷奧",new[]{(19864,9560),(19016,9560),(18488,9160),(18488,8968)},maneuver:true,radius:6);
++Hop(32,"綠角",new[]{(18136,8856),(18056,8376)},maneuver:true,radius:6);
++Coral21("New32");Console.WriteLine($"CORAL cotton t{w.WorldTick} current{w.AnnualStarCommodityId} slotGrade "+string.Join("|",Enumerable.Range(0,5).Where(j=>goodsInfo.IsSpecialtySlotOpen(32,j)).Select(j=>goodsInfo.GetSpecialtyCommodity(32,j,true))));
++if(w.AnnualStarCommodityId==48&&CountGem(68)==7) LoadGem(48,3,1);
++if(fleet.Fatigue>=25)Rest19(0);
++Hop(31,"拉斯帕馬斯",new[]{(18056,7824),(17792,7560),(18056,7288),(17792,7024),(18056,6824),(18152,6824)},maneuver:true,radius:6);
++Hop(11,"里斯本",new[]{(18952,5912),(18952,5800),(19016,5752)},maneuver:true,radius:6);
++Hop(4,"南特",new[]{(18888,5768),(18888,5144),(19864,4936)},maneuver:true,radius:6);
++if(fleet.Fatigue>=25)Rest19(0);
++Hop(3,"布魯日",new[]{(19448,4696),(19448,4488),(19768,4456),(20056,4408),(20216,4280),(20248,4312)},maneuver:true,radius:6);
++Hop(2,"阿姆斯特丹",new[]{(20216,4280),(20472,3992),(20712,3992),(20712,4088),(20680,4120)},maneuver:true,radius:7);
++Hop(6,"盧比克",new[]{(20696,4104),(20920,3608),(21192,3544),(21400,3784),(21400,3800),(21416,3816),(21416,3832),(21496,3912),(21256,3976),(21240,3992)},maneuver:true,radius:5);
++Coral21("PreDelivery");Need(CountGem(68)==7&&local20.Requests.HasActive,"still carried");
++Do(new EnterFacility(1));Coral21("Delivery6");Need((w.ProtagonistFlags&8)!=0&&CountGem(68)==0,"delivered");
++if(s.Pending.Screen==ScreenId.TradeMenu)Do(new SelectTradeMenu(3));HullLine("SixDone");
++void Cure25(){if(fleet.Fatigue>=27)Rest19(0);}
++Cure25();
++Hop(2,"阿姆斯特丹",new[]{(21256,3976),(21496,3912),(21448,3896),(21416,3864),(21416,3848),(21416,3832),(21416,3816),(21400,3800),(21400,3784),(21144,3528),(20840,3688),(20712,3992),(20712,4088),(20680,4120)},maneuver:true,radius:5);
++Hop(3,"布魯日",new[]{(20712,4088),(20712,3992),(20472,3992),(20216,4280),(20248,4312)},maneuver:true,radius:7);
++Hop(4,"南特",new[]{(20216,4296),(20184,4312),(20168,4328),(20136,4344),(20120,4360),(20056,4408),(19768,4456),(19448,4488),(19448,4696),(19864,4936)},maneuver:true,radius:5);
++Cure25();
++Hop(11,"里斯本",new[]{(18888,5144),(18888,5768),(19016,5752)},maneuver:true,radius:6);
++Hop(31,"拉斯帕馬斯",new[]{(18952,5800),(18952,5912),(18152,6824)},maneuver:true,radius:6);
++Hop(32,"綠角",new[]{(18056,6824),(17792,7024),(18056,7288),(17792,7560),(18056,7824),(18056,8376)},maneuver:true,radius:6);
++Cure25();
++Hop(72,"希拉雷奧",new[]{(18136,8856),(18488,8968)},maneuver:true,radius:6);Cure25();
++Hop(71,"卡恩內",new[]{(18152,9376),(14216,9384),(14104,9384)},maneuver:true,radius:6);Cure25();
++Hop(62,"聖多明尼加",new[]{(14216,9384),(14184,8432),(13224,8504),(12360,8184),(12312,7992),(12296,7976)},maneuver:true,radius:6);
++Coral21("At62");Show13("Landing62");int room25=Array.IndexOf(ships[0].RoomTypes,(byte)20);
++Console.WriteLine($"CORAL room={room25} grades {CountGem(48)} purser{retail20.Purser} star{w.AnnualStarCommodityId} t{w.WorldTick}");
++if(room25>=0&&retail20.Purser==236){Do(new OpenDeck());Put(room25,35);Do(new DeckOp(DeckOpKind.Leave));}
++void Cotton25(){
++ int p=fleet.CurrentTownId;int skill=retail20.Purser<236?local20.Ability.GetPersonStat(retail20.Purser,4,20,0):0;
++ Console.WriteLine($"CORAL promo candidate t{w.WorldTick} p{p} share{Share(p)} slot{retail20.Purser} stat{skill} star{w.AnnualStarCommodityId} cargo{CountGem(48)} index{w.Towns[p].CategoryPriceIndex[w.Commodities[48].CategoryId]} ok{retail20.CanPromote(p)}");
++ if(CountGem(48)<1||w.AnnualStarCommodityId!=48||skill<100||Share(p)>0||!retail20.CanPromote(p)||!s.Screen.TownInfo!.FacilityOpen[0])return;
++ Do(new EnterFacility(0));if(s.Pending.Screen==ScreenId.PlazaMenu){if(s.Pending.MenuOptions!.Any(q=>q.Enabled&&q.Index==5)){Do(new ChooseMenuItem(5));Yes();if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);}
++ if(s.Pending.Screen==ScreenId.PlazaMenu)Do(new LeaveFacility());}
++ Console.WriteLine($"CORAL promo result t{w.WorldTick} p{p} share{Share(p)} left{CountGem(48)} "+string.Join("|",s.DialogLog.TakeLast(6).Select(a=>a.Text)));
++}
++Cotton25();Cure25();
++Hop(61,"哈瓦那",new[]{(12280,7992),(11976,8088),(11688,7976),(11800,7736),(11224,7432),(10888,7384),(10872,7400),(10856,7416)},maneuver:true,radius:6);
++Coral21("Meet61");Survey20("before61");var before25=gold.TreasuryGold;Do(new EnterFacility(5));if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==2878)Answer(false);
++Console.WriteLine($"CORAL actual payout {gold.TreasuryGold-before25} t{w.WorldTick} share61={Share(61)} sum{gold.SeaAreaInfluence.Sum(k=>(int)k)} cash{gold.TreasuryGold} UI{s.Pending.Screen}/{s.Pending.MsgId} "+string.Join("|",s.DialogLog.TakeLast(8).Select(a=>a.Text)));
++if(s.Pending.Screen==ScreenId.GuildMenu)Do(new SelectGuildMenu(5));Coral21("After61");Show13("Redeemed61");
++Wake18("LivePayment");HullLine("Redeemed61");
++
++
+ 
+ 
+ 
+@@ -3452,6 +3565,7 @@
+  if(id==58)Need(n<=700&&ships.All(h=>h.Water>45&&h.Food>45),"NAGASAKI route guard");
+  if(id==56&&w.WorldTick>16105)Need(n<=1200&&ships.All(h=>h.Water>40&&h.Food>40),"MACAU early supply guard");
+  if(id==81&&w.WorldTick>15688)Need(n<=1200&&ships.All(h=>h.Water>40&&h.Food>40),"GIA early supply guard");
++if(w.WorldTick>141638&&s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==402){Need(gold.TreasuryGold>=60000,"broker forecast guard");Console.WriteLine($"CORAL broker402 t{w.WorldTick} {s.Pending.Text} cash{gold.TreasuryGold}");Yes();Console.WriteLine($"CORAL paid402 t{w.WorldTick} cash{gold.TreasuryGold}");continue;}
+  if(s.Pending.Kind==PendingKind.YesNo){Console.WriteLine($"prompt t{w.WorldTick} {s.Pending.Text}");bool target=s.Pending.Text?.Contains(name)==true;Answer(target);if(target){Need(fleet.CurrentTownId==id,"dock");return;}continue;}
+         if(atSea&&id==47&&n>120){Need(false,"port 47 local cap");}
+     if(id==196){

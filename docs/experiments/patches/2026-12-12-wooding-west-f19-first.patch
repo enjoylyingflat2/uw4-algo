@@ -1,0 +1,62 @@
+--- a/checks/core-wooding-normal-triangle/Program.cs
++++ b/checks/core-wooding-normal-triangle/Program.cs
+@@ -2876,11 +2876,11 @@
+ void BookNW(){
+ foreach(int j in new[]{61,62,63,64,69,71})if(fleet.CurrentTownId!=j) Console.WriteLine($"QNW t{w.WorldTick} {fleet.CurrentTownId}->{j} {SmallBook(fleet.CurrentTownId,j)}");
+ }
+-bool sentNW=false;void PlanNW(int target){
++int rivalWest=18;bool sentNW=false;void PlanNW(int target){
+ var room=Array.FindIndex(ships[0].RoomTypes.ToArray(),q=>q==19);Console.WriteLine($"Room {room} "+string.Join(",",ships[0].RoomTypes));if(room<0)return;
+ Do(new OpenDeck());Put(room,21);Do(new DeckOp(DeckOpKind.Leave));
+ Do(new EnterFacility(4));GuildOut("TavernNW");if(s.Pending.MenuOptions!.Any(a=>a.Index==3&&a.Enabled)){Do(new SelectTavernMenu(3));GuildOut("PlanNW");int kind=s.Pending.MenuOptions!.Any(m=>m.Enabled&&m.Index==9)?9:8;
+-Do(new ChooseMenuItem(kind));var rivals=(SelectListPanel)s.Screen.Panel!;Do(new ChooseMenuItem(rivals.Ids.ToList().IndexOf(18)));
++Do(new ChooseMenuItem(kind));var rivals=(SelectListPanel)s.Screen.Panel!;Do(new ChooseMenuItem(rivals.Ids.ToList().IndexOf(rivalWest)));
+ var ports=(SelectListPanel)s.Screen.Panel!;Console.WriteLine("NW Eligible "+string.Join(",",ports.Ids));Do(new ChooseMenuItem(ports.Ids.ToList().IndexOf(target)));
+ Console.WriteLine($"NW Request t{w.WorldTick} {s.Pending.Text}");Yes();sentNW=true;if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);}if(s.Pending.Screen==ScreenId.TavernMenu)Do(new SelectTavernMenu(4));
+ Do(new OpenDeck());Put(7,21);Do(new DeckOp(DeckOpKind.Leave));Frontier("Plan");
+@@ -2991,6 +2991,45 @@
+ sentNW=false;for(int z=0;z<12&&!sentNW&&All18()>0;z++){PlanNW(61);if(!sentNW)NWDay();}
+ if(sentNW){for(int j=0;j<12&&All18()>0;j++){NWDay();Console.WriteLine($"CUT t{w.WorldTick} all18={All18()} cap{w.Forces[18].CapitalTownId}");}}
+ Frontier("Decap");BookNW();
++Console.WriteLine($"W19 mark{w.Persons[54].TalkMark} public "+string.Join("|",Enumerable.Range(0,199).Where(i=>(w.Items[i].Flags&3)==1).Select(i=>$"{i}@{w.Items[i].PosX},{w.Items[i].PosY}")));
++Do(new EnterFacility(5));GuildOut("NWguild");Do(new SelectGuildMenu(3));GuildOut("NWoffer");Console.WriteLine($"NWoffer {s.Pending.Text}");
++for(int ii=0;ii<3;ii++){Do(new ChooseMenuItem(ii));Console.WriteLine($"OfferNW {ii} "+((RequestInfoPanel)s.Screen.Panel!).Info.Description);Do(new ChooseMenuItem(1));} Do(new ChooseMenuItem(3));
++if(s.Pending.Kind==PendingKind.YesNo)Answer(false);
++if(s.Pending.Screen==ScreenId.GuildMenu)Do(new SelectGuildMenu(5));
++FreightN(62,11700);
++Hop(62,Harbor(62),new[]{(10888,7384),(11224,7432),(11800,7736),(11688,7976),(11976,8088),(12280,7992),(12296,7976)},maneuver:true,radius:6);Frontier("Window62");
++if(stockQty()>0)Freight(62,false);Frontier("Rebuild");BookNW();
++FreightN(63,10500);
++Hop(63,Harbor(63),new[]{(12312,7992),(12456,8056),(12456,7880),(12648,7912),(12664,7928)},maneuver:true,radius:6);
++if(stockQty()>0)Freight(63,false);Frontier("Safe63");BookNW();NwClue();
++for(int j=0;j<12&&gold.TreasuryGold<145000;j++){
++int q=fleet.CurrentTownId==63?62:63;var ab=SmallBook(fleet.CurrentTownId,q);
++long before=gold.TreasuryGold;
++if(ab.gross<2600||ab.cost+11200>before)break;
++FreightN(q,11000);if(stockQty()==0)break;
++AutoHop(q,Harbor(q));Freight(q,false);Console.WriteLine($"SHUTTLE t{w.WorldTick} town{q} cash{gold.TreasuryGold} net{gold.TreasuryGold-before}");
++if(j==3||j==8)NwClue();
++}
++Frontier("SafeTrade");BookNW();
++FreightN(62,13000);AutoHop(62,Harbor(62));if(stockQty()>0)Freight(62,false);BookNW();
++for(int j=0;j<3;j++){
++int q=fleet.CurrentTownId==62?61:62;var ab=SmallBook(fleet.CurrentTownId,q);
++long before=gold.TreasuryGold;
++if((ab.gross<2000||ab.cost+11200>before)&&q==62)break;
++if(ab.gross>0)FreightN(q,11000);
++AutoHop(q,Harbor(q));if(stockQty()>0)Freight(q,false);Console.WriteLine($"SHUTTLE2 t{w.WorldTick} town{q} cash{gold.TreasuryGold} net{gold.TreasuryGold-before} jamaica{Share(64)}");
++if(Share(64)<=10&&q==61)break;
++}
++Frontier("Before19");BookNW();
++rivalWest=19;sentNW=false;
++for(int z=0;z<5&&!sentNW;z++){PlanNW(65);if(!sentNW)NWDay();}
++if(sentNW){for(int i=0;i<13&&Empty11(65)==0;i++)NWDay();}
++Frontier("Vacant65");
++{
++Hop(65,Harbor(65),new[]{(10840,7400),(10648,7464),(10568,7544),(10520,7336),(9704,7224),(9320,7816),(9304,7832)},maneuver:true,radius:6);
++if(Empty11(65)>0)Contract(65);
++Frontier("In65");BookNW();}
++sentNW=false;Window(65,13);Frontier("Local65");
+ }
+ if(s.PlayedEvents.Contains(124)&&Rel12()!=2){
+ Hop(35,"開普敦",new[]{(21344,11080),(20504,11528),(21960,13832),(22088,13832)},maneuver:true,radius:6);Check9("Cape35");
