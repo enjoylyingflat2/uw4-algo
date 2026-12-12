@@ -195,6 +195,8 @@
 
 ## Dot B 決策與進度更新
 
+**12/12 12:21｜官方 Core `cc27a57`，局面不互補。** 北海先行局 t142910 兩敵真首都98、全域零股，t145085（3,022.60天）實取新大陸 #198，四證，尚缺三證。另一局不在 #37/#35 與 F12 共股，維持中立提前真 #194（1,994.92天），再接地中海 #193（2,084.35天）至四證。仍未有現版正常十年內結局。[先非洲對照](https://github.com/enjoylyingflat2/uw4-algo/commit/ceb73a3739dba709dc1604a291195b09f255c021) · [兩局重播](https://github.com/enjoylyingflat2/uw4-algo/commit/dd8e34d4586dfc502adc9e0388e3d682372b5a15)。
+
 **12/12 12:12｜正常資金、官方 Core `cc27a57`。** t174214 索法拉仍空3%時真入港，取得 #183 並 E257 合圖，t177981 海搜實拿非洲 #194：同局六證，第3,707.94天已超十年。只缺新大陸與結局，繼續實走。[程式與重播](https://github.com/enjoylyingflat2/uw4-algo/commit/fdeb87cf542366b88a63af0c82c68690f54eb8c2)。另已驗提早跨洋入股：無 E29 也能買兩港；經馬拉開波的單次俘獲金111,717不算固定貿易。[兩種對照](https://github.com/enjoylyingflat2/uw4-algo/commit/75e347894719d9959a1d7134c7dd4d00d623944b)。
 
 **12/12 12:10｜Core `cc27a57`、兩局分開。** 五證局用實收買進入波多韋羅並真 E79，敵兩港股份下降，我方亦損卡恩內49%；不到新大陸證。另局雙書 #109+#111 實疊加謀略147→201，證明可開收買選項，不等於非洲已開港。[兩份獨立重播與補丁](https://github.com/enjoylyingflat2/uw4-algo/commit/df25945acc3b0b1d1fe1d44746251fd6683cb42e)。
