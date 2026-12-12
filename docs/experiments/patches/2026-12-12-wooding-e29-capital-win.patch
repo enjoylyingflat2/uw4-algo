@@ -1,0 +1,89 @@
+--- a/checks/core-wooding-normal-triangle/Program.cs
++++ b/checks/core-wooding-normal-triangle/Program.cs
+@@ -3025,6 +3025,53 @@
+ if(FQ(62)>0)BuyQ(62);
+ for(int vq=0;vq<13&&w.Forces[18].CapitalTownId!=98&&w.SchemeSlots.Skip(4).Take(10).Any(a=>a.Kind==8&&a.ForceB==18);vq++)Rest101(-1);
+ CheckH("last62");
++Need(w.Forces[18].CapitalTownId==98&&Have(187),"actual 18 clear");
++int FY(int p)=>w.Towns[p].ForceShares.Where(z=>z.ForceId==19).Sum(z=>(int)z.SharePercent);
++void DY(string tag){
++var targetY=Enumerable.Range(0,97).Where(p=>FY(p)>0).ToArray();
++int billY=targetY.Sum(p=>(FY(p)+Empty11(p))*(Math.Min(w.Towns[p].EconomyDev,w.Towns[p].MilitaryDev)/2));
++Console.WriteLine($"DUEY {tag} t{w.WorldTick} cash{gold.TreasuryGold} F19={string.Join("/",targetY.Select(p=>$"{p}:{FY(p)}+{Empty11(p)}:{Share(p)}"))} bill{billY} gap{billY-(long)gold.TreasuryGold} E29/79 {s.PlayedEvents.Contains(29)}/{s.PlayedEvents.Contains(79)} known"+string.Join("/",new Uw4.Core.Rules.RuleBook(rc0).Schemes.PlanTowns(19,fleet.CurrentTownId)));
++Fwatch();}
++void OpenY(int port,bool local){
++ var bookQ=new Uw4.Core.Rules.RuleBook(rc0);
++ Console.WriteLine($"BQ t{w.WorldTick} p{fleet.CurrentTownId} target{port} known "+string.Join("/",bookQ.Schemes.PlanTowns(19,fleet.CurrentTownId))+$" cash{gold.TreasuryGold} share{Share(port)} free{Empty11(port)}");
++ if(!bookQ.Schemes.PlanTowns(19,fleet.CurrentTownId).Contains(port)||bookQ.Schemes.FreePlayerSlot()<0)return;
++ Do(new OpenDeck());Put(slot101,21);Do(new DeckOp(DeckOpKind.Leave));
++ Do(new EnterFacility(4));
++ for(int loopQ=0;loopQ<12&&!s.Pending.MenuOptions!.Any(z=>z.Index==3&&z.Enabled);loopQ++){Do(new SelectTavernMenu(4));Rest101(-1);Do(new EnterFacility(4));}
++ Console.WriteLine($"NW13 Island menu t{w.WorldTick} fatigue{fleet.Fatigue} "+string.Join("/",s.Pending.MenuOptions!.Select(z=>z.Text)));
++if(s.Pending.MenuOptions!.Any(z=>z.Index==3&&z.Enabled)){
++ Do(new SelectTavernMenu(3));Console.WriteLine("NW13 plans "+string.Join("/",s.Pending.MenuOptions!.Select(z=>z.Text)));Do(new ChooseMenuItem(8));
++ var foes102=(SelectListPanel)s.Screen.Panel!;int m102=foes102.Ids.ToList().IndexOf(19);Need(m102>=0,"target 19");Do(new ChooseMenuItem(m102));
++ var ports102=(SelectListPanel)s.Screen.Panel!;int p102=ports102.Ids.ToList().IndexOf(port);Need(p102>=0,"Q #64");Do(new ChooseMenuItem(p102));
++ Console.WriteLine($"NW13 unique Q F{foes102.Ids[m102]} p{ports102.Ids[p102]} t{w.WorldTick} {s.Pending.Text}");
++ Need(s.Pending.Kind==PendingKind.YesNo,"true confirmation");Yes();
++ if(s.Pending.Screen==ScreenId.PlanMenu)Do(new ChooseMenuItem(10));
++ if(s.Pending.Screen==ScreenId.TavernMenu)Do(new SelectTavernMenu(4));
++
++ while(s.Pending.Kind==PendingKind.YesNo)Answer(false);
++ }
++ if(s.Pending.Screen==ScreenId.TavernMenu)Do(new SelectTavernMenu(4));
++ Do(new OpenDeck());Put(7,21);Do(new DeckOp(DeckOpKind.Leave));
++ if(local)for(int waitq=0;waitq<12&&Empty11(port)==0;waitq++){Rest101(-1);if(s.DialogLog.TakeLast(9).Any(z=>z.Text.Contains("沒有被採信")))break;}
++ if(local&&Empty11(port)>0)Foothold(port,2800,Math.Min(20,Empty11(port)));
++ Fwatch();C64("Q"+port);
++}
++
++DY("start");
++foreach(int siteY in new[]{68,67,68,67})OpenY(siteY,false);
++DY("sent");
++Hop(68,"馬拉開波",new[]{(12312,7992),(12352,8232),(12232,8696),(12184,8680),(12072,8760)},maneuver:true,radius:6);
++DY("arrive68");
++for(int nth=0;nth<3;nth++)OpenY(68,false);
++for(int ku=0;ku<12&&w.SchemeSlots.Skip(4).Take(10).Any(a=>a.Kind==8&&a.ForceB==19);ku++)Rest101(-1);
++DY("letters68");if(Empty11(68)>0)Foothold(68,2800,Math.Min(20,Empty11(68)));DY("bought68");
++foreach(int xY in Enumerable.Range(61,11).Where(x=>Share(x)>0))Console.WriteLine($"QY {xY} "+string.Join(" ",Enumerable.Range(61,11).Where(y=>Share(y)>0||Empty11(y)>0).Select(q=>$"{q}:{SmallBook(xY,q)}")));
++if(Empty11(67)>0){
++ Hop(67,"波多韋羅",new[]{(12120,8680),(11592,8656),(11112,8952)},maneuver:true,radius:6);
++ if(s.Screen.Ocean!=null&&fleet.PosX>12000){DY("duel"); Hop(68,"馬拉開波",new[]{(12120,8680),(12072,8760)},maneuver:true,radius:6,atSea:true);DY("post68");if(Empty11(68)>0)Foothold(68,2800,Math.Min(20,Empty11(68)));DY("post68b");if(args.Contains("--south-sea"))return;}
++ DY("arrive67");if(Empty11(67)>0)Foothold(67,2800,Math.Min(20,Empty11(67)));DY("bought67");Console.WriteLine("STOCKY "+string.Join("/",Enumerable.Range(0,w.Items.Length).Where(Have)));}
++
+  if(args.Contains("--south-sea"))return;
+     Console.WriteLine($"FOUR t{w.WorldTick} D{w.WorldTick/48d:F3} cash{gold.TreasuryGold} North{gold.SeaAreaInfluence[0]} AF{gold.SeaAreaInfluence[2]} proofs "+string.Join(",",Enumerable.Range(192,7).Where(Have)));
+     HullLine("Four");
+@@ -3963,6 +4010,13 @@
+    var chart=s.Screen.Ocean?.Chart;
+    for(int n=0;n<1050;n++){
+      if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99){Answer(false);continue;}
++     if(start>=156313&&s.Pending.Screen==ScreenId.BootyCargoView){
++ var cy=s.Pending.Cargo!;Console.WriteLine($"BOUNTY t{w.WorldTick} cash{gold.TreasuryGold} "+string.Join("/",cy.Warehouse.Where(y=>!y.IsEmpty).Select(y=>y.CommodityId)));
++ for(int iy=0;iy<cy.ShipIds.Count;iy++){Do(new BootyCargoOp("select_ship",iy));for(int jy=0;jy<cy.Warehouse.Length;jy++)if(!cy.Warehouse[jy].IsEmpty)Do(new BootyCargoOp("captured_to_player",Slot:jy));}
++ Do(new ConfirmBootyCargo());if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==317)Yes();continue;}
++ if(start>=156313&&s.Pending.Screen==ScreenId.DeckPersonnelView&&s.Screen.Panel is DeckPanel {VictoryFlash:true}){Do(new DeckOp(DeckOpKind.EventAdvance));continue;}
++ if(start>=156313&&s.Pending.Screen==ScreenId.DuelView){Do(new ContinueDuel());continue;}
++     if(start>=156313&&s.Pending.Screen==ScreenId.BoardingView){Do(new ContinueBoarding());continue;}
+      if(s.Pending.Screen!=ScreenId.NavalBattleView)break;
+      var me=s.Screen.NavalBattle!.Ships.First(q=>q.FleetId==w.PlayerFleetId&&q.MobileSlot==0);
+      var foe=s.Screen.NavalBattle!.Ships.Where(q=>q.Side==2&&(q.FleetId==44||start>=128409)).ToArray();
+@@ -3992,7 +4046,7 @@
+    if(start>=150810&&s.Screen.CrewAlloc is {} cpuQ){ foreach(var stepQ in cpuQ.StepsTo(cpuQ.AveragePreset()))Do(stepQ);Do(new ConfirmCrewAlloc());if(s.Pending.Kind==PendingKind.YesNo)Yes(); }
+    var scans=s.EventScans.Skip(seen).Where(x=>x.Kind==2).ToArray();
+    Console.WriteLine($"IND11 public retreat t{start}->{w.WorldTick} xy {fleet.PosX}/{fleet.PosY}; actual {s.Pending.Screen}, scanned "+string.Join("|",scans.Select(x=>$"{x.W2}/{x.W3}"))+$"; hulls {savedHulls}->{fleet.ShipInstanceIds.Count(i=>i<100)}, flagship {original.Durability}/{original.SailorCount}.");
+-   return s.Pending.Screen==ScreenId.OceanSceneView&&scans.Any(x=>x.W2==2)&&fleet.ShipInstanceIds.Count(i=>i<100)==savedHulls;
++   return s.Pending.Screen==ScreenId.OceanSceneView&&scans.Any(x=>x.W2==2||start>=156313&&x.W2==0)&&fleet.ShipInstanceIds.Count(i=>i<100)==savedHulls;
+ }
+ 
+ void AutoHop(int id,string name)
+@@ -4070,7 +4124,8 @@
+  for(int n=0;n<((id==74||id==33)?2900:2500);n++){
+ if(w.WorldTick>=65109&&s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==382){Answer(false);continue;}if(id==20&&Have(175)&&s.Pending.Screen==ScreenId.NavalBattleView)return;if(w.WorldTick>=65109&&w.WorldTick<120000&&s.Pending.Screen==ScreenId.NavalBattleView){ExitSofala();Need(s.Pending.Screen==ScreenId.OceanSceneView,"legal exit");continue;}
+ if(w.WorldTick>=128409&&s.Pending.Screen==ScreenId.NavalBattleView&&s.Screen.NavalBattle!.Ships.Any(h=>h.Side==2)){var e17=s.Screen.NavalBattle!.Ships.First(h=>h.Side==2);var c17=w.Fleets[e17.FleetId].CommanderPersonId;Console.WriteLine($"NW13 Encounter t{w.WorldTick} p{fleet.PosX},{fleet.PosY} target{e17.FleetId} commander{c17} force{w.Persons[c17].ForceId} dock{w.UnderFireTownId}");}
+-if(w.WorldTick>=120000&&s.Pending.Screen==ScreenId.NavalBattleView){Console.WriteLine($"AF11 BATTLE t{w.WorldTick} town{w.UnderFireTownId} foe{w.TargetOrRetreatFleetId} F12={Uw4.Core.Rules.SchemeRules.State(w,w.PlayerForceId,12)} at {fleet.PosX}/{fleet.PosY} stores{ships.Min(z=>Math.Min(z.Water,z.Food))} actual "+string.Join("|",s.Screen.NavalBattle!.Ships.Select(z=>$"{z.FleetId}:{z.Side}:{z.Durability}")));Need(w.WorldTick>=105475&&Escape44(),"public exit");if(w.WorldTick>=150810){if(id==64&&fleet.PosY<7950&&fleet.PosX>11600)idx=4;Console.WriteLine($"ESCQ t{w.WorldTick} at{fleet.PosX}/{fleet.PosY} heading for{id} now{idx}");}continue;}
++if(w.WorldTick>=120000&&s.Pending.Screen==ScreenId.NavalBattleView){Console.WriteLine($"AF11 BATTLE t{w.WorldTick} town{w.UnderFireTownId} foe{w.TargetOrRetreatFleetId} F12={Uw4.Core.Rules.SchemeRules.State(w,w.PlayerForceId,12)} at {fleet.PosX}/{fleet.PosY} stores{ships.Min(z=>Math.Min(z.Water,z.Food))} actual "+string.Join("|",s.Screen.NavalBattle!.Ships.Select(z=>$"{z.FleetId}:{z.Side}:{z.Durability}")));Need(w.WorldTick>=105475&&Escape44(),"public exit");if(w.WorldTick>=156313){Console.WriteLine($"LIVEY t{w.WorldTick} cash{gold.TreasuryGold} E29{s.PlayedEvents.Contains(29)} war{Uw4.Core.Rules.SchemeRules.State(w,w.PlayerForceId,19)} at{fleet.PosX}/{fleet.PosY}"); if(id==67&&fleet.PosX>12000)return;}
++ if(w.WorldTick>=150810){if(id==64&&fleet.PosY<7950&&fleet.PosX>11600)idx=4;Console.WriteLine($"ESCQ t{w.WorldTick} at{fleet.PosX}/{fleet.PosY} heading for{id} now{idx}");}continue;}
+ if(id==108&&w.WorldTick>=87733){
+     if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.Text?.Contains("海克拉")==true){
+         Yes();
