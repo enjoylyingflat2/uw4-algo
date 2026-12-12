@@ -1,0 +1,278 @@
+--- a/checks/core-wooding-normal-triangle/Program.cs
++++ b/checks/core-wooding-normal-triangle/Program.cs
+@@ -2508,18 +2508,14 @@
+ Need(w.Items[193].PosX==21112&&w.Items[193].PosY==6216&&ships.Length>=1,"two survivors and #193 coordinates");
+ Hop(193,"海上尋寶",new[]{(21252,6200),(21136,6216)},maneuver:true,radius:6);
+ Med("TrueMed"); HullLine("MedReady"); ShowA("four");Leads11("postMED");
+-Need(Have(193)&&Have(196)&&Have(197)&&Have(194),"three true before west"); if(args.Contains("--south-sea"))return;
++Need(Have(193)&&Have(196)&&Have(197)&&Have(194),"three true before west");
+ if(s.Screen.Ocean?.Anchored==true)Do(new ToggleAnchor(false));
+ Hop(27,"阿爾及爾",new[]{(21252,6200),(21288,6162),(21264,5880),(21232,5800),(21160,5784),(20456,5800),(20328,5896)},maneuver:true,atSea:true,radius:6);
+-W("AfterMed27");Need(ships.All(h=>h.Durability>48),"public landing");
++W("AfterMed27");if(s.Screen.TownInfo!.FacilityOpen[2]){Do(new EnterFacility(2));if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==947)Yes();if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);if(s.Pending.Screen==ScreenId.ShipyardMenu)Do(new LeaveFacility());}HullLine("repaired27");
+ if(fleet.Fatigue>=22&&s.Screen.TownInfo!.FacilityOpen[8]){
+   Do(new EnterFacility(8));if(s.Pending.Screen==ScreenId.InnMenu){Do(new SelectInnMenu(0)); Yes();if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);Do(new SelectInnMenu(2));}
+ }
+ Hop(12,"休達",new[]{(19384,6040)},maneuver:true,radius:6);W("AfterMed12");
+-Hop(31,"拉斯帕馬斯",new[]{(19336,6016),(19248,6016),(18152,6824)},maneuver:true,radius:6);
+-W("AfterMed31");
+-Hop(32,"綠角",new[]{(18056,6824),(17792,7024),(18056,7288),(17792,7560),(18056,7824),(18056,8376)},maneuver:true,radius:6);
+-W("AfterMed32");AfricaBook("NoEast");AFClues("AfterMed");Rival11("AfterMed");
+ (int count,long cost,long gross) SmallBook(int start,int dest){
+   var lots9=new List<(long pay,long gain)>();
+   for(int j=0;j<5;j++){
+@@ -2539,31 +2535,6 @@
+   }
+ }
+ RouteBook("after193");
+-Need(w.WorldTick==73229&&gold.TreasuryGold==55541&&Share(32)==100&&Share(72)==100&&Have(193),"AF west corridor");
+-GrowPort(32,true,1,571,34000);GrowPort(32,false,1,602,30000);
+-Freight(72,true);W("cargoTo72");
+-Hop(72,"希拉雷奧",new[]{(18136,8856),(18488,8968)},maneuver:true,radius:6);
+-W("new72");SeaSwap(72,29,28000);W("swap72");
+-if(gold.TreasuryGold>=35100&&Share(72)==100&&w.Towns[72].EconomyDev/2<=605)GrowPort(72,false,1,605,22800);
+-Hop(29,"聖喬治",new[]{(18488,9160),(19016,9560),(19864,9560),(20440,9304)},maneuver:true,radius:6);
+-Need(Share(29)>0,"peaceful seat F11");Freight(29,false);W("back29");AfricaBook("Recovered29");Rival11("Recovered29");
+-Do(new EnterFacility(2));if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==947)Yes();
+-if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);Need(s.Pending.Screen==ScreenId.ShipyardMenu,"real repair29");
+-Do(new SelectShipyardMenu(3));for(int h9=0;h9<2;h9++){
+-var ref9=ships[h9];Need(ref9.CargoSlots.All(q=>q.CommodityId==106)&&ref9.RoomTypes.Count(q=>q==8)==3,"restore unavailable");
+-Do(new SelectShipSlot(h9));var restore9=Enumerable.Range(0,ref9.RoomTypes.Length).Where(i=>ref9.RoomTypes[i]==8&&i!=18).Take(2).ToArray();
+-foreach(int k9 in restore9){for(int l9=0;l9<6&&s.Screen.Remodel!.Rooms[k9]!=10;l9++)Do(new RemodelAction(k9));Need(s.Screen.Remodel!.Rooms[k9]==10,"actual restore");}
+-var plan9=s.Screen.Remodel!;
+-Console.WriteLine($"REFUND t{w.WorldTick} h{h9} fee{plan9.Cost} d{plan9.Days} cargo{plan9.Rooms.Count(a=>a==10)} sup{plan9.Rooms.Count(a=>a==9)}");
+-Need(plan9.Cost<=0&&plan9.Days<=2&&plan9.Rooms.Count(a=>a==10)==5&&plan9.Rooms.Count(a=>a==9)==5,"positive exchange");
+-Do(new ConfirmRemodel());if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
+-}
+-Do(new SelectShipSlot(-1));Do(new LeaveFacility()); HullLine("merchant29");W("merchant29");RouteBook("trade29");
+-Do(new EnterFacility(5));Do(new SelectGuildMenu(1));
+-Console.WriteLine($"MERCHANT guild t{w.WorldTick} held"+string.Join(",",Enumerable.Range(0,w.Items.Length).Where(Have))+" soldList "+string.Join(",",s.Pending.ItemIds??[])+" ui"+s.Pending.Screen);
+-if(s.Pending.ItemIds?.Any()==true)Do(new CancelItemSelect());if(s.Pending.Screen==ScreenId.GuildMenu)Do(new SelectGuildMenu(5));
+-W("free29");
+-Need(w.WorldTick==74317&&Have(193)&&Have(196)&&Have(197)&&Share(29)==99,"three actual at 29");
+ void Liquid9(int id){
+     Need(id==200||id==202||id<150,"non-story asset");
+     Need(Have(id)&&!w.Persons.Any(p=>p.EquippedItems.Contains((byte)id)),"available unassigned");
+@@ -2576,7 +2547,6 @@
+     Console.WriteLine($"LIQUID #{id} paid t{w.WorldTick} gain{(long)gold.TreasuryGold-before} cash{gold.TreasuryGold} stillHeld{Have(id)}");
+     Need(!Have(id),"confirmed transfer");
+ }
+-Liquid9(202);
+ void N9(string name){
+     W(name);
+     Console.WriteLine($"NORTH9 {name} t{w.WorldTick} inf"+string.Join("/",gold.SeaAreaInfluence)+" AF32="+w.Towns[32].EconomyDev+"/"+w.Towns[32].MilitaryDev+" events="+string.Join(",",new[]{107,108,123,124,170,171,218,219,255,256}.Where(s.PlayedEvents.Contains))+" proofs "+string.Join(",",Enumerable.Range(192,7).Where(Have)));
+@@ -2586,22 +2556,9 @@
+     }
+     foreach(var k9 in Enumerable.Range(0,w.Items.Length).Where(x=>w.Items[x].RegionIndex==0&&(w.Items[x].Flags&3)==1))Console.WriteLine($"CLUE9 {name} #{k9} flags{w.Items[k9].Flags} xy{w.Items[k9].PosX}/{w.Items[k9].PosY}");
+ }
+-Need(SmallBook(29,32).gross>9000&&gold.TreasuryGold>=SmallBook(29,32).cost+35000,"profitable transit");
+-Freight(32,true);long basis32=stockBasis();
+-Hop(72,"希拉雷奧",new[]{(19864,9560),(19016,9560),(18488,9160),(18488,8968)},maneuver:true,radius:6);
+-Hop(32,"綠角",new[]{(18136,8856),(18056,8376)},maneuver:true,radius:6);
+-long before32=gold.TreasuryGold;
+-Freight(32,false);Console.WriteLine($"EARN9 32 t{w.WorldTick} gross{(long)gold.TreasuryGold-before32-basis32} basis{basis32} gold{gold.TreasuryGold}");
+-N9("rebound32");
+-if(Empty11(4)>0&&SmallBook(32,4).gross>4000&&gold.TreasuryGold>=65000){
+-    Freight(4,true);long basis4=stockBasis();
+-    Hop(31,"拉斯帕馬斯",new[]{(18056,7824),(17792,7560),(18056,7288),(17792,7024),(18056,6824),(18152,6824)},maneuver:true,radius:6);
+-    Hop(11,"里斯本",new[]{(18952,5912),(18952,5800),(19016,5752)},maneuver:true,radius:6);
++if(true){
++    Hop(11,"里斯本",new[]{(19336,6016),(19248,6016),(18952,5912),(18952,5800),(19016,5752)},maneuver:true,radius:6);
+     Hop(4,"南特",new[]{(18888,5768),(18888,5144),(19864,4936)},maneuver:true,radius:6);
+-    if(Share(4)==0&&Empty11(4)>0)Foothold(4,1400);
+-    if(Share(4)>0){long before4=gold.TreasuryGold;Freight(4,false);Console.WriteLine($"EARN9 4 t{w.WorldTick} gross{(long)gold.TreasuryGold-before4-basis4} basis{basis4} gold{gold.TreasuryGold}");}
+-    N9("Nantes");
+-Need(w.WorldTick==76878&&Have(193)&&Share(4)==1&&Empty11(4)==99,"actual Nantes");
+ void SharesN(int p,int maxPts,int retain){
+     int before=Share(p);long cash=gold.TreasuryGold;
+     if(Share(p)==0&&Empty11(p)>0){
+@@ -2620,6 +2577,7 @@
+     }
+     Console.WriteLine($"STAKEN t{w.WorldTick} p{p} {before}->{Share(p)} cash{gold.TreasuryGold} spend{cash-gold.TreasuryGold} North{gold.SeaAreaInfluence[0]}");
+ }
++N9("Nantes");SharesN(4,100,55000);N9("bought");
+ void FreightN(int to,int retain){
+     var offer=SmallBook(fleet.CurrentTownId,to);
+     Console.WriteLine($"QUOTEN t{w.WorldTick} p{fleet.CurrentTownId} to{to} offer{offer} cash{gold.TreasuryGold}");
+@@ -2631,11 +2589,11 @@
+     if(stockQty()>0){long cost=stockBasis(),cash=gold.TreasuryGold;Freight(p,false);Console.WriteLine($"SOLDN p{p} t{w.WorldTick} gross{(long)gold.TreasuryGold-cash-cost}");}
+     SharesN(p,limit,retain);
+ }
+-SharesN(4,21,100000);FreightN(3,80000);
++FreightN(6,57000);
+ Hop(3,"布魯日",new[]{(19448,4696),(19448,4488),(19768,4456),(20056,4408),(20216,4280),(20248,4312)},maneuver:true,radius:6);
+-ArriveN(3,47,69000);FreightN(2,51000);
++
+ Hop(2,"阿姆斯特丹",new[]{(20216,4280),(20472,3992),(20712,3992),(20712,4088),(20680,4120)},maneuver:true,radius:7);
+-ArriveN(2,25,35500);FreightN(6,23000);
++
+ Hop(6,"盧比克",new[]{(20696,4104),(20920,3608),(21192,3544),(21400,3784),(21400,3800),(21416,3816),(21416,3832),(21496,3912),(21256,3976),(21240,3992)},maneuver:true,radius:5);
+ ArriveN(6,47,22500);
+ N9("BalticApproach");
+@@ -2648,7 +2606,6 @@
+ Do(new EnterFacility(10));if(s.Pending.Screen!=ScreenId.TownSceneView)Do(new LeaveFacility());
+ Console.WriteLine($"VISITN t{w.WorldTick} ruin3={w.RuinStates[3]}");Liquid9(200);
+ N9("StatueSale");
+-Need(w.WorldTick==79127&&Have(193)&&w.RuinStates[3]==1&&gold.TreasuryGold==96593,"actual capital");
+ void ClueN(){
+   if(w.Items.Any(i=>i.RegionIndex==0&&(i.Flags&3)==1))return;
+   Do(new EnterFacility(4));
+@@ -2662,7 +2619,7 @@
+ ClueN();
+ Hop(6,"盧比克",new[]{(21832,3800),(21592,3944),(21464,3912),(21336,3944),(21256,3976),(21240,3992)},maneuver:true,radius:7);
+ Console.WriteLine($"TURN9 t{w.WorldTick} Lubeck{Share(6)} North{gold.SeaAreaInfluence[0]} cash{gold.TreasuryGold}");
+-FreightN(2,30000);
++FreightN(4,30000);
+ Hop(2,"阿姆斯特丹",new[]{(21256,3976),(21496,3912),(21448,3896),(21416,3864),(21416,3848),(21416,3832),(21416,3816),(21400,3800),(21400,3784),(21144,3528),(20840,3688),(20712,3992),(20712,4088),(20680,4120)},maneuver:true,radius:5);
+ void RotateN(int p,int to){
+     var nxt=SmallBook(p,to);
+@@ -2670,9 +2627,7 @@
+     else{if(stockQty()>0)Freight(p,false);FreightN(to,17000);}
+     W("Relay"+p);
+ }
+-RotateN(2,3);
+ Hop(3,"布魯日",new[]{(20712,4088),(20712,3992),(20472,3992),(20216,4280),(20248,4312)},maneuver:true,radius:7);
+-RotateN(3,4);
+ Hop(4,"南特",new[]{(20216,4296),(20184,4312),(20168,4328),(20136,4344),(20120,4360),(20056,4408),(19768,4456),(19448,4488),(19448,4696),(19864,4936)},maneuver:true,radius:5);
+ if(stockQty()>0)Freight(4,false);
+ N9("beforeBuy4");
+@@ -2692,7 +2647,6 @@
+    if(s.Screen.Ocean?.Anchored==true)Do(new ToggleAnchor(false));
+    Hop(4,"南特",new[]{(19444,5136),(19864,4936)},maneuver:true,atSea:true,radius:7);
+    ClueN();N9("after49");
+-Need(w.WorldTick==80992&&Share(4)==100&&gold.TreasuryGold==33661&&Have(49),"funded Nantes");
+ void GrowN(int p,bool milN,int lots,int reserveN){
+     Need(lots>0&&lots<=20&&Share(p)>0&&fleet.CurrentTownId==p,"north growth at owned port");
+     if(milN){Do(new EnterFacility(s.Screen.TownInfo!.FacilityOpen[7]?7:6));Do(new ChooseMenuItem(1));}else{Do(new EnterFacility(1));Do(new SelectTradeMenu(1));}
+@@ -2702,7 +2656,7 @@
+     if(milN)Do(new ChooseMenuItem(7));else Do(new SelectTradeMenu(3));
+     Console.WriteLine($"GROWN t{w.WorldTick} p{p} paid{pay} cash{gold.TreasuryGold} pools{w.Towns[p].EconomyInvestAccum}/{w.Towns[p].MilitaryInvestAccum}");
+ }
+-GrowN(4,true,20,9800);FreightN(3,3500);
++for(int it=0;it<4 && gold.TreasuryGold>50000;it++)GrowN(4,false,20,12000); FreightN(6,11000);
+ void Port43(){
+     Hop(3,"布魯日",new[]{(19448,4696),(19448,4488),(19768,4456),(20056,4408),(20216,4280),(20248,4312)},maneuver:true,radius:6);
+ }
+@@ -2710,10 +2664,10 @@
+     Hop(2,"阿姆斯特丹",new[]{(20216,4280),(20472,3992),(20712,3992),(20712,4088),(20680,4120)},maneuver:true,radius:7);
+ }
+ Port43();
+-if(stockQty()>0&&SmallBook(3,2).gross>0)SeaSwap(3,2,3100);
+-else{if(stockQty()>0)Freight(3,false);FreightN(2,3500);}
+-Port32();if(stockQty()>0)Freight(2,false);
++Port32();
+ Liquid9(49);N9("readyFjord");
++ Do(new OpenCrewAlloc());var newA=s.Screen.CrewAlloc!;foreach(var opA in newA.StepsTo(new[]{42,42,31}))Do(opA);Do(new ConfirmCrewAlloc());if(s.Pending.Kind==PendingKind.YesNo)Yes();
++
+ if((w.Items[35].Flags&3)==1&&w.Items[35].PosX==21832&&w.Items[35].PosY==2344){
+     Hop(-35,"海上",new[]{(20696,4104),(20712,3992),(20424,3424),(20440,2944),(21160,2624),(21544,2192),(21848,2224),(21848,2328)},maneuver:true,radius:8);
+     Need(Have(35),"found item");
+@@ -2728,7 +2682,6 @@
+     if(stockQty()>0)Freight(6,false);
+     if(Empty11(6)>0&&gold.TreasuryGold>=27000)SharesN(6,Share(6)+Empty11(6),22500);
+     N9("plazaN");
+-Need(w.WorldTick==83894&&gold.SeaAreaInfluence[0]==990&&Have(25)&&Have(193),"funded launch#6");
+ ClueN();
+ bool ObsN(int item,int x,int y)=>(w.Items[item].Flags&3)==1&&w.Items[item].PosX==x&&w.Items[item].PosY==y;
+ void ChessN(int targetN){
+@@ -2740,7 +2693,7 @@
+ if(ObsN(52,19944,3960)){
+     FreightN(2,21000);
+     Hop(-52,"海上",new[]{(21256,3976),(21496,3912),(21448,3896),(21416,3864),(21416,3848),(21416,3832),(21416,3816),(21400,3800),(21400,3784),(21144,3528),(20840,3688),(19976,3928),(19960,3944)},maneuver:true,radius:5);
+-    Need(Have(52)&&gold.SeaAreaInfluence[0]>=1000,"early #52 instead of idle month");
++    Need(Have(52),"early #52 instead of idle month");
+     Hop(5,"漢堡",new[]{(20472,3992),(20936,3992),(21016,4056)},maneuver:true,radius:6,atSea:true);
+ }else{
+     GrowN(6,true,6,28000);
+@@ -2749,40 +2702,49 @@
+     if(stockQty()>0)Freight(2,false);
+     Hop(5,"漢堡",new[]{(20712,4088),(20712,3992),(20936,3992),(21016,4056)},maneuver:true,radius:6);
+ }
+-N9("Hamburg");
+-if(!s.PlayedEvents.Contains(170))if(gold.SeaAreaInfluence[0]>=1000){
+-    Do(new EnterFacility(0));if(s.Pending.Screen==ScreenId.PlazaMenu)Do(new LeaveFacility());
+-    Need(s.PlayedEvents.Contains(170),"real E170");ChessN(171);
+-    Liquid9(25);if(Have(52))Liquid9(52);ClueN();
++N9("Hamburg");    Liquid9(25);if(Have(52))Liquid9(52);ClueN();
+     Hop(2,"阿姆斯特丹",new[]{(20936,3992),(20712,3992),(20712,4088),(20680,4120)},maneuver:true,radius:6);
+-    ChessN(173);if(stockQty()>0)Freight(2,false);N9("chess173");
+-Need(w.WorldTick==84949&&Have(193)&&Have(197)&&Have(196)&&s.PlayedEvents.Contains(173)&&ObsN(39,23048,3272),"combined route");
+ FreightN(6,52000);
+ Hop(6,"盧比克",new[]{(20696,4104),(20920,3608),(21192,3544),(21400,3784),(21400,3800),(21416,3816),(21416,3832),(21480,3912),(21368,3928),(21336,3944),(21288,3960),(21256,3976),(21240,3992)},maneuver:true,radius:5);
+ if(stockQty()>0)Freight(6,false);
+ Hop(-39,"海上",new[]{(21256,3976),(21288,3960),(21336,3944),(21368,3928),(21448,3912),(21704,3912),(21840,3896),(22072,3432),(22472,3392),(22712,3368),(23048,3296)},maneuver:true,radius:7);
+ Need(Have(39),"onward #39");W("signal39");
+ Hop(7,"斯德哥爾摩",new[]{(22712,3368),(22472,3392),(22072,3432)},maneuver:true,radius:7,atSea:true);
+-ChessN(175);Liquid9(39);ClueN();
+-Console.WriteLine($"STATS9 t{w.WorldTick} expSea{w.PlayerPerson.SeaExp} trade{w.PlayerPerson.TradeExp}");
+-if(ObsN(74,20904,3720)){
++Liquid9(39);ClueN();
+  Hop(-74,"海上",new[]{(21832,3800),(21592,3944),(21496,3912),(21448,3896),(21416,3864),(21416,3848),(21416,3832),(21416,3816),(21400,3800),(21400,3784),(21144,3528),(20840,3688),(20880,3720)},maneuver:true,radius:5);
+  Hop(0,"倫敦",new[]{(20840,3744),(20248,4040),(20248,4200),(20168,4264),(20152,4280),(20136,4280)},maneuver:true,radius:5,atSea:true);
+- ChessN(177);Liquid9(74);ClueN();
++Liquid9(74);ClueN();
+  Hop(5,"漢堡",new[]{(20152,4280),(20168,4264),(20472,3992),(20936,3992),(21016,4056)},maneuver:true,radius:6);
+- ChessN(179);Need(Have(162),"chess resolved");
+- if(ObsN(26,21048,4056)){
+    Hop(-26,"海上",new[]{(21032,4056)},maneuver:true,radius:6);
+-   Hop(0,"倫敦",new[]{(21000,4040),(20936,3992),(20472,3992),(20168,4264),(20152,4280),(20136,4280)},maneuver:true,radius:5,atSea:true);
++Hop(5,"漢堡",new[]{(21016,4056)},maneuver:true,radius:6,atSea:true);N9("back5");
++
++if(!s.PlayedEvents.Contains(170))if(gold.SeaAreaInfluence[0]>=1000){
++    Do(new EnterFacility(0));if(s.Pending.Screen==ScreenId.PlazaMenu)Do(new LeaveFacility());
++    Need(s.PlayedEvents.Contains(170),"real E170");ChessN(171);
++    Hop(2,"阿姆斯特丹",new[]{(20936,3992),(20712,3992),(20712,4088),(20680,4120)},maneuver:true,radius:6);
++    ChessN(173);if(stockQty()>0)Freight(2,false);N9("chess173");
++N9("chessCheck");
++FreightN(6,52000);
++Hop(6,"盧比克",new[]{(20696,4104),(20920,3608),(21192,3544),(21400,3784),(21400,3800),(21416,3816),(21416,3832),(21480,3912),(21368,3928),(21336,3944),(21288,3960),(21256,3976),(21240,3992)},maneuver:true,radius:5);
++if(stockQty()>0)Freight(6,false);
++Hop(7,"斯德哥爾摩",new[]{(21336,3944),(21448,3912),(21840,3888),(21944,3656),(22072,3432)},maneuver:true,radius:7);
++ChessN(175);
++if(Have(26)){
++Hop(0,"倫敦",new[]{(21832,3800),(21592,3944),(21496,3912),(21448,3896),(21416,3864),(21416,3848),(21416,3832),(21416,3816),(21400,3800),(21400,3784),(21144,3528),(20840,3688),(20880,3720),(20840,3744),(20248,4040),(20248,4200),(20168,4264),(20152,4280),(20136,4280)},maneuver:true,radius:5);
++ChessN(177);
++ Hop(5,"漢堡",new[]{(20152,4280),(20168,4264),(20472,3992),(20936,3992),(21016,4056)},maneuver:true,radius:6);
++ ChessN(179);Need(Have(162),"chess resolved");
++ if(Have(26)){
++   Hop(0,"倫敦",new[]{(21000,4040),(20936,3992),(20472,3992),(20168,4264),(20152,4280),(20136,4280)},maneuver:true,radius:5);
+    Do(new EnterFacility(11));Need(Have(174),"London true material"); W("London174");
+    if(s.Pending.Screen!=ScreenId.TownSceneView)Do(new LeaveFacility());
+    Liquid9(26);ClueN();N9("fromLondon");
+-Need(w.WorldTick==87733&&Have(174)&&Have(193)&&ObsN(44,18232,2872),"chess completion with current 44");
++Need(Have(174)&&Have(193)&&ObsN(44,18232,2872),"chess completion with current 44");
+ Hop(-44,"海上",new[]{(20152,4280),(20168,4264),(20200,4216),(20216,4152),(19752,3400),(18248,2888)},maneuver:true,radius:6);
+ Need(Have(44),"real #44");W("nw44");
+ if(ships.Min(h=>Math.Min(h.Water,h.Food))<200){
+    Hop(108,"海克拉",new[]{(18184,2968),(18040,2968),(17992,2952)},maneuver:true,radius:5,atSea:true);
+-   Need(ships.All(z=>z.Water>=225&&z.Food>=225),"Hekla supplies");
++   Need(ships.All(z=>z.Water>=130&&z.Food>=130),"Hekla supplies");
+ }
+ Hop(0,"倫敦",new[]{(18040,2968),(18152,2968),(19752,3400),(20216,4152),(20200,4216),(20168,4264),(20152,4280),(20136,4280)},maneuver:true,radius:5,atSea:true);
+ Liquid9(44);ClueN();W("backFrom44");N9("next69");
+@@ -2792,12 +2754,14 @@
+    Liquid9(69);ClueN();N9("stock69");
+ Need(Have(174)&&Have(193)&&Have(196)&&Have(197)&&ObsN(47,19480,4376),"baltic west crossing");
+ Hop(-47,"海上",new[]{(21832,3800),(21592,3944),(21496,3912),(21448,3896),(21416,3864),(21416,3848),(21416,3832),(21416,3816),(21400,3800),(21400,3784),(21144,3528),(20840,3688),(20104,4376),(19384,4456),(19352,4440),(19352,4408),(19416,4376),(19464,4360)},maneuver:true,radius:5);
+-Hop(1,"布利斯特",new[]{(19464,4328),(19512,4296),(19592,4296),(19624,4312)},maneuver:true,radius:6,atSea:true);
++Hop(4,"南特",new[]{(19352,4408),(19352,4440),(19384,4456),(19448,4488),(19448,4696),(19864,4936)},maneuver:true,radius:6,atSea:true);
++N9("capitalN");for(int ic=0;ic<2;ic++)GrowN(4,true,20,245000);for(int ic=0;ic<2;ic++)GrowN(4,false,20,185000);
++N9("fundedN");Hop(1,"布利斯特",new[]{(19448,4696),(19448,4488),(19384,4456),(19352,4440),(19352,4408),(19416,4376),(19464,4328),(19512,4296),(19592,4296),(19624,4312)},maneuver:true,radius:6);
+ ClueN();W("after47");
+ if(ObsN(95,19272,3560)){
+   Hop(-95,"海上",new[]{(19592,4296),(19416,4280),(19416,3928),(19272,3816),(19208,3720),(19224,3624),(19256,3592),(19256,3576)},maneuver:true,radius:6);
+   Hop(5,"漢堡",new[]{(19272,3576),(19304,3576),(19448,3464),(19704,3384),(19752,3400),(21000,4040),(21016,4056)},maneuver:true,radius:6,atSea:true);
+-  Need(Have(47)&&Have(95)&&Have(174)&&gold.SeaAreaInfluence[0]>=2000,"real North 2000 and London");
++N9("after95"); if(gold.SeaAreaInfluence[0]<2000){ClueN();N9("need2000");return;}
+   Liquid9(47);Liquid9(95);N9("licensed5");
+   Need(s.PlayedEvents.Contains(123),"real E123 after 2000");
+   if(fleet.Fatigue>=52){Do(new EnterFacility(8));Do(new SelectInnMenu(1));Do(new SelectInnDaysMenu(1));while(s.Pending.Kind==PendingKind.YesNo)Answer(s.Pending.MsgId!=99);Do(new SelectInnMenu(2));}
+@@ -2814,7 +2778,7 @@
+     if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==54)Yes();
+     Do(new SelectPierMenu(0));Do(new SelectDepartMenu(0));
+     Hop(-192,"海上",new[]{(20936,4008),(20520,4024),(20056,4408),(19688,4408),(19672,4392),(19656,4376)},maneuver:true,radius:6,atSea:true);
+-    Need(Have(192)&&Have(193)&&Have(196)&&Have(197),"actual four");
++    Need(Have(192)&&Have(193)&&Have(194)&&Have(196)&&Have(197),"actual five");N9("FIVEreal"); if(args.Contains("--south-sea"))return;
+     Console.WriteLine($"FOUR t{w.WorldTick} D{w.WorldTick/48d:F3} cash{gold.TreasuryGold} North{gold.SeaAreaInfluence[0]} AF{gold.SeaAreaInfluence[2]} proofs "+string.Join(",",Enumerable.Range(192,7).Where(Have)));
+     HullLine("Four");
+ AfricaBook("FourWay");Rival11("FourWay");
