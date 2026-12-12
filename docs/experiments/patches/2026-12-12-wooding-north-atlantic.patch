@@ -1,0 +1,69 @@
+--- a/checks/core-wooding-normal-triangle/Program.cs
++++ b/checks/core-wooding-normal-triangle/Program.cs
+@@ -2673,6 +2673,44 @@
+         Hop(-192,"",waychart,maneuver:true,radius:6,continuing:true);
+         Need(Have(192)&&Have(196)&&Have(197),"true Northern proof");
+         Console.WriteLine($"NORTH REAL #192 t{w.WorldTick} xy{fleet.PosX}/{fleet.PosY} proof={Have(192)}/{Have(196)}/{Have(197)} North{gold.SeaAreaInfluence[0]} AF{gold.SeaAreaInfluence[2]} cash{gold.TreasuryGold} stores="+string.Join("|",ships.Select(x=>$"{x.Water}/{x.Food}")));
++    if(args.Contains("--west-data")){
++        void WestProspects(string label) {
++            Console.WriteLine($"WEST GATE {label} t{w.WorldTick} cash{gold.TreasuryGold} influence="+string.Join("/",gold.SeaAreaInfluence)+" held="+string.Join("/",Enumerable.Range(0,w.Items.Length).Where(Have))+" exp="+((long)w.PlayerPerson.SeaExp+w.PlayerPerson.TradeExp)+" events="+string.Join(",",new[]{97,107,108,115,123,170,179,189,191,193,195,218,219,224,226,255}.Where(q=>s.PlayedEvents.Contains(q))));
++            foreach(var area in new[]{1,2,3,6}){
++                int total=0;
++                foreach(int z in Enumerable.Range(0,97).Where(z=>w.TownStatics[z].SeaAreaId<w.SeaAreaPrices.Length&&w.SeaAreaPrices[w.TownStatics[z].SeaAreaId].RegionIndex==area&&(w.Towns[z].TownFlags&1)!=0)){
++                    var p=w.Towns[z];var none=Math.Max(0,100-p.ForceShares.Where(q=>q.ForceId!=26).Sum(q=>(int)q.SharePercent));
++                    total+=(p.EconomyDev+p.MilitaryDev+1000)*none/2000;
++                    Console.WriteLine($"WEST PORT {area} {z} {Harbor(z)} own{Share(z)} open{none} eco{p.EconomyDev} mil{p.MilitaryDev} holders="+string.Join("|",p.ForceShares.Where(y=>y.SharePercent>0&&y.ForceId!=26).Select(y=>$"{y.ForceId}:{y.SharePercent}")));
++                }
++                Console.WriteLine($"WEST LEADS {area} vacancyGain{total} news="+string.Join("|",w.Items.Select((it,x)=>(it,x)).Where(p=>p.it.RegionIndex==area&&(p.it.Flags&3)==1).Select(q=>$"{q.x}:{(data.Texts.Facilities.Items.GetValueOrDefault(q.x)?.BasePrice??0)/2000*2}"))+" next="+string.Join("|",w.Items.Select((it,x)=>(it,x)).Where(p=>p.it.RegionIndex==area&&(p.it.Flags&11)==0&&rc0.Texts.ItemCategory(p.x) is 2 or 3 or 4).OrderBy(p=>p.it.BonusValue).Select(q=>$"{q.x}:{q.it.BonusValue}/{(data.Texts.Facilities.Items.GetValueOrDefault(q.x)?.BasePrice??0)/2000*2}")));
++            }
++        }
++        WestProspects("thirdProof");
++        if(args.Contains("--atlantic")){
++            Hop(1,"布利斯特",new[]{(19544,4472),(19336,4440),(19464,4312),(19576,4296),(19592,4296),(19608,4296),(19624,4312)},maneuver:true,radius:6,continuing:true);
++            Need(Have(192)&&Have(196)&&Have(197),"Bristol retained");
++            HullLine("Bristol");Log("Bristol landfall");
++            Console.WriteLine($"ATLANTIC BRISTOL t{w.WorldTick} cash{gold.TreasuryGold} free61/63/71={openPoints(61)}/{openPoints(63)}/{openPoints(71)} status{w.Towns[71].TownFlags} pending{s.Pending.Screen}");
++            if(args.Contains("--landing")&&(openPoints(63)>0||openPoints(71)>0||openPoints(61)>0)){
++                if(fleet.Fatigue>=42){Do(new EnterFacility(8));Do(new SelectInnMenu(1));Do(new SelectInnDaysMenu(1));while(s.Pending.Kind==PendingKind.YesNo)Answer(s.Pending.MsgId!=99);Do(new SelectInnMenu(2));Log("Bristol pre-Atlantic rest");}
++                Need(openPoints(71)==100&&gold.TreasuryGold>=300000,"cheap vacant #71");
++                Hop(71,"卡恩內",new[]{(19352,4296),(16880,5656),(16880,5688),(16880,5656),(16776,5640),(14216,9384),(14104,9384)},maneuver:true,radius:6);
++                Need(Have(192)&&Have(196)&&Have(197),"Cayenne retained");
++                HullLine("Cayenne");Log("Cayenne arrived");
++                WestProspects("Cayenne");
++                Console.WriteLine($"ATLANTIC CAYENNE t{w.WorldTick} p{fleet.CurrentTownId} fac{w.Towns[71].FacilityBitmask} cash{gold.TreasuryGold} vacancy{openPoints(71)} stats{w.Towns[71].EconomyDev}/{w.Towns[71].MilitaryDev}");
++                if(openPoints(71)==100&&w.Towns[71].MilitaryDev==200&&gold.TreasuryGold>=300000){
++                    long before71=gold.TreasuryGold;
++                    int pay71=StakesAF(71,100,280000,true);
++                    Console.WriteLine($"ATLANTIC HOLD t{w.WorldTick} cash{gold.TreasuryGold} military{pay71} treasuryDelta{(long)gold.TreasuryGold-before71} own{Share(71)} NW{gold.SeaAreaInfluence[6]} pools{w.Towns[71].EconomyInvestAccum}/{w.Towns[71].MilitaryInvestAccum} west69={Forecast(71,69)}");
++                }
++
++            }
++        }
++
++    }
++
+     }
+ }
+ 
+@@ -2910,8 +2948,19 @@
+  Do(new EnterFacility(3));if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==54)Yes();
+ if(s.Pending.Screen==ScreenId.TownSceneView){Do(new EnterFacility(3));if(s.Pending.MsgId==54)Yes();}
+  Do(new SelectPierMenu(0));Do(new SelectDepartMenu(0));Log("depart");}
+- int idx=0;
+- for(int n=0;n<1600;n++){
++ int idx=0;bool westSupply=false;
++ for(int n=0;n<(id==71?3800:1600);n++){
++    if(id==71){
++        if(n%240==0)Console.WriteLine($"ATLANTIC CHECK t{w.WorldTick} xy{fleet.PosX}/{fleet.PosY} idx{idx} fatigue{fleet.Fatigue} supplies="+string.Join("/",ships.Select(h=>$"{h.Water}:{h.Food}")));
++        Need(ships.All(h=>h.Water>24&&h.Food>24)&&(westSupply||idx<=2),"actual Atlantic reserve");
++        if(!westSupply&&s.Pending.Kind==PendingKind.YesNo&&s.Pending.Text?.Contains("速亞群島")==true){
++            Yes();Need(s.Pending.Screen==ScreenId.VillageMenu,"Azores public village");
++            Do(new ChooseMenuItem(s.Pending.MenuOptions!.Single(x=>x.Text=="補給").Index));
++            Log("Azores village public refill");HullLine("Azores");
++            Do(new ChooseMenuItem(s.Pending.MenuOptions!.Single(x=>x.Text=="出港").Index));
++            westSupply=true;idx=3;continue;
++        }
++    }
+  if(id==2&&continuing&&w.WorldTick>81000)Need(ships.All(h=>h.Water>40&&h.Food>40),"Amsterdam inbound");if(id==5&&w.WorldTick>77000)Need(n<700&&ships.All(h=>h.Water>80&&h.Food>80),"Danish passage progress");
+  if(id==85)Need(n<=500&&ships.All(h=>h.Water>45&&h.Food>45),"Yi route guard");
+  if(id==60)Need(n<=800&&ships.All(h=>h.Water>45&&h.Food>45),"Naha route guard");
