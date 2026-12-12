@@ -1,0 +1,50 @@
+Angles 222
+重新執行真標題至 10000
+重新執行真標題至 20000
+重新執行真標題至 30000
+重新執行真標題至 40000
+重新執行真標題至 50000
+重新執行真標題至 60000
+重新執行真標題至 70000
+COMMON REPAIR coins=180 ticks=48 50|50
+SAIL PREVIEW click=63 sail=7,1,0 hull=16 price=1000 days=2
+SAIL PREVIEW click=64 sail=7,5,0 hull=16 price=2000 days=2
+SAIL PREVIEW click=66 sail=15,5,0 hull=16 price=3000 days=2
+SAIL PREVIEW click=67 sail=15,13,0 hull=16 price=4000 days=2
+SAIL PREVIEW click=96 sail=15,13,0 hull=17 price=4800 days=3
+PHASE kind=rig elapsed=144 goldspent=4800
+COMMON READY type=rig hull 50|50 use 15,13,0 flag17 n=79204 t=80649 T11 gold=114038 days=46 fatigue=0 crew=57,15 TownSceneView
+F3/F17=804/911 state=0 friend=57
+公開航圖：(18744, 5800)→(18344, 6248)→(18152, 6376)
+ n=79205 t=80649 T11 gold=114038 days=46 fatigue=0 crew=57,15 YesNoDialog 54 用２３２枚金幣來補充嗎？
+depart n=79210 t=80649 T11 gold=113806 days=62 fatigue=0 crew=57,15 OceanSceneView
+SEA 80649 pos=19011/5746 toward 30 days=62
+79210 80649 19011/5746 rudder 181 to 184 heading 181 sail 0 wind 122 10
+79225 80664 18968/5757 rudder 181 to 184 heading 181 sail 0 wind 122 10
+ICE TRIM 80679: wind 18925/5769, sail 0 -> 220
+79240 80679 18925/5769 rudder 181 to 185 heading 181 sail 0 wind 122 10
+79272 80709 18821/5798 rudder 181 to 185 heading 181 sail 196 wind 122 10
+79287 80724 18781/5809 rudder 181 to 160 heading 181 sail 196 wind 122 10
+79303 80739 18750/5834 rudder 160 to 160 heading 160 sail 196 wind 122 11
+79318 80754 18721/5862 rudder 160 to 160 heading 160 sail 196 wind 122 11
+79333 80769 18692/5891 rudder 160 to 160 heading 160 sail 196 wind 122 11
+79348 80784 18664/5920 rudder 160 to 160 heading 160 sail 196 wind 122 11
+79363 80799 18635/5949 rudder 160 to 160 heading 160 sail 196 wind 122 11
+79378 80814 18606/5978 rudder 160 to 160 heading 160 sail 196 wind 122 11
+79393 80829 18577/6007 rudder 160 to 160 heading 160 sail 196 wind 122 11
+79408 80844 18548/6035 rudder 160 to 160 heading 160 sail 196 wind 122 10
+ICE TRIM 80859: wind 18520/6064, sail 196 -> 232
+79423 80859 18520/6064 rudder 160 to 160 heading 160 sail 196 wind 122 10
+79455 80889 18403/6180 rudder 160 to 160 heading 160 sail 0 wind 122 10
+79470 80904 18346/6237 rudder 160 to 160 heading 160 sail 0 wind 122 10
+79485 80919 18289/6295 rudder 160 to 160 heading 160 sail 0 wind 122 10
+79500 80934 18232/6352 rudder 160 to 160 heading 160 sail 0 wind 122 10
+79515 80949 18175/6409 rudder 160 to 220 heading 160 sail 0 wind 122 10
+79531 80964 18145/6422 rudder 220 to 254 heading 220 sail 0 wind 122 10
+79547 80977 18142/6413 rudder 254 to 254 heading 254 sail 0 wind 122 11
+79562 80992 18142/6402 rudder 254 to 254 heading 254 sail 0 wind 122 11
+arrive n=79570 t=80999 T30 gold=113806 days=55 fatigue=2 crew=57,15 TownSceneView
+正式起點診斷真停 馬德拉 n=79570 t=80999 T30 gold=113806 days=55 fatigue=2 crew=57,15 TownSceneView
+F3/F17=804/911 state=0 friend=57
+MADEIRA BOTH type=rig travelTicks=350 purchasedCost=5034 HP=50|50 n=79570 t=80999 T30 gold=113806 days=55 fatigue=2 crew=57,15 TownSceneView
+F3/F17=804/911 state=0 friend=57
