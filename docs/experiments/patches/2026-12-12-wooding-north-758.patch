@@ -1,0 +1,79 @@
+--- a/checks/core-wooding-normal-triangle/Program.cs
++++ b/checks/core-wooding-normal-triangle/Program.cs
+@@ -1951,8 +1951,8 @@
+                                                                                                                                             Milestones("scaled");NextStatus("SCALE READY");
+                                                                                                                                             if(args.Contains("--fund-loop")){
+                                                                                                                                                 string Harbor(int id)=>w.TownStatics[id].Name;
+-                                                                                                                                                long RunBasket(int[] visits,long floor){
+-                                                                                                                                                    Need(stockQty()==0&&Have(197)&&(Have(185)||Have(196)),"empty protected fleet");
++                                                                                                                                                long RunBasket(int[] visits,long floor,bool relay=false){
++                                                                                                                                                    Need((stockQty()==0||relay)&&Have(197)&&(Have(185)||Have(196)),"empty protected fleet");
+                                                                                                                                                     long operating=0;uint startingGold=gold.TreasuryGold,startingAt=w.WorldTick;
+                                                                                                                                                     foreach(int next in visits){
+                                                                                                                                                         int current=fleet.CurrentTownId;
+@@ -2484,6 +2484,57 @@
+     if(s.Pending.Screen!=ScreenId.TownSceneView)Do(new LeaveFacility());
+     Console.WriteLine($"BALTIC STOCKHOLM t{w.WorldTick} ruin3={w.RuinStates[3]} E123={s.PlayedEvents.Contains(123)} E218={s.PlayedEvents.Contains(218)}");
+     NorthDesk("Stockholm");HullLine("Stockholm");
++if(args.Contains("--statue")){
++    void SellNorth(int id){
++        Need(id==200||id<150,"non-story sale");
++        if(!Have(id)||w.Persons.Any(p=>p.EquippedItems.Contains((byte)id)))return;
++        long beforeMoney=gold.TreasuryGold;
++        Do(new EnterFacility(5));Do(new SelectGuildMenu(1));
++        if(s.Pending.ItemIds!.Contains(id)){
++            Do(new SelectItemSlot(id));Need(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==1274,"actual northern quote");
++            Console.WriteLine($"NORTH QUOTE #{id} t{w.WorldTick} {s.Pending.Text}");Yes();
++        }
++        if(s.Pending.Kind==PendingKind.Item)Do(new CancelItemSelect());
++        Do(new SelectGuildMenu(5));
++        Console.WriteLine($"NORTH SALE #{id} t{w.WorldTick} received{(long)gold.TreasuryGold-beforeMoney} held{Have(id)} cash{gold.TreasuryGold} north{gold.SeaAreaInfluence[0]}");
++    }
++    SellNorth(200);
++    NorthRumor();
++    Hop(6,"盧比克",new[]{(21832,3800),(21592,3944),(21464,3912),(21336,3944),(21256,3976),(21240,3992)},maneuver:true,radius:7);
++    if(gold.TreasuryGold>=50000&&openPoints(6)>0)StakesAF(6,openPoints(6),30500,true);
++    NorthDesk("Amber");HullLine("Amber");
++if(args.Contains("--shield")){
++    if(openPoints(6)>0&&gold.TreasuryGold>=31000)StakesAF(6,openPoints(6),22600,true);
++    Freight(3,true);
++    Hop(5,"漢堡",new[]{(21256,3976),(21496,3912),(21448,3896),(21416,3864),(21416,3848),(21416,3832),(21416,3816),(21400,3800),(21400,3784),(21144,3528),(20840,3688),(20904,3992),(21016,4056)},maneuver:true,radius:5);
++    PublicGuild(5);
++    Console.WriteLine($"NORTH HAMBURG t{w.WorldTick} cash{gold.TreasuryGold} cargo{stockQty()} own{Share(5)} empty{openPoints(5)} E170={s.PlayedEvents.Contains(170)} E171={s.PlayedEvents.Contains(171)}");
++    Hop(3,"布魯日",new[]{(20936,3992),(20472,3992),(20216,4280),(20248,4312)},maneuver:true,radius:7);
++    long northRelay=RunBasket(new[]{4},12000,true);
++    Console.WriteLine($"NORTH RELAY t{w.WorldTick} cash{gold.TreasuryGold} gross{northRelay} North{gold.SeaAreaInfluence[0]}");
++    Need((w.Items[49].Flags&3)==1&&w.Items[49].PosX==19464&&w.Items[49].PosY==5192,"actual rumor #49");
++    Hop(-49,"",new[]{(19444,5136),(19458,5172)},maneuver:true,radius:6);
++    Need(Have(49)&&Have(196)&&Have(197),"true #49 and both");
++    Console.WriteLine($"NORTH SHIELD t{w.WorldTick} cash{gold.TreasuryGold} north{gold.SeaAreaInfluence[0]} #49={Have(49)}");
++    Hop(4,"南特",new[]{(19444,5136),(19864,4936)},maneuver:true,continuing:true,radius:7);
++    NorthRumor();
++    NorthDesk("Shield");HullLine("Shield");
++if(args.Contains("--monopoly")){
++    long cycleA=RunBasket(new[]{3,2},12000);
++    SellNorth(49);
++    Console.WriteLine($"NORTH ROLL t{w.WorldTick} phase1={cycleA} cash{gold.TreasuryGold} north{gold.SeaAreaInfluence[0]} to3{Forecast(2,3)}");
++    if(openPoints(2)>0&&gold.TreasuryGold>=78400)StakesAF(2,openPoints(2),67500,true);
++    long cycleB=RunBasket(new[]{3,4},14000);
++    Console.WriteLine($"NORTH ROLL t{w.WorldTick} phase2={cycleB} cash{gold.TreasuryGold} north{gold.SeaAreaInfluence[0]}");
++    if(openPoints(4)>0&&gold.TreasuryGold>=35000)StakesAF(4,openPoints(4),24750,false);
++    Console.WriteLine($"NORTH CAPITAL t{w.WorldTick} cash{gold.TreasuryGold} north{gold.SeaAreaInfluence[0]} own{Share(4)} pools{w.Towns[4].EconomyInvestAccum}/{w.Towns[4].MilitaryInvestAccum}");
++    NorthDesk("Capital");HullLine("Capital");
++}
++
++}
++
++}
++
+ }
+ 
+ }
+@@ -2703,6 +2754,7 @@
+  Do(new SelectPierMenu(0));Do(new SelectDepartMenu(0));Log("depart");}
+  int idx=0;
+  for(int n=0;n<1600;n++){
++ if(id==5&&w.WorldTick>77000)Need(n<700&&ships.All(h=>h.Water>80&&h.Food>80),"Danish passage progress");
+  if(id==85)Need(n<=500&&ships.All(h=>h.Water>45&&h.Food>45),"Yi route guard");
+  if(id==60)Need(n<=800&&ships.All(h=>h.Water>45&&h.Food>45),"Naha route guard");
+  if(id==59)Need(n<=(continuing?1100:700)&&ships.All(h=>h.Water>45&&h.Food>45),"OSAKA route guard");

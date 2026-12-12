@@ -1,0 +1,60 @@
+--- a/checks/core-wooding-normal-triangle/Program.cs
++++ b/checks/core-wooding-normal-triangle/Program.cs
+@@ -2215,6 +2215,49 @@
+                                                         Mask11("Ruin10");if(stockQty()>0&&Share(29)>0)Freight(29,false);W("FirstMask");
+                                                     }
+                                                     Need(w.WorldTick==67405&&Share(29)==99&&Have(165)&&Have(176)&&Have(189)&&Have(196)&&Have(197)&&s.PlayedEvents.Contains(107)&&s.PlayedEvents.Contains(117)&&s.PlayedEvents.Contains(196)&&gold.SeaAreaInfluence[2]==1260,"mask and Africa materials");AfricaBook("Story29");FundBook(29);Rival11("Story29");
++                                                    void Leads11(string tag){
++                                                        Console.WriteLine($"CAND {tag} t{w.WorldTick} cash{gold.TreasuryGold} inf"+string.Join("/",gold.SeaAreaInfluence));
++                                                        foreach(var p in Enumerable.Range(0,32).Concat(Enumerable.Range(61,11)).Concat(new[]{72,73,87,88,89,90,91,92,94,95,96})){
++                                                            var tt=w.Towns[p];if((tt.TownFlags&1)==0)continue;
++                                                            Console.WriteLine($"CAND p{p} held{Share(p)} free{Empty11(p)} e{tt.EconomyDev} m{tt.MilitaryDev} fac{tt.FacilityBitmask} "+string.Join("|",tt.ForceShares.Where(a=>a.ForceId!=26).Select(a=>$"{a.ForceId}:{a.SharePercent}")));
++                                                        }
++                                                        Console.WriteLine($"CAND loot "+string.Join("|",Enumerable.Range(0,w.Items.Length).Where(i=>(w.Items[i].Flags&3)==1).Select(i=>$"{i}:{w.Items[i].RegionIndex}:{w.Items[i].PosX}/{w.Items[i].PosY}")));
++                                                    }
++                                                    Freight(72,true);Hop(72,"希拉雷奧",new[]{(19864,9560),(19016,9560),(18488,9160),(18488,8968)},maneuver:true,radius:6);
++                                                    W("way72");Rival11("way72");FundBook(72);
++                                                    if(Forecast(72,32).gross>3500)SeaSwap(72,32,50000);else Freight(72,false);
++                                                    W("transit72");
++                                                    Hop(32,"綠角",new[]{(18136,8856),(18056,8376)},maneuver:true,radius:6);
++                                                    if(stockQty()>0)Freight(32,false);
++                                                    W("Atlantic32");Rival11("Atlantic32");Leads11("Atlantic32");
++                                                    foreach(var pt in new[]{0,2,3,4,5,6,7,11,12,13,14,25,29,31,33,61,62,63,64,65,66,67,68,69,70,71,72,73})Console.WriteLine($"FUND alt32 to{pt} out{Forecast(32,pt)}");
++                                                    Need(w.WorldTick==68191&&gold.TreasuryGold==104498&&Empty11(4)==100,"route North");
++                                                    Hop(31,"拉斯帕馬斯",new[]{(18056,7824),(17792,7560),(18056,7288),(17792,7024),(18056,6824),(18148,6830)},maneuver:true,radius:6);
++                                                    W("P31toMed");Hop(13,"塞爾維亞",new[]{(19304,5976)},maneuver:true,radius:6);
++                                                    void Med(string tag){
++                                                        W(tag);Console.WriteLine($"MED {tag} t{w.WorldTick} #37={w.Persons[37].ForceId} #175={Have(175)} #182={Have(182)} #189={Have(189)} #193={Have(193)} ruin9={w.RuinStates[9]} M{gold.SeaAreaInfluence[1]} D9={Uw4.Core.Rules.SchemeRules.State(w,w.PlayerForceId,9)} F9cap={w.Forces[9].CapitalTownId} F9lord={w.Forces[9].OverlordForceId} story="+string.Join(",",new[]{12,31,107,108,112,253,254,256}.Where(s.PlayedEvents.Contains))+" prompt "+string.Join("|",s.Pending.MenuOptions?.Select(q=>q.Text)??[]));
++                                                        foreach(var mf in w.Fleets.Where(q=>(q.NavigationFlags&1)==0&&q.CommanderPersonId==44))Console.WriteLine($"MED44 {tag} fleet pos{mf.PosX}/{mf.PosY} town{mf.CurrentTownId} target{mf.ActionTargetTownId} flags{mf.NavigationFlags}");
++                                                    }
++                                                    void PrepAlex11(){
++                                                        if(s.PlayedEvents.Contains(253))return;
++                                                        Do(new EnterFacility(4));
++                                                        if(s.Pending.Screen==ScreenId.TavernMenu)Do(new SelectTavernMenu(4));
++                                                        Med("tavern");
++                                                    }
++                                                    Hop(12,"休達",new[]{(19248,6016),(19336,6016),(19384,6040)},maneuver:true,radius:6);Med("enterMed");
++                                                    Hop(27,"阿爾及爾",new[]{(20328,5896)},maneuver:true,radius:6);Med("Algeria");
++                                                    Hop(28,"突尼斯",new[]{(20456,5800),(21160,5784),(21144,5880)},maneuver:true,radius:6);Med("Tunis");
++                                                    Hop(17,"西拉庫薩",new[]{(21320,5848),(21656,5976),(21736,5880),(21704,5880)},maneuver:true,radius:6);Med("Syracuse");
++                                                    Hop(20,"克里特",new[]{(22360,6008),(22648,5976),(22808,6056)},maneuver:true,radius:6);Med("Crete");
++                                                    Hop(25,"亞力山卓",new[]{(22872,6008),(23448,6472)},maneuver:true,radius:6);PrepAlex11();Med("Alex");
++                                                    Do(new EnterFacility(9));Med("entry9");
++                                                    foreach(string want in new[]{"三個全都明白","2","8","34"}){
++                                                        var opt=s.Pending.MenuOptions?.Where(x=>x.Enabled&&x.Text.Normalize(System.Text.NormalizationForm.FormKC).Contains(want,StringComparison.Ordinal)).ToArray();
++                                                        Need(s.Pending.Screen==ScreenId.EventChoiceMenu&&opt?.Length==1,$"Alexandria answer {want}");
++                                                        Do(new ChooseMenuItem(opt![0].Index));Med("Alex"+want);
++                                                    }
++                                                    if(s.Pending.Screen!=ScreenId.TownSceneView)Do(new LeaveFacility());
++                                                    Med("Alexandria");Leads11("MedStart");
+                                                 }
+                                             }
+                                         }
+@@ -2368,6 +2411,7 @@
+  for(int n=0;n<1600;n++){
+ if((id==49||id==48||id==93||id==82||id==52)&&w.WorldTick>=31037)Need(n<1200&&ships.All(h=>h.Water>38&&h.Food>38),"south crossing reserve");
+ if(id==49&&w.WorldTick>40000&&n%100==0)Console.WriteLine($"FUEL t{w.WorldTick} i{n} x{fleet.PosX}/{fleet.PosY} min{ships.Min(h=>Math.Min(h.Water,h.Food))}");
++if(w.WorldTick>68191&&n%100==0)Console.WriteLine($"MEDTRACE t{w.WorldTick} d{id} loc{fleet.PosX}/{fleet.PosY} state{w.PlayerFleetStatus} fac{w.Towns[id].TownFlags} anchored{s.Screen.Ocean?.Anchored} map{w.TownStatics[id].MapX}/{w.TownStatics[id].MapY}");
+ if(w.WorldTick>46676) Need(ships.All(h=>h.Water>=32&&h.Food>=32),"west reserve");
+  if(id==85)Need(n<=500&&ships.All(h=>h.Water>45&&h.Food>45),"Yi route guard");
+  if(id==60)Need(n<=800&&ships.All(h=>h.Water>45&&h.Food>45),"Naha route guard");
