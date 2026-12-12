@@ -1,0 +1,130 @@
+--- a/checks/core-wooding-normal-triangle/Program.cs
++++ b/checks/core-wooding-normal-triangle/Program.cs
+@@ -1989,6 +1989,127 @@
+                                                                                                                                                 Console.WriteLine($"CARAVAN PREP t{w.WorldTick} invested{advance49} cash{gold.TreasuryGold} SEA{gold.SeaAreaInfluence[4]}");
+                                                                                                                                                 RunBasket(new[]{55,54,55,49},18000);
+                                                                                                                                                 Milestones("caravan");NextStatus("CARAVAN READY");
++if(args.Contains("--funnel")){
++    int city49=InvestDev(49,true,20,1004,92000)+InvestDev(49,false,20,1002,72000);
++    Console.WriteLine($"FUNNEL t{w.WorldTick} cash{gold.TreasuryGold} #49 {city49} next{Forecast(49,82)}");
++    RunBasket(new[]{82},19500);
++    int city82=0;
++    if(gold.TreasuryGold>70000)city82+=InvestDev(82,false,55,404,44000);
++    if(gold.TreasuryGold>51000)city82+=InvestDev(82,true,40,499,26000);
++    Console.WriteLine($"FUNNEL t{w.WorldTick} cash{gold.TreasuryGold} #82 {city82} next{Forecast(82,52)}");
++    RunBasket(new[]{52},18000);
++    Milestones("funnel");NextStatus("FUNNEL READY");Ready4();
++if(args.Contains("--sky")){
++    Need(Ready4()==1&&(w.Items[76].Flags&3)==1&&w.Items[76].PosX==34704&&w.Items[76].PosY==10032,"#76 real lead");
++    var city52=InvestDev(52,true,20,1330,26000);
++    Console.WriteLine($"SKY t{w.WorldTick} cash{gold.TreasuryGold} #52 invest{city52} #76 before{Have(76)}");
++    Hop(-76,"",new[]{(34128,9784),(34280,9672),(34688,10008)},maneuver:true,radius:7);
++    Need(Have(76)&&Have(185)&&Have(197),"true #76");
++    Console.WriteLine($"SKY FOUND t{w.WorldTick} cash{gold.TreasuryGold} SEA{gold.SeaAreaInfluence[4]} xy{fleet.PosX}/{fleet.PosY} #76={Have(76)}");
++    Hop(52,"德爾納特",new[]{(34280,9672),(34128,9784),(34152,9848)},maneuver:true,radius:7,continuing:true);
++    if(Have(76)&&Ready4()==0){
++        Do(new EnterFacility(4));
++        if(s.Pending.Screen==ScreenId.TavernMenu){
++            Do(new SelectTavernMenu(1));Need(s.Pending.Kind==PendingKind.YesNo,"invite");Yes();
++            Console.WriteLine($"SKY RUMOR t{w.WorldTick} cash{gold.TreasuryGold} "+string.Join("|",s.DialogLog.TakeLast(3).Select(a=>a.Text)));
++            if(s.Pending.Screen==ScreenId.TavernMenu)Do(new SelectTavernMenu(4));
++        }
++        Ready4();
++    }
++    foreach(int q in new[]{47,48,49,53,54,55,80,81,82,83})Console.WriteLine($"SKY FREIGHT {q} out{Forecast(52,q)} back{Forecast(q,52)}");
++    Milestones("sky");NextStatus("SKY READY");HullLine("sky");
++if(args.Contains("--saw")){
++    Need(Ready4()==1&&(w.Items[96].Flags&3)==1&&w.Items[96].PosX==33960&&w.Items[96].PosY==8760,"#96 real lead");
++    Hop(-96,"",new[]{(34128,9784),(34168,9128),(34040,8800),(33982,8761)},maneuver:true,radius:7);
++    Need(Have(96)&&Have(76)&&Have(185)&&Have(197),"true #96");
++    Console.WriteLine($"SAW FOUND t{w.WorldTick} cash{gold.TreasuryGold} SEA{gold.SeaAreaInfluence[4]} xy{fleet.PosX}/{fleet.PosY} #96={Have(96)}");
++    Hop(52,"德爾納特",new[]{(34040,8800),(34168,9128),(34128,9784),(34152,9848)},maneuver:true,radius:7,continuing:true);
++    if(Have(96)&&Ready4()==0){
++        Do(new EnterFacility(4));
++        if(s.Pending.Screen==ScreenId.TavernMenu){
++            Do(new SelectTavernMenu(1));Need(s.Pending.Kind==PendingKind.YesNo,"invite");Yes();
++            Console.WriteLine($"SAW RUMOR t{w.WorldTick} cash{gold.TreasuryGold} "+string.Join("|",s.DialogLog.TakeLast(3).Select(a=>a.Text)));
++            if(s.Pending.Screen==ScreenId.TavernMenu)Do(new SelectTavernMenu(4));
++        }
++        Ready4();
++    }
++    Milestones("saw");NextStatus("SAW READY");HullLine("saw");
++if(args.Contains("--recycle")){
++    RunBasket(new[]{47},18000);
++    foreach(int zr in new[]{76,96}){
++        if(Have(zr)&&!w.Persons.Any(person=>person.EquippedItems.Contains((byte)zr))){
++            uint oldBalance=gold.TreasuryGold;
++            Do(new EnterFacility(5));Do(new SelectGuildMenu(1));
++            if(s.Pending.ItemIds!.Contains(zr)){
++                Do(new SelectItemSlot(zr));Need(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==1274,"real guild quote");
++                Console.WriteLine($"RECYCLE QUOTE #{zr} t{w.WorldTick} {s.Pending.Text}");Yes();
++            }
++            if(s.Pending.Kind==PendingKind.Item)Do(new CancelItemSelect());
++            Do(new SelectGuildMenu(5));
++            Console.WriteLine($"RECYCLE GUILD #{zr} t{w.WorldTick} cash{gold.TreasuryGold} proceeds{gold.TreasuryGold-oldBalance} held{Have(zr)} #185={Have(185)} #197={Have(197)} SEA{gold.SeaAreaInfluence[4]}");
++        }
++    }
++    foreach(int q in new[]{48,49,52,80,81,82,83})Console.WriteLine($"RECYCLE FREIGHT {q} out{Forecast(47,q)} back{Forecast(q,47)}");
++    Milestones("recycle");NextStatus("RECYCLE READY");HullLine("recycle");
++if(args.Contains("--bloom")){
++    RunBasket(new[]{48},92000);
++    int grow48=InvestDev(48,false,30,1004,80000)+InvestDev(48,true,30,1007,55000);
++    Console.WriteLine($"BLOOM t{w.WorldTick} SEA{gold.SeaAreaInfluence[4]} cash{gold.TreasuryGold} grow48={grow48} out{Forecast(48,49)} back{Forecast(49,48)}");
++    RunBasket(new[]{49,48},14500);
++    Console.WriteLine($"BLOOM AFTER t{w.WorldTick} SEA{gold.SeaAreaInfluence[4]} cash{gold.TreasuryGold} 48eco{brun.EconomyDev}/{brun.MilitaryDev} next82{Forecast(48,82)} from82{Forecast(82,48)}");
++    Milestones("bloom");NextStatus("BLOOM READY");HullLine("bloom");
++if(args.Contains("--unlock")){
++    int west48=InvestDev(48,false,18,1504,78000)+InvestDev(48,true,20,1508,49000);
++    Console.WriteLine($"UNLOCK t{w.WorldTick} SEA{gold.SeaAreaInfluence[4]} cash{gold.TreasuryGold} invest48={west48} out{Forecast(48,49)}");
++    Freight(49,true);long preManila=stockBasis();AutoHop(49,"馬尼拉");
++    Console.WriteLine($"UNLOCK BERTH t{w.WorldTick} SEA{gold.SeaAreaInfluence[4]} cash{gold.TreasuryGold} pre{preManila} remaining{52560L-w.WorldTick}");
++    bool unlockSold=false;
++    if(gold.TreasuryGold<44500||w.WorldTick+144<=52560){Freight(49,false);unlockSold=true;}
++    int west49=InvestDev(49,false,15,1336,24000)+InvestDev(49,true,15,1339,4200);
++    if(!unlockSold)Freight(49,false);
++    Console.WriteLine($"UNLOCK SECOND t{w.WorldTick} SEA{gold.SeaAreaInfluence[4]} cash{gold.TreasuryGold} invest49={west49} out{Forecast(49,48)}");
++    if(w.WorldTick<52560||gold.SeaAreaInfluence[4]<2000)RunBasket(new[]{48},8000);
++    Console.WriteLine($"UNLOCK CROSSED t{w.WorldTick} SEA{gold.SeaAreaInfluence[4]} cash{gold.TreasuryGold} p{fleet.CurrentTownId} eco48={brun.EconomyDev}/{brun.MilitaryDev} eco49={mnl.EconomyDev}/{mnl.MilitaryDev}");
++    if(gold.SeaAreaInfluence[4]>=2000){
++       Do(new EnterFacility(4));Need(s.PlayedEvents.Contains(229),"real SEA E229");
++       if(s.Pending.Screen==ScreenId.TavernMenu)Do(new SelectTavernMenu(4));
++       Console.WriteLine($"UNLOCK TAVERN t{w.WorldTick} p{fleet.CurrentTownId} E229={s.PlayedEvents.Contains(229)}");
++       AutoHop(81,"吉阿丁");Do(new EnterFacility(11));
++       Need(Have(178),"true #178");
++       Console.WriteLine($"UNLOCK RELIC t{w.WorldTick} cash{gold.TreasuryGold} #178={Have(178)} #185={Have(185)} #197={Have(197)}");
++       Do(new EnterFacility(3));
++       Need(s.PlayedEvents.Contains(259)&&Have(159)&&!Have(196),"actual map");
++       if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==54)Yes();
++       if(s.Pending.Screen==ScreenId.PierMenu)Do(new SelectPierMenu(3));
++       Console.WriteLine($"UNLOCK MAP t{w.WorldTick} E259={s.PlayedEvents.Contains(259)} #159={Have(159)} #196={Have(196)} flags{w.Items[196].Flags} "+((w.Items[196].Flags&3)==1?$"pos{w.Items[196].PosX}/{w.Items[196].PosY}":"no active map"));
++    }
++    Milestones("unlock");NextStatus("UNLOCK READY");HullLine("unlock");
++if(args.Contains("--proof-pair")){
++    Need(Have(159)&&Have(197)&&!Have(196)&&(w.Items[196].Flags&3)==1&&w.Items[196].PosX==33992&&w.Items[196].PosY==10264,"lawful proof lead");
++    var eastward=Forecast(81,52);
++    Console.WriteLine($"PAIR DEPART t{w.WorldTick} {eastward}");
++    if(eastward.gross>=2500&&eastward.cost+14000<=gold.TreasuryGold)Freight(52,true);
++    AutoHop(52,"德爾納特");
++    if(stockQty()>0)Freight(52,false);
++    Console.WriteLine($"PAIR TERNATE t{w.WorldTick} cash{gold.TreasuryGold} p{fleet.CurrentTownId} to47={Forecast(52,47)} to80={Forecast(52,80)}");
++    Hop(-196,"",new[]{(34018,10262)},maneuver:true,radius:6);
++    Need(Have(196)&&Have(197)&&s.PlayedEvents.Contains(229)&&s.PlayedEvents.Contains(259),"both real proofs 196 and 197");
++    Console.WriteLine($"PAIR FOUND t{w.WorldTick} cash{gold.TreasuryGold} EA{gold.SeaAreaInfluence[5]} SEA{gold.SeaAreaInfluence[4]} xy{fleet.PosX}/{fleet.PosY} #196={Have(196)} #197={Have(197)} #184={Have(184)} #167={Have(167)} E118={s.PlayedEvents.Contains(118)} E224={s.PlayedEvents.Contains(224)}");
++    Milestones("pair");NextStatus("PAIR READY");HullLine("pair");
++}
++
++}
++
++}
++
++}
++
++}
++
++}
++
++}
++
+                                                                                                                                             }
+ 
+                                                                                                                                         }
