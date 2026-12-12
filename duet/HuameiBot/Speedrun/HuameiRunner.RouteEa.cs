@@ -322,13 +322,26 @@ public sealed partial class HuameiRunner
         if (EaFirst)
         {
             // East Asia proof first (d452 alone), then the Indian Ocean lotus and Africa on one westbound trip.
-            int from = r.FindIndex(x => x.Name.StartsWith("卡利亥特酒館認識委奈治爾"));
+            // HM_EA_FIRST=2: keep the Indian Ocean lotus before EA (its #1 race gets harder later); move only Africa on.
+            int from = EaFirstMode == 2 ? r.FindIndex(x => x.Name.StartsWith("卡利亥特酒館拿不枯萎的蓮葉")) + 1
+                                        : r.FindIndex(x => x.Name.StartsWith("卡利亥特酒館認識委奈治爾"));
             int to = r.FindIndex(x => x.Name.StartsWith("大阪酒館認識櫻子"));
             if (from >= 0 && to > from)
             {
                 var west = r.GetRange(from, to - from);
                 r.RemoveRange(from, to - from);
                 r.AddRange(west);
+            }
+            // By the time an EA-first route reaches Europe the gun towns are full; meeting Mary (E123 meets Clifford) lets the
+            // tavern bad-mouth London's holder so a contract opens there. Do it before the São Jorge cargo.
+            int cargo = r.FindIndex(x => x.Name.StartsWith("買聖喬治交件貨"));
+            if (cargo >= 0 && NorthSea)
+            {
+                var mary = r.Where(x => x.Name.StartsWith("阿姆斯特丹公會買 #128") || x.Name.StartsWith("倫敦酒館認識瑪麗") || x.Name.StartsWith("倫敦酒館送瑪麗")).ToList();
+                foreach (var m in mary) r.Remove(m);
+                // Only once the armour and cannons are aboard (the Med and Copenhagen fill too): then Mary, then the guns.
+                r.InsertRange(r.FindIndex(x => x.Name.StartsWith("買聖喬治交件貨")),
+                    mary.Select(m => m with { Ready = () => (m.Ready == null || m.Ready()) && (Played(293) || Held(93) >= 5 && Held(91) >= 2) }));
             }
         }
         if (InvestLast)
@@ -348,7 +361,8 @@ public sealed partial class HuameiRunner
     private static readonly bool AfricaFull = EnvInt("HM_AFRICA", 0) >= 3;
     private static readonly bool AfricaFirst = EnvInt("HM_AF_FIRST", 0) >= 1;
     private static readonly bool NorthSea = EnvInt("HM_NS", 0) == 1;
-    private static readonly bool EaFirst = EnvInt("HM_EA_FIRST", 0) == 1;
+    private static readonly int EaFirstMode = EnvInt("HM_EA_FIRST", 0);
+    private static readonly bool EaFirst = EaFirstMode >= 1;
     private static readonly bool AfricaSqueezeFirst = EnvInt("HM_AF_FIRST", 0) == 2;
     private const int London = 0, SaoJorge = 29, Sofala = 34;
     private int Held(int cid) => _planner.HeldCargo().Count(c => c.Cid == cid);
@@ -365,6 +379,7 @@ public sealed partial class HuameiRunner
         var c = Enumerable.Range(0, W.Towns.Length).Where(t => TownQueries.IsActive(W, t) && SellsMissing(t) && (_planner.Share(t) > 0 || _planner.Contractable(t))
             && !(t == here && _holdTradeSerial == _bs.ArrivalSerial)).OrderBy(t => t == here ? 0 : _planner.Days(here, t)).ToList();
         if (c.Count > 0) return c[0];
+        if (GunBribeTown(here) is int bt && bt >= 0) return bt;
         // Guns (c90) only at London/Lisbon/Sevilla, which fill to 100% by mid-game: open Bruges' gun slot (eco dev 4000) instead.
         if (Held(90) < 5 && !BrugesGunsOpen && BrugesGunGold() > 0) return Bruges;
         return here == Bruges ? London : Bruges; // wait for the month start that turns the pool into dev
@@ -376,8 +391,15 @@ public sealed partial class HuameiRunner
     /// <summary>At Bruges with its gun slot shut: contract, then invest the gold the pool needs to lift eco dev to 4,000.</summary>
     private void BrugesGuns(int here, List<PortOrder> o)
     {
+        if (GunBribeTown(here) is int bt && bt >= 0) { GunBribe(here, bt, o); return; }
         if (here != Bruges || BrugesGunsOpen || Held(90) >= 5 || BrugesGunGold() <= 0) return;
-        if (_planner.Share(here) <= 0) { ContractIfNeeded(here, o); return; }
+        if (_planner.Share(here) <= 0)
+        {
+            int n = o.Count;
+            ContractIfNeeded(here, o);
+            if (o.Count == n) Note($"[HOLD] d{_bs.ElapsedDays} Bruges no contract: contractable {_planner.Contractable(here)} fee {_planner.ContractFee(here)} shares {string.Join(",", W.Towns[here].ForceShares.Where(x => x.ForceId != Uw4Constants.NO_FORCE).Select(x => $"#{x.ForceId}:{x.SharePercent}"))}");
+            return;
+        }
         int eco = W.Towns[Bruges].EconomyDev;
         long gold = BrugesGunGold() + 3_000;
         int step = _planner.InvestStep(Bruges);
@@ -393,6 +415,45 @@ public sealed partial class HuameiRunner
         if (eco >= 4000) return 0;
         return (long)(4000 - eco) * (eco / 1000 + 1) * 20 - W.Towns[Bruges].EconomyInvestAccum;
     }
+    /// <summary>
+    /// Guns (c90) sell only at London, Lisbon and Sevilla; by the time an East-Asia-first route reaches Europe all three (and
+    /// Bruges) are full. A tavern bribe (plan 9) moves 1..5 of the holder's points to us at peace, which opens the market.
+    /// </summary>
+    private int GunBribeTown(int here)
+    {
+        if (!GunBribeOn || Held(90) >= 5) return -1;
+        if (Enumerable.Range(0, W.Towns.Length).Any(t => TownQueries.IsActive(W, t) && _planner.Share(t) > 0 && R.Specialty.FindSpecialtySlot(t, 90) != Uw4Constants.NO_SLOT)) return -1;
+        if (_planner.Share(Bruges) > 0 || _planner.Contractable(Bruges)) return -1;
+        if (new[] { London, 11, 13 }.Any(t => _planner.Contractable(t))) return -1;
+        return new[] { London, 11, 13 }.Where(t => HasFacility(t, FTavern) && !Hostile(t)).OrderBy(t => t == here ? 0 : _planner.Days(here, t)).FirstOrDefault(-1);
+    }
+    private static readonly bool GunBribeOn = EnvInt("HM_GUN_BRIBE", 1) == 1;
+    private int _bribeSerial = -1;
+    private void GunBribe(int here, int target, List<PortOrder> o)
+    {
+        if (here != target) return;
+        int force = W.Towns[target].ForceShares.Where(x => x.ForceId != Uw4Constants.NO_FORCE && x.ForceId != PF).OrderByDescending(x => x.SharePercent).Select(x => (int)x.ForceId).FirstOrDefault(-1);
+        if (force < 0) return;
+        int pend = PendingPlans(8, force); // bribe (9) needs scheming 200; bad mouth (8) frees room so a contract opens
+        int open = PlanOpenDays(here, 0);
+        if (pend < GunBribes && open > 0 && _bribeSerial != _bs.ArrivalSerial && _bs.Gold >= 20_000)
+        {
+            _bribeSerial = _bs.ArrivalSerial;
+            if (R.Crew.FindFlagshipRolePerson(2) != (int)W.ProtagonistId) { _port.HeroRoomType = 19; o.Add(NewOrder(here, OrderKind.ApplyDeck, "Huamei to the staff cabin (plans)")); }
+            int n = Math.Min(GunBribes - pend, open);
+            for (int k = 0; k < n; k++)
+                o.Add(NewOrder(here, OrderKind.TavernPlan, $"bad mouth #{force} at {_bs.TownName(target)} for guns", targetItemId: force, destinationTownId: target, facilityId: 8));
+            Note($"[BRIBE] d{_bs.ElapsedDays} queue {n} bribes of #{force} at {_bs.TownName(target)} (pending {pend}, open {open}, gold {_bs.Gold:N0})");
+            return;
+        }
+        if (HasFacility(here, FInn) && _bs.Gold >= 3_000 && (pend > 0 || PlanOpenWait(here, 0) <= 14))
+        {
+            _waitHere = true;
+            Note($"[BRIBE] d{_bs.ElapsedDays} wait at {_bs.TownName(here)} (pending {pend}, plans open in {PlanOpenWait(here, 0)}d)");
+            o.Add(NewOrder(here, OrderKind.RestAtInn, "wait for bribe plans"));
+        }
+    }
+    private static int GunBribes => EnvInt("HM_GUN_BRIBES", 4);
     private int AvailableShareRoomOf(int t) => _planner.FreeSharePoints(t);
     private int _holdTradeSerial = -1;
 

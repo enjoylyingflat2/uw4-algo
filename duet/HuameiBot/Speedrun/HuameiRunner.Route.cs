@@ -152,6 +152,7 @@ public sealed partial class HuameiRunner
     private int _evSeen;
     private int _truceSent;
     private bool _waitHere, _itemProbeDone;
+    private int _goodsProbeNext;
     private long _lastTruceDay = -99;
     private static readonly bool TruceLate = EnvInt("HM_TRUCE_LATE", 0) == 1;
     private int _goodwillSent;
@@ -294,6 +295,15 @@ public sealed partial class HuameiRunner
                     int nt = Enumerable.Range(0, Uw4Constants.TOWN_COUNT).Where(t => TownQueries.IsActive(W, t)).OrderBy(t => PassMap.PixelDistance(W.TownStatics[t].MapX, W.TownStatics[t].MapY, it.PosX, it.PosY)).First();
                     Note($"[ITEM] #{id} pos ({it.PosX},{it.PosY}) nearest {_bs.TownName(nt)} {PassMap.PixelDistance(W.TownStatics[nt].MapX, W.TownStatics[nt].MapY, it.PosX, it.PosY):F0}px");
                 }
+            }
+            if (Environment.GetEnvironmentVariable("HM_GOODSPROBE") is string gp && _bs.ElapsedDays >= _goodsProbeNext)
+            {
+                _goodsProbeNext = (int)_bs.ElapsedDays + 200;
+                foreach (var c in gp.Split(',').Select(int.Parse))
+                    foreach (int t in Enumerable.Range(0, Uw4Constants.TOWN_COUNT).Where(t => TownQueries.IsActive(W, t)))
+                        for (int sl = 0; sl < 5; sl++)
+                            if (R.Specialty.GetSpecialtyCommodity(t, sl, true) == c)
+                                Note($"[GOODS] d{_bs.ElapsedDays} c{c} {_bs.TownName(t)}({t}) slot {sl} grade {R.Specialty.GetSpecialtyGrade(t, sl)} open {R.Specialty.FindSpecialtySlot(t, c)} eco {W.Towns[t].EconomyDev} contractable {_planner.Contractable(t)} share {_planner.Share(t)} shares {string.Join(",", W.Towns[t].ForceShares.Where(x => x.ForceId != Uw4Constants.NO_FORCE).Select(x => $"#{x.ForceId}:{x.SharePercent}"))}");
             }
             if (_fleetProbeDone == false && EnvInt("HM_FLEETPROBE", -1) is int pd && pd >= 0 && _bs.ElapsedDays >= pd) { _fleetProbeDone = true; FleetProbe(); }
         }
