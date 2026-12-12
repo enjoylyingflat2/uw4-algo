@@ -1,0 +1,189 @@
+--- a/checks/core-wooding-normal-triangle/Program.cs
++++ b/checks/core-wooding-normal-triangle/Program.cs
+@@ -2529,6 +2529,164 @@
+     if(openPoints(4)>0&&gold.TreasuryGold>=35000)StakesAF(4,openPoints(4),24750,false);
+     Console.WriteLine($"NORTH CAPITAL t{w.WorldTick} cash{gold.TreasuryGold} north{gold.SeaAreaInfluence[0]} own{Share(4)} pools{w.Towns[4].EconomyInvestAccum}/{w.Towns[4].MilitaryInvestAccum}");
+     NorthDesk("Capital");HullLine("Capital");
++if(args.Contains("--fjord")){
++    int prewind=0;
++    if(Share(4)==100&&gold.TreasuryGold>=34000&&w.Towns[4].MilitaryDev/2<=1405)prewind=InvestDev(4,true,7,1405,24000);
++    long londonGross=RunBasket(new[]{3,2},12000);
++    Console.WriteLine($"NORTH PREWIND t{w.WorldTick} spent{prewind} gross{londonGross} cash{gold.TreasuryGold} north{gold.SeaAreaInfluence[0]}");
++    Need(Have(196)&&Have(197)&&(w.Items[35].Flags&3)==1&&w.Items[35].PosX==21832&&w.Items[35].PosY==2344,"#35 confirmed");
++    Hop(-35,"",new[]{(20696,4104),(20712,3992),(20424,3424),(20440,2944),(21160,2624),(21544,2192),(21848,2224),(21848,2328)},maneuver:true,radius:9);
++    Need(Have(35),"actual #35");HullLine("Fjord");
++    Console.WriteLine($"NORTH FJORD t{w.WorldTick} cash{gold.TreasuryGold} north{gold.SeaAreaInfluence[0]} #35={Have(35)}");
++    Hop(2,"阿姆斯特丹",new[]{(21848,2224),(21544,2192),(21160,2624),(20440,2944),(20424,3424),(20712,3992),(20696,4104),(20680,4120)},maneuver:true,radius:9,continuing:true);
++    SellNorth(35);
++    NorthRumor();
++    NorthDesk("Fjord");HullLine("Fjord");
++if(args.Contains("--plaza")){
++    long windBack=RunBasket(new[]{3,4},12000);
++    Need(Share(4)==100&&w.Towns[4].MilitaryDev==3103&&w.Towns[4].EconomyDev==3815,"current Nantes bands");
++    int expM=0,expC=0;
++    if(gold.TreasuryGold>=102600) {expM=InvestDev(4,true,32,1551,53000);expC=InvestDev(4,false,19,1907,16700);}
++    else if(gold.TreasuryGold>=97700){expM=InvestDev(4,true,31,1551,49500);expC=InvestDev(4,false,19,1907,13300);}
++    Console.WriteLine($"NORTH WIND t{w.WorldTick} spent{expM+expC} gross{windBack} cash{gold.TreasuryGold} north{gold.SeaAreaInfluence[0]}");
++    long windEast=RunBasket(new[]{3,2},12000);
++    Console.WriteLine($"NORTH EAST t{w.WorldTick} gross{windEast} cash{gold.TreasuryGold} north{gold.SeaAreaInfluence[0]} to6={Forecast(2,6)}");
++    Need((w.Items[25].Flags&3)==1&&w.Items[25].PosX==21288&&w.Items[25].PosY==3864,"#25 genuine");
++    if(Forecast(2,6).cost+14000<=gold.TreasuryGold&&Forecast(2,6).gross>0)Freight(6,true);
++    long amberSix=stockBasis();
++    Hop(-25,"",new[]{(20696,4104),(20920,3608),(21192,3544),(21400,3784),(21400,3800),(21416,3816),(21416,3832),(21496,3912),(21336,3944),(21288,3952),(21288,3888)},maneuver:true,radius:5);
++    Need(Have(25),"actual #25");
++    Console.WriteLine($"NORTH LUBECK SEA t{w.WorldTick} cash{gold.TreasuryGold} north{gold.SeaAreaInfluence[0]} #25={Have(25)}");
++    Hop(6,"盧比克",new[]{(21288,3952),(21256,3976),(21240,3992)},maneuver:true,radius:7,continuing:true);
++    long recSix=gold.TreasuryGold;if(stockQty()>0)Freight(6,false);
++    Console.WriteLine($"NORTH LUBECK t{w.WorldTick} cash{gold.TreasuryGold} north{gold.SeaAreaInfluence[0]} gross{(long)gold.TreasuryGold-recSix-amberSix}");
++    if(gold.SeaAreaInfluence[0]>=1000){Do(new EnterFacility(0));if(s.Pending.Screen==ScreenId.PlazaMenu)Do(new LeaveFacility());}
++    Console.WriteLine($"NORTH PLAZA t{w.WorldTick} p{fleet.CurrentTownId} E170={s.PlayedEvents.Contains(170)} screen{s.Pending.Screen} tail="+string.Join("|",s.DialogLog.TakeLast(4).Select(a=>a.Text)));
++    NorthDesk("Plaza");HullLine("Plaza");
++if(args.Contains("--chess")){
++    void ChessLetter(int eventNo){
++        Need(Have(197)&&Have(196)&&s.PlayedEvents.Contains(170),"cross-region prerequisites");
++        Do(new EnterFacility(5));
++        if(s.Pending.Screen==ScreenId.GuildMenu)Do(new SelectGuildMenu(5));
++        Console.WriteLine($"NORTH CHESS t{w.WorldTick} p{fleet.CurrentTownId} E{eventNo}={s.PlayedEvents.Contains(eventNo)} cash{gold.TreasuryGold} north{gold.SeaAreaInfluence[0]} #162={Have(162)} view{s.Pending.Screen} texts="+string.Join("|",s.DialogLog.TakeLast(3).Select(a=>a.Text)));
++        Need(s.PlayedEvents.Contains(eventNo),"real guild E"+eventNo);
++    }
++    Need(s.PlayedEvents.Contains(170),"plaza");
++    if(Forecast(6,2).gross>0&&Forecast(6,2).cost+22000<=gold.TreasuryGold)Freight(2,true);
++    Hop(5,"漢堡",new[]{(21256,3976),(21496,3912),(21448,3896),(21416,3864),(21416,3848),(21416,3832),(21416,3816),(21400,3800),(21400,3784),(21144,3528),(20840,3688),(20904,3992),(21016,4056)},maneuver:true,radius:5);
++    ChessLetter(171);
++    SellNorth(25);NorthRumor();
++    Hop(2,"阿姆斯特丹",new[]{(20936,3992),(20712,3992),(20712,4088),(20680,4120)},maneuver:true,radius:6);
++    ChessLetter(173);
++    if(stockQty()>0)Freight(2,false);
++    Hop(7,"斯德哥爾摩",new[]{(20696,4104),(20920,3608),(21192,3544),(21400,3784),(21400,3800),(21416,3816),(21416,3832),(21496,3912),(21704,3912),(21944,3656),(22072,3432)},maneuver:true,radius:5);
++    ChessLetter(175);
++    Need((w.Items[52].Flags&3)==1&&w.Items[52].PosX==19944&&w.Items[52].PosY==3960,"public #52");
++    Hop(-52,"",new[]{(21832,3800),(21592,3944),(21496,3912),(21448,3896),(21416,3864),(21416,3848),(21416,3832),(21416,3816),(21400,3800),(21400,3784),(21144,3528),(20840,3688),(19976,3928),(19960,3944)},maneuver:true,radius:5);
++    Need(Have(52),"true #52");
++    Hop(0,"倫敦",new[]{(20248,4040),(20248,4200),(20168,4264),(20152,4280),(20136,4280)},maneuver:true,radius:5,continuing:true);
++    ChessLetter(177);
++    SellNorth(52);NorthRumor();
++    Hop(5,"漢堡",new[]{(20152,4280),(20168,4264),(20472,3992),(20936,3992),(21016,4056)},maneuver:true,radius:6);
++    ChessLetter(179);Need(Have(162),"chess letter small key");
++    Hop(0,"倫敦",new[]{(20936,3992),(20472,3992),(20168,4264),(20152,4280),(20136,4280)},maneuver:true,radius:6);
++    Do(new EnterFacility(11));
++    Console.WriteLine($"NORTH LONDON t{w.WorldTick} p{fleet.CurrentTownId} cash{gold.TreasuryGold} north{gold.SeaAreaInfluence[0]} #162={Have(162)} #174={Have(174)} event123={s.PlayedEvents.Contains(123)} screen{s.Pending.Screen} last="+string.Join("|",s.DialogLog.TakeLast(4).Select(a=>a.Text)));
++    Need(Have(174),"true 174");
++    NorthDesk("London");HullLine("London");
++if(args.Contains("--north-policy")){
++    var civicNorth=new Uw4.Core.Rules.RuleBook(rc0);
++    var schemesNorth=civicNorth.Schemes;
++    void Civic(string phase){
++        int port=fleet.CurrentTownId;
++        Console.WriteLine($"CIVIC {phase} p{port} t{w.WorldTick} cash{gold.TreasuryGold} North{gold.SeaAreaInfluence[0]} E96={s.PlayedEvents.Contains(96)} item174={Have(174)} letter={string.Join(",",schemesNorth.LetterMenu(port))} kind4={string.Join(",",schemesNorth.LetterTargets(4,port))} plan={string.Join(",",schemesNorth.PlanMenu(port))} elo{schemesNorth.Eloquence()} strat{schemesNorth.Scheming()} role="+string.Join(",",ships[0].RoomTypes.Select((r,z)=>$"{r}:{w.FlagshipCabinPersonIds[z]}")));
++        foreach(int z in Enumerable.Range(0,11)){
++            var ho=w.Towns[z];
++            Console.WriteLine($"CIVIC P{z} {ho.EconomyDev}/{ho.MilitaryDev} +{ho.EconomyInvestAccum}/{ho.MilitaryInvestAccum} "+string.Join("|",ho.ForceShares.Where(x=>x.SharePercent>0).Select(x=>$"F{x.ForceId}:{x.SharePercent}"))+" trend="+string.Join("/",ho.TrendSlots.Select(x=>x.CommodityId))+" star="+w.AnnualStarCommodityId);
++        }
++        foreach(var f in new[]{4,5,22}){
++            var rival=w.Forces[f];var lead=rival.LeaderPersonId;
++            Console.WriteLine($"CIVIC F{f} lead{lead} talk{(lead<235?w.GetPerson(lead).TalkMark:-1)} dip{gold.DiplomaticStates[f]} cap{rival.CapitalTownId} north{rival.SeaAreaInfluence[0]} cities="+string.Join("/",schemesNorth.PlanTowns(f,port)));
++            Console.WriteLine($"CIVIC ships F{f}="+string.Join("|",w.Fleets.Select((f1,j)=>(f1,j)).Where(p=>p.f1.CommanderPersonId<235&&w.GetPerson(p.f1.CommanderPersonId).ForceId==f).Select(p=>$"{p.j} C{p.f1.CommanderPersonId} at{p.f1.CurrentTownId} xy{p.f1.PosX}/{p.f1.PosY} {p.f1.ShipInstanceIds.Count(x=>x!=208)}ships")));
++        }
++        Console.WriteLine("CIVIC leads value/gain="+string.Join("|",w.Items.Select((it,x)=>(it,x)).Where(p=>p.it.RegionIndex==0&&(p.it.Flags&11)==0&&rc0.Texts.ItemCategory(p.x) is 2 or 3 or 4).OrderBy(p=>p.it.BonusValue).Select(q=>$"{q.x}:{q.it.BonusValue}/{(data.Texts.Facilities.Items.GetValueOrDefault(q.x)?.BasePrice??0)/2000*2}")));
++        Console.WriteLine("CIVIC assigned="+string.Join("|",Enumerable.Range(0,235).Where(p=>w.GetPerson(p).ForceId==w.PlayerForceId).Select(p=>$"{p}:plan{civicNorth.Ability.GetPersonStat(p,8,0,0)}/elo{civicNorth.Ability.GetPersonStat(p,7,0,0)}")));
++    }
++    Civic("London");
++if(args.Contains("--baltic-lead")){
++    Console.WriteLine($"NORTH EXP t{w.WorldTick} hero={w.PlayerPerson.SeaExp}+{w.PlayerPerson.TradeExp} need74=10000 need95=17000");
++    Need((w.Items[39].Flags&3)==1&&w.Items[39].PosX==23048&&w.Items[39].PosY==3272&&((long)w.PlayerPerson.SeaExp+w.PlayerPerson.TradeExp>=10000L),"live #39 + opens #74");
++    Hop(2,"阿姆斯特丹",new[]{(20152,4280),(20168,4264),(20472,3992),(20712,3992),(20712,4088),(20680,4120)},maneuver:true,radius:6);
++    Console.WriteLine($"NORTH PASSAGE QUOTE t{w.WorldTick} cash{gold.TreasuryGold} to6{Forecast(2,6)}");
++    if(Forecast(2,6).gross>0&&Forecast(2,6).cost+70000<=gold.TreasuryGold)Freight(6,true);
++    long freightBalticBasis=stockBasis();
++    Hop(6,"盧比克",new[]{(20696,4104),(20920,3608),(21192,3544),(21400,3784),(21400,3800),(21416,3816),(21416,3832),(21496,3912),(21256,3976),(21240,3992)},maneuver:true,radius:5);
++    long beforeBalticSix=gold.TreasuryGold;
++    if(stockQty()>0)Freight(6,false);
++    Console.WriteLine($"NORTH PASSAGE gross{(long)gold.TreasuryGold-beforeBalticSix-freightBalticBasis} cash{gold.TreasuryGold} t{w.WorldTick}");
++    Hop(-39,"",new[]{(21256,3976),(21448,3912),(21704,3912),(21840,3896),(22072,3432),(22472,3392),(22712,3368),(23048,3296)},maneuver:true,radius:7);
++    Need(Have(39),"actual #39");
++    Console.WriteLine($"NORTH TRUE t{w.WorldTick} p{fleet.PosX}/{fleet.PosY} #39={Have(39)} cash{gold.TreasuryGold} North{gold.SeaAreaInfluence[0]}");
++    Hop(7,"斯德哥爾摩",new[]{(22712,3368),(22472,3392),(22072,3432)},maneuver:true,radius:7,continuing:true);
++    SellNorth(39);NorthRumor();
++    Civic("WestBaltic");HullLine("WestBaltic");
++if(args.Contains("--north-treasures")){
++    void Journey(int treasure,int dock,(int X,int Y)[] outward,(int X,int Y)[] back,bool sell=true){
++        var target=w.Items[treasure];
++        Need((target.Flags&3)==1&&Have(174)&&Have(196)&&Have(197),"legitimate story and equipment");
++        var tick=w.WorldTick;var score=gold.SeaAreaInfluence[0];
++        Console.WriteLine($"NORTH EQUIP start t{tick} p{fleet.CurrentTownId} target{treasure} public{target.PosX}/{target.PosY} north{score} cash{gold.TreasuryGold}");
++        Hop(-treasure,"",outward,maneuver:true,radius:5);
++        Need(Have(treasure)&&gold.SeaAreaInfluence[0]>score,"verified discovery");
++        Console.WriteLine($"NORTH ACTUAL t{w.WorldTick} xy{fleet.PosX}/{fleet.PosY} #{treasure}=true delta{gold.SeaAreaInfluence[0]-score} cash{gold.TreasuryGold} north{gold.SeaAreaInfluence[0]}");
++        Hop(dock,Harbor(dock),back,maneuver:true,radius:6,continuing:true);
++        if(sell&&(w.Towns[dock].FacilityBitmask&32)!=0)SellNorth(treasure);
++        if(gold.SeaAreaInfluence[0]<2000)NorthRumor();
++        Console.WriteLine($"NORTH BERTH t{w.WorldTick} p{fleet.CurrentTownId} dt{w.WorldTick-tick} cash{gold.TreasuryGold} North{gold.SeaAreaInfluence[0]} E123={s.PlayedEvents.Contains(123)}");
++    }
++    Journey(74,5,new[]{(21832,3800),(21592,3944),(21496,3912),(21448,3896),(21416,3864),(21416,3848),(21416,3832),(21416,3816),(21400,3800),(21400,3784),(21144,3528),(20840,3688),(20880,3720)},new[]{(20840,3744),(20904,3992),(21016,4056)});
++    Journey(26,2,new[]{(21032,4056)},new[]{(21000,4040),(20936,3992),(20712,3992),(20712,4088),(20680,4120)},true);
++    Journey(44,0,new[]{(20712,4072),(20712,3992),(19112,2920),(18248,2888)},new[]{(19752,3400),(20216,4152),(20200,4216),(20168,4264),(20152,4280),(20136,4280)},false);
++    Journey(69,7,new[]{(20152,4280),(20168,4264),(20920,3608),(21192,3544),(21400,3784),(21400,3800),(21416,3816),(21416,3832),(21496,3912),(21704,3912),(22280,3848),(22296,3864)},new[]{(22136,3528),(22072,3432)},false);
++    Journey(47,1,new[]{(21832,3800),(21592,3944),(21496,3912),(21448,3896),(21416,3864),(21416,3848),(21416,3832),(21416,3816),(21400,3800),(21400,3784),(21144,3528),(20840,3688),(20104,4376),(19384,4456),(19352,4440),(19352,4408),(19416,4376),(19464,4360)},new[]{(19464,4328),(19512,4296),(19592,4296),(19624,4312)},false);
++    Journey(95,5,new[]{(19592,4296),(19416,4280),(19416,3928),(19272,3816),(19208,3720),(19224,3624),(19256,3592),(19256,3576)},new[]{(19272,3576),(19304,3576),(19448,3464),(19704,3384),(19752,3400),(21000,4040),(21016,4056)},false);
++    Civic("Treasure");HullLine("Treasure");
++if(args.Contains("--north-chart")){
++    Need(Have(174)&&s.PlayedEvents.Contains(123)&&gold.SeaAreaInfluence[0]>=2000&&fleet.CurrentTownId==5,"eligible church sequence");
++    if(fleet.Fatigue>=60){Do(new EnterFacility(8));Do(new SelectInnMenu(1));Do(new SelectInnDaysMenu(1));while(s.Pending.Kind==PendingKind.YesNo)Answer(s.Pending.MsgId!=99);Do(new SelectInnMenu(2));Log("Hamburg pre-E218 rest");}
++    Hop(7,"斯德哥爾摩",new[]{(20904,3992),(20840,3688),(21144,3528),(21400,3784),(21400,3800),(21416,3816),(21416,3832),(21496,3912),(21704,3912),(21944,3656),(22072,3432)},maneuver:true,radius:5);
++    Do(new EnterFacility(10));Need(s.PlayedEvents.Contains(218),"Stockholm E218 actual");
++    if(s.Pending.Screen!=ScreenId.TownSceneView)Do(new LeaveFacility());
++    Console.WriteLine($"NORTH E218 t{w.WorldTick} port{fleet.CurrentTownId} actual={s.PlayedEvents.Contains(218)} #174={Have(174)} cash{gold.TreasuryGold}");
++    Hop(5,"漢堡",new[]{(21832,3800),(21592,3944),(21496,3912),(21448,3896),(21416,3864),(21416,3848),(21416,3832),(21416,3816),(21400,3800),(21400,3784),(21144,3528),(20840,3688),(20904,3992),(21016,4056)},maneuver:true,radius:5);
++    Do(new EnterFacility(10));Need(Have(181)&&s.PlayedEvents.Contains(219),"Hamburg E219 actual");
++    if(s.Pending.Screen!=ScreenId.TownSceneView)Do(new LeaveFacility());
++    Console.WriteLine($"NORTH E219 t{w.WorldTick} port{fleet.CurrentTownId} actual={s.PlayedEvents.Contains(219)} #174={Have(174)} #181={Have(181)} cash{gold.TreasuryGold}");
++    Do(new EnterFacility(3));Need(Have(155)&&s.PlayedEvents.Contains(255)&&(w.Items[192].Flags&3)==1,"E255 actual chart");
++    Console.WriteLine($"NORTH E255 t{w.WorldTick} screen{s.Pending.Screen} kind{s.Pending.Kind} port{fleet.CurrentTownId} #155={Have(155)} #192={Have(192)} target={w.Items[192].PosX}/{w.Items[192].PosY} cash{gold.TreasuryGold}");
++    if(args.Contains("--third-proof")){
++        Need(w.Items[192].PosX==19656&&w.Items[192].PosY==4360,"real #155 marker");
++        var waychart=new[]{(20936,4008),(20520,4024),(20056,4408),(19688,4408),(19672,4392),(19656,4376)};
++        if(s.Pending.Screen==ScreenId.TownSceneView)Do(new EnterFacility(3));
++        if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==54)Yes();
++        Do(new SelectPierMenu(0));Do(new SelectDepartMenu(0));
++        Hop(-192,"",waychart,maneuver:true,radius:6,continuing:true);
++        Need(Have(192)&&Have(196)&&Have(197),"true Northern proof");
++        Console.WriteLine($"NORTH REAL #192 t{w.WorldTick} xy{fleet.PosX}/{fleet.PosY} proof={Have(192)}/{Have(196)}/{Have(197)} North{gold.SeaAreaInfluence[0]} AF{gold.SeaAreaInfluence[2]} cash{gold.TreasuryGold} stores="+string.Join("|",ships.Select(x=>$"{x.Water}/{x.Food}")));
++    }
++}
++
++}
++}
++
++}
++
++}
++
++}
++
++}
++
+ }
+ 
+ }
+@@ -2754,7 +2912,7 @@
+  Do(new SelectPierMenu(0));Do(new SelectDepartMenu(0));Log("depart");}
+  int idx=0;
+  for(int n=0;n<1600;n++){
+- if(id==5&&w.WorldTick>77000)Need(n<700&&ships.All(h=>h.Water>80&&h.Food>80),"Danish passage progress");
++ if(id==2&&continuing&&w.WorldTick>81000)Need(ships.All(h=>h.Water>40&&h.Food>40),"Amsterdam inbound");if(id==5&&w.WorldTick>77000)Need(n<700&&ships.All(h=>h.Water>80&&h.Food>80),"Danish passage progress");
+  if(id==85)Need(n<=500&&ships.All(h=>h.Water>45&&h.Food>45),"Yi route guard");
+  if(id==60)Need(n<=800&&ships.All(h=>h.Water>45&&h.Food>45),"Naha route guard");
+  if(id==59)Need(n<=(continuing?1100:700)&&ships.All(h=>h.Water>45&&h.Food>45),"OSAKA route guard");
+@@ -2826,6 +2984,12 @@
+         if(sail!=trim)Do(new TurnSail(sail>trim?-4:4));
+ if(n%150==0)Console.WriteLine($"t{w.WorldTick} pos{o.FleetX},{o.FleetY} idx{idx} gold{gold.TreasuryGold}");
+         Do(new SailStep(1,Heading:heading));
++        if(s.Pending.Screen==ScreenId.EventChoiceMenu&&w.WorldTick>86604){
++            Console.WriteLine($"NORTH PASS t{w.WorldTick} xy{fleet.PosX}/{fleet.PosY} events="+string.Join(",",s.PlayedEvents.TakeLast(6))+" menu="+string.Join("|",s.Pending.MenuOptions!.Where(o=>o.Enabled).Select(o=>$"{o.Index}={o.Text}"))+" tail="+string.Join("|",s.DialogLog.TakeLast(5).Select(q=>q.Text)));
++            var avoid=s.Pending.MenuOptions!.FirstOrDefault(o=>o.Enabled&&o.Text=="脫離戰線"&&s.PlayedEvents.Contains(32));
++            Need(avoid!=null,"No safe public choice");
++            Do(new ChooseMenuItem(avoid!.Index));
++        }
+         if(s.Pending.Screen is ScreenId.BoardingView or ScreenId.DuelView){
+             Console.WriteLine($"PASSAGE ENCOUNTER t{w.WorldTick} xy{fleet.PosX}/{fleet.PosY} {s.Pending.Screen} enemy{s.Screen.Boarding?.EnemyBanner}/{s.Screen.Boarding?.EnemyLeaderPersonId} last="+string.Join("|",s.DialogLog.TakeLast(4).Select(b=>b.Text)));
+             for(int kx=0;kx<3&&s.Pending.Screen is ScreenId.BoardingView or ScreenId.DuelView;kx++){
