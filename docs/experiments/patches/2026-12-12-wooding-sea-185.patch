@@ -1,0 +1,92 @@
+--- a/checks/core-wooding-normal-triangle/Program.cs
++++ b/checks/core-wooding-normal-triangle/Program.cs
+@@ -1595,6 +1595,71 @@
+     TakeOpen(52,1000,40000);
+     SM("Own52");Console.WriteLine($"TERNATEYIELD 48={Forecast(52,48)} 49={Forecast(52,49)} 93={Forecast(52,93)} 82={Forecast(52,82)}");
+     Freight(52,false);SM("sold52");CompareSEA("after52");NextStatus("TERNATE");
++    Need(w.WorldTick==33625&&Have(197)&&gold.TreasuryGold==77245&&gold.SeaAreaInfluence[4]==668,"Ternate frozen");
++    void GrowSEA(int p,int count,int amt,int cap,long keep,bool army=false) {
++        Need(fleet.CurrentTownId==p&&Share(p)==100,"growth only physical monopoly");
++        var z=w.Towns[p];
++        if(army){Do(new EnterFacility(s.Screen.TownInfo!.FacilityOpen[7]?7:6));}
++        else Do(new EnterFacility(1));
++        for(int g=0;g<count;g++){
++            if(army)Do(new ChooseMenuItem(1));else Do(new SelectTradeMenu(1));
++            int stepSEA=s.Pending.Step;
++            Need(s.Pending.Kind==PendingKind.Amount&&stepSEA>0&&stepSEA<=cap&&s.Pending.MaxAmount>=amt*stepSEA&&gold.TreasuryGold>=keep+amt*stepSEA,"growth live");
++            Do(new CommercialInvest(amt*stepSEA));if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
++            Console.WriteLine($"GROW p{p} t{w.WorldTick} cash{gold.TreasuryGold} SEA{gold.SeaAreaInfluence[4]} rate{stepSEA} x{amt} paid{stepSEA*amt} hold{Share(p)} pools{z.EconomyInvestAccum}/{z.MilitaryInvestAccum}");
++        }
++        if(army)Do(new ChooseMenuItem(7));else Do(new SelectTradeMenu(3));
++    }
++    Freight(93,true);
++    Hop(93,"馬納多",new[]{(34056,9848),(33888,9808)},maneuver:true,radius:6);
++    SM("relay93");
++    GrowSEA(93,2,20,362,53000);
++    ExchangeAll(93,82);
++    Hop(82,"漢傑魯馬辰",new[]{(33272,9784),(33096,10456),(32696,10504),(32696,10392)},maneuver:true,radius:6);
++    SM("Banjarmasin");CompareSEA("Banjarmasin");
++    Need(fleet.CurrentTownId==82&&Have(197)&&s.Pending.Screen==ScreenId.TownSceneView,"Banjarmasin actual");
++    TakeOpen(82,150,38000);
++    SM("Own82");Console.WriteLine($"BANJARYIELD 48={Forecast(82,48)} 49={Forecast(82,49)} 83={Forecast(82,83)} 84={Forecast(82,84)} 50={Forecast(82,50)} 81={Forecast(82,81)}");
++    Freight(82,false);SM("sold82");CompareSEA("after82");NextStatus("BANJAR");
++    void GATE(string label){
++        Console.WriteLine($"GATE {label} t{w.WorldTick} p{fleet.CurrentTownId} SEA{gold.SeaAreaInfluence[4]} E163={s.PlayedEvents.Contains(163)} E94={s.PlayedEvents.Contains(94)} E169={s.PlayedEvents.Contains(169)} E229={s.PlayedEvents.Contains(229)} #168={Have(168)} #185={Have(185)} #178={Have(178)} UI{s.Pending.Screen}/{s.Pending.Kind} rumor80={w.Items[80].Flags} "+string.Join("|",Enumerable.Range(0,w.Items.Length).Where(k=>w.Items[k].RegionIndex==4&&(w.Items[k].Flags&3)==1).Select(k=>$"{k}:{w.Items[k].PosX}/{w.Items[k].PosY}")));
++    }
++    GATE("82");
++    GrowSEA(82,5,20,200,45000);GrowSEA(82,1,20,100,44000,true);
++    Freight(48,true);SM("for48");GATE("AtMonth");
++    Hop(48,"汶萊",new[]{(32696,10472),(32104,10392),(32024,10264),(32024,9784),(32120,9712),(32440,9656)},maneuver:true,radius:6);
++    SM("Brunei");CompareSEA("Brunei");GATE("arrival48");
++    Need(fleet.CurrentTownId==48&&Have(197)&&s.Pending.Screen==ScreenId.TownSceneView,"Brunei actual");
++    TakeOpen(48,225,32904); Freight(48,false);SM("sold48");
++    TakeOpen(48,225,26500);
++    SM("Own48");Console.WriteLine($"BRUNEIYIELD 47={Forecast(48,47)} 49={Forecast(48,49)} 93={Forecast(48,93)} 81={Forecast(48,81)} 50={Forecast(48,50)}");
++    CompareSEA("after48");GATE("Own48");NextStatus("Brunei");
++    if(gold.SeaAreaInfluence[4]>=1000){Do(new EnterFacility(3));GATE("pier48");SM("pier48");}
++    Need(s.PlayedEvents.Contains(163)&&Have(197),"reach E163 proof");
++    if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==54)Yes();
++    if(s.Pending.Screen==ScreenId.PierMenu)Do(new SelectPierMenu(3));
++    Need(s.Pending.Screen==ScreenId.TownSceneView,"after 163");
++    Freight(47,true);
++    SM("cargo47");
++    Hop(47,"麻六甲",new[]{(32152,9688),(31608,9848),(31576,9864),(31480,9864),(31448,9832),(31400,9816),(31320,9736)},maneuver:true,radius:5);
++    SM("Malacca");GATE("Malacca");CompareSEA("Malacca");
++    Need(fleet.CurrentTownId==47&&Have(197)&&s.PlayedEvents.Contains(94),"94 real");
++    Do(new EnterFacility(4));GATE("tavern");Console.WriteLine("FROG "+string.Join("|",s.Pending.MenuOptions?.Select(m=>m.Text)??[]));
++    var frogSEA=s.Pending.MenuOptions?.SingleOrDefault(m=>m.Enabled&&m.Text.Contains("青蛙"));
++    Need(frogSEA!=null&&s.PlayedEvents.Contains(164),"164 real");
++    Do(new ChooseMenuItem(frogSEA!.Index));GATE("168");Need(Have(168),"168");
++    if(s.Pending.Screen==ScreenId.TavernMenu)Do(new SelectTavernMenu(4));
++    Do(new EnterFacility(11));
++    foreach(int moveSEA in new[]{0,0,1,0,1,0,1,1}){
++        if(s.Pending.Screen!=ScreenId.EventChoiceMenu)break;
++        var pickSEA=s.Pending.MenuOptions!.Single(o=>o.Enabled&&o.Index==moveSEA);
++        Console.WriteLine("RUIN47 "+pickSEA.Text);
++        Do(new ChooseMenuItem(pickSEA.Index));
++    }
++    GATE("Ruins");SM("Real185");
++    Need(Have(185)&&s.PlayedEvents.Contains(169)&&Have(197),"real185");
++    Freight(47,false);GATE("Liquid47");SM("Liquid47");NextStatus("Malacca");
++
+ }
+ }
+ }
+@@ -1741,6 +1806,17 @@
+  if(id==81&&w.WorldTick>15688)Need(n<=1200&&ships.All(h=>h.Water>40&&h.Food>40),"GIA early supply guard");
+  if(s.Pending.Kind==PendingKind.YesNo){Console.WriteLine($"prompt t{w.WorldTick} {s.Pending.Text}");bool target=s.Pending.Text?.Contains(name)==true;Answer(target);if(target){Need(fleet.CurrentTownId==id,"dock");return;}continue;}
+         if(atSea&&id==47&&n>120){Need(false,"port 47 local cap");}
++    if(id==47&&w.WorldTick>36302&&w.WorldTick<37800&&!Have(80)&&(w.Items[80].Flags&3)==1&&Math.Abs(fleet.PosX-w.Items[80].PosX)<60&&new CoreQueries(data.Texts).For(w).SeaSearch.FindTreasure()==80){
++        int supplyStart80=gold.SeaAreaInfluence[4];int found80=-1;
++        Do(new OpenExplore());Need(s.AnswerYesNo(true).Accepted,"public 80 search");
++        for(int j=0;s.Pending.Kind==PendingKind.EventDialog&&j<150;j++){
++            if(s.Screen.FoundItem!=null)found80=s.Screen.FoundItem.ItemId;
++            Need(s.Submit(new AdvanceDialog()).Accepted,"80 discovery");
++        }
++        Console.WriteLine($"GATE item{found80} t{w.WorldTick} pos{fleet.PosX}/{fleet.PosY} before{supplyStart80} after{gold.SeaAreaInfluence[4]} held{Have(80)}");
++        Need(found80==80&&Have(80),"80 real");
++        if(s.Screen.Ocean?.Anchored==true)Do(new ToggleAnchor(false));
++    }
+         if(atSea&&n%24==0)Console.WriteLine($"SERVICE {w.WorldTick} {fleet.PosX}/{fleet.PosY} "+string.Join("|",ships.Select(h=>$"{h.Water}/{h.Food}")));
+         Need(!atSea||ships.All(h=>h.Water>=(id==81?24:40)&&h.Food>=(id==81?24:40)),"reserve");
+         var v=s.Screen.Ocean;
