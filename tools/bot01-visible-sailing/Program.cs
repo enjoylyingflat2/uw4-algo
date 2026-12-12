@@ -1,0 +1,166 @@
+using Uw4.Bot.Nav;
+using Uw4.Bot.Harness;
+using Uw4.Bot.Video;
+using Uw4.Core.Flow;
+
+if(args.Length is <2 or >3)throw new ArgumentException("Usage: Opening <game repo> <out.tape.jsonl>");
+string root=args[0];
+const uint seed=503004;
+const string required="e63c7e7437531c3182a439eb2e4a905b3454ca9c";
+using var proc=System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("git", $"-C \"{root}\" rev-parse HEAD"){RedirectStandardOutput=true})!;
+string commit=proc.StandardOutput.ReadToEnd().Trim();
+if(commit!=required)throw new InvalidOperationException($"Wrong game version {commit}");
+var data=BotSession.GameData.Load(root);
+var s=HeadlessVideo.StartAtTitle(data,seed);
+var bs=BotSession.Attach(s,data,"title→newgame_3");
+var driver=new TrialDriver(s,new SessionExecutor(s),signEveryStep:true);
+var head=new TapeHead{Source="bot01 李華梅 A：指定種子 503004，正常跑商及停戰",Hero=3,Seed=seed,BotSeed=seed,DataFingerprint=VideoTape.DataFingerprint(data.Root,3),Commit=commit,StartRuleSig=VideoTape.RuleSig(s),StartFlowSig=VideoTape.FlowSig(s),Created=DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss")};
+using var tape=new TapeWriter(args[1],head);
+int nn=0;
+bool continuing=false;
+string stage="杭州開局";
+TapeRecord Step(TrialOp op){
+ var r=driver.Execute(op);
+ bs.ObserveExternal(op.Kind.ToString(),r.Ok,r.Reason);
+ r.Day=bs.ElapsedDays;
+ tape.Write(r); nn++;
+ if(r.Ok==false)throw new InvalidOperationException($"#{r.N} {r.Act??r.K}: {r.Reason} ({s.Pending.Screen}/{s.Pending.Kind})");
+ return r;
+}
+void Drain(){
+ for(int i=0;i<300;i++){
+  if(s.Pending.Kind==PendingKind.EventDialog)Step(new TrialOp(TrialOpKind.Submit,new AdvanceDialog(),false,stage,"閱讀劇情","正常"));
+  else if(s.Screen.Dialogs.Count>0)Step(new TrialOp(TrialOpKind.Dismiss,null,false,stage,"閱讀訊息","正常"));
+  else return;
+ }
+ throw new InvalidOperationException("dialog cap");
+}
+void A(PlayerAction act){
+ if(act is SelectAutoSailTarget || act is SailStep { FramePhase: not null })throw new InvalidOperationException("not a legal A input");
+ Step(new TrialOp(TrialOpKind.Submit,act,false,stage,act.GetType().Name,"正常"));Drain();
+}
+var wheels=(from x in Enumerable.Range(-32,65) from y in Enumerable.Range(-32,65) let z=x*x+y*y where z>0&&z<=1024 orderby z descending select (x,y,h:bs.Queries.For(bs.World).Sailing.Atan256(x,y))).DistinctBy(p=>p.h).ToArray();
+Console.WriteLine("Angles "+wheels.Length);
+void SailInput(PlayerAction act){
+ if(act is ToggleHalfSail){A(act);return;}
+ void Input(PlayerAction a,string d)=>Step(new TrialOp(TrialOpKind.Submit,a,false,stage,d,"正常"));
+ int n=1;
+ if(act is TurnSail t){
+  Input(new HoldControls(null,t.Delta),t.Delta>0?"按住右鍵調帆":"按住左鍵調帆");
+ }else if(act is SailStep st){
+  n=st.Ticks;
+  if(st.Heading is int h){
+   var pick=wheels.MinBy(p=>Math.Abs(((p.h-h+384)%256)-128));
+   if(s.Screen.Ocean?.Rudder!=pick.h)Input(new SteerWheel(pick.x,pick.y),$"點舵輪({568+pick.x},{384+pick.y})");
+  }
+ }else throw new Exception(act.ToString());
+ for(int i=0;i<n;i++){
+   while(Step(new TrialOp(TrialOpKind.SeaStep,new SailStep(1),false,stage,"航行一格","正常",true)).K=="c"){}
+   bool interrupted=s.Pending.Screen!=ScreenId.OceanSceneView||s.Pending.Kind!=PendingKind.Action||s.Screen.Dialogs.Count>0;
+   Drain();
+   if(interrupted)break;
+ }
+ if(act is TurnSail){
+  if(s.Pending.Screen!=ScreenId.OceanSceneView||s.Pending.Kind!=PendingKind.Action)throw new Exception("hold interrupted");
+  Input(new HoldControls(null,0),"放開調帆鍵");
+ }
+}
+void Y(bool yes){Step(new TrialOp(TrialOpKind.YesNo,null,yes,stage,yes?"選是":"選否","正常"));Drain();}
+var w=bs.World;var r=bs.Queries.For(w);var nav=new SeaNavigator(bs,bs.Queries,new List<string>());
+void S(string name=""){
+ Console.WriteLine($"{name} n={nn} t={w.WorldTick} T{bs.CurrentTown} gold={bs.Gold} days={nav.SailableDays()} fatigue={bs.PlayerFleet.Fatigue} crew="+string.Join(",",bs.PlayerShips.Select(a=>a.SailorCount))+$" {s.Pending.Screen} {s.Pending.MsgId} {s.Pending.Text}");
+}
+void SailTo(int id){
+ var name=w.TownStatics[id].Name;stage=$"航往{name}";
+ if(!bs.AtSea){
+  A(new EnterFacility(3));S();if(s.Pending.MsgId==54)Y(true);
+  A(new SelectPierMenu(0));while(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId is 29 or 30 or 92)Y(s.Pending.MsgId!=29);
+  A(new SelectDepartMenu(0));if(s.Pending.Screen==ScreenId.DepartMenu)A(new SelectDepartMenu(0));S("depart");
+ }
+ if(continuing&&id==60&&bs.CurrentTown==49){
+  A(new OpenCrewAlloc());A(new AdjustCrewAlloc(0,48));A(new AdjustCrewAlloc(1,48));A(new ConfirmCrewAlloc());if(s.Pending.MsgId==77)Y(true);
+  foreach(var p in new[]{(33900,8300),(34290,7240),(34282,7090),(34272,7060),(34249,7054)}){
+    nav.SetDestination(new SeaDestination(null,p.Item1,p.Item2,"Naha east"));
+    for(int i=0;i<130&&s.Pending.Screen==ScreenId.OceanSceneView&&nav.SailableDays()>2&&Math.Pow(bs.PlayerFleet.PosX-p.Item1,2)+Math.Pow(bs.PlayerFleet.PosY-p.Item2,2)>144;i++)SailInput(nav.NextAction());
+    S("approach Naha");Console.WriteLine($"xy={bs.PlayerFleet.PosX}/{bs.PlayerFleet.PosY}");
+  }
+ }
+ nav.SetDestination(SeaDestination.Town(w,id,name));int fights=0;
+ for(int i=0;i<850&&s.Pending.Screen!=ScreenId.TownSceneView;i++){
+  if(s.Pending.Kind==PendingKind.YesNo){
+   if(s.Pending.MsgId==99)Y(false);else if(s.Pending.MsgId is >=70 and <=76)Y(s.Pending.Text!.Contains(name));else throw new Exception($"prompt {s.Pending.MsgId}");
+  }else if(s.Pending.Screen==ScreenId.OceanSceneView&&nav.SailableDays()>2){
+   if(i%45==0)Console.WriteLine($"SEA {w.WorldTick} pos={bs.PlayerFleet.PosX}/{bs.PlayerFleet.PosY} toward {id} days={nav.SailableDays()}");
+   SailInput(nav.NextAction());
+  }else if(s.Pending.Screen==ScreenId.NavalBattleView&&fights++<2){
+   var ctrl=new Uw4.Bot.Player.NavalBattleController(bs,nav,new List<string>(),new());ctrl.OnBattleStart();
+   for(int j=0;j<240&&s.Pending.Screen==ScreenId.NavalBattleView;j++){var act=ctrl.NextAction(s.Screen.NavalBattle);if(ctrl.Stance!="撤退")break;A(act);}
+   if(s.Pending.Screen==ScreenId.NavalBattleView)throw new Exception("retreat incomplete");
+   nav.SetDestination(SeaDestination.Town(w,id,name));S("retreat");
+  }else{
+   S("stopped");
+   throw new Exception($"stalled towards {id} at {bs.PlayerFleet.PosX},{bs.PlayerFleet.PosY}");
+  }
+ }
+ if(bs.CurrentTown!=id||s.Pending.Screen!=ScreenId.TownSceneView)throw new Exception("not docked");
+ S("arrive");
+}
+ void Letter(string t){stage=$"致來島：{t}";
+  A(new OpenDeck());A(new DeckOp(DeckOpKind.Slot,14));A(new DeckOp(DeckOpKind.Slot,15));if(w.FlagshipCabinPersonIds[15]!=3)throw new Exception("deputy not assigned");
+  A(new DeckOp(DeckOpKind.Leave));A(new EnterFacility(5));S();
+  A(new SelectGuildMenu(2)); A(new ChooseMenuItem(s.Pending.MenuOptions!.First(k=>k.Text.Contains(t)).Index));
+  A(new ChooseMenuItem(s.Pending.MenuOptions!.First(k=>k.Text.Contains("來島")).Index)); S();
+  if(s.Pending.Kind==PendingKind.YesNo)Y(true); S();
+  A(new ChooseMenuItem(6));A(new SelectGuildMenu(5));A(new OpenDeck());A(new DeckOp(DeckOpKind.Slot,15));A(new DeckOp(DeckOpKind.Slot,14));A(new DeckOp(DeckOpKind.Leave));S();
+ }
+void Fact(string k){S(k); Console.WriteLine($"F3/F17={w.Forces[3].SeaAreaInfluence[5]}/{w.Forces[17].SeaAreaInfluence[5]} state={w.Forces[3].DiplomaticStates[17]} friend={w.Forces[3].DiplomaticFriendship[17]}");foreach(var q in w.SchemeSlots.Where(q=>q.Kind<=9&&q.ForceA==3&&q.ForceB==17))Console.WriteLine($"mail {q.Kind} @ {q.ExpireTick}");}
+ void TradeEast(int to,bool unload,bool buy){stage=$"跑商：{w.TownStatics[bs.CurrentTown].Name}";
+  int at=bs.CurrentTown;long cash=bs.Gold;
+  var lots=Enumerable.Range(0,5).Select(i=>(slot:i,id:r.Specialty.GetSpecialtyCommodity(at,i,true), g:r.Specialty.GetSpecialtyGrade(at,i))).Where(x=>x.id>=0&&x.id<106).Select(x=>(x.slot,x.id,max:r.Cart.GetBuyQuota(at,x.slot),buy:r.Prices.GetBuyPrice(at,x.id,x.g),sell:r.Prices.GetSellPrice(to,x.id,x.g))).Where(x=>x.max>0&&x.sell>x.buy).OrderByDescending(x=>continuing?(x.sell-x.buy)/Math.Max(1.0,x.buy):x.sell-x.buy).ToArray();
+  Console.WriteLine("MARKET "+at+" to="+to+" "+string.Join(" ",lots));
+  A(new EnterFacility(1));A(new SelectTradeMenu(0));
+  if(unload)for(int ship=0;ship<2;ship++){A(new SelectShip(ship));A(new SellAll());}
+  if(buy){
+   int filled=0;
+   foreach(var l in lots)for(int q=0;q<l.max&&filled<6&&cash-l.buy>=(continuing?12200:9000);q++){
+     int row=Array.FindIndex(w.TradeCart.OfferRows,x=>x.SlotIndex==l.slot&&x.RemainingBuyable>0);if(row<0)break;
+     A(new SelectShip(filled/3));int old=(int)w.TradeCart.TotalExpense;A(new BuySpecialty(row));
+     if(w.TradeCart.TotalExpense==old)throw new Exception("empty purchase");cash-=l.buy; filled++;
+   }
+  }
+  A(new ConfirmTrade());if(s.Pending.Kind==PendingKind.YesNo)Y(true);
+  if(s.Pending.Screen==ScreenId.TradeMenu)A(new SelectTradeMenu(3));S("traded");
+ }
+
+bool Held(int i)=>(w.Items[i].Flags&4)!=0;
+void BuyItem(int item){
+ A(new EnterFacility(5));
+ if(!r.Guild.StockOf(bs.CurrentTown).Contains(item)){
+  Console.WriteLine($"Item #{item} not on offered shelf");
+  foreach(var q in Uw4.Core.Persistence.WorldRequests.Slots(w).Where(x=>x.IssuerTownId==bs.CurrentTown && x.ItemId==item))Console.WriteLine($"Reserved request: {q.Kind} -> {q.TargetTownId}");
+  if(s.Pending.Screen==ScreenId.GuildMenu)A(new SelectGuildMenu(5));
+  return;
+ }
+ A(new SelectGuildMenu(0));A(new SelectItemSlot(item));A(new ConfirmItemInfo());if(s.Pending.Kind==PendingKind.YesNo)Y(true);
+ if(s.Pending.Screen==ScreenId.ItemSelectView)A(new CancelItemSelect());if(s.Pending.Screen==ScreenId.GuildMenu)A(new SelectGuildMenu(5));
+ Fact($"item #{item}:{Held(item)}");
+}
+void Rest(int nights){
+ if(bs.PlayerFleet.Fatigue<=0)return;
+ A(new EnterFacility(8));
+ for(int i=0;i<nights&&s.Pending.Screen==ScreenId.InnMenu&&bs.PlayerFleet.Fatigue>0;i++){
+  A(new SelectInnMenu(0));if(s.Pending.MsgId==1387)Y(true);
+ }
+ if(s.Pending.Screen==ScreenId.InnMenu)A(new SelectInnMenu(2));
+ Fact("依法住宿");
+}
+try {
+A(new ChooseMenuItem(1));A(new ChooseMenuItem(3));A(new ChooseMenuItem(0));
+if(s.Pending.Screen!=ScreenId.TownSceneView||bs.CurrentTown!=54)throw new InvalidOperationException("opening not at Hangzhou");
+Fact("Chosen title seed "+seed.ToString());
+Letter("親善");Fact("First good-faith sent");
+TradeEast(55,false,true);SailTo(55);
+}catch(Exception e){Console.WriteLine(e);Environment.ExitCode=1;}
+bool reached=bs.CurrentTown==55;
+tape.End(new TapeEnd{Stop=Environment.ExitCode==0?$"未完賽：泉州手操測試":"未完賽：路線中斷",Ops=driver.Ops,Days=bs.ElapsedDays,RuleSig=VideoTape.RuleSig(s),FlowSig=VideoTape.FlowSig(s)});
+Console.WriteLine($"FINAL {driver.Ops} {w.WorldTick} {reached} {head.DataFingerprint}");

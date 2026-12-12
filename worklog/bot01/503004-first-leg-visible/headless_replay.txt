@@ -1,0 +1,8 @@
+tape=run.tape.jsonl
+total=395
+matched=395
+end_ok=True
+end_rule=f94c59babe3773eb
+end_flow=e1|pAction/TownSceneView|tTownSceneView/TownSceneView|dq0|aw0|ev1|bp1
+first_diff=none 
+seconds=7.3
