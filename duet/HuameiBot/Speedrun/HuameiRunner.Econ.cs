@@ -15,6 +15,8 @@ public sealed partial class HuameiRunner
     public IReadOnlyList<string> Visits => _visits;
 
     private bool HasFacility(int town, int fac) => (W.Towns[town].FacilityBitmask & (1u << fac)) != 0;
+    /// <summary>The market is there and not shut (an angry port, flag 4, keeps only the dock, palace and governor open).</summary>
+    private bool MarketOpen(int town) => HasFacility(town, 1) && (W.Towns[town].TownFlags & 4) == 0;
 
     private void PlanPort(int town, List<PortOrder> orders)
     {
@@ -82,7 +84,7 @@ public sealed partial class HuameiRunner
             orders.Add(NewOrder(town, OrderKind.ContractTown, $"open {_bs.TownName(town)}", maxBags: ContractBags, reserveGold: 8_000));
         }
 
-        var markets = EaTowns.Where(t => TownQueries.IsActive(W, t) && (_planner.Share(t) > 0 || t == town && contracting)).ToList();
+        var markets = EaTowns.Where(t => TownQueries.IsActive(W, t) && MarketOpen(t) && (_planner.Share(t) > 0 || t == town && contracting)).ToList();
         int? dest = null;
         // While few markets are open, go open the nearest unopened active port (cheap detour, more quota).
         if (markets.Count < OpenTarget)
@@ -147,7 +149,7 @@ public sealed partial class HuameiRunner
     {
         var held = _planner.HeldCargo();
         int capacity = _planner.CargoCapacity();
-        bool canSellHere = markets.Contains(town);
+        bool canSellHere = markets.Contains(town) && MarketOpen(town);
         long budget = Math.Max(0, _bs.Gold - 15_000);
         if (canSellHere) budget += held.Sum(h => (long)_planner.SellPrice(town, h.Cid, h.Grade));
         double range = _planner.MaxTripDays();
@@ -155,7 +157,7 @@ public sealed partial class HuameiRunner
         double bestRate = 0;
         foreach (int dest in markets)
         {
-            if (dest == town) continue;
+            if (dest == town || !MarketOpen(dest)) continue;
             double days = _planner.Days(town, dest);
             if (days > range) continue;
             double first = canSellHere

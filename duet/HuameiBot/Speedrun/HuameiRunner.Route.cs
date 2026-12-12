@@ -298,6 +298,14 @@ public sealed partial class HuameiRunner
                     foreach (int gt in new[] { 3, 11 })
                         Note($"[GUN] d{_bs.ElapsedDays} {_bs.TownName(gt)} contractable {_planner.Contractable(gt)} eco {W.Towns[gt].EconomyDev} open {R.Specialty.FindSpecialtySlot(gt, 90)} shares {string.Join(",", W.Towns[gt].ForceShares.Select(x => $"{x.ForceId}:{x.SharePercent}"))}");
             }
+            // HM_FOOT: one-bag contracts in every port of these seas we pass, so a later #1 campaign there still has a share to
+            // invest from (a port the leader holds alone cannot be contracted, even at war).
+            if (FootSeas.Contains(TownQueries.RegionOf(W, town)) && _planner.Share(town) <= 0 && _planner.Contractable(town)
+                && _bs.Gold >= FootGold && !Hostile(town))
+            {
+                Note($"[FOOT] d{_bs.ElapsedDays} contract {_bs.TownName(town)} fee {_planner.ContractFee(town)} r{TownQueries.RegionOf(W, town)} me {Influence(TownQueries.RegionOf(W, town))}");
+                orders.Add(NewOrder(town, OrderKind.ContractTown, $"foothold {_bs.TownName(town)}", maxBags: 1, reserveGold: 8_000));
+            }
             if (!_itemProbeDone && Environment.GetEnvironmentVariable("HM_ITEMPROBE") is string ip)
             {
                 _itemProbeDone = true;
@@ -393,6 +401,8 @@ public sealed partial class HuameiRunner
     }
 
     private long _yardProbeNext;
+    private static readonly int[] FootSeas = (Environment.GetEnvironmentVariable("HM_FOOT") ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries).Select(int.Parse).ToArray();
+    private static readonly int FootGold = EnvInt("HM_FOOT_GOLD", 50_000);
     private void Housekeeping(int town, List<PortOrder> orders)
     {
         _nav.AvoidHostilePortZones = _campDecl.Keys.Any(AtWar);
@@ -471,12 +481,12 @@ public sealed partial class HuameiRunner
             contracting = true;
             orders.Add(NewOrder(town, OrderKind.ContractTown, $"open {_bs.TownName(town)}", maxBags: ContractBags, reserveGold: 8_000));
         }
-        var markets = EaTowns.Where(t => TownQueries.IsActive(W, t) && (_planner.Share(t) > 0 || t == town && contracting)).ToList();
+        var markets = EaTowns.Where(t => TownQueries.IsActive(W, t) && MarketOpen(t) && (_planner.Share(t) > 0 || t == town && contracting)).ToList();
         // Away from East Asia, trade among our ports nearby: the old fallback sailed for Hangzhou across the Arctic.
         if (!EaTowns.Contains(town))
         {
             var near = Enumerable.Range(0, Uw4Constants.TOWN_COUNT)
-                .Where(t => TownQueries.IsActive(W, t) && (_planner.Share(t) > 0 || t == town || _planner.Contractable(t)) && !Hostile(t) && (t == town || _planner.Days(town, t) <= 25)).ToList();
+                .Where(t => TownQueries.IsActive(W, t) && (MarketOpen(t) || t == town) && (_planner.Share(t) > 0 || t == town || _planner.Contractable(t)) && !Hostile(t) && (t == town || _planner.Days(town, t) <= 25)).ToList();
             if (near.Count(t => t != town) > 0) markets = near;
         }
         int d = TradePort(town, markets) ?? (EaTowns.Contains(town) || markets.All(t => t == town) ? (town == 54 ? 55 : 54)

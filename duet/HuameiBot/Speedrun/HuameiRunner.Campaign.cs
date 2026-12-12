@@ -51,6 +51,7 @@ public sealed partial class HuameiRunner
     }
 
     private bool _campNoPort;
+    private long _campDumpNext;
     private readonly Dictionary<int, long> _campDecl = new();
 
     /// <summary>The region's top house once the free room has run out, if we may still declare war on it (letter not in the post).</summary>
@@ -69,7 +70,8 @@ public sealed partial class HuameiRunner
             if (_campDecl.TryGetValue(f, out long d) && _bs.ElapsedDays - d <= 16) continue;
             int cap = W.Forces[f].CapitalTownId;
             if (cap == Uw4Constants.NO_TOWN || cap >= W.TownStatics.Length) continue;
-            if (_campSafe.Any(t => PortGap(cap, t) < 220)) continue;
+            var safe = _campSafeBy.TryGetValue(region, out var sb) ? sb : _campSafe;
+            if (safe.Any(t => PortGap(cap, t) < 220)) continue;
             best = f; bestInf = W.Forces[f].SeaAreaInfluence[region];
         }
         return best;
@@ -77,6 +79,8 @@ public sealed partial class HuameiRunner
 
     private static readonly int CampMaxWar = EnvInt("HM_CAMP_MAXWAR", 1);
     private int[] _campSafe = Array.Empty<int>();
+    /// <summary>Per-sea override of the ports a war must not cover (capital at least 220px away).</summary>
+    private readonly Dictionary<int, int[]> _campSafeBy = new();
     private double PortGap(int a, int b)
     {
         var x = W.TownStatics[a]; var y = W.TownStatics[b];
@@ -101,6 +105,13 @@ public sealed partial class HuameiRunner
             if (best < 0) Note($"[CAMP] d{_bs.ElapsedDays} no port left in r{region} (gold {_bs.Gold:N0}, me {Influence(region)}) forces "
                 + string.Join(" ", Enumerable.Range(0, Math.Min(24, W.Forces.Length)).Where(f => W.Forces[f].SeaAreaInfluence[region] > 200)
                     .OrderByDescending(f => W.Forces[f].SeaAreaInfluence[region]).Select(f => $"#{f}:{W.Forces[f].SeaAreaInfluence[region]}{(AtWar(f) ? "W" : "")}cap{W.Forces[f].CapitalTownId}")));
+            if (best < 0 && _bs.ElapsedDays >= _campDumpNext)
+            {
+                _campDumpNext = _bs.ElapsedDays + 200;
+                foreach (int t in RegionTowns(region))
+                    Note($"[CAMP]   r{region} {_bs.TownName(t)}({t}) eco {W.Towns[t].EconomyDev} mil {W.Towns[t].MilitaryDev} flags {W.Towns[t].TownFlags} contractable {_planner.Contractable(t)} shares "
+                        + string.Join(",", W.Towns[t].ForceShares.Where(x => x.ForceId != Uw4Constants.NO_FORCE).Select(x => $"#{x.ForceId}:{x.SharePercent}")));
+            }
             _campNoPort = best < 0;
             if (war && best < 0 && CampWarTarget(region) >= 0)
             {

@@ -234,6 +234,7 @@ public sealed partial class HuameiRunner
             // meet Venaicher (#226) and give the bowl at the Calicut tavern, then enter the tavern as Indian Ocean #1.
             int bowlTown = W.Items[142].HomeTownId;
             bool LotusDone() => OwnsItem(177);
+            _campSafeBy[3] = new[] { Calicut, 43, 44 };
             int at = r.FindIndex(x => x.Name.StartsWith("E141"));
             r.InsertRange(at, new List<RouteStep>
             {
@@ -249,7 +250,8 @@ public sealed partial class HuameiRunner
                 new("卡利亥特酒館送黑琉璃碗", () => TalkMark(226) >= 2 || LotusDone(), _ => Calicut,
                     (here, o) => { if (here == Calicut) o.Add(NewOrder(here, OrderKind.Drink, "gift bowl #142", targetItemId: 142)); },
                     Ready: () => OwnsItem(142)),
-                Campaign("印度洋第一（投資小港）", 3, LotusFloor, Calicut) with { Ready = () => !LotusDone() },
+                new($"跑商存錢到 {IoGold:N0}（印度洋第一前）", () => IoGold <= 0 || _bs.Gold >= IoGold || IsFirst(3) || LotusDone(), _ => -1, Econ: true),
+                Campaign("印度洋第一（投資小港）", 3, LotusFloor, Calicut, war: IoWar) with { Ready = () => !LotusDone() },
                 new("卡利亥特酒館拿不枯萎的蓮葉 #177", LotusDone, _ => Calicut, Enter(Calicut, FTavern),
                     Ready: () => TalkMark(226) >= 2 && IsFirst(3)),
             });
@@ -484,6 +486,10 @@ public sealed partial class HuameiRunner
         o.Add(NewOrder(here, OrderKind.ContractTown, $"contract {_bs.TownName(here)} to trade", maxBags: ContractBags, reserveGold: 10_000));
     }
     private static readonly int LotusFloor = EnvInt("HM_LOTUS_FLOOR", 0);
+    // HM_IO_GOLD: save up before the Indian Ocean #1 campaign; HM_IO_WAR=1: once the free room is gone, war on the top house
+    // whose capital is far from Calicut, Goa and Ceylon, so investing squeezes it.
+    private static readonly int IoGold = EnvInt("HM_IO_GOLD", 0);
+    private static readonly bool IoWar = EnvInt("HM_IO_WAR", 0) == 1;
     private static readonly int AbacusGold = EnvInt("HM_ABACUS_GOLD", 60_000);
     private static readonly bool SmartInvest = EnvInt("HM_SMART_INVEST", 1) == 1;
     private static readonly bool InvestLast = EnvInt("HM_INVEST_LAST", 0) == 1;
