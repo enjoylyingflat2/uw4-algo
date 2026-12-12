@@ -1,0 +1,97 @@
+--- a/checks/core-wooding-normal-triangle/Program.cs
++++ b/checks/core-wooding-normal-triangle/Program.cs
+@@ -291,7 +291,7 @@
+     int lastThird=-1,thirdShots=0; int lastCycle=-1,shots=0,priorCover=-1,coverShots=0;string previous="",dues="";
+     bool disengage=false;int lastHP=-1,lastMy=-1,orbitSign=0;
+     // Observations only: shell due now is not a predicted hit.
+-    using var trace=second?File.CreateText(third?"finish.tsv":"reproduce.tsv"):null;
++    using var trace=second?File.CreateText(third?"landing-confirm.tsv":"reproduce.tsv"):null;
+     trace?.WriteLine("frame\ttick\tstate\tduePreviously\toldCmd\tcmd\tanchored\tobstructed\thulls:(slot:hp/crew/state/X/Y/heading/reloadMax)");
+     bool precision=third, moving=false, spacing=false, panicObserved=false;
+     int lastGain=0, enemyHp=int.MaxValue, rejoinAt=-1;
+@@ -545,6 +545,77 @@
+         Console.WriteLine($"ACTUAL RETREAT t{w.WorldTick}; no E6 or #188");return;
+     }
+     Need(Have(188)&&s.PlayedEvents.Contains(6)&&s.EventScans.Any(k=>k.Kind==2&&k.W2==0&&k.W3==4),"true result0 commander4 E6 + #188");
++    Need(w.WorldTick==15435&&s.Pending.Screen==ScreenId.OceanSceneView&&gold.TreasuryGold==174562&&s.EventScans.Last(k=>k.Kind==2).W2==0,"true #188 established");
++    void NextStatus(string tag){
++        Console.WriteLine($"{tag} t{w.WorldTick} town{fleet.CurrentTownId} {s.Pending.Screen} cash{gold.TreasuryGold} EA{gold.SeaAreaInfluence[5]} SEA{gold.SeaAreaInfluence[4]} fatigue{fleet.Fatigue} #169={Have(169)} #186={Have(186)} #188={Have(188)} #196={Have(196)} #197={Have(197)}");
++        foreach(int id in Enumerable.Range(47,14).Concat(Enumerable.Range(80,6))){
++            var town=w.Towns[id];Console.WriteLine($"MARKET {id} econPool{town.EconomyInvestAccum} milPool{town.MilitaryInvestAccum} emptyHolders{town.ForceShares.Count(a=>a.SharePercent==0)} commodity/stock/bought/baseSupply "+string.Join(",",town.SpecialtySlots.Select((a,i)=>$"{w.TownStatics[id].SpecialtySlots[i].CommodityId}/{a.Stock}/{a.MonthlyBought}/{w.TownStatics[id].SpecialtySlots[i].BaseSupply}")));
++            Console.WriteLine($"PORT {id} pct{Share(id)} open{100-town.ForceShares.Sum(a=>(int)a.SharePercent)} econ{town.EconomyDev} arms{town.MilitaryDev} fac{town.FacilityBitmask} holders "+string.Join(",",town.ForceShares.Where(a=>a.SharePercent>0).Select(a=>$"{a.ForceId}:{a.SharePercent}")));
++        }
++    }
++    NextStatus("AT SEA");
++    Console.WriteLine($"after victory anchor={s.Screen.Ocean!.Anchored} survey7={w.FlagshipCabinPersonIds[7]}");
++    if(s.Screen.Ocean!.Anchored)Do(new ToggleAnchor(false));
++    Hop(47,"麻六甲",new[]{(31320,9736)},maneuver:true,atSea:true);
++    Need(s.Pending.Screen==ScreenId.TownSceneView&&fleet.CurrentTownId==47&&Have(188),"post-#188 hold");
++    NextStatus("LANDING");HullLine("post #188");
++    if(args.Contains("--economic")){
++        var landedCash=gold.TreasuryGold;var landedTick=w.WorldTick;
++        Do(new EnterFacility(2));
++        Need(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==947,"real repair");
++        Console.WriteLine($"DOCK REPAIR t{w.WorldTick} {s.Pending.Text}");
++        Yes();if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
++        Need(ships.All(h=>h.Durability==h.MaxDurability)&&gold.TreasuryGold>=100000&&s.Pending.Screen==ScreenId.ShipyardMenu,"repaired");
++        Console.WriteLine($"REPAIR PAID t{w.WorldTick} cash{gold.TreasuryGold} delta{(long)gold.TreasuryGold-landedCash}");
++        Do(new SelectShipyardMenu(3));
++        for(int j=0;j<2;j++){
++            var h=ships[j];var yardCash=gold.TreasuryGold;var yardTick=w.WorldTick;
++            Need(h.CargoSlots.All(a=>a.CommodityId==106)&&h.RoomTypes.Count(r=>r==8)==3&&h.RoomTypes.Count(r=>r==9)>=6,"free large hull");
++            Do(new SelectShipSlot(j));
++            // Retain #18 on flagship, one active room on both, all #3 capacity. Preserve armor and crew.
++            var candidate=Enumerable.Range(0,h.RoomTypes.Length).Where(i=>h.RoomTypes[i]==8&&i!=18).Take(2)
++                .Concat(Enumerable.Range(0,h.RoomTypes.Length).Where(i=>h.RoomTypes[i]==7))
++                .Concat(Enumerable.Range(0,h.RoomTypes.Length).Where(i=>h.RoomTypes[i]==9)).Take(5).ToArray();
++            foreach(int k in candidate){
++                for(int l=0;l<6&&s.Screen.Remodel!.Rooms[k]!=10;l++)Do(new RemodelAction(k));
++                Need(s.Screen.Remodel!.Rooms[k]==10,"actual cargo slot");
++            }
++            var draft=s.Screen.Remodel!;
++            Console.WriteLine($"CONVERSION j{j} t{yardTick} cash{yardCash} fee{draft.Cost} days{draft.Days} cargo{draft.Rooms.Count(r=>r==10)} stores{draft.Rooms.Count(r=>r==9)} gun{draft.Rooms.Count(r=>r==8)} rooms {string.Join(",",candidate)}");
++            Need(draft.Cost<=0&&draft.Days<=2&&draft.Rooms.Count(r=>r==10)==5&&draft.Rooms.Count(r=>r==9)>=4&&draft.Rooms.Count(r=>r==8)>=1,"viable conversion");
++            Do(new ConfirmRemodel());
++            while(s.Pending.Kind==PendingKind.YesNo){Console.WriteLine($"POSTQUOTE {s.Pending.MsgId}");Need(s.Pending.MsgId==99,"nonpositive price only");Answer(false);}
++            Console.WriteLine($"SETTLED j{j} t{w.WorldTick} cash{gold.TreasuryGold} delta{(long)gold.TreasuryGold-yardCash} elapsed{w.WorldTick-yardTick} survey7={w.FlagshipCabinPersonIds[7]} deck18={w.FlagshipCabinPersonIds[18]} messages "+string.Join("|",s.DialogLog.TakeLast(3).Select(a=>a.Text)));
++            Need(s.Pending.Screen==ScreenId.ShipSelectView&&h.RoomTypes.Count(r=>r==10)==5&&Have(188)&&w.FlagshipCabinPersonIds[7]==21,"real cargo and survey");
++        }
++        Do(new SelectShipSlot(-1));Do(new LeaveFacility());Do(new EnterFacility(3));
++        if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==54){Console.WriteLine($"STORES {s.Pending.Text}");Yes();}
++        if(s.Pending.Screen==ScreenId.PierMenu)Do(new SelectPierMenu(3));
++        HullLine("merchant"); NextStatus("MERCHANT");
++        Need(s.Pending.Screen==ScreenId.TownSceneView&&ships.Sum(h=>h.RoomTypes.Count(x=>x==10))==10&&ships.All(h=>h.Water>=180&&h.Food>=180)&&gold.TreasuryGold>=100000&&Have(188)&&w.FlagshipCabinPersonIds[7]==21,"ready for economy");
++        Console.WriteLine($"AT MERCHANT t{w.WorldTick} delta{(long)gold.TreasuryGold-landedCash} took{w.WorldTick-landedTick} survey7={w.FlagshipCabinPersonIds[7]} deck18={w.FlagshipCabinPersonIds[18]}");
++        return;
++    }
++    if(!args.Contains("--quotes"))return;
++    var startQuote=w.WorldTick;var fundsQuote=gold.TreasuryGold;
++    void Quote(string label){
++        Console.WriteLine($"QUOTE {label} {s.Pending.Screen} {s.Pending.Kind} {s.Pending.MsgId} step={s.Pending.Step} max={s.Pending.MaxAmount} {s.Pending.Text}");
++        if(s.Pending.Kind==PendingKind.Amount)Do(new CommercialInvest(0));
++    }
++    Do(new EnterFacility(2));Quote("repair");
++    if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==947)Answer(false);
++    Do(new LeaveFacility());
++    Do(new EnterFacility((w.Towns[47].FacilityBitmask&128)!=0?7:6));
++    var opts=s.Pending.MenuOptions!;
++    Console.WriteLine("GOV "+string.Join("|",opts.Select(q=>$"{q.Index}:{q.Text}")));
++    if(opts.Any(q=>q.Index==0)){Do(new ChooseMenuItem(0));Quote("contract");}
++    Do(new ChooseMenuItem(1));Quote("defense");Do(new ChooseMenuItem(7));
++    Do(new EnterFacility(1));
++    if(s.Pending.Kind==PendingKind.YesNo)Answer(false);
++    Do(new SelectTradeMenu(1));Quote("commerce");Do(new SelectTradeMenu(3));
++    NextStatus("AFTER QUOTES");
++    Need(w.WorldTick==startQuote&&gold.TreasuryGold==fundsQuote&&Have(188)&&s.Pending.Screen==ScreenId.TownSceneView,"quote only");
++
+     
+ }
+ 
+@@ -608,6 +679,7 @@
+  int idx=0;
+  for(int n=0;n<1600;n++){
+  if(s.Pending.Kind==PendingKind.YesNo){Console.WriteLine($"prompt t{w.WorldTick} {s.Pending.Text}");bool target=s.Pending.Text?.Contains(name)==true;Answer(target);if(target){Need(fleet.CurrentTownId==id,"dock");return;}continue;}
++        if(atSea&&id==47&&n>120){Need(false,"port 47 local cap");}
+         if(atSea&&n%24==0)Console.WriteLine($"SERVICE {w.WorldTick} {fleet.PosX}/{fleet.PosY} "+string.Join("|",ships.Select(h=>$"{h.Water}/{h.Food}")));
+         Need(!atSea||ships.All(h=>h.Water>=(id==81?24:40)&&h.Food>=(id==81?24:40)),"reserve");
+         var v=s.Screen.Ocean;
