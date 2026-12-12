@@ -34,6 +34,23 @@ switch (cmd)
             Console.WriteLine("HUAMEI_JSON:" + JsonSerializer.Serialize(res, new JsonSerializerOptions { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping }));
             return 0;
         }
+    case "events":
+        {
+            // events --game <repo> --ids 268,269 : place, first line and trigger requirements of hero 3's events.
+            var data = BotSession.GameData.Load(game);
+            var k = new Uw4.Bot.Graph.GameKnowledge(data.DataDir, data.SavesDir);
+            var g = Uw4.Bot.Graph.EventGraphBuilder.Build(k, int.Parse(Arg("--hero", "3")));
+            foreach (var id in Arg("--ids", "").Split(',', StringSplitOptions.RemoveEmptyEntries).Select(int.Parse))
+            {
+                if (!g.ByEvent.TryGetValue(id, out var n)) { Console.WriteLine($"E{id}: none"); continue; }
+                Console.WriteLine($"E{id} @ {n.PlaceText} | {n.Label} | core {n.PlayableInCore}");
+                foreach (var r in n.TriggerRequirements)
+                    Console.WriteLine($"   need: {r.Text}" + (r.Alternatives.Count > 1 ? $"  [{string.Join(" OR ", r.Alternatives.Select(a => a.Text))}]" : ""));
+                foreach (var e in n.Effects.Where(e => e.ReachableInCore).Take(12))
+                    Console.WriteLine($"   eff#{e.Pc}: {e.Effect}");
+            }
+            return 0;
+        }
     default:
         Console.Error.WriteLine($"unknown command {cmd}");
         return 2;

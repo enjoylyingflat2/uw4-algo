@@ -50,7 +50,40 @@ public sealed partial class HuameiRunner
         return gain / (days + 1 + pts / 20.0 + back);
     }
 
-    private RouteStep Campaign(string name, int region, int floor, int anchor = -1) => new(name,
+    private bool _campNoPort;
+    private readonly Dictionary<int, long> _campDecl = new();
+
+    /// <summary>The region's top house once the free room has run out, if we may still declare war on it (letter not in the post).</summary>
+    private int CampWarTarget(int region)
+    {
+        if (!_campNoPort) return -1;
+        BestRival(region, out int top);
+        if (top < 0 || W.Forces[top].SeaAreaInfluence[region] < Influence(region)) return -1;
+        if (_campDecl.Keys.Count(AtWar) >= CampMaxWar) return -1;
+        // A war that never ends (truce letters fail while the enemy targets us): never on a house whose capital guns
+        // cover a port the route still needs (Seville's 128px range swallows Ceuta).
+        int best = -1, bestInf = 300;
+        for (int f = 0; f < Math.Min(24, W.Forces.Length); f++)
+        {
+            if (f == PF || AtWar(f) || W.Forces[f].SeaAreaInfluence[region] <= bestInf) continue;
+            if (_campDecl.TryGetValue(f, out long d) && _bs.ElapsedDays - d <= 16) continue;
+            int cap = W.Forces[f].CapitalTownId;
+            if (cap == Uw4Constants.NO_TOWN || cap >= W.TownStatics.Length) continue;
+            if (_campSafe.Any(t => PortGap(cap, t) < 220)) continue;
+            best = f; bestInf = W.Forces[f].SeaAreaInfluence[region];
+        }
+        return best;
+    }
+
+    private static readonly int CampMaxWar = EnvInt("HM_CAMP_MAXWAR", 1);
+    private int[] _campSafe = Array.Empty<int>();
+    private double PortGap(int a, int b)
+    {
+        var x = W.TownStatics[a]; var y = W.TownStatics[b];
+        return Math.Sqrt(Math.Pow(x.MapX - y.MapX, 2) + Math.Pow(x.MapY - y.MapY, 2));
+    }
+
+    private RouteStep Campaign(string name, int region, int floor, int anchor = -1, bool war = false) => new(name,
         () => CampaignDone(region, floor),
         here =>
         {
@@ -66,10 +99,26 @@ public sealed partial class HuameiRunner
                 if (r > bestRate) { bestRate = r; best = t; }
             }
             if (best < 0) Note($"[CAMP] d{_bs.ElapsedDays} no port left in r{region} (gold {_bs.Gold:N0}, me {Influence(region)})");
+            _campNoPort = best < 0;
+            if (war && best < 0 && CampWarTarget(region) >= 0)
+            {
+                // Free room is gone: declare war on the leader at a guild of this sea; investing then squeezes it (twice the swing).
+                var g = RegionTowns(region).Where(t => HasFacility(t, FGuild) && !Hostile(t) && t != here).OrderBy(t => _planner.Days(here, t)).FirstOrDefault(-1);
+                return g;
+            }
             return best;
         },
         (here, o) =>
         {
+            if (war && TownQueries.RegionOf(W, here) == region && HasFacility(here, FGuild) && CampWarTarget(region) is int wf && wf >= 0 && _bs.Gold >= 12_000)
+            {
+                if (R.Crew.FindFlagshipRolePerson(1) != (int)W.ProtagonistId) { _port.HeroRoomType = 6; o.Add(NewOrder(here, OrderKind.ApplyDeck, "Huamei to the aide's cabin (letters)")); }
+                o.Add(NewOrder(here, OrderKind.SendDeclareWar, $"declare war on #{wf}", targetItemId: wf));
+                _campDecl[wf] = _bs.ElapsedDays;
+                Note($"[CAMP] d{_bs.ElapsedDays} r{region} room gone (me {Influence(region)} vs #{wf} {W.Forces[wf].SeaAreaInfluence[region]}): declare war at {_bs.TownName(here)}");
+                _campTried.Clear();
+                return;
+            }
             if (TownQueries.RegionOf(W, here) != region || _campTried.Contains(here)) return;
             if (_planner.Share(here) <= 0)
             {

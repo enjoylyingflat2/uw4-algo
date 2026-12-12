@@ -103,12 +103,14 @@ public sealed partial class HuameiRunner
     }
 
     private static readonly double HopDays = EnvInt("HM_HOP_DAYS", 16);
+    /// <summary>A timed leg (the Ceuta 30-day run): every port call costs a day, the supply budget is ample.</summary>
+    private Func<bool> NoHop = () => false;
 
     /// <summary>Long legs go port to port: the farthest-forward town within one supply budget.</summary>
     private int Hop(int from, int dest)
     {
         double direct = _planner.Days(from, dest);
-        if (direct <= HopDays) return dest;
+        if (direct <= HopDays || NoHop()) return dest;
         int best = dest;
         double bestLeft = direct;
         for (int t = 0; t < Math.Min(W.Towns.Length, Uw4Constants.TOWN_COUNT); t++)
@@ -152,7 +154,7 @@ public sealed partial class HuameiRunner
     private int _evSeen;
     private int _truceSent;
     private bool _waitHere, _itemProbeDone;
-    private int _goodsProbeNext, _proxyProbeNext;
+    private int _goodsProbeNext, _proxyProbeNext, _regionProbeNext;
     private long _lastTruceDay = -99;
     private static readonly bool TruceLate = EnvInt("HM_TRUCE_LATE", 0) == 1;
     private int _goodwillSent;
@@ -315,6 +317,14 @@ public sealed partial class HuameiRunner
                             if (R.Specialty.GetSpecialtyCommodity(t, sl, true) == c)
                                 Note($"[GOODS] d{_bs.ElapsedDays} c{c} {_bs.TownName(t)}({t}) slot {sl} grade {R.Specialty.GetSpecialtyGrade(t, sl)} open {R.Specialty.FindSpecialtySlot(t, c)} eco {W.Towns[t].EconomyDev} contractable {_planner.Contractable(t)} share {_planner.Share(t)} shares {string.Join(",", W.Towns[t].ForceShares.Where(x => x.ForceId != Uw4Constants.NO_FORCE).Select(x => $"#{x.ForceId}:{x.SharePercent}"))}");
             }
+            if (EnvInt("HM_REGIONPROBE", -1) is int rp && rp >= 0 && _bs.ElapsedDays >= _regionProbeNext)
+            {
+                _regionProbeNext = (int)_bs.ElapsedDays + 300;
+                var inf = Enumerable.Range(0, 24).Where(f => W.Forces[f].SeaAreaInfluence[rp] > 0).OrderByDescending(f => W.Forces[f].SeaAreaInfluence[rp]).Take(6);
+                Note($"[REGION] d{_bs.ElapsedDays} r{rp} influence {string.Join(",", inf.Select(f => $"#{f}:{W.Forces[f].SeaAreaInfluence[rp]}"))}");
+                foreach (int t in RegionTowns(rp))
+                    Note($"[REGION] d{_bs.ElapsedDays} {_bs.TownName(t)}({t}) eco {W.Towns[t].EconomyDev} mil {W.Towns[t].MilitaryDev} contractable {_planner.Contractable(t)} share {_planner.Share(t)} shares {string.Join(",", W.Towns[t].ForceShares.Where(x => x.ForceId != Uw4Constants.NO_FORCE).Select(x => $"#{x.ForceId}:{x.SharePercent}"))}");
+            }
             if (_fleetProbeDone == false && EnvInt("HM_FLEETPROBE", -1) is int pd && pd >= 0 && _bs.ElapsedDays >= pd) { _fleetProbeDone = true; FleetProbe(); }
         }
         if (s is { Econ: true })
@@ -374,6 +384,7 @@ public sealed partial class HuameiRunner
 
     private void Housekeeping(int town, List<PortOrder> orders)
     {
+        _nav.AvoidHostilePortZones = _campDecl.Keys.Any(AtWar);
         if (_docks == 1) Probe();
         if (_bs.PlayerFleet.Fatigue >= 35 && HasFacility(town, FInn) && _bs.Gold >= 500)
             orders.Add(NewOrder(town, OrderKind.RestAtInn, $"fatigue {_bs.PlayerFleet.Fatigue}"));

@@ -344,6 +344,13 @@ public sealed partial class HuameiRunner
                     mary.Select(m => m with { Ready = () => (m.Ready == null || m.Ready()) && (Played(293) || Held(93) >= 5 && Held(91) >= 2) }));
             }
         }
+        if (Med)
+        {
+            // HM_MED_AT: insert the Mediterranean chain after the step whose name starts with this (default: at the end).
+            string? at = Environment.GetEnvironmentVariable("HM_MED_AT");
+            int i = string.IsNullOrEmpty(at) ? -1 : r.FindIndex(x => x.Name.StartsWith(at));
+            if (i >= 0) r.InsertRange(i + 1, MedSteps()); else r.AddRange(MedSteps());
+        }
         if (InvestLast)
         {
             // Story chain first (trading on every hop), then invest, truce and E108 just before E109.
