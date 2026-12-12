@@ -1204,6 +1204,10 @@ public sealed class SpeedrunPortExecutor
     /// <summary>Room type the protagonist should sit in (e.g. 6, the aide's cabin, so she writes the letters); -1 leaves her where she is.</summary>
     public int HeroRoomType { get; set; } = -1;
 
+    /// <summary>HM_LATE ghost ship: seat the best gunner in the flagship's gun room (role 9 = room 8; an empty gun room fires
+    /// with gunnery 0: reload (1100 - 0) / 10 steps and range - 12).</summary>
+    public bool GunnerFirst { get; set; }
+
     private void BuildDeckTarget(DeckTemplate mode)
     {
         _deckTarget.Clear();
@@ -1232,6 +1236,7 @@ public sealed class SpeedrunPortExecutor
                 ? new[] { 3, 4, 20, 6, 15, 0, 13, 19 }
                 : new[] { 3, 20, 4, 6, 15, 0, 13, 19 };
 
+        if (GunnerFirst && mode != DeckTemplate.Combat) roomOrder = new[] { 8 }.Concat(roomOrder).ToArray();
         foreach (int rt in roomOrder)
         {
             for (int slot = 0; slot < rooms.Length; slot++)

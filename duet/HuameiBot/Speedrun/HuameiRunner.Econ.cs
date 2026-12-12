@@ -51,7 +51,7 @@ public sealed partial class HuameiRunner
                         if ((e = Array.IndexOf(want, u)) >= 0) break;
                     if (e >= 0) want[e] = 20;
                 }
-                if (!want.SequenceEqual(sh.RoomTypes) && _bs.Gold >= 20_000)
+                if (!_keepGuns && !want.SequenceEqual(sh.RoomTypes) && _bs.Gold >= 20_000)
                     orders.Add(NewOrder(town, OrderKind.RemodelShip, $"cargo refit #{sid}", targetShipId: sid, desiredCabins: want));
             }
             // Manual sailing uses the flagship's sails only: all-lateen [13,13,x] is about 1.7x the stock junk rig [3,1,0].

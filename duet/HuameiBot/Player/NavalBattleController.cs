@@ -173,12 +173,16 @@ public sealed class NavalBattleController
             _bs.P40.Add("battle.escortfight");
             if (_log.Count < 20000) _log.Add($"[海戰] 敵方各艦隊旗艦都已不在（Core 只看旗艦越界才結束海戰，撤退永遠脫離不了）→ 改迎戰剩下的 {enemies.Count} 艘僚艦（我方 {Power(mine):F0} vs {Power(enemies):F0}）");
         }
+        // HM_LATE: the ghost ship (type 38, fleet 62) carries 422 crew that cannon fire never reduces, so Power() always says retreat;
+        // its 400 hull is what sinks it, contact only warps it and it can't board -> always fight it with cannon (E29 needs the win);
+        // its hull resets every battle, so stay until 1.5 days of stores (ports are a day or two away) rather than 4.
+        bool ghost = GhostFight && enemies.Any(e => e.ShipTypeId == 38);
         // 路過時保留旗艦自己能撐的水糧；全隊合計會把僚艦的庫存當成旗艦可用。
         var flag = view.Ships.FirstOrDefault(s => s.FleetId == pf && s.MobileSlot % 5 == 0 && Alive(s));
         bool preserveStores = !_combat.Active && !_gaveUpFleeing
                               && retreatThreats.Any(s => s.Side == 2 && s.MobileSlot % 5 == 0)
                               && flag != null && (uint)flag.ShipSlot < (uint)w.Ships.Length
-                              && Math.Min(w.Ships[flag.ShipSlot].Water, w.Ships[flag.ShipSlot].Food) * 10 < flag.SailorCount * 4;
+                              && Math.Min(w.Ships[flag.ShipSlot].Water, w.Ships[flag.ShipSlot].Food) * 10 < flag.SailorCount * (ghost ? 1.5 : 4);
         if (_fight == true && preserveStores && !_escortFight)
         {
             _fight = false;
@@ -204,6 +208,11 @@ public sealed class NavalBattleController
                 _fight = !preserveStores && (kiteDominant || (my >= en * Engage && HullRatio(me) > 0.6))
                          && (trueEnemyFlag == null || MyRange(w) >= GunRange(w, trueEnemyFlag) + 2);
             }
+            if (ghost && !preserveStores)
+            {
+                _fight = true;
+                _boardFlag = false;
+            }
             if (kiteDominant) _bs.P41.Add("battle.kitedom");
             if (!_fight.Value && en >= my * 1.5) LastDangerDay = _bs.ElapsedDays;
             if (_fight.Value) Engaged++; else Fled++;
@@ -217,7 +226,7 @@ public sealed class NavalBattleController
         bool soloOutnumbered = !Phase42Flags.NoEscape42 && _battleSteps > 600 && mine.Count == 1 && enemies.Count >= 2 && HullRatio(me) < 0.8;
         // Phase 4.2d：迎戰僵持破局——打了 1,200 步敵旗艦耐久仍在 50% 以上（華梅種子 1 打 2,200 步把疲勞燒到 100 斷糧），
         // 水手占優就改接舷快結，否則撤退保糧。
-        if (!Phase42Flags.NoEscape42 && _fight == true && !_escortFight && _battleSteps > StalemateSteps
+        if (!Phase42Flags.NoEscape42 && _fight == true && !_escortFight && !ghost && _battleSteps > StalemateSteps
             && (V2 ? trueEnemyFlag == null || HullRatio(trueEnemyFlag) > 0.5 || _battleSteps > StalemateSteps + 900
                    : HullRatio(enemyFlag0) > 0.5 || (PureRapidKite && _battleSteps > StalemateSteps + 300))
             && !(EarlyBattle && _battleSteps <= StalemateSteps * 2 && HullRatio(me) >= 0.6 && Power(mine) >= Power(enemies) * 2
@@ -236,7 +245,7 @@ public sealed class NavalBattleController
                 if (_log.Count < 20000) _log.Add($"[海戰] 迎戰僵持超過 {_battleSteps} 步 → 主動撤退保水糧");
             }
         }
-        if (_fight == true && !_escortFight && (!stillBoardable || PureRapidKite) && (HullRatio(me) < (PureRapidKite ? SpeedrunFlags.P8RetreatHull : 0.4) || soloOutnumbered || (me.MaxSailorCount > 0 && me.SailorCount < me.MaxSailorCount * 0.3)))
+        if (_fight == true && !_escortFight && (!stillBoardable || PureRapidKite) && (HullRatio(me) < (ghost ? 0.25 : PureRapidKite ? SpeedrunFlags.P8RetreatHull : 0.4) || (soloOutnumbered && !ghost) || (!ghost && me.MaxSailorCount > 0 && me.SailorCount < me.MaxSailorCount * 0.3)))
         {
             _fight = false;
             if (_log.Count < 20000) _log.Add($"[海戰] 旗艦耐久 {me.Durability}/{me.MaxDurability}、水手 {me.SailorCount} → 改撤退");
@@ -245,7 +254,7 @@ public sealed class NavalBattleController
         // NAVAL_V2: a rapid-fire ship under 40% hull while the enemy flagship still has 35%+ -> leave before we lose it
         // (a sunk rapid ship = 200-400 days); other escorts may take damage, and a nearly dead flagship is finished.
         // Known gap: the retreat takes 100-250 frames under fire, so a ship already at 5-9 hull often sinks anyway (s11 d3665, s18 d4804).
-        if (V2 && _fight == true && !_escortFight && trueEnemyFlag != null && HullRatio(trueEnemyFlag) > 0.35
+        if (V2 && !ghost && _fight == true && !_escortFight && trueEnemyFlag != null && HullRatio(trueEnemyFlag) > 0.35
             && mine.FirstOrDefault(s => CannonIdOf(s.ShipSlot) == 5 && HullRatio(s) < 0.4) is { } hurt)
         {
             _fight = false;
@@ -295,7 +304,7 @@ public sealed class NavalBattleController
         int heading;
         if (_fight == true)
         {
-            bool board = _boardFlag || (!PureRapidKite && stillBoardable);
+            bool board = !ghost && (_boardFlag || (!PureRapidKite && stillBoardable));
             // Phase 4.1b/e：連射砲 #5 放風箏時不衝上去接舷，優先鎖定真正的敵旗艦（砲沉即勝）；若有敵艦逼近 68 像素內先拉開距離。
             bool kiteSnipe = !Phase41Flags.NoRapidKite && !Phase40Flags.NoKite && !board && CannonIdOf(me.ShipSlot) == 5
                              && trueEnemyFlag != null && !DangerousLongRange(trueEnemyFlag.ShipSlot);
@@ -656,6 +665,7 @@ public sealed class NavalBattleController
     }
 
     private static readonly bool BattleCollide = Environment.GetEnvironmentVariable("UW4BOT_BATTLECOLLIDE") == "1";
+    private static readonly bool GhostFight = Environment.GetEnvironmentVariable("HM_LATE") == "1";
 
     private bool DangerousLongRange(int shipSlot)
     {

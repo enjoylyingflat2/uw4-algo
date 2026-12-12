@@ -397,6 +397,13 @@ public sealed partial class HuameiRunner
                 int j = r.FindIndex(x => x.Name.StartsWith(ab[1]));
                 r.Insert(j < 0 ? r.Count : j + 1, st);
             }
+        if (Late)
+        {
+            // The late chain starts once the rest is done (a not-ready step would otherwise hand the turn to a late one).
+            // Base goal: NS, Med, Africa, EA proofs and the IO lotus (step Done() checks can turn false again later).
+            bool baseDone() => _lateOn || (_lateOn = new[] { 148, 149, 150, 153, 177 }.All(OwnsItem));
+            r.AddRange(LateSteps().Select(l => l with { Ready = () => baseDone() && (l.Ready == null || l.Ready()) }));
+        }
         if (InvestLast)
         {
             // Story chain first (trading on every hop), then invest, truce and E108 just before E109.
@@ -408,6 +415,7 @@ public sealed partial class HuameiRunner
         return r;
     }
 
+    private bool _lateOn;
     private static readonly bool Lotus = EnvInt("HM_LOTUS", 0) == 1;
     /// <summary>Gun towns in Europe fill up after ~d600: meeting Mary (E123 meets Clifford) lets the tavern bad-mouth London's holder.</summary>
     private void MaryBeforeGuns(List<RouteStep> r)
