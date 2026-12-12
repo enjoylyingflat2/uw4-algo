@@ -1,0 +1,68 @@
+--- a/checks/core-wooding-live-journey/Program.cs
++++ b/checks/core-wooding-live-journey/Program.cs
+@@ -303,6 +303,56 @@
+         AutoHop(56,"澳門");Deal(55,true);
+         Need(ship.CargoSlots.All(z=>z.CommodityId==106)&&!s.PlayedEvents.Contains(154),"sold without E154");
+         Log("Silk return");
++        if(args.Contains("--first-hangzhou")){
++    Hop(57,"京城",new[]{(32888,7576),(33288,7288),(33656,6808),(33944,6104),(34056,6008)},maneuver:true,maxTicks:4400);
++    Do(new EnterFacility(11));
++    foreach(var pick in new[]{(0,"戰"),(2,"人"),(1,"行"),(1,"靜")})
++    {
++        Need(s.Pending.MenuOptions?.Any(x=>x.Index==pick.Item1&&x.Enabled&&x.Text.Contains(pick.Item2))==true,"E162 riddle");
++        Do(new ChooseMenuItem(pick.Item1));
++    }
++    Need(Have(186),"Gyeongseong #186");Log("East material #186");
++    Do(new EnterFacility(5));Do(new SelectGuildMenu(0));
++    Console.WriteLine($"Seoul #169 held {Have(169)} flags {w.Items[169].Flags} home {w.Items[169].HomeTownId}; actual Guild items: "+string.Join(",",s.Pending.ItemIds??[]));
++    if(s.Pending.ItemIds?.Contains(169)==true)
++    {
++        Do(new SelectItemSlot(169));Do(new ConfirmItemInfo());
++        var paidBefore=gold.TreasuryGold;Yes();Need(Have(169),"Gyeongseong bought #169");
++        Console.WriteLine($"East route bought #169 t{w.WorldTick}, price {paidBefore-gold.TreasuryGold}, E154={s.PlayedEvents.Contains(154)}, E27={s.PlayedEvents.Contains(27)}.");
++    }
++    else
++    {
++        var slots=WorldRequests.Slots(w);
++        var reserved=slots.Take(WorldRequests.PoolCount).Select((x,i)=>(x,i)).Where(v=>v.x.IssuerTownId==57).ToArray();
++        Console.WriteLine("Seoul request pool: "+string.Join("|",reserved.Select(v=>$"{v.i}:{v.x.Kind}/{v.x.ItemId}")));
++        int idx=Array.FindIndex(reserved,x=>x.x.Kind==7&&x.x.ItemId==169);
++        Need(idx>=0,"#169 reserved by actual transport offer");
++        Do(new CancelItemSelect());Do(new SelectGuildMenu(3));
++        Do(new ChooseMenuItem(idx));
++        Need(s.Screen.Panel is RequestInfoPanel ask&&ask.Info.Kind==7&&ask.Info.PoolIndex==reserved[idx].i,"actual #169 request detail");
++        Console.WriteLine(((RequestInfoPanel)s.Screen.Panel!).Info.Description);
++        uint tick=w.WorldTick; Do(new ChooseMenuItem(0));Yes();
++        Need(Have(169)&&tick==w.WorldTick,"accepted #169 delivery without waiting");
++        Console.WriteLine($"Gyeongseong borrowed #169 for delivery t{w.WorldTick}, E154={s.PlayedEvents.Contains(154)}");
++    }
++    if(s.Pending.Screen==ScreenId.ItemSelectView)Do(new CancelItemSelect());
++    if(s.Pending.Screen==ScreenId.GuildMenu)Do(new SelectGuildMenu(5));
++    Hop(54,"杭州",new[]{(33944,6104),(33624,6552),(33480,6632)},maneuver:true,maxTicks:4400);
++    Do(new EnterFacility(11));Need((w.RuinStates[16]&1)!=0,"Hangzhou ruins after #169");
++    Log("Hangzhou #16, setup for further East material");
++
++        var city54=w.Towns[54];int free54=100-city54.ForceShares.Sum(x=>(int)x.SharePercent);
++        Console.WriteLine($"FIRST54 t{w.WorldTick} free{free54} E/M{city54.EconomyDev}/{city54.MilitaryDev} flags{city54.FacilityBitmask} cash{gold.TreasuryGold} own{EnemyShare(54,w.PlayerForceId)} E154={s.PlayedEvents.Contains(154)}");
++        Need(!s.PlayedEvents.Contains(154)&&Have(169)&&Have(186),"early E162 complete");
++        if(free54>0&&EnemyShare(54,w.PlayerForceId)==0){
++            Do(new EnterFacility((city54.FacilityBitmask&64)!=0?6:7));Do(new ChooseMenuItem(0));
++            Console.WriteLine($"FIRST54 quote {s.Pending.Kind} step{s.Pending.Step} cap{s.Pending.MaxAmount}");
++            Need(s.Pending.Kind==PendingKind.Amount&&s.Pending.Step>0,"contract offer");Do(new CommercialInvest(s.Pending.Step));
++            if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
++            Do(new ChooseMenuItem(7));Log("First Hangzhou licensed");
++            Console.WriteLine($"FIRST54 owner{EnemyShare(54,w.PlayerForceId)} EA{gold.SeaAreaInfluence[5]} E154={s.PlayedEvents.Contains(154)}");
++        }
++        }
+     }
+     return;}freight?.Invoke(51,false);
+ }
+@@ -8100,7 +8150,7 @@
+         bool turning=maneuver&&Math.Abs(Signed(heading-o.Heading))>=12;
+         if(maneuver&&o.HalfSail!=turning)Do(new ToggleHalfSail(turning));
+         int trim=turning?64:Math.Clamp(Signed(o.WindAngle-heading)/2,-40,40)/4*4;
+-        bool cayenneTrim=(id==31&&fleet.CurrentTownId==32&&args.Contains("--canary-safe-wind"))||((saekiActive&&id==49||args.Contains("--early-charlie")&&id==56)&&args.Contains("--manila-safe-wind"))||earlyHavanaVacancy||earlySanJuanWindow||id==63&&(neutralSaintJohnStage||(args.Contains("--cayenne-fast-trim")&&Have(193)&&(w.WorldTick>=110912||args.Contains("--cayenne-calendar")&&fleet.CurrentTownId==71&&gold.SeaAreaInfluence[6]>=1000)&&!s.PlayedEvents.Contains(97)));
++        bool cayenneTrim=(id==31&&fleet.CurrentTownId==32&&args.Contains("--canary-safe-wind"))||((saekiActive&&id==49||args.Contains("--early-charlie")&&(id is 56 or 57 or 54))&&args.Contains("--manila-safe-wind"))||earlyHavanaVacancy||earlySanJuanWindow||id==63&&(neutralSaintJohnStage||(args.Contains("--cayenne-fast-trim")&&Have(193)&&(w.WorldTick>=110912||args.Contains("--cayenne-calendar")&&fleet.CurrentTownId==71&&gold.SeaAreaInfluence[6]>=1000)&&!s.PlayedEvents.Contains(97)));
+         bool closeCapeTrim=watchCape&&!karibib&&args.Contains("--true198-cape-wind-trim")&&Have(198);
+         if(!turning&&(closeCapeTrim||cayenneTrim||(fiveIndiaActive&&id is 34 or 36 or 37 or 74 or 75 or 76&&args.Contains("--india-fresh-trim"))))
+         {

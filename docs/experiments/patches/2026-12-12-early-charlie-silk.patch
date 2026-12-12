@@ -1,0 +1,65 @@
+--- a/checks/core-wooding-live-journey/Program.cs
++++ b/checks/core-wooding-live-journey/Program.cs
+@@ -250,7 +250,61 @@
+     if(s.Pending.Screen==ScreenId.PlazaMenu)Do(new LeaveFacility());
+     if(s.Pending.Screen==ScreenId.TownSceneView&&EnemyShare(56,w.PlayerForceId)==0&&mac.ForceShares.Sum(f=>(int)f.SharePercent)<100)Invest((mac.FacilityBitmask&64)!=0?6:7,new[]{(0,1)});
+     Log("Charlie Macau after contract");
+-    Console.WriteLine($"MACAO own={EnemyShare(56,w.PlayerForceId)} E154={s.PlayedEvents.Contains(154)} E93={s.PlayedEvents.Contains(93)} map={Have(170)}");return;}freight?.Invoke(51,false);
++    Console.WriteLine($"MACAO own={EnemyShare(56,w.PlayerForceId)} E154={s.PlayedEvents.Contains(154)} E93={s.PlayedEvents.Contains(93)} map={Have(170)}"); 
++    if(args.Contains("--silk-direct")){
++        var ship=ships[0];
++        Need(!args.Contains("--cash-rich")&&(Have(167)&&Have(184)&&s.PlayedEvents.Contains(243)&&!s.PlayedEvents.Contains(154))&&fleet.CurrentTownId==56,"pre-E154 berth");
++        Do(new EnterFacility(2));while(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId is 947 or 99)Answer(s.Pending.MsgId==947);
++        Do(new SelectShipyardMenu(3));Do(new SelectShipSlot(0));
++        foreach(int slot in new[]{9,10,11,16,17}){
++            Need(s.Screen.Remodel!.Rooms[slot]==9,"convert only provisions");
++            Do(new RemodelAction(slot));Need(s.Screen.Remodel!.Rooms[slot]==10,"cargo room");
++        }
++        Console.WriteLine($"REFIT fee={s.Screen.Remodel!.Cost} days={s.Screen.Remodel!.Days} stores={s.Screen.Remodel!.Rooms.Count(r=>r==9)}");Do(new ConfirmRemodel());while(s.Pending.Kind==PendingKind.YesNo)Answer(s.Pending.MsgId!=99);
++        if(s.Pending.Screen==ScreenId.ShipSelectView)Do(new SelectShipSlot(-1));
++        if(s.Pending.Screen==ScreenId.ShipyardMenu)Do(new SelectShipyardMenu(5));
++        Console.WriteLine($"TRADE refit t{w.WorldTick} gold {gold.TreasuryGold} cargo {ship.RoomTypes.Count(k=>k==10)}");
++        var ctx=new Uw4.Core.Rules.RuleContext(w,data.Texts,null!,GameOptions.Original);
++        var price=new Uw4.Core.Rules.PriceRules(ctx,new Uw4.Core.Rules.SpecialtyRules(ctx));
++        void Deal(int dst,bool exitOnly=false){
++            if(fleet.CurrentTownId==44){
++                var city=w.Towns[44];var cashin=gold.TreasuryGold;
++                Console.WriteLine($"TRADE Ceylon t{w.WorldTick} cash {cashin} vacant {100-city.ForceShares.Sum(k=>(int)k.SharePercent)} share {EnemyShare(44,w.PlayerForceId)} mask {city.FacilityBitmask}");
++                if(EnemyShare(44,w.PlayerForceId)==0&&city.ForceShares.Sum(k=>(int)k.SharePercent)<100) Invest((city.FacilityBitmask&64)!=0?6:7,new[]{(0,1)});
++                Console.WriteLine($"TRADE Ceylon new t{w.WorldTick} cash {gold.TreasuryGold} fee {cashin-gold.TreasuryGold} share {EnemyShare(44,w.PlayerForceId)}");
++            }
++            Do(new EnterFacility(1));Do(new SelectTradeMenu(0));
++            uint money=gold.TreasuryGold;
++            if(s.Screen.Trading==null){Console.WriteLine($"TRADE not open {s.Pending.Screen} "+string.Join("|",s.DialogLog.TakeLast(4).Select(x=>x.Text)));return;}
++            Console.WriteLine($"TRADE in {fleet.CurrentTownId} t{w.WorldTick} cash {money} "+string.Join("|",s.Screen.Trading!.Offers.Where(q=>!q.DoublePrice).Select(q=>$"{q.CommodityId}x{q.Remaining}:{q.Price}->{price.GetSellPrice(dst,q.CommodityId,q.Grade)}")));
++            for(int k=ship.CargoSlots.Length-1;k>=0;k--)if(ship.CargoSlots[k].CommodityId!=106)Do(new MoveCargoToSell(0,k));
++            long budgetSellFree=money;
++            if(!exitOnly)for(int k=0;k<5;k++){
++                var q=s.Screen.Trading!.Offers.Where(o=>!o.DoublePrice&&o.Remaining>0&&price.GetSellPrice(dst,o.CommodityId,o.Grade)>o.Price&&(Have(185)?o.Price+250<=budgetSellFree:o.Price*5+3000<=money)).OrderByDescending(o=>(long)price.GetSellPrice(dst,o.CommodityId,o.Grade)-o.Price).FirstOrDefault();
++                if(q==null)break;
++                budgetSellFree-=q.Price;Do(new BuySpecialty(q.OfferRow));
++            }
++            Do(new ConfirmTrade());if(s.Pending.Kind==PendingKind.YesNo)Yes();
++            if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
++            Console.WriteLine($"TRADE done t{w.WorldTick} cash {gold.TreasuryGold} screen {s.Pending.Screen} cargo "+string.Join(",",ship.CargoSlots.Select(x=>x.CommodityId)));
++            if(s.Pending.Screen==ScreenId.TradeMenu)Do(new SelectTradeMenu(3));
++        }
++
++        Need(ship.RoomTypes.Count(k=>k==9)>=6&&ship.RoomTypes.Count(k=>k==10)>=5,"actual capacity");
++        Log("Silk start");
++        Hop(55,"泉州",new[]{(32888,7576),(33288,7288),(33320,7176)},maneuver:true,maxTicks:4400);
++        var p55=w.Towns[55];
++        int free55=100-p55.ForceShares.Sum(f=>(int)f.SharePercent);
++        Console.WriteLine($"SILK #55 free={free55} dev={p55.EconomyDev}/{p55.MilitaryDev}");
++        Need(free55>0,"contract room");
++        Invest((p55.FacilityBitmask&64)!=0?6:7,new[]{(0,Math.Min(10,free55))});
++        Deal(56,false);
++        Need(ship.CargoSlots.Any(z=>z.CommodityId is 49 or 88),"physical #55 cargo");
++        AutoHop(56,"澳門");Deal(55,true);
++        Need(ship.CargoSlots.All(z=>z.CommodityId==106)&&!s.PlayedEvents.Contains(154),"sold without E154");
++        Log("Silk return");
++    }
++    return;}freight?.Invoke(51,false);
+ }
+ bool defer=args.Contains("--defer-saeki");
+ if(!defer)
