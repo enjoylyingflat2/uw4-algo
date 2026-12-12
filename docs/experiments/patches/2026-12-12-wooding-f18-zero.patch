@@ -1,0 +1,201 @@
+--- a/checks/core-wooding-normal-triangle/Program.cs
++++ b/checks/core-wooding-normal-triangle/Program.cs
+@@ -1750,7 +1750,7 @@
+                                                                                                                         Milestones("ternate");NextStatus("TERNATE READY");
+                                                                                                                         if(args.Contains("--threshold")){
+                                                                                                                             int gapSEA()=>1000-gold.SeaAreaInfluence[4];
+-                                                                                                                            int openPoints(int id)=>100-w.Towns[id].ForceShares.Sum(q=>(int)q.SharePercent);
++                                                                                                                            int openPoints(int id)=>100-w.Towns[id].ForceShares.Where(q=>q.ForceId!=26).Sum(q=>(int)q.SharePercent);
+                                                                                                                             Need(openPoints(53)>=40&&openPoints(83)>=16&&Have(197)&&Forecast(52,53).gross>0,"westward opportunity");
+                                                                                                                             Freight(53,true);
+                                                                                                                             Need(stockQty()==10&&gold.TreasuryGold>=70000,"outbound");
+@@ -2963,7 +2963,7 @@
+                                 int other(int z,int f)=>w.Towns[z].ForceShares.Where(y=>y.ForceId==f).Sum(y=>(int)y.SharePercent);
+                                 void MarketPress(int z){
+                                     int MinHold()=>w.Forces[18].CapitalTownId!=z?0:w.Fleets.Count(b=>b.CommanderPersonId<235&&w.Persons[b.CommanderPersonId].ForceId==18&&(b.NavigationFlags&1)==0);
+-                                    int reserve=120000;
++                                    int reserve=z==62&&args.Contains("--last62")?85000:120000;
+                                     Need(fleet.CurrentTownId==z&&s.Pending.Screen==ScreenId.TownSceneView&&gold.DiplomaticStates[19]==0&&gold.DiplomaticStates[18]==2,"actual single front");
+                                     int Third=other(z,19);
+                                     Console.WriteLine($"PRESS enter t{w.WorldTick} p{z} cash{gold.TreasuryGold} mine{Share(z)} hostile{other(z,18)} floor{MinHold()} third{Third} free{openPoints(z)}");
+@@ -2976,6 +2976,9 @@
+                                         Need(s.Pending.Kind==PendingKind.Amount&&count>0&&price>0&&price<=1650&&gold.TreasuryGold>reserve+count*price,"market real price");
+                                         Do(new CommercialInvest(count*price));
+                                         if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
++                                        if(args.Contains("--lock62")&&s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==402&&w.WorldTick>117722&&gold.TreasuryGold>135000){
++                                            Console.WriteLine($"BID64 offer t{w.WorldTick} "+string.Join("|",s.DialogLog.TakeLast(4).Select(x=>x.Text)));Yes();
++                                        }
+                                         Console.WriteLine($"PRESS t{w.WorldTick} p{z} dose{count} price{price} cash{gold.TreasuryGold} mine{old}->{Share(z)} hostile{other(z,18)} floor{MinHold()} third{other(z,19)} free{openPoints(z)}");
+                                         Need(other(z,19)==Third&&gold.DiplomaticStates[19]==0,"retain F19");
+                                         if(Share(z)<=old)break;
+@@ -3052,6 +3055,138 @@
+                                                             CheckBid();
+                                                             if(s.Pending.Screen==ScreenId.ShipyardMenu)Do(new LeaveFacility());
+                                                             AtlanticSurvey();
++                                                            if(args.Contains("--push63")&&Share(63)>0&&gold.DiplomaticStates[19]==0){
++                                                                Do(new OpenDeck());if(s.Screen.Panel is DeckPanel {Personnel:false})Do(new DeckOp(DeckOpKind.ToggleMode));
++                                                                Do(new DeckOp(DeckOpKind.Slot,stRoom));Do(new DeckOp(DeckOpKind.Slot,7));Do(new DeckOp(DeckOpKind.Leave));
++                                                                Need(w.FlagshipCabinPersonIds[7]==21&&w.Fleets[22].CurrentTownId!=63,"clear east and survey");
++                                                                Hop(63,Harbor(63),new[]{(10872,7400),(11608,7432),(11672,7480),(11800,7528),(12328,7560),(12648,7912),(12664,7928)},maneuver:true,radius:5);
++                                                                AtlanticSurvey();
++                                                                if(fleet.CurrentTownId==63&&Share(63)>0&&s.Pending.Screen==ScreenId.TownSceneView){
++                                                                    MarketPress(63);
++                                                                    if(Share(63)>=92){
++                                                                        Do(new OpenDeck());if(s.Screen.Panel is DeckPanel {Personnel:false})Do(new DeckOp(DeckOpKind.ToggleMode));
++                                                                        Do(new DeckOp(DeckOpKind.Slot,7));Do(new DeckOp(DeckOpKind.Slot,stRoom));Do(new DeckOp(DeckOpKind.Leave));
++                                                                        Console.WriteLine($"SECOND status t{w.WorldTick} staff{schemesNorth.Scheming()} E{schemesNorth.PlanEstimate(21,18)} target62={schemesNorth.PlanTowns(18,63).Contains(62)} plans={string.Join(",",schemesNorth.PlanMenu(63))} fatigue{fleet.Fatigue}");
++                                                                        if(args.Contains("--offer62")){
++                                                                            void TimeInn(int days){
++                                                                                Do(new EnterFacility(8));
++                                                                                if(days==1)Do(new SelectInnMenu(0));
++                                                                                else {Do(new SelectInnMenu(1));Do(new SelectInnDaysMenu(days==3?0:1));}
++                                                                                while(s.Pending.Kind==PendingKind.YesNo){
++                                                                                    if(s.Pending.MsgId==402){
++                                                                                        Console.WriteLine($"BID{(w.WorldTick>117722?64:62)} receipt t{w.WorldTick} E{schemesNorth.PlanEstimate(21,18)} "+string.Join("|",s.DialogLog.TakeLast(3).Select(j=>j.Text)));
++                                                                                        Need(gold.TreasuryGold>=130000,"reserve");Yes();
++                                                                                    }else Answer(s.Pending.MsgId!=99);
++                                                                                }
++                                                                                if(s.Pending.Screen==ScreenId.InnMenu)Do(new SelectInnMenu(2));
++                                                                            }
++                                                                            TimeInn(3);TimeInn(1);TimeInn(1);
++                                                                            Do(new EnterFacility(4));
++                                                                            bool eligible=s.Pending.MenuOptions!.Any(q=>q.Index==3&&q.Enabled)&&schemesNorth.PlanMenu(63).Contains(9);
++                                                                            Console.WriteLine($"BID62 eligible{eligible} t{w.WorldTick} staff{schemesNorth.Scheming()} E{schemesNorth.PlanEstimate(21,18)}");
++                                                                            if(eligible){
++                                                                                Do(new SelectTavernMenu(3));Do(new ChooseMenuItem(9));PickPlan(18);PickPlan(62);
++                                                                                Console.WriteLine($"BID62 t{w.WorldTick} {s.Pending.Text}");Yes();
++                                                                                if(s.Pending.Screen==ScreenId.PlanMenu)Do(new ChooseMenuItem(10));
++                                                                            }
++                                                                            if(s.Pending.Screen==ScreenId.TavernMenu)Do(new SelectTavernMenu(4));
++                                                                            bool OpenBid()=>w.SchemeSlots.Any(q=>q.Kind==9&&q.ForceA==13&&q.ForceB==18&&q.TargetTownId==62);
++                                                                            if(OpenBid()){
++                                                                                int due=(int)w.SchemeSlots.Single(q=>q.Kind==9&&q.ForceA==13&&q.ForceB==18&&q.TargetTownId==62).ExpireTick;
++                                                                                Console.WriteLine($"BID62 active t{w.WorldTick} due{due}");
++                                                                                for(int k=0;k<6&&OpenBid();k++){int left=(due-(int)w.WorldTick+48)/48;TimeInn(left>=10?10:left>=3?3:1);}
++                                                                                Console.WriteLine($"BID62 settle t{w.WorldTick} owned={Share(62)} F18={other(62,18)} cash{gold.TreasuryGold} "+string.Join("|",s.DialogLog.TakeLast(11).Select(j=>j.Text)));
++                                                                                AtlanticSurvey();
++                                                                                if(args.Contains("--lock62")&&Share(62)>0&&Share(63)>0){
++                                                                                    if(other(63,18)>0)MarketPress(63);
++                                                                                    Do(new EnterFacility(4));
++                                                                                    bool last=s.Pending.MenuOptions!.Any(q=>q.Index==3&&q.Enabled)&&schemesNorth.PlanMenu(63).Contains(9);
++                                                                                    Console.WriteLine($"BID64 eligible{last} t{w.WorldTick} staff{schemesNorth.Scheming()} E{schemesNorth.PlanEstimate(21,18)}");
++                                                                                    if(last){
++                                                                                        Do(new SelectTavernMenu(3));Do(new ChooseMenuItem(9));PickPlan(18);PickPlan(64);
++                                                                                        Console.WriteLine($"BID64 t{w.WorldTick} {s.Pending.Text}");Yes();
++                                                                                        if(s.Pending.Screen==ScreenId.PlanMenu)Do(new ChooseMenuItem(10));
++                                                                                    }
++                                                                                    if(s.Pending.Screen==ScreenId.TavernMenu)Do(new SelectTavernMenu(4));
++                                                                                    bool NearGuard(){
++                                                                                        var f=w.Fleets[22];
++                                                                                        int d=(int)Math.Sqrt(Math.Pow(f.PosX-fleet.PosX,2)+Math.Pow(f.PosY-fleet.PosY,2));
++                                                                                        Console.WriteLine($"LOCK hold t{w.WorldTick} d{d} ship{f.NavigationFlags} mine{Share(62)}/{Share(63)}/{Share(64)} hostile{other(62,18)}/{other(63,18)}/{other(64,18)} pending="+string.Join("|",w.SchemeSlots.Where(x=>x.Kind==9&&x.ForceA==13).Select(x=>x.ExpireTick)));
++                                                                                        return d<270;
++                                                                                    }
++                                                                                    for(int j=0;j<14&&NearGuard()&&Share(62)>0;j++)TimeInn(1);
++                                                                                    AtlanticSurvey();
++                                                                                    if(!NearGuard()&&Share(62)>0&&(!args.Contains("--hold64")||args.Contains("--grab64"))){
++                                                                                    Do(new OpenDeck());if(s.Screen.Panel is DeckPanel {Personnel:false})Do(new DeckOp(DeckOpKind.ToggleMode));
++                                                                                    Do(new DeckOp(DeckOpKind.Slot,stRoom));Do(new DeckOp(DeckOpKind.Slot,7));Do(new DeckOp(DeckOpKind.Leave));
++                                                                                    ActiveFleetsNW();
++                                                                                    if(Share(64)>0&&args.Contains("--grab64")){
++                                                                                        Hop(64,Harbor(64),new[]{(12648,7912),(12520,7928),(12488,7976),(12456,8280),(12104,8392),(11544,8344),(11448,8056),(11480,8024)},maneuver:true,radius:5);
++                                                                                        AtlanticSurvey();
++                                                                                        if(fleet.CurrentTownId==64&&s.Pending.Screen==ScreenId.TownSceneView&&Share(64)>0)MarketPress(64);
++                                                                                        if(args.Contains("--last62")&&Share(62)>0&&other(64,18)==0&&w.Forces[18].CapitalTownId==62){
++                                                                                            AutoHop(62,Harbor(62));
++                                                                                            if(s.Pending.Screen==ScreenId.NavalBattleView&&w.UnderFireTownId==98&&s.Screen.NavalBattle!.Ships.Where(o=>o.FleetId!=w.PlayerFleetId).All(q=>q.FleetId==22)){
++                                                                                                int iscan=s.EventScans.Count;
++                                                                                                Meet41(22);
++                                                                                                bool ok=s.EventScans.Skip(iscan).Any(j=>j.Kind==2&&j.W2==2&&j.W3==53);
++                                                                                                Console.WriteLine($"LOCK exit t{w.WorldTick} ok{ok} flags{w.Fleets[22].NavigationFlags} player{fleet.NavigationFlags} view{s.Pending.Screen} water{ships.Min(q=>q.Water)} food{ships.Min(q=>q.Food)}");
++                                                                                                if(ok&&(w.Fleets[22].NavigationFlags&4)!=0&&s.Pending.Screen==ScreenId.OceanSceneView&&ships.All(q=>q.Water>110&&q.Food>110&&q.Durability>40)&&Share(62)>0){
++                                                                                                    Hop(62,Harbor(62),new[]{(12280,7992),(12296,7976)},maneuver:true,radius:5,continuing:true);
++                                                                                                }
++                                                                                            }
++                                                                                            AtlanticSurvey();
++                                                                                            if(fleet.CurrentTownId==62&&s.Pending.Screen==ScreenId.TownSceneView&&Share(62)>0){
++                                                                                                MarketPress(62);
++                                                                                                Do(new OpenDeck());if(s.Screen.Panel is DeckPanel {Personnel:false})Do(new DeckOp(DeckOpKind.ToggleMode));
++                                                                                                Do(new DeckOp(DeckOpKind.Slot,7));Do(new DeckOp(DeckOpKind.Slot,stRoom));Do(new DeckOp(DeckOpKind.Leave));
++                                                                                                Do(new EnterFacility(4));
++                                                                                                Console.WriteLine($"FINAL t{w.WorldTick} staff{schemesNorth.Scheming()} E{schemesNorth.PlanEstimate(21,18)} legal{s.Pending.MenuOptions!.Any(q=>q.Index==3&&q.Enabled)} worldwide="+string.Join("|",Enumerable.Range(0,97).Where(k=>other(k,18)>0).Select(k=>$"{k}/{other(k,18)}")));
++                                                                                                if(s.Pending.Screen==ScreenId.TavernMenu)Do(new SelectTavernMenu(4));
++                                                                                                if(args.Contains("--end18")){
++                                                                                                    bool OnlyLast()=>other(62,18) is 1 or 2&&Enumerable.Range(0,97).All(z=>z==62||other(z,18)==0)&&gold.DiplomaticStates[19]==0;
++                                                                                                    bool Posted()=>w.SchemeSlots.Any(x=>x.Kind==8&&x.ForceA==13&&x.ForceB==18&&x.TargetTownId==62);
++                                                                                                    for(int j=0;j<14&&!Posted()&&OnlyLast();j++){
++                                                                                                        TimeInn(1);Do(new EnterFacility(4));
++                                                                                                        bool okBar=s.Pending.MenuOptions!.Any(q=>q.Index==3&&q.Enabled);
++                                                                                                        Console.WriteLine($"FINAL day t{w.WorldTick} E{schemesNorth.PlanEstimate(21,18)} public{okBar} enemy{other(62,18)} state{w.Forces[18].CapitalTownId} cash{gold.TreasuryGold}");
++                                                                                                        if(okBar&&OnlyLast()){
++                                                                                                            Do(new SelectTavernMenu(3));Do(new ChooseMenuItem(8));PickPlan(18);PickPlan(62);Console.WriteLine($"FINAL send t{w.WorldTick} {s.Pending.Text}");Yes();
++                                                                                                            if(s.Pending.Screen==ScreenId.PlanMenu)Do(new ChooseMenuItem(10));
++                                                                                                        }
++                                                                                                        if(s.Pending.Screen==ScreenId.TavernMenu)Do(new SelectTavernMenu(4));
++                                                                                                        if(okBar)break;
++                                                                                                    }
++                                                                                                    for(int j=0;j<14&&Posted()&&w.Forces[18].CapitalTownId!=98;j++)TimeInn(1);
++                                                                                                    Console.WriteLine($"FINAL result t{w.WorldTick} capital18={w.Forces[18].CapitalTownId} remaining{other(62,18)} E{schemesNorth.PlanEstimate(21,18)} p{fleet.CurrentTownId} cash{gold.TreasuryGold} F19{gold.DiplomaticStates[19]} proof="+string.Join(",",Enumerable.Range(192,7).Where(Have))+" quote="+string.Join("|",s.DialogLog.TakeLast(16).Select(z=>z.Text)));
++                                                                                                    int global18=Enumerable.Range(0,97).Sum(k=>other(k,18));
++                                                                                                    Need(global18==0&&w.Forces[18].CapitalTownId==98&&gold.DiplomaticStates[19]==0,"first dissolution");
++                                                                                                    Console.WriteLine($"END18 proof t{w.WorldTick} positive18={global18} cap18={w.Forces[18].CapitalTownId} cap19={w.Forces[19].CapitalTownId} dip19={gold.DiplomaticStates[19]} pressure19={schemesNorth.PlanEstimate(21,19)} available19="+string.Join("|",Enumerable.Range(0,97).Where(z=>other(z,19)>0).Select(z=>$"{z}/{other(z,19)}/{Share(z)}/{w.Towns[z].MilitaryDev/2}")));
++                                                                                                    foreach(int j in new[]{23,38,40}){
++                                                                                                        var current=BattleFleetEstimator.EstimateActualBattleFleet(w,data.Texts,new Uw4.Core.Rules.ShipRules(rc0),j)!;
++                                                                                                        Console.WriteLine($"END18 F19 fleet{j} count{current.Count} hp{current.Hull} crew{current.Crew} live{current.IsLive}");
++                                                                                                    }
++                                                                                                    ActiveFleetsNW();
++                                                                                                }
++                                                                                            }
++                                                                                        }
++                                                                                    }else if(Share(62)>0&&w.Fleets[22].CurrentTownId!=62){
++                                                                                        AutoHop(62,Harbor(62));
++                                                                                        AtlanticSurvey();
++                                                                                        if(fleet.CurrentTownId==62&&Share(62)>0&&s.Pending.Screen==ScreenId.TownSceneView){
++                                                                                            Do(new OpenDeck());if(s.Screen.Panel is DeckPanel {Personnel:false})Do(new DeckOp(DeckOpKind.ToggleMode));
++                                                                                            Do(new DeckOp(DeckOpKind.Slot,7));Do(new DeckOp(DeckOpKind.Slot,stRoom));Do(new DeckOp(DeckOpKind.Leave));
++                                                                                            MarketPress(62);
++                                                                                        }
++                                                                                    }
++                                                                                    AtlanticSurvey();
++                                                                                    }
++                                                                                }
++                                                                            }
++                                                                        }
++                                                                    }
++                                                                }
++                                                            }
+                                                         }
+                                                     }
+                                                     if(args.Contains("--live22")){
+@@ -3276,6 +3411,7 @@
+     for(int i=0;i<2200&&(fleet.CurrentTownId!=id||(fleet.NavigationFlags&8)!=0);i++)
+     {
+         Do(new SailStep(1));
++        if(w.WorldTick>117722&&args.Contains("--lock62")&&s.Pending.Screen==ScreenId.NavalBattleView){Console.WriteLine($"LOCK interdict t{w.WorldTick} p{fleet.PosX}/{fleet.PosY} town{w.UnderFireTownId} foes="+string.Join("|",s.Screen.NavalBattle!.Ships.Select(x=>$"{x.FleetId}:{x.Durability}")));return;}
+         if(w.WorldTick is 21431 or 22697 or 23448 or 24000 or 24768 or 25000 or 26000 or 26208 or 26500 or 27000 or 27696 or 28000 or 28500 or 32111 or 32112 or 32113 or 40800 or 42288)Console.WriteLine($"OBS POINT t{w.WorldTick} xy{fleet.PosX}/{fleet.PosY} dest{id} cash{gold.TreasuryGold} EA{gold.SeaAreaInfluence[5]} SEA{gold.SeaAreaInfluence[4]} #188={Have(188)} cargo{ships.Sum(h=>h.CargoSlots.Count(q=>q.CommodityId<106))}");
+         if(w.WorldTick is 19007 or 19008 or 19009)
+             Console.WriteLine($"MONTH2 t{w.WorldTick} cash{gold.TreasuryGold} EA{gold.SeaAreaInfluence[5]} SEA{gold.SeaAreaInfluence[4]} econ54={w.Towns[54].EconomyDev} pool54={w.Towns[54].EconomyInvestAccum} share54={Share(54)} cargo{ships.Sum(h=>h.CargoSlots.Count(q=>q.CommodityId<106))} #188={Have(188)}");
+@@ -3332,7 +3468,7 @@
+     Console.WriteLine($"LIVE{opponent} SELECT t{w.WorldTick} {s.Pending.Text}");
+     Yes();}}
+     Need(gold.DiplomaticStates[18]==2&&gold.DiplomaticStates[19]==0&&s.Pending.Screen==ScreenId.NavalBattleView,"single actual F18");
+-    bool retreat=false;
++    bool retreat=opponent==22&&args.Contains("--last62");
+     int oldHP=999,progress=0,last=0;
+     uint start=w.WorldTick;
+     for(int i=0;i<3400;i++){
+@@ -3463,12 +3599,13 @@
+             }else if(((b.NavigationFlags&9)==8&&di<163)||ships.Any(x=>x.Water<39||x.Food<39))return;
+         }
+         if(args.Contains("--east18")&&w.WorldTick>114378&&id is 62 or 63){
+-            int DistNow(int index0){var f=w.Fleets[index0];return (f.NavigationFlags&9)==8?(int)Math.Sqrt(Math.Pow(f.PosX-fleet.PosX,2)+Math.Pow(f.PosY-fleet.PosY,2)):9999;}
++            int DistNow(int index0){var f=w.Fleets[index0];return (f.NavigationFlags&9)==8&&!(args.Contains("--last62")&&w.WorldTick>119184&&(f.NavigationFlags&4)!=0)?(int)Math.Sqrt(Math.Pow(f.PosX-fleet.PosX,2)+Math.Pow(f.PosY-fleet.PosY,2)):9999;}
+             bool shut=w.Towns[id].ForceShares.Any(i=>i.ForceId==18&&i.SharePercent==100);
+             if(n%48==0||DistNow(22)<167||DistNow(41)<167||shut)Console.WriteLine($"PRESS approach{w.WorldTick} id{id} d22={DistNow(22)} d41={DistNow(41)} closed{shut} positions {w.Fleets[22].PosX}/{w.Fleets[22].PosY};{w.Fleets[41].PosX}/{w.Fleets[41].PosY} own{fleet.PosX}/{fleet.PosY}");
+             if(shut&&id==63){
+                 Console.WriteLine($"PRESS pivot t{w.WorldTick} actual62 free{100-w.Towns[62].ForceShares.Where(t=>t.ForceId!=26).Sum(o=>o.SharePercent)} x{fleet.PosX}/{fleet.PosY}");return;
+             }
++            if(args.Contains("--push63")&&w.WorldTick>=116153&&(DistNow(22)<167||DistNow(41)<167||ships.Any(q=>q.Water<50||q.Food<50)))return;
+             Need(!shut&&DistNow(22)>=167&&DistNow(41)>=167,"single true corridor");
+         }
+         if((id==61&&w.WorldTick>=114528&&w.WorldTick<114986&&args.Contains("--next41")||(id==64||id==66)&&w.WorldTick>=112955&&gold.DiplomaticStates[18]==0)&&args.Contains("--scout18")){
