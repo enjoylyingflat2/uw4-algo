@@ -1,0 +1,123 @@
+--- a/checks/core-wooding-normal-triangle/Program.cs
++++ b/checks/core-wooding-normal-triangle/Program.cs
+@@ -1490,6 +1490,112 @@
+         if(ix%150==0)MarkEA("search");
+     }
+     Need(Have(197),"real proof search finished");
++if(args.Contains("--south-sea")){
++    Need(w.WorldTick==30346&&Have(197)&&!Have(196)&&Have(188)&&gold.TreasuryGold==103693&&gold.DiplomaticStates[17]==2,"first true proof");
++    void SM(string k){
++        Console.WriteLine($"SOUTHMARK {k} t{w.WorldTick} xy{fleet.PosX}/{fleet.PosY} cash{gold.TreasuryGold} SEA{gold.SeaAreaInfluence[4]} EA{gold.SeaAreaInfluence[5]} #197={Have(197)} #188={Have(188)} #196={Have(196)} fatigue{fleet.Fatigue} stock{stockQty()} cost{stockBasis()} UI{s.Pending.Screen} water "+string.Join("|",ships.Select(z=>$"{z.Water}/{z.Food}")));
++    }
++    SM("begin");Survey17();
++    if(s.Screen.Ocean?.Anchored==true)Do(new ToggleAnchor(false));
++    Hop(54,"杭州",new[]{(34376,5832),(34408,5880),(34424,6008),(34408,6056),(34312,6152),(34104,6216),(34056,6232),(33624,6552),(33480,6632)},maneuver:true,radius:6,atSea:true);
++    SM("harbor54");Survey17();
++    Need(Have(197)&&fleet.CurrentTownId==54,"actual 197 arrival");
++    Console.WriteLine($"YIELD54 55={Forecast(54,55)} 49={Forecast(54,49)} 55to49={Forecast(55,49)}");
++    void CompareSEA(string k){
++        foreach(int p in new[]{47,48,49,50,51,52,53,80,81,82,83,84,93}){
++            var v=w.Towns[p];
++            Console.WriteLine($"AREA {k} p{p} active{(v.TownFlags&1)!=0} own{Share(p)} free{100-v.ForceShares.Sum(a=>(int)a.SharePercent)} eco{v.EconomyDev} mil{v.MilitaryDev} pool{v.EconomyInvestAccum}/{v.MilitaryInvestAccum} quotes{(v.EconomyDev+v.MilitaryDev)/4}/{v.EconomyDev/2}/{v.MilitaryDev/2} facilities{v.FacilityBitmask} slots{v.ForceShares.Count(a=>a.SharePercent==0)}");
++        }
++    }
++    CompareSEA("origin");
++    Freight(49,true);
++    long due49=stockBasis();
++    SM("depart54");
++    Do(new OpenDeck());Put(15,24);Do(new DeckOp(DeckOpKind.Leave));Do(new EnterFacility(5));
++    GuildOut("truceOnly");
++    if(s.Pending.Screen==ScreenId.GuildMenu&&s.Pending.MenuOptions!.Any(a=>a.Index==2&&a.Enabled)){
++        Do(new SelectGuildMenu(2));GuildOut("truceOptions");
++        if(s.Pending.Screen==ScreenId.LetterMenu&&s.Pending.MenuOptions!.Any(a=>a.Index==3&&a.Enabled)){
++            Do(new ChooseMenuItem(3));GuildOut("truceTargets");
++            if(s.Pending.Screen==ScreenId.SelectForceView&&s.Screen.Panel is SelectListPanel li){Console.WriteLine("TRUCE LIST "+string.Join(",",li.Ids));Do(new ChooseMenuItem(-1));}
++        }
++        if(s.Pending.Screen==ScreenId.LetterMenu)Do(new ChooseMenuItem(6));
++    }
++    if(s.Pending.Screen==ScreenId.GuildMenu)Do(new SelectGuildMenu(5));
++    Do(new OpenDeck());Put(8,24);Do(new DeckOp(DeckOpKind.Leave));
++    Need(w.WorldTick==30941&&gold.TreasuryGold==93726&&gold.DiplomaticStates[17]==2,"no truce sent");
++    bool Lane(){
++        var inbound=w.Fleets.Where(x=>x.CommanderPersonId<236&&w.Persons[x.CommanderPersonId].ForceId==17&&(x.NavigationFlags&9)==8&&(x.ActionTargetTownId==54||Math.Abs(x.PosX-33600)<380&&x.PosY>6350&&x.PosY<7060)).ToArray();
++        Console.WriteLine($"WATCH t{w.WorldTick} fatigue{fleet.Fatigue} "+string.Join("|",inbound.Select(z=>$"{z.CommanderPersonId} {z.PosX}/{z.PosY} →{z.ActionTargetTownId}")));
++        return inbound.Length==0;
++    }
++    Do(new EnterFacility(8));
++    for(int z=0;z<7;z++){
++        if(Lane()&&fleet.Fatigue==0)break;
++        Do(new SelectInnMenu(0));Yes();if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
++    }
++    Do(new SelectInnMenu(2));
++    SM("rested");Survey17();
++    Need(Lane()&&Have(197)&&fleet.Fatigue<8,"safe lane");
++    Hop(49,"馬尼拉",new[]{(33560,6600),(33656,6600),(33656,6808),(33432,7096),(33368,7184),(33208,7392),(33192,8216),(33256,8392),(33416,8392)},maneuver:true,radius:7);
++    CompareSEA("arrival");
++    SM("Manila");NextStatus("SEA-FIRST");
++    Need(fleet.CurrentTownId==49&&Have(197)&&s.Pending.Screen==ScreenId.TownSceneView,"fresh SEA berth");
++    void TakeOpen(int p,int maxFactor,long reserve=40000) {
++        for(int j=0;j<5;j++){
++            var c=w.Towns[p]; int free=100-c.ForceShares.Sum(x=>(int)x.SharePercent),held=Share(p);if(free<=0)break;
++            bool contract=held==0, military=!contract&&c.MilitaryDev<c.EconomyDev;
++            if(contract||military){Do(new EnterFacility(s.Screen.TownInfo!.FacilityOpen[7]?7:6)); Do(new ChooseMenuItem(contract?0:1));}
++            else{Do(new EnterFacility(1));Do(new SelectTradeMenu(1));}
++            int quote=s.Pending.Step;Need(s.Pending.Kind==PendingKind.Amount&&quote>0&&quote<=maxFactor,"public quote");
++            int qty=Math.Min(20,Math.Min(free,Math.Min(s.Pending.MaxAmount/quote,(int)Math.Max(0L,(long)gold.TreasuryGold-reserve)/quote)));
++            Do(new CommercialInvest(qty*quote));if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
++            if(s.Pending.Screen==ScreenId.PalaceMenu)Do(new ChooseMenuItem(7));if(s.Pending.Screen==ScreenId.TradeMenu)Do(new SelectTradeMenu(3));
++            Console.WriteLine($"BID p{p} t{w.WorldTick} cash{gold.TreasuryGold} SEA{gold.SeaAreaInfluence[4]} rate{quote} x{qty} cost{qty*quote} held{Share(p)} E{c.EconomyDev} M{c.MilitaryDev} pool{c.EconomyInvestAccum}/{c.MilitaryInvestAccum}");
++            if(qty==0)break;Need(Share(p)>=held+qty,"shares credited");
++        }
++    }
++    TakeOpen(49,150);
++    Do(new EnterFacility(1));if(s.Pending.Screen==ScreenId.EventChoiceMenu)Do(new ChooseMenuItem(s.Pending.MenuOptions!.Single(x=>x.Enabled&&x.Text=="不問").Index));Do(new SelectTradeMenu(0));for(int j=0;j<ships.Length;j++)for(int k=ships[j].CargoSlots.Length-1;k>=0;k--)if(ships[j].CargoSlots[k].CommodityId<106)Do(new MoveCargoToSell(j,k)); long proceeds49=s.Screen.Trading!.TotalIncome; foreach(var q in s.Screen.Trading.Offers)Console.WriteLine($"OPT49 {q.Name} q{q.Remaining} cost{q.Price} m48={margin(48,q)} m93={margin(93,q)} m52={margin(52,q)} m82={margin(82,q)} m81={margin(81,q)}"); Do(new ConfirmTrade());Yes();Do(new SelectTradeMenu(3));SM("sold49");CompareSEA("after49");NextStatus("MANILA");
++    Console.WriteLine($"MANILAYIELD sold{proceeds49} paid{due49} gross{proceeds49-due49} 48={Forecast(49,48)} 93={Forecast(49,93)} 52={Forecast(49,52)} 82={Forecast(49,82)}");
++    Need(w.WorldTick==32201&&gold.TreasuryGold==120402&&Share(49)==100&&Have(197),"Manila primary");
++    Freight(93,true);SM("from49");Need(stockQty()==10&&gold.TreasuryGold>=88000,"Manado funding");
++    Hop(93,"馬納多",new[]{(33208,8488),(33448,8696),(33496,9416),(33888,9808)},maneuver:true,radius:6);
++    SM("Manado");CompareSEA("Manado");
++    Need(fleet.CurrentTownId==93&&Have(197)&&s.Pending.Screen==ScreenId.TownSceneView,"Manado actual");
++    TakeOpen(93,225);
++    Console.WriteLine($"MANADOYIELD 48={Forecast(93,48)} 49={Forecast(93,49)} 52={Forecast(93,52)} 82={Forecast(93,82)}");
++        void ExchangeAll(int p,int to){
++        Do(new EnterFacility(1));if(s.Pending.Screen==ScreenId.EventChoiceMenu)Do(new ChooseMenuItem(s.Pending.MenuOptions!.Single(x=>x.Enabled&&x.Text=="不問").Index));Do(new SelectTradeMenu(0));
++        long basisEA=stockBasis();
++        for(int j=0;j<ships.Length;j++)for(int k=ships[j].CargoSlots.Length-1;k>=0;k--)if(ships[j].CargoSlots[k].CommodityId<106)Do(new MoveCargoToSell(j,k));
++        long creditEA=s.Screen.Trading!.TotalIncome;
++        foreach(var q in s.Screen.Trading.Offers)Console.WriteLine($"OFFER {p} to{to} {q.Name} q{q.Remaining} cost{q.Price} margin{margin(to,q)}");
++        for(int j=0;j<ships.Length;j++){
++            int slots=ships[j].RoomTypes.Count(r=>r==10);if(slots==0)continue;
++            Do(new SelectShip(j));
++            for(int k=0;k<slots;k++){
++                var q=s.Screen.Trading!.Offers.Where(a=>!a.DoublePrice&&a.Remaining>0&&margin(to,a)>0).OrderByDescending(a=>margin(to,a)).FirstOrDefault();
++                if(q==null)break;
++                Do(new BuySpecialty(q.OfferRow));
++            }
++        }
++        long debitEA=s.Screen.Trading!.TotalExpense;
++        Need(creditEA>basisEA&&debitEA>0&&gold.TreasuryGold+creditEA-debitEA>=60000,"positive cover");
++        Do(new ConfirmTrade());Yes();if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
++        Do(new SelectTradeMenu(3));
++        Console.WriteLine($"EXCHANGE {p} t{w.WorldTick} basis{basisEA} receipt{creditEA} gross{creditEA-basisEA} replenished{debitEA} qty{stockQty()}");
++        SM("sale"+p);
++    }
++
++    SM("Own93");ExchangeAll(93,52);Need(stockQty()==10&&gold.TreasuryGold>=110000,"52 finance");
++    Hop(52,"德爾納特",new[]{(34056,9848),(34152,9848)},maneuver:true,radius:6);
++    SM("Ternate");CompareSEA("Ternate");
++    Need(fleet.CurrentTownId==52&&Have(197)&&s.Pending.Screen==ScreenId.TownSceneView,"Ternate actual");
++    TakeOpen(52,1000,40000);
++    SM("Own52");Console.WriteLine($"TERNATEYIELD 48={Forecast(52,48)} 49={Forecast(52,49)} 93={Forecast(52,93)} 82={Forecast(52,82)}");
++    Freight(52,false);SM("sold52");CompareSEA("after52");NextStatus("TERNATE");
++}
+ }
+ }
+ }
+@@ -1626,6 +1732,7 @@
+  Do(new SelectPierMenu(0));Do(new SelectDepartMenu(0));Log("depart");}
+  int idx=0;
+  for(int n=0;n<1600;n++){
++if((id==49||id==48||id==93||id==82||id==52)&&w.WorldTick>=31037)Need(n<1200&&ships.All(h=>h.Water>38&&h.Food>38),"south crossing reserve");
+  if(id==85)Need(n<=500&&ships.All(h=>h.Water>45&&h.Food>45),"Yi route guard");
+  if(id==60)Need(n<=800&&ships.All(h=>h.Water>45&&h.Food>45),"Naha route guard");
+  if(id==59)Need(n<=700&&ships.All(h=>h.Water>45&&h.Food>45),"OSAKA route guard");
