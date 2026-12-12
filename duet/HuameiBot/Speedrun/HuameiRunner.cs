@@ -103,6 +103,7 @@ public sealed partial class HuameiRunner : IYesNoPolicy
                         _route = BuildRoute();
                         _nav.WantVillageDock = WantVillage;
                         Note($"[ROUTE] start {_bs.TownName(_bs.CurrentTown)} gold {_bs.Gold:N0}; {_route.Count} steps");
+                        if (EnvInt("HM_ROUTEDUMP", 0) == 1) for (int si = 0; si < _route.Count; si++) Note($"[ROUTE]   #{si} {_route[si].Name}");
                     }
                 }
                 else { StepTitleOrOpening(p); continue; }

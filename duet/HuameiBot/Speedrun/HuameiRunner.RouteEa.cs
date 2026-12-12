@@ -177,6 +177,7 @@ public sealed partial class HuameiRunner
 
     private List<RouteStep> BuildRoute()
     {
+        List<RouteStep>? afSteps = null;
         var r = new List<RouteStep>
         {
             new($"跑商存錢到 {EconGold:N0}", () => _bs.Gold >= EconGold, _ => -1, Econ: true),
@@ -297,6 +298,8 @@ public sealed partial class HuameiRunner
                 // HM_AF_FIRST=2: squeeze as far as investment goes right when the war starts, then fetch the book and the cargo in
                 // Europe, then bad-mouth what is left.
                 if (AfricaSqueezeFirst) af.Insert(0, Squeeze("非洲：先擠光埃斯皮諾沙能擠的股", 12));
+                if (EnvInt("HM_AF_GOLD", 0) is int afGold && afGold > 0)
+                    af.Insert(0, new($"跑商存錢到 {afGold:N0}（非洲前）", () => _bs.Gold >= afGold || HouseGone(12) || OwnsItem(150), _ => -1, Econ: true));
                 else if (AfricaFirst)
                 {
                     var room = af.First(x => x.Name == "旗艦改出參謀室");
@@ -331,6 +334,7 @@ public sealed partial class HuameiRunner
                     af.Add(new("海上探索非洲霸者之證 #150", () => OwnsItem(150), _ => -1, SeaPoint: () => (W.Items[150].PosX, W.Items[150].PosY), SearchItem: 150));
                 }
                 r.InsertRange(lotus + 1, af);
+                afSteps = af;
             }
         }
         if (EaFirst)
@@ -348,15 +352,7 @@ public sealed partial class HuameiRunner
             }
             // By the time an EA-first route reaches Europe the gun towns are full; meeting Mary (E123 meets Clifford) lets the
             // tavern bad-mouth London's holder so a contract opens there. Do it before the São Jorge cargo.
-            int cargo = r.FindIndex(x => x.Name.StartsWith("買聖喬治交件貨"));
-            if (cargo >= 0 && NorthSea)
-            {
-                var mary = r.Where(x => x.Name.StartsWith("阿姆斯特丹公會買 #128") || x.Name.StartsWith("倫敦酒館認識瑪麗") || x.Name.StartsWith("倫敦酒館送瑪麗")).ToList();
-                foreach (var m in mary) r.Remove(m);
-                // Only once the armour and cannons are aboard (the Med and Copenhagen fill too): then Mary, then the guns.
-                r.InsertRange(r.FindIndex(x => x.Name.StartsWith("買聖喬治交件貨")),
-                    mary.Select(m => m with { Ready = () => (m.Ready == null || m.Ready()) && (Played(293) || Held(93) >= 5 && Held(91) >= 2) }));
-            }
+            MaryBeforeGuns(r);
         }
         if (Med)
         {
@@ -365,6 +361,36 @@ public sealed partial class HuameiRunner
             int i = string.IsNullOrEmpty(at) ? -1 : r.FindIndex(x => x.Name.StartsWith(at));
             if (i >= 0) r.InsertRange(i + 1, MedSteps()); else r.AddRange(MedSteps());
         }
+        // HM_AF_AT: move the first HM_AF_HEAD Africa steps (default all) to after the step whose name starts with HM_AF_AT;
+        // HM_AF_REST_AT: the remaining Africa steps go after that step instead (default: stay where they were).
+        if (afSteps != null && Environment.GetEnvironmentVariable("HM_AF_AT") is string afAt && afAt.Length > 0)
+        {
+            int head = Math.Min(afSteps.Count, EnvInt("HM_AF_HEAD", afSteps.Count));
+            var first = afSteps.Take(head).ToList();
+            var rest = afSteps.Skip(head).ToList();
+            foreach (var x in first) r.Remove(x);
+            int a = r.FindIndex(x => x.Name.StartsWith(afAt));
+            r.InsertRange(a < 0 ? r.Count : a + 1, first);
+            if (Environment.GetEnvironmentVariable("HM_AF_REST_AT") is string restAt && restAt.Length > 0 && rest.Count > 0)
+            {
+                foreach (var x in rest) r.Remove(x);
+                int b = r.FindIndex(x => x.Name.StartsWith(restAt));
+                r.InsertRange(b < 0 ? r.Count : b + 1, rest);
+            }
+        }
+        if (!EaFirst && EnvInt("HM_MARY", 0) == 1) MaryBeforeGuns(r);
+        // HM_MOVE="A>B;C>D": move the first step whose name starts with A to just after the first step starting with B, in order.
+        if (Environment.GetEnvironmentVariable("HM_MOVE") is string mv && mv.Length > 0)
+            foreach (var pair in mv.Split(';', StringSplitOptions.RemoveEmptyEntries))
+            {
+                var ab = pair.Split('>');
+                if (ab.Length != 2) continue;
+                int i = r.FindIndex(x => x.Name.StartsWith(ab[0]));
+                if (i < 0) continue;
+                var st = r[i]; r.RemoveAt(i);
+                int j = r.FindIndex(x => x.Name.StartsWith(ab[1]));
+                r.Insert(j < 0 ? r.Count : j + 1, st);
+            }
         if (InvestLast)
         {
             // Story chain first (trading on every hop), then invest, truce and E108 just before E109.
@@ -377,6 +403,17 @@ public sealed partial class HuameiRunner
     }
 
     private static readonly bool Lotus = EnvInt("HM_LOTUS", 0) == 1;
+    /// <summary>Gun towns in Europe fill up after ~d600: meeting Mary (E123 meets Clifford) lets the tavern bad-mouth London's holder.</summary>
+    private void MaryBeforeGuns(List<RouteStep> r)
+    {
+        int cargo = r.FindIndex(x => x.Name.StartsWith("買聖喬治交件貨"));
+        if (cargo < 0 || !NorthSea) return;
+        var mary = r.Where(x => x.Name.StartsWith("阿姆斯特丹公會買 #128") || x.Name.StartsWith("倫敦酒館認識瑪麗") || x.Name.StartsWith("倫敦酒館送瑪麗")).ToList();
+        foreach (var m in mary) r.Remove(m);
+        r.InsertRange(r.FindIndex(x => x.Name.StartsWith("買聖喬治交件貨")),
+            mary.Select(m => m with { Ready = () => (m.Ready == null || m.Ready()) && (Played(293) || Held(93) >= 5 && Held(91) >= 2) }));
+    }
+
     private static readonly bool Africa = EnvInt("HM_AFRICA", 0) >= 1;
     private static readonly bool AfricaBook = EnvInt("HM_AFRICA", 0) >= 2;
     private static readonly bool AfricaFull = EnvInt("HM_AFRICA", 0) >= 3;

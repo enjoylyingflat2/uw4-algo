@@ -102,6 +102,13 @@ public sealed partial class HuameiRunner
         return _siegeDay.TryGetValue(t, out int d) && _bs.ElapsedDays - d <= 60;
     }
 
+    /// <summary>Ports never used as a stopover or market (HM_NOSTOP, default Madagascar 74: entering it after the Africa
+    /// story fires E42 → E43 → E44, which takes 500,000 gold at Hangzhou and angers Tamsui).</summary>
+    private static readonly HashSet<int> NoStopTowns = (Environment.GetEnvironmentVariable("HM_NOSTOP") ?? "74")
+        .Split(',', StringSplitOptions.RemoveEmptyEntries).Select(int.Parse).ToHashSet();
+    private bool NoStop(int t) => NoStopTowns.Contains(t);
+    private int _treasLogNext;
+    private bool _pairProbed;
     private static readonly double HopDays = EnvInt("HM_HOP_DAYS", 16);
     /// <summary>A timed leg (the Ceuta 30-day run): every port call costs a day, the supply budget is ample.</summary>
     private Func<bool> NoHop = () => false;
@@ -115,7 +122,7 @@ public sealed partial class HuameiRunner
         double bestLeft = direct;
         for (int t = 0; t < Math.Min(W.Towns.Length, Uw4Constants.TOWN_COUNT); t++)
         {
-            if (t == from || t == dest || !TownQueries.IsActive(W, t) || Hostile(t)) continue;
+            if (t == from || t == dest || !TownQueries.IsActive(W, t) || Hostile(t) || NoStop(t)) continue;
             double leg = _planner.Days(from, t);
             if (leg > HopDays) continue;
             double left = _planner.Days(t, dest);
@@ -127,7 +134,7 @@ public sealed partial class HuameiRunner
             double bestLeg = double.MaxValue;
             for (int t = 0; t < Math.Min(W.Towns.Length, Uw4Constants.TOWN_COUNT); t++)
             {
-                if (t == from || t == dest || !TownQueries.IsActive(W, t) || Hostile(t)) continue;
+                if (t == from || t == dest || !TownQueries.IsActive(W, t) || Hostile(t) || NoStop(t)) continue;
                 double leg = _planner.Days(from, t), left = _planner.Days(t, dest);
                 if (left < direct * 0.85 && leg < bestLeg) { bestLeg = leg; best = t; bestLeft = left; }
             }
@@ -291,6 +298,39 @@ public sealed partial class HuameiRunner
         else if (FlagType > 0 && _replans == 1) FastFlagOrders(town, orders);
         if (_replans == 1)
         {
+            if (EnvInt("HM_PAIRPROBE", 0) is int pp && pp > 0 && _bs.ElapsedDays >= pp && !_pairProbed)
+            {
+                _pairProbed = true;
+                var rows = new List<(double Rate, string S)>();
+                var towns = Enumerable.Range(0, Uw4Constants.TOWN_COUNT).Where(t => TownQueries.IsActive(W, t) && HasFacility(t, 1)).ToList();
+                foreach (int a in towns)
+                {
+                    var offers = _planner.OffersAt(a);
+                    foreach (int b in towns)
+                    {
+                        if (a == b) continue;
+                        double days = _planner.Days(a, b);
+                        if (days <= 0 || days > 40) continue;
+                        double prof = 0; int bags = 25; var what = new List<string>();
+                        foreach (var x in offers.Where(o => !o.Double).Select(o => (o, m: (double)_planner.SellPrice(b, o.CommodityId, o.Grade) - o.Price)).Where(x => x.m > 0).OrderByDescending(x => x.m))
+                        {
+                            int n = Math.Min(bags, Math.Max(x.o.Quota, 0)); if (n <= 0) continue;
+                            prof += n * x.m; bags -= n; what.Add($"c{x.o.CommodityId}x{n}@{x.m:F0}");
+                            if (bags <= 0) break;
+                        }
+                        double mx = offers.Where(o => !o.Double).Select(o => (double)_planner.SellPrice(b, o.CommodityId, o.Grade) - o.Price).DefaultIfEmpty(0).Max();
+                        rows.Add((prof / (days + 1), $"{_bs.TownName(a)}({a})→{_bs.TownName(b)}({b}) {days:F0}d quota-profit {prof:N0} /day {prof / (days + 1):N0} maxmargin {mx:N0} share {_planner.Share(a)}/{_planner.Share(b)} {string.Join(" ", what)}"));
+                    }
+                }
+                foreach (var r in rows.OrderByDescending(r => r.Rate).Take(40)) Note("[PAIR] " + r.S);
+            }
+            if (EnvInt("HM_TREASLOG", 0) == 1 && _bs.ElapsedDays >= _treasLogNext)
+            {
+                _treasLogNext = (int)_bs.ElapsedDays + 250;
+                Note($"[TREAS] d{_bs.ElapsedDays} " + string.Join(" ", Enumerable.Range(0, Math.Min(26, W.Forces.Length))
+                    .Where(f => W.Forces[f].TreasuryGold > 200_000).OrderByDescending(f => W.Forces[f].TreasuryGold)
+                    .Select(f => $"#{f}:{W.Forces[f].TreasuryGold / 1000}k/f{ActiveFleets(f)}{(AtWar(f) ? "W" : "")}")));
+            }
             if (Africa && _bs.ElapsedDays >= _houseLogNext)
             {
                 _houseLogNext = (int)_bs.ElapsedDays + 30; HouseLog(12);

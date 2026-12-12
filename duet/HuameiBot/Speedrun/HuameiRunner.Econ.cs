@@ -16,7 +16,7 @@ public sealed partial class HuameiRunner
 
     private bool HasFacility(int town, int fac) => (W.Towns[town].FacilityBitmask & (1u << fac)) != 0;
     /// <summary>The market is there and not shut (an angry port, flag 4, keeps only the dock, palace and governor open).</summary>
-    private bool MarketOpen(int town) => HasFacility(town, 1) && (W.Towns[town].TownFlags & 4) == 0;
+    private bool MarketOpen(int town) => HasFacility(town, 1) && (W.Towns[town].TownFlags & 4) == 0 && !NoStop(town);
 
     private void PlanPort(int town, List<PortOrder> orders)
     {
