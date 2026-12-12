@@ -51,6 +51,7 @@ public sealed partial class HuameiRunner
             if (left.Count == 0) { _sqzTried.Clear(); _sqzTried.Add(here); left = HouseTowns(force).Where(t => Squeezable(t, force) > 0 && Enterable(t) && t != here).ToList(); }
             // The capital last: losing other ports first keeps it from moving.
             var pick = left.Where(t => t != cap).OrderBy(t => _planner.Days(here, t)).Concat(left.Where(t => t == cap)).ToList();
+            if (pick.Count == 0 && AtWar(force) && SiegeTarget(force, here) is int sg && sg >= 0) return sg;
             if (pick.Count == 0) { Note($"[SQZ] d{_bs.ElapsedDays} #{force}: no port left; towns {string.Join(",", HouseTowns(force).Select(t => $"{_bs.TownName(t)}:{ShareOfForce(t, force)}"))}"); return -1; }
             return pick[0];
         },
@@ -144,6 +145,7 @@ public sealed partial class HuameiRunner
             var others = open.Where(t => t != cap).OrderBy(t => t == here ? 0 : _planner.Days(here, t)).ToList();
             if (others.Count > 0) return others[0];
             if (open.Contains(cap)) return cap;
+            if (AtWar(force) && SiegeTarget(force, here) is int sg && sg >= 0) return sg;
             plans:
             int pend = PendingPlans(8, force);
             if (pend < BadMouthPerVisit && !(here == cap && HasFacility(here, FTavern) && _planPortSerial == _bs.ArrivalSerial))
@@ -321,6 +323,31 @@ public sealed partial class HuameiRunner
     }
 
     /// <summary>A port we can squeeze from: we hold a share or can sign one. A port an enemy owns outright starts a siege on entry.</summary>
+    private static readonly bool SqzSiege = EnvInt("HM_SQZ_SIEGE", 0) == 1;
+    private readonly Dictionary<int, int> _siegeTries = new();
+
+    /// <summary>
+    /// A house left only with ports it holds outright (no contract, no squeeze): sail at one while at war so its guns start a siege;
+    /// a won siege opens the port with the owner at 88 and us at 10, which investment then squeezes. Non-capital ports first.
+    /// </summary>
+    private int SiegeTarget(int force, int here)
+    {
+        _battle.AvoidSieges = !SqzSiege;
+        if (!SqzSiege) return -1;
+        // Only with a whole crew and hull: a siege on a short crew bleeds sailors until the fleet is lost.
+        if (_bs.PlayerShips.Any(s => s.SailorCount < R.Ships.RequiredCrew(s) || s.Durability * 10 < s.MaxDurability * 7)) return -1;
+        int cap = W.Forces[force].CapitalTownId;
+        var mono = HouseTowns(force).Where(t => ShareOfForce(t, force) >= 100 && _planner.Share(t) <= 0 && t != here
+                && _siegeTries.GetValueOrDefault(t) < EnvInt("HM_SIEGE_TRIES", 3))
+            .OrderBy(t => t == cap ? 1 : 0).ThenBy(t => _planner.Days(here, t)).ToList();
+        if (mono.Count == 0) return -1;
+        int t0 = mono[0];
+        _siegeTries[t0] = _siegeTries.GetValueOrDefault(t0) + 1;
+        _battle.AvoidSieges = false; _siegeDest = t0; _siegeRetreatsSeen = _battle.SiegeRetreats;
+        Note($"[SIEGE] d{_bs.ElapsedDays} #{force} sail at {_bs.TownName(t0)} (try {_siegeTries[t0]}) gold {_bs.Gold:N0} ships {ShipIds().Count()}");
+        return t0;
+    }
+
     private bool Enterable(int t) => _planner.Share(t) > 0 || _planner.Contractable(t);
 
     /// <summary>

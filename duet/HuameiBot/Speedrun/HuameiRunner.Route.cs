@@ -92,7 +92,10 @@ public sealed partial class HuameiRunner
         => towns.Where(t => TownQueries.IsActive(W, t)).OrderBy(t => _planner.Days(from, t)).DefaultIfEmpty(towns[0]).First();
 
     /// <summary>A port held outright by a house we are at war with: docking there starts a siege we lose.</summary>
-    private bool Hostile(int t) => _planner.Share(t) <= 0 && (SiegedLately(t) || W.Towns[t].ForceShares.Any(x => x.ForceId != Uw4Constants.NO_FORCE && x.ForceId != PF && x.SharePercent >= 100 && AtWar(x.ForceId)));
+    private int _siegeDest = -1;
+    private int _siegeRetreatsSeen;
+    // The siege target stays enterable until a siege on it is given up (then recover in a friendly port first).
+    private bool Hostile(int t) => !(t == _siegeDest && _battle.SiegeRetreats == _siegeRetreatsSeen) && _planner.Share(t) <= 0 && (SiegedLately(t) || W.Towns[t].ForceShares.Any(x => x.ForceId != Uw4Constants.NO_FORCE && x.ForceId != PF && x.SharePercent >= 100 && AtWar(x.ForceId)));
 
     private readonly Dictionary<int, int> _siegeDay = new();
     /// <summary>A port that started a siege on us in the last 60 days: keep away from it (it is an enemy's outright).</summary>
@@ -427,6 +430,7 @@ public sealed partial class HuameiRunner
             orders.Add(NewOrder(town, OrderKind.Depart, s.Name, destX: pt.X, destY: pt.Y, allowAutoSail: false));
             return;
         }
+        _battle.AvoidSieges = EnvInt("HM_NOSIEGE", 1) == 1; _siegeDest = -1;
         int dest = s.Dest(town);
         if (dest >= 0 && dest != town) dest = Hop(town, dest);
         if (dest < 0 || dest == town)
@@ -574,6 +578,7 @@ public sealed partial class HuameiRunner
             {
                 // The port went hostile (war landed, a siege started): pick the step's destination again from here.
                 int near = _nav.NearestKnownTown(fx, fy);
+                _battle.AvoidSieges = EnvInt("HM_NOSIEGE", 1) == 1; _siegeDest = -1;
                 int dest = s.Dest(near);
                 if (dest >= 0 && Hostile(dest)) dest = -1;
                 if (dest < 0) dest = Enumerable.Range(0, Uw4Constants.TOWN_COUNT).Where(t => TownQueries.IsActive(W, t) && !Hostile(t) && t != to)
@@ -583,6 +588,7 @@ public sealed partial class HuameiRunner
             }
             else if (_nav.Destination == null || _nav.Destination.TownId == null && !_nav.VillageDetourActive)
             {
+                _battle.AvoidSieges = EnvInt("HM_NOSIEGE", 1) == 1; _siegeDest = -1;
                 int dest = s.Dest(_nav.NearestKnownTown(fx, fy));
                 if (dest >= 0) _nav.SetDestination(SeaDestination.Town(W, dest, s.Name));
             }
