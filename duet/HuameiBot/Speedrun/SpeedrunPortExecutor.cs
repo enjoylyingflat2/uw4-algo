@@ -436,7 +436,7 @@ public sealed class SpeedrunPortExecutor
                 }
                 if (o.Kind == OrderKind.InvestEco && !_investDone)
                 {
-                    bool devBoost = (o.Why.Contains("衝發展") && _planner.Share(Town) >= 80 && W.Towns[Town].EconomyDev < 9900) || o.Why.Contains("開特產");
+                    bool devBoost = (o.Why.Contains("衝發展") && (_planner.Share(Town) >= 80 || o.Why.Contains("camp") && _planner.Share(Town) > 0) && W.Towns[Town].EconomyDev < 9900) || o.Why.Contains("開特產");
                     int avail = devBoost ? 200 : AvailableShareRoom(Town);
                     int step = _planner.InvestStep(Town);
                     long budget = Math.Max(0, (long)_bs.Gold - o.ReserveGold);

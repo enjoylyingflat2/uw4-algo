@@ -130,6 +130,9 @@ public sealed partial class HuameiRunner
         };
         int giftTown = W.Items[136].HomeTownId, mapTown = W.Items[164].HomeTownId;
         _campSafe = new[] { Ceuta, Istanbul, Alexandria, mapTown, 11 };
+        // HM_MED_SAFE: override (comma list of towns); e.g. drop Ceuta to allow war on Seville's house.
+        if (Environment.GetEnvironmentVariable("HM_MED_SAFE") is string ms && ms.Length > 0)
+            _campSafe = ms.Split(',').Select(x => x == "map" ? mapTown : int.Parse(x)).ToArray();
         NoHop = () => Played(269) && !Flag(33) && !Got182();
         return new List<RouteStep>
         {

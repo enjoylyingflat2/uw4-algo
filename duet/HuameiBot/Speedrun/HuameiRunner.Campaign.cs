@@ -60,7 +60,8 @@ public sealed partial class HuameiRunner
         if (!_campNoPort) return -1;
         BestRival(region, out int top);
         if (top < 0 || W.Forces[top].SeaAreaInfluence[region] < Influence(region)) return -1;
-        if (_campDecl.Keys.Count(AtWar) >= CampMaxWar) return -1;
+        // A war letter takes 8-12 days to land: a declaration still in the post counts as a war.
+        if (_campDecl.Count(kv => AtWar(kv.Key) || _bs.ElapsedDays - kv.Value <= 16) >= CampMaxWar) return -1;
         // A war that never ends (truce letters fail while the enemy targets us): never on a house whose capital guns
         // cover a port the route still needs (Seville's 128px range swallows Ceuta).
         int best = -1, bestInf = 300;
@@ -113,6 +114,12 @@ public sealed partial class HuameiRunner
                         + string.Join(",", W.Towns[t].ForceShares.Where(x => x.ForceId != Uw4Constants.NO_FORCE).Select(x => $"#{x.ForceId}:{x.SharePercent}")));
             }
             _campNoPort = best < 0;
+            if (DevOn && best < 0 && (!war || CampWarTarget(region) < 0 && !_campDecl.Any(kv => !AtWar(kv.Key) && _bs.ElapsedDays - kv.Value <= 16)))
+            {
+                // No share room and no war to fight: buy development where we hold most; wait out the month in port.
+                if (DevNeedMore(region) && DevTarget(here, region, budget, anchor, out _) is int dt && dt >= 0) return dt;
+                return anchor >= 0 && !Hostile(anchor) ? anchor : here;
+            }
             if (war && best < 0 && CampWarTarget(region) >= 0)
             {
                 // Free room is gone: declare war on the leader at a guild of this sea; investing then squeezes it (twice the swing).
@@ -123,6 +130,8 @@ public sealed partial class HuameiRunner
         },
         (here, o) =>
         {
+            // Peace-time dev lever: a port revisited is a new visit (the dest hook only clears it after these orders).
+            if (DevOn && !war && _campSerial != _bs.ArrivalSerial) { _campSerial = _bs.ArrivalSerial; _campTried.Remove(here); _campHereAsked = 0; }
             if (war && TownQueries.RegionOf(W, here) == region && HasFacility(here, FGuild) && CampWarTarget(region) is int wf && wf >= 0 && _bs.Gold >= 12_000)
             {
                 if (R.Crew.FindFlagshipRolePerson(1) != (int)W.ProtagonistId) { _port.HeroRoomType = 6; o.Add(NewOrder(here, OrderKind.ApplyDeck, "Huamei to the aide's cabin (letters)")); }
@@ -133,6 +142,17 @@ public sealed partial class HuameiRunner
                 return;
             }
             if (TownQueries.RegionOf(W, here) != region || _campTried.Contains(here)) return;
+            if (DevOn && _campNoPort && !(war && _campDecl.Any(kv => !AtWar(kv.Key) && _bs.ElapsedDays - kv.Value <= 16)) && _planner.Share(here) >= DevMinShare && InvestPlan(here, Math.Max(0, (long)_bs.Gold - CampKeep)).Points <= 0)
+            {
+                if (!DevNeedMore(region)) { _campTried.Add(here); return; }
+                var dp = DevPlan(here, Math.Max(0, (long)_bs.Gold - CampKeep));
+                _campTried.Add(here);
+                if (dp.Gain <= 1) return;
+                Note($"[DEV] d{_bs.ElapsedDays} {_bs.TownName(here)} r{region} me {Influence(region)} pending {DevPending(region):F0} rival {BestRival(region, out int drf)}(#{drf}) eco {dp.EcoBags} mil {dp.MilBags} gold {dp.Gold:N0} gain {dp.Gain:F0}");
+                if (dp.EcoBags > 0) o.Add(NewOrder(here, OrderKind.InvestEco, $"海域投資 衝發展 camp r{region}", maxBags: dp.EcoBags, reserveGold: CampKeep));
+                if (dp.MilBags > 0) o.Add(NewOrder(here, OrderKind.InvestMil, $"海域投資 camp dev r{region}", maxBags: dp.MilBags, reserveGold: CampKeep));
+                return;
+            }
             if (_planner.Share(here) <= 0)
             {
                 if (!_planner.Contractable(here) || _bs.Gold < CampKeep + _planner.ContractFee(here) + 5_000) { _campTried.Add(here); return; }

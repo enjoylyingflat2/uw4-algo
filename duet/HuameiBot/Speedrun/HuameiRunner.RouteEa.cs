@@ -255,9 +255,21 @@ public sealed partial class HuameiRunner
                 new("卡利亥特酒館拿不枯萎的蓮葉 #177", LotusDone, _ => Calicut, Enter(Calicut, FTavern),
                     Ready: () => TalkMark(226) >= 2 && IsFirst(3)),
             });
+            if (Environment.GetEnvironmentVariable("HM_IO_AFTER") is string ioAfter && ioAfter.Length > 0)
+            {
+                // Save-up, campaign and lotus later in the run (e.g. after the East Asia proof), when money comes faster.
+                int s0 = r.FindIndex(x => x.Name.StartsWith("跑商存錢到") && x.Name.Contains("印度洋第一前"));
+                var moved = r.GetRange(s0, 3);
+                r.RemoveRange(s0, 3);
+                int after = r.FindIndex(x => x.Name.StartsWith(ioAfter));
+                r.InsertRange(after < 0 ? r.Count : after + 1, moved);
+            }
+        }
+        {
             if (Africa)
             {
                 int lotus = r.FindIndex(x => x.Name.StartsWith("卡利亥特酒館拿不枯萎的蓮葉"));
+                if (lotus < 0) lotus = r.FindIndex(x => x.Name.StartsWith("卡利亥特公會買遺跡地圖")); // no lotus: right after the Calicut map
                 var af = new List<RouteStep>();
                 if (AfricaBook)
                 {
