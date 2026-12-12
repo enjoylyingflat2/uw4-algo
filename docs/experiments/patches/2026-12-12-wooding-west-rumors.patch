@@ -1,0 +1,149 @@
+--- a/checks/core-wooding-normal-triangle/Program.cs
++++ b/checks/core-wooding-normal-triangle/Program.cs
+@@ -2820,6 +2820,135 @@
+         Do(new EnterFacility(11));
+         Console.WriteLine($"NW RUIN t{w.WorldTick} p{fleet.CurrentTownId} E216={s.PlayedEvents.Contains(216)} E121={s.PlayedEvents.Contains(121)} #187={Have(187)} cash{gold.TreasuryGold} view{s.Pending.Screen} kind{s.Pending.Kind} last="+string.Join("|",s.DialogLog.TakeLast(4).Select(x=>x.Text)));
+         Need(Have(187)&&Have(192)&&Have(196)&&Have(197)&&s.PlayedEvents.Contains(121),"true sheath");
++        if(args.Contains("--nw-market")){
++            void AtlanticSurvey(){
++                int port=fleet.CurrentTownId;
++                Console.WriteLine($"NW CHECK t{w.WorldTick} p{port} cash{gold.TreasuryGold} NW{gold.SeaAreaInfluence[6]} letter={string.Join(",",schemesNorth.LetterMenu(port))} kind4={string.Join(",",schemesNorth.LetterTargets(4,port))} plan={string.Join(",",schemesNorth.PlanMenu(port))} elo{schemesNorth.Eloquence()} strat{schemesNorth.Scheming()} role="+string.Join(",",ships[0].RoomTypes.Select((r,z)=>$"{r}:{w.FlagshipCabinPersonIds[z]}")));
++                foreach(var f in new[]{18,19}){
++                    var rv=w.Forces[f];var leader=rv.LeaderPersonId;
++                    Console.WriteLine($"NW COMP F{f} leader{leader} talk{(leader<235?w.GetPerson(leader).TalkMark:-1)} cap{rv.CapitalTownId} dip{gold.DiplomaticStates[f]} inf{rv.SeaAreaInfluence[6]} cash{rv.TreasuryGold} plans="+string.Join(",",schemesNorth.PlanTowns(f,port)));
++                }
++                foreach(int z in Enumerable.Range(61,11)){
++                    var t=w.Towns[z];Console.WriteLine($"NW CITY {z} {Harbor(z)} fac{t.FacilityBitmask} open{openPoints(z)} E{t.EconomyDev}/M{t.MilitaryDev} holders="+string.Join("|",t.ForceShares.Where(y=>y.SharePercent>0&&y.ForceId!=26).Select(y=>$"{y.ForceId}:{y.SharePercent}")));
++                }
++                ActiveFleetsNW();HullLine("Caribbean");
++            }
++            AtlanticSurvey();
++            if(w.Persons[53].TalkMark==0&&w.Persons[54].TalkMark==0){
++                Do(new EnterFacility(4));if(s.Pending.Screen==ScreenId.TavernMenu)Do(new SelectTavernMenu(0));
++                Console.WriteLine($"NW NEWS t{w.WorldTick} c53={w.Persons[53].TalkMark} c54={w.Persons[54].TalkMark} text="+string.Join("|",s.DialogLog.TakeLast(4).Select(x=>x.Text)));
++                if(s.Pending.Screen==ScreenId.TavernMenu)Do(new SelectTavernMenu(4));
++                AtlanticSurvey();
++            }
++            if(args.Contains("--first62")){
++                Do(new EnterFacility(2));
++                while(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId is 947 or 99)Answer(s.Pending.MsgId==947);
++                Do(new SelectShipyardMenu(3));
++                for(int n=0;n<2;n++){
++                    var sun=ships[n];Do(new SelectShipSlot(n));
++                    int changed=0;
++                    foreach(var slot in Enumerable.Range(0,sun.RoomTypes.Length).Where(i=>sun.RoomTypes[i]==10)){
++                        int desired=changed++<3?8:7;
++                        for(int count=0;count<8&&s.Screen.Remodel!.Rooms[slot]!=desired;count++)Do(new RemodelAction(slot));
++                        Need(s.Screen.Remodel!.Rooms[slot]==desired,"actual fleet yard");
++                    }
++                    var q=s.Screen.Remodel!;
++                    Console.WriteLine($"NW READY p65 t{w.WorldTick} n{n} fee{q.Cost} days{q.Days} rooms="+string.Join("/",Enumerable.Range(7,4).Select(i=>q.Rooms.Count(r=>r==i))));
++                    Need(q.Days<=2&&q.Cost<=78000&&gold.TreasuryGold-q.Cost>=400000&&q.Rooms.Count(i=>i==9)>=4,"real guarded yard");
++                    Do(new ConfirmRemodel());
++                    while(s.Pending.Kind==PendingKind.YesNo){Need(s.Pending.MsgId is 1467 or 99,"real quote");Answer(s.Pending.MsgId==1467);}
++                }
++                Do(new SelectShipSlot(-1));Do(new LeaveFacility());HullLine("Caribbean paid");
++                void FillCrew(){
++                    Do(new EnterFacility(4));Do(new SelectTavernMenu(2));if(s.Pending.Kind==PendingKind.YesNo)Yes();
++                    for(int i=0;i<4&&s.Pending.Kind==PendingKind.YesNo;i++)Answer(s.Pending.MsgId!=99&&s.Pending.MsgId!=54&&i<1);
++                    if(s.Pending.Kind==PendingKind.CrewAlloc){
++                        int sz=Math.Min(285,s.Pending.CrewTarget);
++                        int[] crewNew={sz*105/285,sz*105/285,sz-2*(sz*105/285)};
++                        Console.WriteLine($"NW RECRUIT t{w.WorldTick} possible{s.Pending.CrewTarget} target="+string.Join("/",crewNew));
++                        foreach(var action in s.Screen.CrewAlloc!.StepsTo(crewNew))Do(action);
++                        Do(new ConfirmCrewAlloc());if(s.Pending.Kind==PendingKind.YesNo)Yes();
++                    }
++                    if(s.Pending.Screen==ScreenId.TavernMenu)Do(new SelectTavernMenu(4));
++                }
++                FillCrew();
++                if(ships.Sum(h=>h.SailorCount)<250)FillCrew();
++                Console.WriteLine($"NW READY t{w.WorldTick} cash{gold.TreasuryGold} fatigue{fleet.Fatigue} actual="+string.Join("/",ships.Select(h=>h.SailorCount)));
++                Need(fleet.Fatigue<=35,"no unneeded idle rest");
++                int stRoom=Array.IndexOf(ships[0].RoomTypes.ToArray(),(byte)19);
++                Need(stRoom>=0,"role2 available");Do(new OpenDeck());
++                if(s.Screen.Panel is DeckPanel {Personnel:false})Do(new DeckOp(DeckOpKind.ToggleMode));
++                Do(new DeckOp(DeckOpKind.Slot,stRoom));
++                int shiftFrom=-1;
++                if(s.Screen.Panel is RecommendPanel staff){
++                    Console.WriteLine("NW STAFF "+string.Join("|",staff.Candidates.Select(q=>$"{q.PersonId}/{q.Value}/{q.Assigned}")));
++                    int i=Enumerable.Range(0,staff.Candidates.Count).Where(n=>staff.Candidates[n].PersonId!=w.ProtagonistId).OrderByDescending(n=>staff.Candidates[n].Value).First();
++                    if(!staff.Candidates[i].Assigned)Do(new PanelOp(PanelOpKind.Pick,i));
++                    else{
++                        shiftFrom=Array.IndexOf(w.FlagshipCabinPersonIds.ToArray(),(byte)staff.Candidates[i].PersonId);
++                        Do(new PanelOp(PanelOpKind.Cancel));Need(shiftFrom>=0,"move role");
++                        Do(new DeckOp(DeckOpKind.Slot,shiftFrom));Do(new DeckOp(DeckOpKind.Slot,stRoom));
++                    }
++                }
++                Do(new DeckOp(DeckOpKind.Leave));
++                AtlanticSurvey();
++                Need(schemesNorth.PlanMenu(65).Contains(8)&&schemesNorth.PlanTowns(18,65).Contains(62),"real 8+62");
++                Do(new EnterFacility(4));Console.WriteLine($"NW PUBLIC t{w.WorldTick} p{fleet.CurrentTownId} staff{schemesNorth.Scheming()} "+string.Join("|",s.Pending.MenuOptions!.Select(o=>$"{o.Index}:{o.Text}")));
++                if(!s.Pending.MenuOptions!.Any(i=>i.Enabled&&i.Index==3)){
++                    Do(new SelectTavernMenu(4));Hop(61,Harbor(61),new[]{(9320,7816),(10232,7544),(10840,7400),(10856,7416)},maneuver:true,radius:6);
++                    AtlanticSurvey();Do(new EnterFacility(4));Console.WriteLine($"NW PUBLIC t{w.WorldTick} p{fleet.CurrentTownId} staff{schemesNorth.Scheming()} "+string.Join("|",s.Pending.MenuOptions!.Select(o=>$"{o.Index}:{o.Text}")));
++                }
++                Need(s.Pending.MenuOptions!.Any(i=>i.Enabled&&i.Index==3),"no real tavern plan");
++                Do(new SelectTavernMenu(3));
++                Need(s.Pending.Screen==ScreenId.PlanMenu&&s.Pending.MenuOptions!.Any(i=>i.Index==8&&i.Enabled),"real public 8");
++                Do(new ChooseMenuItem(8));
++                void PickPlan(int id){
++                    var opts=((SelectListPanel)s.Screen.Panel!).Ids;
++                    Need(opts.Contains(id),"actual plan list");Do(new ChooseMenuItem(Array.IndexOf(opts.ToArray(),id)));
++                }
++                PickPlan(18);PickPlan(62);
++                Console.WriteLine($"NW ONE t{w.WorldTick} {s.Pending.MsgId} {s.Pending.Text}");Yes();
++                if(s.Pending.Screen==ScreenId.PlanMenu)Do(new ChooseMenuItem(10));
++                if(s.Pending.Screen==ScreenId.TavernMenu)Do(new SelectTavernMenu(4));
++                Need(s.Pending.Screen==ScreenId.TownSceneView&&gold.DiplomaticStates[19]==0,"neutral #19");
++                if(shiftFrom>=0){
++                    Do(new OpenDeck());if(s.Screen.Panel is DeckPanel {Personnel:false})Do(new DeckOp(DeckOpKind.ToggleMode));
++                    Do(new DeckOp(DeckOpKind.Slot,stRoom));Do(new DeckOp(DeckOpKind.Slot,shiftFrom));
++                    Do(new DeckOp(DeckOpKind.Leave));
++                }
++                Console.WriteLine($"NW ONE start t{w.WorldTick} cash{gold.TreasuryGold} #21pos{Array.IndexOf(w.FlagshipCabinPersonIds.ToArray(),(byte)21)}");
++                Hop(62,Harbor(62),fleet.CurrentTownId==61?new[]{(10872,7400),(10888,7384),(11224,7432),(11800,7736),(11688,7976),(11976,8088),(12280,7992),(12296,7976)}:new[]{(9320,7816),(10184,7560),(10616,7640),(11224,8056),(12088,8072),(12280,7992),(12296,7976)},maneuver:true,radius:6);
++                Console.WriteLine($"NW ONE end t{w.WorldTick} #62 open{openPoints(62)} text="+string.Join("|",s.DialogLog.TakeLast(10).Select(i=>i.Text)));
++                if(openPoints(62)>0&&Share(62)==0)Contract(62);
++                AtlanticSurvey();
++                Console.WriteLine($"NW SETTLE active={w.SchemeSlots.Any(x=>x.ForceA==w.PlayerForceId&&x.Kind==8&&x.ForceB==18)} result="+string.Join("|",s.DialogLog.TakeLast(90).Select(x=>x.Text).Where(y=>y.Contains("壞話")||y.Contains("聖多明尼")||y.Contains("佔有率")||y.Contains("瑪爾德納德")||y.Contains("相信"))));
++                void PublicBar(){
++                    Need(w.FlagshipCabinPersonIds[7]==21,"Charlie back");
++                    Do(new OpenDeck());if(s.Screen.Panel is DeckPanel {Personnel:false})Do(new DeckOp(DeckOpKind.ToggleMode));
++                    Do(new DeckOp(DeckOpKind.Slot,7));Do(new DeckOp(DeckOpKind.Slot,stRoom));Do(new DeckOp(DeckOpKind.Leave));
++                    Do(new EnterFacility(4));Console.WriteLine($"NW PUBLIC t{w.WorldTick} p{fleet.CurrentTownId} staff{schemesNorth.Scheming()} "+string.Join("|",s.Pending.MenuOptions!.Select(o=>$"{o.Index}:{o.Text}")));
++                    if(fleet.CurrentTownId==62&&s.Pending.MenuOptions!.Any(x=>x.Index==3&&x.Enabled)&&!w.SchemeSlots.Any(x=>x.ForceA==w.PlayerForceId&&x.Kind==8&&x.ForceB==18)){
++                        Do(new SelectTavernMenu(3));Need(s.Pending.MenuOptions!.Any(x=>x.Index==8&&x.Enabled),"public #63");
++                        Do(new ChooseMenuItem(8));PickPlan(18);PickPlan(63);
++                        Console.WriteLine($"NW TWO t{w.WorldTick} {s.Pending.MsgId} {s.Pending.Text}");Yes();
++                        if(s.Pending.Screen==ScreenId.PlanMenu)Do(new ChooseMenuItem(10));
++                    }
++                    Do(new SelectTavernMenu(4));
++                    Do(new OpenDeck());if(s.Screen.Panel is DeckPanel {Personnel:false})Do(new DeckOp(DeckOpKind.ToggleMode));
++                    Do(new DeckOp(DeckOpKind.Slot,stRoom));Do(new DeckOp(DeckOpKind.Slot,7));Do(new DeckOp(DeckOpKind.Leave));
++                }
++                PublicBar();
++                if(Share(62)==0&&w.SchemeSlots.Any(x=>x.ForceA==w.PlayerForceId&&x.Kind==8&&x.ForceB==18)){
++                    Hop(64,Harbor(64),new[]{(12280,7992),(12024,8072),(11496,8040),(11480,8024)},maneuver:true,radius:6);
++                    AtlanticSurvey();
++                    if(openPoints(64)>0&&Share(64)==0)Contract(64);
++                    Hop(63,Harbor(63),new[]{(11496,8040),(12360,8072),(12552,7912),(12648,7912),(12664,7928)},maneuver:true,radius:6);
++                    Console.WriteLine($"NW TWO actual t{w.WorldTick} open{openPoints(63)} active={w.SchemeSlots.Any(x=>x.ForceA==w.PlayerForceId&&x.Kind==8&&x.ForceB==18)} result="+string.Join("|",s.DialogLog.TakeLast(100).Select(x=>x.Text).Where(y=>y.Contains("壞話")||y.Contains("聖約翰")||y.Contains("佔有率")||y.Contains("瑪爾德納德")||y.Contains("相信"))));
++                    if(openPoints(63)>0&&Share(63)==0)Contract(63);
++                    AtlanticSurvey();
++                }
++            }
++        }
+     }
+ }
+ 
+@@ -3157,6 +3286,10 @@
+ if(n%150==0)Console.WriteLine($"t{w.WorldTick} pos{o.FleetX},{o.FleetY} idx{idx} gold{gold.TreasuryGold}");
+         if(w.WorldTick>=100317&&n%100==0)Console.WriteLine($"NWPROBE t{w.WorldTick} id{id} idx{idx} xy{o.FleetX}/{o.FleetY} heading{o.Heading} want{heading} wind{o.WindAngle}/{o.WindSpeed} sail{sail} trim{trim} water{ships.Min(h=>h.Water)} fatigue{fleet.Fatigue}");
+         Do(new SailStep(1,Heading:heading));
++        if(w.WorldTick>=111750&&w.WorldTick<=114500&&(id==62||id==63||id==64)){
++            int vacant=100-w.Towns[id==62?62:63].ForceShares.Where(z=>z.ForceId!=26).Sum(z=>(int)z.SharePercent);
++            if(vacant>0||n%48==0)Console.WriteLine($"NW TRACE t{w.WorldTick} open{vacant} active={w.SchemeSlots.Any(x=>x.ForceA==w.PlayerForceId&&x.Kind==8&&x.ForceB==18)}");
++        }
+         if(w.WorldTick>100000&&s.Pending.Screen==ScreenId.NavalBattleView&&s.Screen.NavalBattle!=null){
+             var others=s.Screen.NavalBattle!.Ships.Where(x=>x.FleetId!=w.PlayerFleetId).Select(x=>(int)x.FleetId).Distinct().Where(j=>j<w.Fleets.Length).Select(j=>$"ship{j}/C{w.Fleets[j].CommanderPersonId}/flags{w.Fleets[j].NavigationFlags}");
+             if(n%30==0||n<4)Console.WriteLine($"NW ENCOUNTER t{w.WorldTick} xy{fleet.PosX}/{fleet.PosY} phase{s.Pending.Screen} "+string.Join("|",others));
