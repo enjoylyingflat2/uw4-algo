@@ -1,0 +1,111 @@
+# a_steps：照帶子按的操作表（由 duet/tools/mkpkg.py 從正式帶產生）
+
+每一段：步號範圍、遊戲日、這段要做的事、這段按了什麼。航行段的「轉向」是每刻按左右舵的次數，
+「前進刻數」是讓船往前走的刻數；實際每一步的舵角與刻數照帶子原樣按。
+
+- 步 1–90，第 0–0 天：目標：開局。AdvanceDialog×45、翻對話×42、ChooseMenuItem×3
+- 步 91–1470，第 0–69 天：跑商存錢到 60,000（買算盤前）。TurnSail×603、SailStep×188、翻對話×175、AdvanceDialog×52、EnterFacility×44、回答是／否×41、ChooseMenuItem×39、BuySpecialty×35（前進 1842 刻）
+- 步 1471–1714，第 69–85 天：大阪公會買算盤 #112。TurnSail×136、SailStep×65、翻對話×11、回答是／否×5、AdvanceDialog×4、EnterFacility×3、SelectTradeMenu×2、MoveCargoToSell×2（前進 725 刻）
+- 步 1715–1732，第 85–85 天：#13 裝上算盤。PanelOp×6、DeckOp×4、OpenDeck×1、回答是／否×1、CloseRouteMapTownInfo×1、CloseRouteMapFleetInfo×1、CloseRouteMapForceInfo×1、CloseRouteMap×1
+- 步 1733–6932，第 85–310 天：跑商存錢到 1,000,000。TurnSail×1553、BuySpecialty×880、MoveCargoToSell×855、SailStep×814、SelectShip×326、翻對話×236、回答是／否×129、EnterFacility×84（前進 7896 刻）
+- 步 6933–7395，第 310–335 天：跑商、投資到東亞第一。TurnSail×234、SailStep×82、翻對話×28、MoveCargoToSell×25、BuySpecialty×25、SelectTradeMenu×13、AdvanceDialog×13、CommercialInvest×9（前進 716 刻）
+- 步 7396–7430，第 335–335 天：E108 杭州公會拿 #186。AdvanceDialog×14、翻對話×13、EnterFacility×1、CloseRouteMapTownInfo×1、CloseRouteMapFleetInfo×1、CloseRouteMapForceInfo×1、CloseRouteMap×1、DeckOp×1
+- 步 7431–10901，第 335–514 天：熱那亞公會買禮物 #136。TurnSail×2116、SailStep×851、翻對話×210、AdvanceDialog×164、回答是／否×34、MoveCargoToSell×25、EnterFacility×18、SelectPierMenu×16（前進 8546 刻）
+- 步 10902–11182，第 514–530 天：亞力山卓酒館認識內莉。TurnSail×176、SailStep×73、翻對話×12、AdvanceDialog×4、回答是／否×3、EnterFacility×2、SelectTavernMenu×2、SelectPierMenu×1（前進 787 刻）
+- 步 11183–11206，第 530–530 天：亞力山卓酒館送內莉 #136。翻對話×11、SelectTavernMenu×2、回答是／否×2、EnterFacility×1、CloseRouteMapTownInfo×1、CloseRouteMapFleetInfo×1、CloseRouteMapForceInfo×1、CloseRouteMap×1
+- 步 11207–11223，第 530–530 天：亞力山卓酒館 E221（開遺跡）。AdvanceDialog×5、翻對話×4、EnterFacility×1、CloseRouteMapTownInfo×1、CloseRouteMapFleetInfo×1、CloseRouteMapForceInfo×1、CloseRouteMap×1、DeckOp×1
+- 步 11224–16149，第 530–769 天：地中海第一、勢力 1000。TurnSail×2541、SailStep×1054、翻對話×351、AdvanceDialog×210、ChooseMenuItem×88、SelectShip×83、BuySpecialty×75、EnterFacility×68（前進 8510 刻）
+- 步 16150–16340，第 769–779 天：亞力山卓遺跡 E120 #175。SailStep×53、TurnSail×47、MoveCargoToSell×25、BuySpecialty×25、翻對話×9、SelectShip×9、AdvanceDialog×5、EnterFacility×3（前進 417 刻）
+- 步 16341–16359，第 779–779 天：地中海公會 E121。AdvanceDialog×6、翻對話×5、EnterFacility×1、CloseRouteMapTownInfo×1、CloseRouteMapFleetInfo×1、CloseRouteMapForceInfo×1、CloseRouteMap×1、DeckOp×1
+- 步 16360–16372，第 779–779 天：地中海酒館 E268。翻對話×2、AdvanceDialog×2、EnterFacility×1、SelectTavernMenu×1、CloseRouteMapTownInfo×1、CloseRouteMapFleetInfo×1、CloseRouteMapForceInfo×1、CloseRouteMap×1
+- 步 16373–16634，第 779–789 天：伊斯坦堡公會 E269。TurnSail×135、SailStep×43、MoveCargoToSell×25、翻對話×20、AdvanceDialog×17、SelectShip×4、EnterFacility×3、回答是／否×3（前進 457 刻）
+- 步 16635–18159，第 789–829 天：休達 E92（30 天內來回）。TurnSail×822、SailStep×472、翻對話×75、AdvanceDialog×48、回答是／否×19、AdjustCrewAlloc×16、EnterFacility×9、SelectShipyardMenu×7（前進 1442 刻）
+- 步 18160–18377，第 829–841 天：回伊斯坦堡 E93 開城門。TurnSail×110、SailStep×79、翻對話×8、回答是／否×5、AdjustCrewAlloc×5、EnterFacility×2、SelectTavernMenu×2、AdvanceDialog×2（前進 541 刻）
+- 步 18378–18864，第 841–860 天：休達 E92（30 天內來回）。TurnSail×338、SailStep×129、翻對話×7、回答是／否×4、AdvanceDialog×4、EnterFacility×2、SelectShipyardMenu×1、SelectPierMenu×1（前進 891 刻）
+- 步 18865–19092，第 860–872 天：回伊斯坦堡 E93 開城門。SailStep×104、TurnSail×96、翻對話×12、AdvanceDialog×9、回答是／否×4、EnterFacility×1、SelectPierMenu×1、SelectDepartMenu×1（前進 570 刻）
+- 步 19093–19602，第 872–882 天：雅典公會買地圖 #164。TurnSail×299、SailStep×103、翻對話×43、AdvanceDialog×33、SelectShip×5、回答是／否×4、EnterFacility×3、BuySpecialty×3（前進 415 刻）
+- 步 19603–20055，第 882–896 天：伊斯坦堡城門 E267、遺跡 8、E91 #182。TurnSail×202、SailStep×117、翻對話×37、AdvanceDialog×30、BuySpecialty×23、SelectShip×9、回答是／否×7、EnterFacility×5（前進 514 刻）
+- 步 20056–20080，第 896–896 天：地中海碼頭 E122 合成 #156。AdvanceDialog×9、翻對話×8、EnterFacility×1、CloseRouteMapTownInfo×1、CloseRouteMapFleetInfo×1、CloseRouteMapForceInfo×1、CloseRouteMap×1、DeckOp×1
+- 步 20081–20355，第 896–905 天：海上探索地中海霸者之證 #149。TurnSail×133、SailStep×81、MoveCargoToSell×23、翻對話×11、SelectShip×5、回答是／否×5、AdvanceDialog×4、EnterFacility×3（前進 406 刻）
+- 步 20356–23796，第 905–1060 天：京城公會買黑琉璃碗 #142。TurnSail×2149、SailStep×1057、翻對話×72、回答是／否×33、AdvanceDialog×23、BuySpecialty×23、EnterFacility×17、SelectShip×13（前進 7311 刻）
+- 步 23797–24513，第 1060–1080 天：E141 南洋廣場。TurnSail×400、SailStep×99、翻對話×84、AdvanceDialog×80、MoveCargoToSell×23、EnterFacility×4、SelectShip×4、回答是／否×3（前進 897 刻）
+- 步 24514–25434，第 1080–1111 天：卡利亥特公會買遺跡地圖 #171。TurnSail×681、SailStep×190、翻對話×17、回答是／否×7、EnterFacility×4、AdvanceDialog×4、SelectPierMenu×3、SelectDepartMenu×3（前進 1514 刻）
+- 步 25435–25490，第 1111–1111 天：卡利亥特酒館認識委奈治爾。翻對話×25、AdvanceDialog×19、EnterFacility×2、SelectTavernMenu×2、回答是／否×1、CloseRouteMapTownInfo×1、CloseRouteMapFleetInfo×1、CloseRouteMapForceInfo×1
+- 步 25491–25526，第 1111–1111 天：卡利亥特酒館送黑琉璃碗。翻對話×17、AdvanceDialog×7、SelectTavernMenu×2、回答是／否×2、EnterFacility×1、CloseRouteMapTownInfo×1、CloseRouteMapFleetInfo×1、CloseRouteMapForceInfo×1
+- 步 25527–26819，第 1111–1155 天：大阪酒館認識櫻子。TurnSail×906、SailStep×319、翻對話×21、回答是／否×11、EnterFacility×7、SelectPierMenu×5、SelectDepartMenu×5、SelectShip×4（前進 2127 刻）
+- 步 26820–26912，第 1155–1155 天：E278 大阪酒館。AdvanceDialog×43、翻對話×42、EnterFacility×1、CloseRouteMapTownInfo×1、CloseRouteMapFleetInfo×1、CloseRouteMapForceInfo×1、CloseRouteMap×1、DeckOp×1
+- 步 26913–27149，第 1155–1164 天：E279 澳門酒館。TurnSail×112、SailStep×64、翻對話×20、AdvanceDialog×15、EnterFacility×4、回答是／否×4、SelectShip×4、SelectPierMenu×2（前進 376 刻）
+- 步 27150–27230，第 1164–1164 天：E280 澳門碼頭。AdvanceDialog×37、翻對話×36、EnterFacility×1、CloseRouteMapTownInfo×1、CloseRouteMapFleetInfo×1、CloseRouteMapForceInfo×1、CloseRouteMap×1、DeckOp×1
+- 步 27231–27305，第 1164–1164 天：E281 澳門總督府。AdvanceDialog×34、翻對話×33、EnterFacility×1、CloseRouteMapTownInfo×1、CloseRouteMapFleetInfo×1、CloseRouteMapForceInfo×1、CloseRouteMap×1、DeckOp×1
+- 步 27306–27546，第 1164–1177 天：E282 大阪酒館。TurnSail×139、SailStep×64、翻對話×13、AdvanceDialog×12、EnterFacility×2、回答是／否×2、SelectPierMenu×1、SelectDepartMenu×1（前進 601 刻）
+- 步 27547–27632，第 1177–1177 天：E277 大阪城門、遺跡 18、E96。AdvanceDialog×39、翻對話×38、EnterFacility×1、ChooseMenuItem×1、CloseRouteMapTownInfo×1、CloseRouteMapFleetInfo×1、CloseRouteMapForceInfo×1、CloseRouteMap×1
+- 步 27633–27749，第 1177–1188 天：大阪改物資艙（去科爾夫）。RemodelAction×54、翻對話×17、SelectShipyardMenu×10、SelectShipSlot×10、AdvanceDialog×8、EnterFacility×5、ConfirmRemodel×5、回答是／否×1
+- 步 27750–28259，第 1188–1202 天：北海道補給（去）。TurnSail×365、SailStep×110、翻對話×15、AdvanceDialog×13、回答是／否×2、ChooseMenuItem×2、EnterFacility×1、SelectPierMenu×1（前進 692 刻）
+- 步 28260–28843，第 1202–1220 天：科爾夫 E305 拿 #179。TurnSail×435、SailStep×125、翻對話×10、AdvanceDialog×10、ChooseMenuItem×3、回答是／否×1（前進 867 刻）
+- 步 28844–28969，第 1220–1229 天：北海道補給（回）。SailStep×65、TurnSail×54、ChooseMenuItem×2、翻對話×2、AdvanceDialog×2、回答是／否×1（前進 413 刻）
+- 步 28970–29290，第 1229–1245 天：恢復貨艙。TurnSail×168、SailStep×76、RemodelAction×18、翻對話×15、SelectShipyardMenu×10、SelectShipSlot×10、AdvanceDialog×6、EnterFacility×5（前進 293 刻）
+- 步 29291–29319，第 1245–1245 天：E109 東亞碼頭合成竹地圖 #160。AdvanceDialog×11、翻對話×10、EnterFacility×1、CloseRouteMapTownInfo×1、CloseRouteMapFleetInfo×1、CloseRouteMapForceInfo×1、CloseRouteMap×1、DeckOp×1
+- 步 29320–29679，第 1245–1256 天：海上探索東亞霸者之證 #153。TurnSail×240、SailStep×99、翻對話×7、AdvanceDialog×4、回答是／否×3、EnterFacility×2、SelectPierMenu×2、SelectDepartMenu×2（前進 540 刻）
+- 步 29680–36326，第 1256–1425 天：跑商存錢到 1,000,000（印度洋第一前）。TurnSail×3425、SailStep×1351、BuySpecialty×400、MoveCargoToSell×375、RemodelAction×354、翻對話×189、SelectShip×152、回答是／否×74（前進 5678 刻）
+- 步 36327–49220，第 1425–1915 天：印度洋第一（投資小港）。TurnSail×7281、SailStep×2627、MoveCargoToSell×562、BuySpecialty×562、翻對話×529、SelectShip×245、AdvanceDialog×225、SelectTradeMenu×134（前進 17497 刻）
+- 步 49221–50069，第 1915–1948 天：卡利亥特酒館拿不枯萎的蓮葉 #177。TurnSail×544、SailStep×214、MoveCargoToSell×25、翻對話×23、AdvanceDialog×16、回答是／否×5、EnterFacility×4、SelectShip×4（前進 1486 刻）
+- 步 50070–90225，第 1948–3204 天：非洲：滅埃斯皮諾沙（擠股＋壞話）。TurnSail×25167、SailStep×7580、翻對話×1742、BuySpecialty×860、MoveCargoToSell×835、AdvanceDialog×645、SelectShip×435、回答是／否×415（前進 44956 刻）
+- 步 90226–90907，第 3204–3218 天：索法拉 E49 拿石板下半部 #183。TurnSail×461、SailStep×70、翻對話×43、AdvanceDialog×36、MoveCargoToSell×25、BuySpecialty×25、SelectShip×9、回答是／否×3（前進 633 刻）
+- 步 90908–94308，第 3218–3325 天：買聖喬治交件貨：甲冑 5、洋槍 5（塞維亞）、大砲 2（倫敦）。TurnSail×2175、SailStep×521、翻對話×248、AdvanceDialog×166、MoveCargoToSell×50、BuySpecialty×37、回答是／否×35、SelectShip×31（前進 4396 刻）
+- 步 94309–95075，第 3325–3354 天：聖喬治公會交件 E290–E293。TurnSail×481、SailStep×182、翻對話×43、AdvanceDialog×34、回答是／否×7、EnterFacility×7、SelectPierMenu×3、SelectDepartMenu×3（前進 1408 刻）
+- 步 95076–96197，第 3354–3392 天：聖喬治公會買撒哈拉地圖 #165。TurnSail×716、SailStep×175、翻對話×44、BuySpecialty×25、SelectShip×17、SelectGuildMenu×16、EnterFacility×15、回答是／否×13（前進 1712 刻）
+- 步 96198–96297，第 3392–3392 天：聖喬治城門 E288→E99 拿石板上半部 #176。AdvanceDialog×46、翻對話×45、EnterFacility×1、ChooseMenuItem×1、CloseRouteMapTownInfo×1、CloseRouteMapFleetInfo×1、CloseRouteMapForceInfo×1、CloseRouteMap×1
+- 步 96298–96322，第 3392–3392 天：非洲碼頭 E119 合成 #157。AdvanceDialog×9、翻對話×8、EnterFacility×1、CloseRouteMapTownInfo×1、CloseRouteMapFleetInfo×1、CloseRouteMapForceInfo×1、CloseRouteMap×1、DeckOp×1
+- 步 96323–98032，第 3392–3453 天：海上探索非洲霸者之證 #150。TurnSail×1248、SailStep×262、MoveCargoToSell×49、BuySpecialty×49、翻對話×27、SelectShip×22、回答是／否×11、AdvanceDialog×9（前進 2833 刻）
+- 步 98033–106998，第 3453–3685 天：阿姆斯特丹公會買 #128、#162。TurnSail×6055、SailStep×1440、翻對話×361、SelectGuildMenu×240、EnterFacility×163、MoveCargoToSell×75、SelectShip×66、回答是／否×65（前進 11041 刻）
+- 步 106999–107122，第 3685–3688 天：倫敦酒館認識瑪麗。TurnSail×41、翻對話×31、AdvanceDialog×21、SailStep×15、回答是／否×3、EnterFacility×2、SelectTavernMenu×2、SelectPierMenu×1（前進 109 刻）
+- 步 107123–107146，第 3688–3688 天：倫敦酒館送瑪麗 #128。翻對話×11、SelectTavernMenu×2、回答是／否×2、EnterFacility×1、CloseRouteMapTownInfo×1、CloseRouteMapFleetInfo×1、CloseRouteMapForceInfo×1、CloseRouteMap×1
+- 步 107147–114308，第 3688–3989 天：北海：滅克利福德（擠股＋壞話）。TurnSail×2574、SailStep×833、翻對話×702、AdvanceDialog×482、SelectInnMenu×368、回答是／否×241、EnterFacility×233、CloseRouteMapTownInfo×197（前進 3477 刻）
+- 步 114309–114444，第 3989–3992 天：倫敦公會 E257 借萊姆的滴汁。TurnSail×86、SailStep×20、翻對話×9、AdvanceDialog×8、EnterFacility×2、回答是／否×2、SelectPierMenu×1、SelectDepartMenu×1（前進 147 刻）
+- 步 114445–115177，第 3992–4023 天：海上探索萊姆的滴汁 #21。TurnSail×411、SailStep×172、翻對話×37、BuySpecialty×25、MoveCargoToSell×25、SelectShip×13、回答是／否×13、AdvanceDialog×13（前進 1378 刻）
+- 步 115178–117219，第 4023–4080 天：倫敦公會 E258 交萊姆的滴汁。TurnSail×1659、SailStep×315、翻對話×22、回答是／否×9、AdvanceDialog×9、EnterFacility×6、SelectPierMenu×4、SelectDepartMenu×4（前進 2767 刻）
+- 步 117220–118934，第 4080–4110 天：阿姆斯特丹酒館 E125 #181。TurnSail×1178、SailStep×193、BuySpecialty×75、翻對話×73、MoveCargoToSell×50、AdvanceDialog×49、SelectShip×31、回答是／否×14（前進 1278 刻）
+- 步 118935–119361，第 4110–4119 天：倫敦公會 E261（交藥滿 30 天）。TurnSail×255、SailStep×63、MoveCargoToSell×25、BuySpecialty×25、翻對話×16、AdvanceDialog×12、SelectShip×9、回答是／否×4（前進 411 刻）
+- 步 119362–119489，第 4119–4123 天：倫敦城門 E255→E90 #174。AdvanceDialog×60、翻對話×59、EnterFacility×1、ChooseMenuItem×1、CloseRouteMapTownInfo×1、CloseRouteMapFleetInfo×1、CloseRouteMapForceInfo×1、CloseRouteMap×1
+- 步 119490–119510，第 4123–4123 天：北海碼頭 E126 合成 #155。AdvanceDialog×7、翻對話×6、EnterFacility×1、CloseRouteMapTownInfo×1、CloseRouteMapFleetInfo×1、CloseRouteMapForceInfo×1、CloseRouteMap×1、DeckOp×1
+- 步 119511–119888，第 4123–4137 天：海上探索北海霸者之證 #148。TurnSail×241、SailStep×71、MoveCargoToSell×25、翻對話×14、AdvanceDialog×7、回答是／否×5、SelectShip×4、EnterFacility×3（前進 606 刻）
+- 步 119889–121444，第 4137–4200 天：哈瓦那進港，查理加入 E63。TurnSail×977、SailStep×288、翻對話×132、AdvanceDialog×123、回答是／否×13、SelectInnMenu×7、AdjustCrewAlloc×5、EnterFacility×3（前進 2719 刻）
+- 步 121445–140610，第 4200–4765 天：新大陸：滅埃斯康特（擠股＋壞話）。TurnSail×11645、SailStep×3239、翻對話×961、AdvanceDialog×514、BuySpecialty×278、MoveCargoToSell×253、回答是／否×247、EnterFacility×219（前進 16766 刻）
+- 步 140611–140801，第 4765–4767 天：哈瓦那公會 E298 接幽靈船。TurnSail×98、翻對話×36、AdvanceDialog×25、SailStep×12、EnterFacility×3、回答是／否×2、CloseRouteMapTownInfo×2、CloseRouteMapFleetInfo×2（前進 51 刻）
+- 步 140802–142921，第 4767–4841 天：船廠改裝砲艙（打幽靈船）。TurnSail×1390、SailStep×313、MoveCargoToSell×100、BuySpecialty×75、翻對話×44、SelectShip×31、RemodelAction×30、DeckOp×20（前進 2852 刻）
+- 步 142922–146916，第 4841–4962 天：加勒比海進港遇幽靈船 E29。TurnSail×2487、SailStep×1175、翻對話×151、AdvanceDialog×50、回答是／否×45、SelectShip×17、EnterFacility×12、BuySpecialty×10（前進 4496 刻）
+- 步 146917–147986，第 4962–4990 天：哈瓦那公會 E299。TurnSail×795、SailStep×132、翻對話×51、AdvanceDialog×33、回答是／否×11、BuySpecialty×10、SelectShip×9、EnterFacility×5（前進 1161 刻）
+- 步 147987–148425，第 4990–5003 天：委拉克路斯公會買 #172。TurnSail×306、SailStep×49、翻對話×19、MoveCargoToSell×10、BuySpecialty×10、SelectShip×9、AdvanceDialog×9、EnterFacility×4（前進 591 刻）
+- 步 148426–148556，第 5003–5009 天：哈瓦那城門 E296、遺跡 19。翻對話×28、AdvanceDialog×23、SailStep×17、TurnSail×16、MoveCargoToSell×10、BuySpecialty×10、SelectShip×9、EnterFacility×3（前進 197 刻）
+- 步 148557–149113，第 5009–5021 天：委拉克路斯總督府 E127。TurnSail×423、SailStep×58、翻對話×16、MoveCargoToSell×10、BuySpecialty×10、AdvanceDialog×10、SelectShip×9、EnterFacility×3（前進 524 刻）
+- 步 149114–149233，第 5021–5032 天：改物資艙（繞南美去喀勞）。RemodelAction×32、翻對話×25、MoveCargoToSell×10、SelectShipyardMenu×10、SelectShipSlot×10、AdvanceDialog×7、EnterFacility×6、ConfirmRemodel×5
+- 步 149234–150829，第 5032–5081 天：補給村里約熱內盧（去喀勞）。TurnSail×1179、SailStep×249、翻對話×41、SelectShip×31、BuySpecialty×15、MoveCargoToSell×15、回答是／否×14、AdvanceDialog×10（前進 2145 刻）
+- 步 150830–151459，第 5081–5099 天：補給村蒙特維多（去喀勞）。TurnSail×502、SailStep×109、翻對話×7、AdvanceDialog×6、ChooseMenuItem×4、回答是／否×2（前進 884 刻）
+- 步 151460–151863，第 5099–5115 天：補給村法耳巴拉索（去喀勞）。TurnSail×286、SailStep×101、翻對話×7、AdvanceDialog×6、ChooseMenuItem×3、回答是／否×1（前進 745 刻）
+- 步 151864–152091，第 5115–5123 天：補給村喀勞 E301 拿 #187。TurnSail×118、SailStep×44、翻對話×33、AdvanceDialog×30、ChooseMenuItem×2、回答是／否×1（前進 414 刻）
+- 步 152092–153147，第 5123–5151 天：補給村法耳巴拉索（回）。TurnSail×895、SailStep×140、翻對話×8、AdvanceDialog×6、ChooseMenuItem×5、回答是／否×2（前進 1350 刻）
+- 步 153148–154363，第 5151–5192 天：補給村蒙特維多（回）。TurnSail×1005、SailStep×197、翻對話×8、AdvanceDialog×3、ChooseMenuItem×2、回答是／否×1（前進 1933 刻）
+- 步 154364–154599，第 5192–5203 天：補給村里約熱內盧（回）。TurnSail×164、SailStep×60、翻對話×4、AdvanceDialog×4、ChooseMenuItem×3、回答是／否×1（前進 539 刻）
+- 步 154600–154979，第 5203–5219 天：恢復貨艙（喀勞回來）。TurnSail×209、RemodelAction×55、SailStep×50、翻對話×19、SelectShipSlot×11、SelectShipyardMenu×10、AdvanceDialog×6、EnterFacility×5（前進 317 刻）
+- 步 154980–155010，第 5219–5219 天：新大陸碼頭 E128 合成 #161。AdvanceDialog×12、翻對話×11、EnterFacility×1、CloseRouteMapTownInfo×1、CloseRouteMapFleetInfo×1、CloseRouteMapForceInfo×1、CloseRouteMap×1、DeckOp×1
+- 步 155011–156344，第 5219–5263 天：海上探索新大陸霸者之證 #154。TurnSail×964、SailStep×207、BuySpecialty×50、翻對話×27、MoveCargoToSell×25、SelectShip×18、回答是／否×9、AdvanceDialog×7（前進 1997 刻）
+- 步 156345–159762，第 5263–5372 天：巴斯拉造船廠 E274/E275。TurnSail×2476、SailStep×622、MoveCargoToSell×75、翻對話×70、BuySpecialty×50、AdvanceDialog×35、SelectShip×22、回答是／否×19（前進 5049 刻）
+- 步 159763–159812，第 5372–5372 天：巴斯拉公會 E276 拿 #184。AdvanceDialog×18、翻對話×16、EnterFacility×2、CloseRouteMapTownInfo×2、CloseRouteMapFleetInfo×2、CloseRouteMapForceInfo×2、CloseRouteMap×2、DeckOp×2
+- 步 159813–159878，第 5372–5372 天：巴斯拉酒館 E129 阿爾加入。AdvanceDialog×29、翻對話×28、EnterFacility×1、SelectTavernMenu×1、CloseRouteMapTownInfo×1、CloseRouteMapFleetInfo×1、CloseRouteMapForceInfo×1、CloseRouteMap×1
+- 步 159879–160443，第 5372–5384 天：印度洋旅館 E117 合成 #158。TurnSail×429、SailStep×96、翻對話×14、AdvanceDialog×13、EnterFacility×2、回答是／否×2、SelectPierMenu×1、SelectDepartMenu×1（前進 574 刻）
+- 步 160444–160915，第 5384–5393 天：海上探索印度洋霸者之證 #151。TurnSail×391、SailStep×61、翻對話×6、回答是／否×4、AdvanceDialog×3、EnterFacility×2、SelectPierMenu×2、SelectDepartMenu×2（前進 434 刻）
+- 步 160916–161441，第 5393–5409 天：卡利亥特廣場 E134 塞維加入。TurnSail×342、SailStep×69、AdvanceDialog×53、翻對話×52、回答是／否×1、EnterFacility×1、ChooseMenuItem×1、CloseRouteMapTownInfo×1（前進 749 刻）
+- 步 161442–224934，第 5409–6554 天：東南亞：滅庫恩（擠股＋壞話）。TurnSail×41756、SailStep×10836、翻對話×2308、SelectShip×1265、BuySpecialty×965、MoveCargoToSell×940、EnterFacility×744、回答是／否×701（前進 40538 刻）
+- 步 224935–225228，第 6554–6559 天：麻六甲公會 E263。TurnSail×138、SailStep×40、翻對話×32、MoveCargoToSell×25、AdvanceDialog×24、SelectShip×8、EnterFacility×5、回答是／否×5（前進 201 刻）
+- 步 225229–225357，第 6559–6573 天：船廠改裝砲艙（打鯊魚）。翻對話×28、RemodelAction×23、DeckOp×17、SelectShipyardMenu×10、SelectShipSlot×10、AdvanceDialog×7、EnterFacility×5、ConfirmRemodel×5
+- 步 225358–234643，第 6573–6708 天：印尼出港遇鯊魚，飼養拿 #4。TurnSail×6076、SailStep×1601、BuySpecialty×362、MoveCargoToSell×347、翻對話×255、SelectShip×222、回答是／否×84、AdvanceDialog×74（前進 5001 刻）
+- 步 234644–235882，第 6708–6736 天：交易所讓出鯊魚幼魚。TurnSail×712、SailStep×138、MoveCargoToSell×90、BuySpecialty×90、SelectShip×58、翻對話×53、回答是／否×21、EnterFacility×14（前進 1046 刻）
+- 步 235883–236392，第 6736–6748 天：麻六甲公會 E264/E265 交魚貨。TurnSail×372、SailStep×66、翻對話×23、AdvanceDialog×13、SelectShip×8、回答是／否×5、EnterFacility×5、SelectTradeMenu×4（前進 590 刻）
+- 步 236393–237179，第 6748–6761 天：雅加達公會買 #168。TurnSail×452、翻對話×96、SailStep×88、AdvanceDialog×84、BuySpecialty×15、MoveCargoToSell×14、SelectShip×9、EnterFacility×5（前進 578 刻）
+- 步 237180–237521，第 6761–6767 天：麻六甲城門 E266 拿 #178。TurnSail×142、SailStep×63、翻對話×37、AdvanceDialog×31、MoveCargoToSell×15、BuySpecialty×15、SelectShip×9、EnterFacility×4（前進 238 刻）
+- 步 237522–240613，第 6767–6809 天：關島 E300 拿 #185。TurnSail×1910、SailStep×999、翻對話×42、MoveCargoToSell×30、BuySpecialty×30、SelectShip×18、AdvanceDialog×18、回答是／否×12（前進 1841 刻）
+- 步 240614–241791，第 6809–6831 天：東南亞碼頭 E114 合成 #159。TurnSail×987、SailStep×157、AdvanceDialog×13、翻對話×12、回答是／否×1、EnterFacility×1、CloseRouteMapTownInfo×1、CloseRouteMapFleetInfo×1（前進 1058 刻）
+- 步 241792–242103，第 6831–6837 天：海上探索東南亞霸者之證 #152。TurnSail×235、SailStep×46、翻對話×13、AdvanceDialog×12、回答是／否×2、EnterFacility×1、SelectPierMenu×1、SelectDepartMenu×1（前進 265 刻）
+- 步 242104–242237，第 6837–6840 天：七證進港 E54。TurnSail×43、翻對話×32、AdvanceDialog×31、SailStep×27、回答是／否×1（前進 174 刻）
+- 步 242238–242456，第 6840–6843 天：杭州 E56 結局。TurnSail×97、翻對話×40、AdvanceDialog×35、SailStep×31、SelectShip×4、EnterFacility×2、SelectTradeMenu×2、回答是／否×2（前進 135 刻）
+- 步 242457–242532，第 6843–6843 天：結局，回到標題。AdvanceDialog×40、翻對話×36

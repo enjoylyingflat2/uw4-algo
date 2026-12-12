@@ -1,0 +1,38 @@
+action,purpose_id,purpose,first_op,last_op,count,op_ids
+SelectTavernMenu#1,P001,"跑商存錢到 1,000,000",1826,2249,2,1826 2249
+SelectTavernMenu#0,P002,亞力山卓酒館認識內莉,11166,11166,1,11166
+SelectTavernMenu#0,P003,亞力山卓酒館送內莉 #136,11185,11185,1,11185
+ConfirmShipName,P004,休達 E92（30 天內來回）,16641,16641,1,16641
+ConfirmDockShipSwap,P004,休達 E92（30 天內來回）,16651,16651,1,16651
+SelectTavernMenu#1,P004,休達 E92（30 天內來回）,16658,16658,1,16658
+OpenExplore,P005,海上探索地中海霸者之證 #149,20349,20349,1,20349
+SelectTavernMenu#0,P006,卡利亥特酒館認識委奈治爾,25474,25474,1,25474
+SelectTavernMenu#0,P007,卡利亥特酒館送黑琉璃碗,25493,25493,1,25493
+SelectTavernMenu#0,P008,大阪酒館認識櫻子,26804,26804,1,26804
+ChooseMenuItem#0@Menu/VillageMenu,P009,北海道補給（去）,28254,28254,1,28254
+ChooseMenuItem#1@Menu/VillageMenu,P010,科爾夫 E305 拿 #179,28835,28835,1,28835
+ChooseMenuItem#0@Menu/VillageMenu,P010,科爾夫 E305 拿 #179,28838,28838,1,28838
+ChooseMenuItem#0@Menu/VillageMenu,P011,北海道補給（回）,28964,28964,1,28964
+OpenExplore,P012,海上探索東亞霸者之證 #153,29673,29673,1,29673
+ChooseMenuItem#0@Menu/VillageMenu,P013,非洲：滅埃斯皮諾沙（擠股＋壞話）,68358,81660,2,68358 81660
+ChooseMenuItem#2@Menu/VillageMenu,P013,非洲：滅埃斯皮諾沙（擠股＋壞話）,68361,68361,1,68361
+OpenExplore,P014,海上探索非洲霸者之證 #150,98026,98026,1,98026
+SelectTavernMenu#0,P015,倫敦酒館認識瑪麗,107106,107106,1,107106
+SelectTavernMenu#0,P016,倫敦酒館送瑪麗 #128,107125,107125,1,107125
+SelectTavernMenu#3,P017,北海：滅克利福德（擠股＋壞話）,114285,114294,2,114285 114294
+OpenExplore,P018,海上探索萊姆的滴汁 #21,115171,115171,1,115171
+OpenExplore,P019,海上探索北海霸者之證 #148,119882,119882,1,119882
+ChooseMenuItem#0@Menu/VillageMenu,P020,補給村蒙特維多（去喀勞）,151454,151454,1,151454
+ChooseMenuItem#1@Menu/VillageMenu,P021,補給村法耳巴拉索（去喀勞）,151855,151855,1,151855
+ChooseMenuItem#0@Menu/VillageMenu,P021,補給村法耳巴拉索（去喀勞）,151858,151858,1,151858
+ChooseMenuItem#0@Menu/VillageMenu,P022,補給村喀勞 E301 拿 #187,152086,152086,1,152086
+ChooseMenuItem#0@Menu/VillageMenu,P023,補給村法耳巴拉索（回）,152250,153142,2,152250 153142
+ChooseMenuItem#1@Menu/VillageMenu,P023,補給村法耳巴拉索（回）,153139,153139,1,153139
+ChooseMenuItem#0@Menu/VillageMenu,P024,補給村蒙特維多（回）,154358,154358,1,154358
+ChooseMenuItem#1@Menu/VillageMenu,P025,補給村里約熱內盧（回）,154591,154591,1,154591
+ChooseMenuItem#0@Menu/VillageMenu,P025,補給村里約熱內盧（回）,154594,154594,1,154594
+OpenExplore,P026,海上探索新大陸霸者之證 #154,156338,156338,1,156338
+ChooseMenuItem#0@Menu/VillageMenu,P027,巴斯拉造船廠 E274/E275,158253,158253,1,158253
+OpenExplore,P028,海上探索印度洋霸者之證 #151,160909,160909,1,160909
+SelectTavernMenu#3,P029,東南亞：滅庫恩（擠股＋壞話）,172927,206523,9,172927 172940 176194 176207 179589 189000 203241 206484 206523
+OpenExplore,P030,海上探索東南亞霸者之證 #152,242079,242079,1,242079

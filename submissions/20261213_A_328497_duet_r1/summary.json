@@ -1,0 +1,46 @@
+{
+  "hero": 3,
+  "version": "A",
+  "days": 6843,
+  "tick": 328497,
+  "seed": 29,
+  "game_repo_commit": "e63c7e7437531c3182a439eb2e4a905b3454ca9c",
+  "rules_commit": "145c5c9",
+  "data_fingerprint": "8f495a4803c97ec0fa1136b9",
+  "tape": "run.tape.jsonl.gz",
+  "ops": 242532,
+  "dice_ops": 0,
+  "proofs": {
+    "148": {
+      "op": 119886,
+      "day": 4137
+    },
+    "149": {
+      "op": 20353,
+      "day": 905
+    },
+    "150": {
+      "op": 98030,
+      "day": 3453
+    },
+    "151": {
+      "op": 160913,
+      "day": 5393
+    },
+    "152": {
+      "op": 242083,
+      "day": 6837
+    },
+    "153": {
+      "op": 29677,
+      "day": 1256
+    },
+    "154": {
+      "op": 156342,
+      "day": 5263
+    }
+  },
+  "compute": "約 0.5 CPU 小時，雲端容器（4 核）：搜尋單局約 50 秒，錄正式帶 26 分鐘，重播驗收另計",
+  "author": "duet/huamei-a",
+  "label": "指定種子、AI 預先規劃"
+}
