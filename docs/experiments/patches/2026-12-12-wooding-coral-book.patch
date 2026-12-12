@@ -1,0 +1,160 @@
+--- a/checks/core-wooding-normal-triangle/Program.cs
++++ b/checks/core-wooding-normal-triangle/Program.cs
+@@ -2987,6 +2987,157 @@
+ Market14();HullLine("Sheath187");
+ foreach(var e17 in new[]{18,19})Console.WriteLine($"NW13 F{e17} capital{w.Forces[e17].CapitalTownId} cash{w.Forces[e17].TreasuryGold} west{w.Forces[e17].SeaAreaInfluence[6]} "+" ships "+string.Join("/",w.Fleets.Select((zz,ii)=>(zz,ii)).Where(z=>z.zz.CommanderPersonId<235&&w.Persons[z.zz.CommanderPersonId].ForceId==e17).Select(z=>$"{z.ii}:P{z.zz.CommanderPersonId} {z.zz.PosX},{z.zz.PosY} ships{z.zz.ShipInstanceIds.Count(ff=>ff!=208)} mode{z.zz.ActionOrderMode} target{z.zz.ActionTargetTownId}")));
+ foreach(int j in Enumerable.Range(61,11)){var tw=w.Towns[j];Console.WriteLine($"NW13 coast{j} d{tw.EconomyDev}/{tw.MilitaryDev} asset {tw.FacilityBitmask} shares "+string.Join("/",tw.ForceShares.Where(a=>a.SharePercent>0).Select(a=>$"{a.ForceId}:{a.SharePercent}")));}
++void Wake18(string tag){
++ Show13(tag); Console.WriteLine($"NW13 {tag} current membership "+string.Join(" ",new[]{61,62,63,64}.Select(a=>$"{a}:{Share(a)}+{Empty11(a)}"))+" cash"+gold.TreasuryGold+" msg "+string.Join("|",s.DialogLog.TakeLast(7).Select(z=>z.Text)));
++}
++void Refit18(int hull){
++ Do(new EnterFacility(2));if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==947)Yes();if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
++ Need(s.Pending.Screen==ScreenId.ShipyardMenu,"yard");Do(new SelectShipyardMenu(3));Do(new SelectShipSlot(hull));var frame18=ships[hull];
++ var rooms18=Enumerable.Range(0,frame18.RoomTypes.Length).Where(i=>frame18.RoomTypes[i]==8&&(hull!=0||w.FlagshipCabinPersonIds[i]==236)).Take(2).Concat(Enumerable.Range(0,frame18.RoomTypes.Length).Where(i=>frame18.RoomTypes[i]==9).Take(2)).ToArray();
++ foreach(int slot18 in rooms18){for(int n=0;n<8&&s.Screen.Remodel!.Rooms[slot18]!=10;n++)Do(new RemodelAction(slot18));Need(s.Screen.Remodel!.Rooms[slot18]==10,"paid true hold");}
++ var r18=s.Screen.Remodel!;Console.WriteLine($"NW13 fit hull{hull} t{w.WorldTick} {r18.Cost} days{r18.Days} cargo{r18.Rooms.Count(q=>q==10)} sup{r18.Rooms.Count(q=>q==9)}");
++ Need(r18.Cost<=0&&r18.Rooms.Count(q=>q==10)==5&&r18.Rooms.Count(q=>q==9)==5,"true cargo upgrade");
++ Do(new ConfirmRemodel());while(s.Pending.Kind==PendingKind.YesNo)Answer(s.Pending.MsgId!=99);
++ Do(new SelectShipSlot(-1));Do(new LeaveFacility());
++}
++Refit18(0);
++if(ships.Any(z=>z.Durability<z.MaxDurability)){Do(new EnterFacility(2));if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==947)Yes();if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);if(s.Pending.Screen==ScreenId.ShipyardMenu)Do(new LeaveFacility());}
++Market14();HullLine("First18");
++ int slot10=Enumerable.Range(0,ships[0].RoomTypes.Length).FirstOrDefault(j=>ships[0].RoomTypes[j]==19,-1);
++ Console.WriteLine($"NW13 staff slot{slot10} present {new Uw4.Core.Rules.CrewRules(rc0).FindFlagshipRolePerson(2)} F18={gold.DiplomaticStates[18]} old "+string.Join(",",w.FlagshipCabinPersonIds));Need(slot10>=0,"real staff slot");
++ Do(new OpenDeck());Do(new DeckOp(DeckOpKind.Slot,slot10));var staff10=(RecommendPanel)s.Screen.Panel!;
++ Console.WriteLine($"NW13 staff "+string.Join("|",staff10.Candidates.Select(q=>$"{q.PersonId}:{q.Value}")));
++ var first10=staff10.Candidates.Select((q,j)=>(q,j)).OrderByDescending(z=>z.q.Value).First();Need(first10.q.Value>=150,"actual public role150");
++ int old10=Array.IndexOf(w.FlagshipCabinPersonIds.ToArray(),(byte)first10.q.PersonId);
++ Do(new PanelOp(PanelOpKind.Pick,first10.j));Do(new DeckOp(DeckOpKind.Leave));
++ Do(new EnterFacility(4));Console.WriteLine($"NW13 live menu t{w.WorldTick} "+string.Join("/",s.Pending.MenuOptions!.Select(x=>x.Text)));Do(new SelectTavernMenu(3));Do(new ChooseMenuItem(8));
++ var ff10=(SelectListPanel)s.Screen.Panel!;int ix10=ff10.Ids.ToList().IndexOf(18);Need(ix10>=0,"F18");Do(new ChooseMenuItem(ix10));var tt10=(SelectListPanel)s.Screen.Panel!;int it10=tt10.Ids.ToList().IndexOf(63);Need(it10>=0,"#63");Do(new ChooseMenuItem(it10));
++ Console.WriteLine($"NW13 public option F{ff10.Ids[ix10]} port{tt10.Ids[it10]} t{w.WorldTick} {s.Pending.Text}");
++ Need(s.Pending.Kind==PendingKind.YesNo&&s.Pending.Text?.Contains("聖約翰")==true,"single confirmed port");Yes();
++ if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
++ if(s.Pending.Screen==ScreenId.PlanMenu)Do(new ChooseMenuItem(10));
++ if(s.Pending.Screen==ScreenId.TavernMenu)Do(new SelectTavernMenu(4));
++
++Wake18("sent63");Refit18(1);
++Hop(63,"聖約翰",new[]{(9320,7816),(10088,7528),(11176,7800),(11640,7848),(11896,7704),(12648,7912),(12664,7928)},maneuver:true,radius:6);
++Wake18("observed63");
++if(old10>=0&&old10!=slot10){Do(new OpenDeck());Put(old10,first10.q.PersonId);Do(new DeckOp(DeckOpKind.Leave));}
++if(Empty11(63)>0&&Share(63)==0){Foothold(63,1800,Math.Min(Empty11(63),6));Wake18("real63");}
++foreach(int z18 in new[]{63,69,71})Console.WriteLine($"NW13 freight {z18} "+string.Join(" ",new[]{63,69,71}.Where(x=>x!=z18).Select(x=>$"to{x}:{SmallBook(z18,x)}")));
++HullLine("After63");
++
++long net18=gold.TreasuryGold;
++if(Share(63)>0&&SmallBook(63,71).gross>0)FreightN(71,50000);
++Hop(71,"卡恩內",new[]{(12648,7912),(12504,7880),(12440,8112),(12360,8184),(13224,8504),(14184,8432),(14216,9384),(14104,9384)},maneuver:true,radius:6);
++Wake18("Cash71");HullLine("Cash71");
++if(stockQty()>0)Freight(71,false);
++Console.WriteLine($"NW13 direct margin{(long)gold.TreasuryGold-net18} quote71:69{SmallBook(71,69)} quote69:71{SmallBook(69,71)} cash{gold.TreasuryGold} t{w.WorldTick}");
++if(SmallBook(71,69).gross>7000){
++ long base19=gold.TreasuryGold; FreightN(69,60000);
++ AutoHop(69,"伯南布哥");Show13("Freight69");HullLine("Freight69");
++ if(SmallBook(69,71).gross>9000&&SmallBook(69,71).cost<gold.TreasuryGold-29000){
++ SeaSwap(69,71,29000);AutoHop(71,"卡恩內");Freight(71,false);Show13("Recovered71");
++ }else Freight(69,false);
++ Console.WriteLine($"NW13 net71 t{w.WorldTick} cash{gold.TreasuryGold} live{(long)gold.TreasuryGold-base19} F12 {Rel12()} #34 vacancy{Empty11(34)} threats"+string.Join(",",new[]{18,19}.Select(j=>$"F{j}:{gold.DiplomaticStates[j]}")));
++}
++
++if(fleet.CurrentTownId==71){
++ Inn14();Hop(64,"牙買加",new[]{(14216,9384),(14184,8432),(13224,8504),(12360,8184),(12088,8072),(11496,8040),(11480,8024)},maneuver:true,radius:5);
++ Wake18("Jamaica");Market14();HullLine("Jamaica");
++ var jam=w.Towns[64];Console.WriteLine("NW13 Jamaica actual "+string.Join(" ",jam.ForceShares.Select(z=>$"{z.ForceId}:{z.SharePercent}"))+$" stats{jam.EconomyDev}/{jam.MilitaryDev} rank{gold.SeaAreaInfluence[6]}");
++ if(Empty11(64)>0)Foothold(64,2000,Math.Min(Empty11(64),6));
++ else{
++ Do(new EnterFacility(s.Screen.TownInfo!.FacilityOpen[7]?7:6));Do(new ChooseMenuItem(0));
++ Console.WriteLine("NW13 Jamaica contract "+s.Pending.Screen+" "+string.Join("/",s.DialogLog.TakeLast(3).Select(z=>z.Text)));
++ if(s.Pending.Screen==ScreenId.PalaceMenu)Do(new ChooseMenuItem(7));}
++ Do(new OpenDeck());Put(slot10,21);Do(new DeckOp(DeckOpKind.Leave));Do(new EnterFacility(4));
++ Console.WriteLine($"NW13 Jamaica plans t{w.WorldTick} "+string.Join("/",s.Pending.MenuOptions!.Select(z=>z.Text)));
++if(s.Pending.Screen==ScreenId.TavernMenu)Do(new SelectTavernMenu(4));
++void Rest19(int choice){
++ Do(new EnterFacility(8));if(s.Pending.Screen==ScreenId.InnMenu){if(choice<0){Do(new SelectInnMenu(0));Yes();}else{Do(new SelectInnMenu(1));Do(new SelectInnDaysMenu(choice));while(s.Pending.Kind==PendingKind.YesNo)Answer(s.Pending.MsgId!=99);}
++ if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
++ if(s.Pending.Screen==ScreenId.InnMenu)Do(new SelectInnMenu(2));}
++}
++Rest19(0);Rest19(-1);Market14();Do(new EnterFacility(4));
++Console.WriteLine($"NW13 Island menu t{w.WorldTick} fatigue{fleet.Fatigue} "+string.Join("/",s.Pending.MenuOptions!.Select(z=>z.Text)));
++if(s.Pending.MenuOptions!.Any(z=>z.Index==3&&z.Enabled)){
++ Do(new SelectTavernMenu(3));Console.WriteLine("NW13 plans "+string.Join("/",s.Pending.MenuOptions!.Select(z=>z.Text)));Do(new ChooseMenuItem(8));
++ var foes19=(SelectListPanel)s.Screen.Panel!;int m19=foes19.Ids.ToList().IndexOf(18);Need(m19>=0,"target 18");Do(new ChooseMenuItem(m19));
++ var ports19=(SelectListPanel)s.Screen.Panel!;int p19=ports19.Ids.ToList().IndexOf(64);Need(p19>=0,"Jamaica #64");Do(new ChooseMenuItem(p19));
++ Console.WriteLine($"NW13 unique Jamaica F{foes19.Ids[m19]} p{ports19.Ids[p19]} t{w.WorldTick} {s.Pending.Text}");
++ Need(s.Pending.Kind==PendingKind.YesNo&&s.Pending.Text?.Contains("牙買加")==true,"true confirmation");Yes();
++ if(s.Pending.Screen==ScreenId.PlanMenu)Do(new ChooseMenuItem(10));
++ if(s.Pending.Screen==ScreenId.TavernMenu)Do(new SelectTavernMenu(4));
++ Wake18("JamaicaOut");
++ for(int day19=0;day19<12&&Empty11(64)==0;day19++){
++ Rest19(-1);
++ if(s.DialogLog.TakeLast(9).Any(z=>z.Text.Contains("沒有被採信")))break;
++ }
++ Wake18("JamaicaRead");
++ if(Empty11(64)>0)Foothold(64,2000,Math.Min(Empty11(64),6));
++ Console.WriteLine($"NW13 island position t{w.WorldTick} cash{gold.TreasuryGold} held{Share(64)} quote71:{SmallBook(64,71)} quote69:{SmallBook(64,69)} shares "+string.Join(" ",jam.ForceShares.Select(z=>$"{z.ForceId}:{z.SharePercent}")));
++}
++if(s.Pending.Screen==ScreenId.TavernMenu)Do(new SelectTavernMenu(4));
++if(s.Pending.Screen==ScreenId.TownSceneView){Do(new OpenDeck());Put(7,21);Do(new DeckOp(DeckOpKind.Leave));}
++Market14();Show13("JamaicaEnd");
++var local20=new Uw4.Core.Rules.RuleBook(rc0);var retail20=new Uw4.Core.Rules.PlazaRules(local20);
++void Survey20(string stage){
++ int star=w.AnnualStarCommodityId;int total=gold.SeaAreaInfluence.Sum(v=>(int)v);int act20=retail20.Purser;
++ Console.WriteLine($"NW13 {stage} t{w.WorldTick} cash{gold.TreasuryGold} NW{gold.SeaAreaInfluence[6]} sum{total} questMin{(total+1)*10} purser{act20} can{retail20.CanPromote(fleet.CurrentTownId)} star{star} grade1 " +string.Join(",",Enumerable.Range(0,97).Where(p=>Enumerable.Range(0,5).Any(z=>goodsInfo.IsSpecialtySlotOpen(p,z)&&goodsInfo.GetSpecialtyCommodity(p,z,true)==star&&goodsInfo.GetSpecialtyGrade(p,z)==1)).Select(p=>$"{p}:own{Share(p)}"))+" Lisbon111="+local20.Guild.StockOf(11).Contains(111));
++ Console.WriteLine($"NW13 {stage} star "+(star<106?w.Commodities[star].Name:"-")+" all level "+string.Join(",",Enumerable.Range(0,97).Where(p=>Enumerable.Range(0,5).Any(z=>goodsInfo.IsSpecialtySlotOpen(p,z)&&goodsInfo.GetSpecialtyCommodity(p,z,true)==star)).Select(p=>$"{p}:own{Share(p)}")));
++ foreach(int id20 in new[]{61,65,67,11})if((w.Towns[id20].FacilityBitmask&32)!=0){
++ Console.WriteLine($"NW13 guild {stage} #{id20} "+string.Join(" | ",local20.Requests.ListRows(id20).Select(rr=>{var q20=local20.Requests.Info(rr.PoolIndex);return $"{q20.Kind} {q20.Reward} {q20.Description}";})));
++ }
++}
++Console.WriteLine("NW13 news "+string.Join("|",s.DialogLog.TakeLast(90).Where(q=>q.Text.Contains("牙買加")||q.Text.Contains("傳聞")).Select(q=>q.Text)));
++Survey20("after64");Wake18("before61");
++Hop(61,"哈瓦那",new[]{(11448,8056),(11368,8040),(10568,7576),(10568,7544),(10648,7464),(10840,7400),(10856,7416)},maneuver:true,radius:5);
++Do(new EnterFacility(5));Survey20("after61");if(s.Pending.Screen==ScreenId.GuildMenu)Do(new SelectGuildMenu(5));Market14();Show13("Look61");HullLine("Look61");
++Wake18("Report61");
++Console.WriteLine("NW13 live accounting "+string.Join(",",Enumerable.Range(0,235).Where(i=>w.Persons[i].ForceId==13).Select(i=>$"p{i}:{new Uw4.Core.Rules.AbilityRules(rc0).GetPersonStat(i,4,20,0)}")));
++void Coral21(string tag){
++ var cr21=local20.Requests.Active;
++ int c21=cr21.CommodityId;
++ string stats21(int p)=>$"#{p} {Share(p)}% fac{w.Towns[p].FacilityBitmask} cost{w.Towns[p].EconomyDev}/{w.Towns[p].MilitaryDev}";
++ Console.WriteLine($"CORAL {tag} t{w.WorldTick} p{fleet.CurrentTownId} cash{gold.TreasuryGold} active{local20.Requests.HasActive} query{cr21.Kind} {cr21.IssuerTownId}->{cr21.TargetTownId} count{cr21.Crates} commodity{c21} grade{ships.Sum(h=>h.CargoSlots.Count(z=>z.CommodityId==c21))} cargo{stockQty()} Lisbon111={local20.Guild.StockOf(11).Contains(111)} done{(w.ProtagonistFlags&8)!=0} "+string.Join(" ",new[]{6,11,33,61}.Select(stats21)));
++ if(c21<106)foreach(int p in Enumerable.Range(0,97))for(int jt=0;jt<5;jt++)if(goodsInfo.IsSpecialtySlotOpen(p,jt)&&goodsInfo.GetSpecialtyCommodity(p,jt,true)==c21)
++ Console.WriteLine($"CORAL port{p} own{Share(p)} free{Empty11(p)} q{cart.GetBuyQuota(p,jt)} cost{price0.GetBuyPrice(p,c21,goodsInfo.GetSpecialtyGrade(p,jt))} grade{goodsInfo.GetSpecialtyGrade(p,jt)}");
++}
++Do(new EnterFacility(5));var current21=local20.Requests.ListRows(61).ToList();
++int ix21=current21.FindIndex(o=>o.Kind==2&&o.Reward==177400);Need(ix21>=0,"real Havana listing");Do(new SelectGuildMenu(3));Do(new ChooseMenuItem(ix21));Do(new ChooseMenuItem(0));Need(s.Pending.Kind==PendingKind.YesNo,"actual task");Yes();if(s.Pending.Screen==ScreenId.GuildMenu)Do(new SelectGuildMenu(5));Coral21("accepted");
++Need(local20.Requests.HasActive&&local20.Requests.Active.TargetTownId==6&&local20.Requests.Active.Crates==7&&w.WorldTick==137294,"no time / confirmed Lubeck");
++Hop(62,"聖多明尼加",new[]{(10872,7400),(10888,7384),(11224,7432),(11800,7736),(11688,7976),(11976,8088),(12280,7992),(12296,7976)},maneuver:true,radius:6);
++Hop(71,"卡恩內",new[]{(12312,7992),(12360,8184),(13224,8504),(14184,8432),(14216,9384),(14104,9384)},maneuver:true,radius:6);Coral21("Cayenne");
++Console.WriteLine($"CORAL capacity {SmallBook(71,69)} {SmallBook(71,72)} {SmallBook(69,72)} {SmallBook(69,33)}");
++if(SmallBook(71,69).gross>=6000)FreightN(69,85000);
++AutoHop(69,"伯南布哥");Coral21("Brazil");if(stockQty()>0)Freight(69,false);
++Console.WriteLine($"CORAL cross {SmallBook(69,72)} {SmallBook(69,32)} {SmallBook(69,33)}");HullLine("Brazil21");
++uint initialBrazil22=gold.TreasuryGold;
++FreightN(72,80000);
++Hop(72,"希拉雷奧",new[]{(16184,10824),(16184,10600),(16520,10216),(18152,9376),(18488,9160),(18488,8968)},maneuver:true,radius:6);
++if(stockQty()>0&&SmallBook(72,32).gross>=4000)SeaSwap(72,32,90000);else if(stockQty()>0)Freight(72,false);
++Coral21("Land72");HullLine("Land72");
++Hop(32,"綠角",new[]{(18136,8856),(18056,8376)},maneuver:true,radius:6);
++if(stockQty()>0)Freight(32,false);
++Console.WriteLine($"CORAL WestAfrica t{w.WorldTick} gain{(long)gold.TreasuryGold-initialBrazil22} sold,AF{gold.SeaAreaInfluence[2]} cash{gold.TreasuryGold} to11{SmallBook(32,11)} to33{SmallBook(32,33)}");
++Inn14();Hop(31,"拉斯帕馬斯",new[]{(18056,7824),(17792,7560),(18056,7288),(17792,7024),(18056,6824),(18152,6824)},maneuver:true,radius:6);
++Hop(11,"里斯本",new[]{(18952,5912),(18952,5800),(19016,5752)},maneuver:true,radius:6);
++Coral21("Lisbon");Market14();
++Do(new EnterFacility(5));Do(new SelectGuildMenu(0));
++Console.WriteLine("CORAL actual stock "+string.Join(",",s.Pending.ItemIds??[]));
++if(s.Pending.ItemIds?.Contains(111)==true){
++ Do(new SelectItemSlot(111));Do(new ConfirmItemInfo());uint b22=gold.TreasuryGold;
++ Console.WriteLine($"CORAL item111 actual t{w.WorldTick} {s.Pending.Text}");Yes();
++ Need(Have(111),"actual #111");Console.WriteLine($"CORAL item111 confirmed t{w.WorldTick} cost{b22-gold.TreasuryGold} cash{gold.TreasuryGold} held{Have(111)}");
++}
++if(s.Pending.Kind==PendingKind.Item)Do(new CancelItemSelect());
++if(s.Pending.Screen==ScreenId.GuildMenu)Do(new SelectGuildMenu(5));
++HullLine("Hannibal");Survey20("after11");
++
++
++
++}
++
+ 
+ 
+ }
