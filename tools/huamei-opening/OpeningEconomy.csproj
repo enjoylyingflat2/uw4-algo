@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="Uw4.Bot" HintPath="$(GameBuild)/Uw4.Bot.dll" />
+    <Reference Include="Uw4.Core" HintPath="$(GameBuild)/Uw4.Core.dll" />
+    <Reference Include="Uw4.Data" HintPath="$(GameBuild)/Uw4.Data.dll" />
+  </ItemGroup>
+</Project>
