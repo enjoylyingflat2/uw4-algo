@@ -1,0 +1,57 @@
+--- a/checks/core-wooding-normal-triangle/Program.cs
++++ b/checks/core-wooding-normal-triangle/Program.cs
+@@ -76,7 +76,7 @@
+ Do(new ChooseMenuItem(0));
+ Console.WriteLine($"quote {p} {s.Pending.Kind} step {s.Pending.Step} max {s.Pending.MaxAmount}");
+ Need(s.Pending.Kind==PendingKind.Amount&&s.Pending.Step is >0 and <=3000,"contract quote");
+-Do(new CommercialInvest(s.Pending.Step));if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
++Do(new CommercialInvest(s.Pending.Step*(p==55?13:1)));if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
+ if(s.Pending.Screen==ScreenId.PalaceMenu)Do(new ChooseMenuItem(7));
+ Log($"access {p} after {Share(p)}%");
+ }
+@@ -103,7 +103,44 @@
+     Log("First Gia Dinh: Charlie at survey desk");
+ Need(w.FlagshipCabinPersonIds[7]==21&&!s.PlayedEvents.Contains(154),"actual Charlie assignment");
+ Hop(56,"澳門",new[]{(32120,8840),(32680,7544)},maneuver:true);
+-Log($"Macau #56 SEA={gold.SeaAreaInfluence[4]} EA={gold.SeaAreaInfluence[5]} E239={s.PlayedEvents.Contains(239)} E154={s.PlayedEvents.Contains(154)} E93={s.PlayedEvents.Contains(93)} share={Share(56)} free={100-w.Towns[56].ForceShares.Sum(x=>(int)x.SharePercent)} screen={s.Pending.Screen}");return;
++Log($"Macau #56 SEA={gold.SeaAreaInfluence[4]} EA={gold.SeaAreaInfluence[5]} E239={s.PlayedEvents.Contains(239)} E154={s.PlayedEvents.Contains(154)} E93={s.PlayedEvents.Contains(93)} share={Share(56)} free={100-w.Towns[56].ForceShares.Sum(x=>(int)x.SharePercent)} screen={s.Pending.Screen}");
++Need(w.WorldTick==6990&&gold.TreasuryGold==241324,"matching Macau");
++    Need(fleet.CurrentTownId==56&&(fleet.NavigationFlags&8)==0&&!s.PlayedEvents.Contains(154),"public Macau");
++    if(s.Pending.Screen==ScreenId.EventChoiceMenu) {
++      var reply=s.Pending.MenuOptions?.SingleOrDefault(x=>x.Enabled&&x.Text.Contains("兩邊都不是"));
++      Need(reply!=null,"actual E93 koan"); Do(new ChooseMenuItem(reply!.Index));
++    }
++    if(s.Pending.Screen==ScreenId.PlazaMenu)Do(new LeaveFacility());
++Need((w.Items[170].Flags&4)!=0,"#170");Contract(56);Need(Share(56)==1,"Macau share");
++Log("#170 and Macau 1%");
++Hop(55,"泉州",new[]{(32888,7576),(33288,7288),(33320,7176)},maneuver:true);
++Console.WriteLine("full55="+string.Join(",",w.TownStatics[55].SpecialtySlots.Select(q=>q.BaseSupply*(w.Towns[55].EconomyDev/50+100)/100)));
++Contract(55);
++Freight(56,true);AutoHop(56,"澳門");Freight(56,false);
++Need(ships.All(sh=>sh.CargoSlots.All(z=>z.CommodityId==106)),"sold");
++Log($"Quanzhou freight complete #55={Share(55)} #56={Share(56)} EA={gold.SeaAreaInfluence[5]}");return;
++void AutoHop(int id,string name)
++{
++    uint start=w.WorldTick;
++    Do(new EnterFacility(3));
++    if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==54)Yes();
++    Do(new SelectPierMenu(0));Do(new SelectDepartMenu(1));
++    Do(new OpenRouteMapTownInfo(id));if(s.Screen.RouteMap?.Frame?.OverlapMenu is not null)Do(new PickRouteMapOverlap(0));
++    Do(new ConfirmAutoSailMove());
++    for(int i=0;i<2200&&(fleet.CurrentTownId!=id||(fleet.NavigationFlags&8)!=0);i++)
++    {
++        Do(new SailStep(1));
++        if(s.Pending.Kind==PendingKind.YesNo)
++        {
++            if(s.Pending.Text?.Contains(name)==true)Yes();
++            else if(s.Pending.MsgId==99||s.Pending.MsgId is >=70 and <=76)Answer(false);
++            else Need(false,"unexpected auto route prompt");
++        }
++    }
++    if(fleet.CurrentTownId!=id||(fleet.NavigationFlags&8)!=0)Console.WriteLine($"Auto stop {fleet.PosX}/{fleet.PosY} flags {fleet.NavigationFlags}; "+string.Join("|",s.DialogLog.TakeLast(7).Select(x=>x.Text)));
++    Need(fleet.CurrentTownId==id&&(fleet.NavigationFlags&8)==0,"named auto berth");
++    Log($"Auto to {name} ({w.WorldTick-start} ticks)");
++}
+ void Put(int slot,int person)
+ {
+     Do(new DeckOp(DeckOpKind.Slot,slot));

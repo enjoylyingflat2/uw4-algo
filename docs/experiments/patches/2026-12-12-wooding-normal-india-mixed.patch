@@ -1,0 +1,45 @@
+--- a/checks/core-wooding-normal-triangle/Program.cs
++++ b/checks/core-wooding-normal-triangle/Program.cs
+@@ -159,7 +159,33 @@
+     Hop(54,"杭州",new[]{(33944,6104),(33624,6552),(33480,6632)},maneuver:true);
+     Do(new EnterFacility(11));Need((w.RuinStates[16]&1)!=0,"Hangzhou ruins after #169");
+     Log("Hangzhou #16, setup for further East material");
+-Contract(54);Need(Have(186)&&!s.PlayedEvents.Contains(154),"East state");Log($"Hangzhou share {Share(54)} military {w.Towns[54].MilitaryDev} #169={Have(169)} #186={Have(186)} E154={s.PlayedEvents.Contains(154)}");return;
++Contract(54);Need(Have(186)&&!s.PlayedEvents.Contains(154),"East state");Log($"Hangzhou share {Share(54)} military {w.Towns[54].MilitaryDev} #169={Have(169)} #186={Have(186)} E154={s.PlayedEvents.Contains(154)}");
++Need(w.WorldTick==8384&&gold.TreasuryGold==231641,"matching #54");
++void Audit(){
++var sp=new Uw4.Core.Rules.SpecialtyRules(rc0);
++foreach(var p in new[]{54,55,56}){
++var c=w.Towns[p];
++Console.WriteLine($"p{p} ours{Share(p)} open{100-c.ForceShares.Sum(x=>(int)x.SharePercent)} dev{c.EconomyDev}/{c.MilitaryDev} pending{c.EconomyInvestAccum}/{c.MilitaryInvestAccum} seen{(c.TownFlags&2)!=0}");
++for(int i=0;i<5;i++){
++if(!sp.IsSpecialtySlotOpen(p,i))continue;
++var g=sp.GetSpecialtyGrade(p,i);if(g<1)continue;
++var k=sp.GetSpecialtyCommodity(p,i,true);if(k>=106)continue;
++var x=c.SpecialtySlots[i];int f=w.TownStatics[p].SpecialtySlots[i].BaseSupply*(c.EconomyDev/50+100)/100;
++Console.WriteLine($"#{k} stock{x.Stock} full{f} bought{x.MonthlyBought} q{cart.GetBuyQuota(p,i)} price{price0.GetBuyPrice(p,k,g)} sell54/55/56 {price0.GetSellPrice(54,k,g)}/{price0.GetSellPrice(55,k,g)}/{price0.GetSellPrice(56,k,g)}");
++}}
++}
++Audit();
++Need(Share(54)==1&&w.FlagshipCabinPersonIds[7]==21,"before mixed");
++Do(new EnterFacility(1));Do(new SelectTradeMenu(1));
++int outlay=s.Pending.Step*9;
++Need(s.Pending.Kind==PendingKind.Amount&&outlay>0&&outlay<=20000&&outlay<=s.Pending.MaxAmount,"cost cap");
++Do(new CommercialInvest(outlay));if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
++if(s.Pending.Screen==ScreenId.TradeMenu)Do(new SelectTradeMenu(3));
++Log($"expansion {outlay} now {Share(54)}%");
++Freight(55,true);AutoHop(55,"泉州");Freight(55,false);Audit();
++Freight(54,true);AutoHop(54,"杭州");Freight(54,false);
++Need(!s.PlayedEvents.Contains(154)&&ships.All(q=>q.CargoSlots.All(z=>z.CommodityId==106)),"complete");
++Log("Mixed finished");return;
+ void AutoHop(int id,string name)
+ {
+     uint start=w.WorldTick;
+@@ -168,6 +194,7 @@
+     Do(new SelectPierMenu(0));Do(new SelectDepartMenu(1));
+     Do(new OpenRouteMapTownInfo(id));if(s.Screen.RouteMap?.Frame?.OverlapMenu is not null)Do(new PickRouteMapOverlap(0));
+     Do(new ConfirmAutoSailMove());
++    if(start>=8384) Log("Auto depart");
+     for(int i=0;i<2200&&(fleet.CurrentTownId!=id||(fleet.NavigationFlags&8)!=0);i++)
+     {
+         Do(new SailStep(1));
