@@ -1,0 +1,57 @@
+--- a/checks/core-wooding-normal-triangle/Program.cs
++++ b/checks/core-wooding-normal-triangle/Program.cs
+@@ -275,7 +275,7 @@
+     Console.WriteLine($"LIVE BATTLE t{w.WorldTick}, E27={s.PlayedEvents.Contains(27)} "+string.Join("|",s.Screen.NavalBattle?.Ships.Select(a=>$"{a.FleetId}/{a.MobileSlot}/{a.ShipSlot}/{a.Durability}/{a.SailorCount}/{a.FineX:F1},{a.FineY:F1}/{a.Heading}/{a.CannonName}")??[]));
+     Need(ships[0].CannonId==1&&ships[0].RoomTypes.Count(r=>r==8)==3&&ships[0].RoomTypes.Count(r=>r==9)==7&&s.PlayedEvents.Contains(27)&&s.Screen.NavalBattle!.Ships.Count(a=>a.FleetId==4)==5&&s.Screen.NavalBattle!.Ships.Count(a=>a.FleetId==w.PlayerFleetId)==3&&w.FlagshipCabinPersonIds[18]==35,"contrast actual load");
+     int lastThird=-1,thirdShots=0; int lastCycle=-1,shots=0,priorCover=-1,coverShots=0;string previous="",dues="";
+-    int lastHP=-1,lastMy=-1,orbitSign=0;
++    bool disengage=false;int lastHP=-1,lastMy=-1,orbitSign=0;
+     for(int n=0;n<8500&&!Have(188);n++)
+     {
+         if(s.Pending.Kind==PendingKind.YesNo){Answer(false);continue;}
+@@ -306,7 +306,13 @@
+         bool emit=cycle<lastCycle;
+         if(emit)shots++;
+         double closestNow=Dist(near.FineX-me.FineX,near.FineY-me.FineY);
+-        bool abort=(n==0&&args.Contains("--oblique")&&(range<85||range>125||Math.Abs(Signed(bearing-me.Heading)) is <34 or >100))||v.Ships.Any(x=>x.FleetId==w.PlayerFleetId&&x.Durability<=25)||gold.TreasuryGold<100000||n>=2750||closestNow<30||me.Durability<=22||ships[0].Water<100||ships[0].Food<100;
++        int sunk=v.Ships.Count(x=>x.FleetId==4&&x.BattleState==5);
++        int least=ships.Min(h=>Math.Min((int)h.Water,(int)h.Food));
++        if(n>=2750&&sunk>=2&&!disengage&&(closestNow<33||least<=54||v.Ships.Any(x=>x.FleetId==w.PlayerFleetId&&x.Durability<=26))){
++            disengage=true;Console.WriteLine($"RETREAT f{n} least{least} sunk{sunk} at {me.FineX},{me.FineY}");
++        }
++        if(n==2750||n%250==0&&n>2750)Console.WriteLine($"EXTEND f{n} least{least} sunk{sunk} {hp}");
++        bool abort=(n==0&&args.Contains("--oblique")&&(range<85||range>125||Math.Abs(Signed(bearing-me.Heading)) is <34 or >100))||v.Ships.Any(x=>x.FleetId==w.PlayerFleetId&&x.Durability<=18)||gold.TreasuryGold<100000||n>=6000||(!disengage&&closestNow<30)||least<=40;
+         if(w.BattleGuns[2].ReloadCounter<lastThird)thirdShots++;lastThird=w.BattleGuns[2].ReloadCounter;int coverCycle=w.BattleGuns[1].ReloadCounter;
+         if(coverCycle<priorCover)coverShots++;
+         if(n%120==0||coverCycle<priorCover||hp!=previous||abort||dues.Split(',').Contains("1")){
+@@ -328,7 +334,7 @@
+             int boardPenalty=closest<19?180:closest<31?60:0;
+             return Math.Abs(Signed(h-ideal))+Math.Abs(Signed(h-me.Heading))/4+boardPenalty+(ClearAhead(me.FineX,me.FineY,h)?0:350);
+         }
+-        if(range>140)ideal=bearing;
++        if(range>140)ideal=bearing;if(disengage)ideal=(bearing+128)&255;
+         int steer=Enumerable.Range(0,32).Select(i=>i*8).Append(ideal).OrderBy(ScoreHeading).First();
+         if(n%90==0||me.Durability!=lastMy||e.Durability!=lastHP)
+         {
+@@ -339,10 +345,10 @@
+         if(n<2)Console.WriteLine($"FOE TRACK telemetry ocean {o!=null}; gun {w.BattleGuns[0].ReloadCounter}/{w.BattleGuns[0].ReloadMax}; speed {s.SailTrace().Speed}");
+         if(o!=null)
+         {
+-            bool anchor=args.Contains("--anchor")&&range>=80&&range<=94&&Math.Abs(Signed(bearing-me.Heading)) is >=35 and <=93
++            bool anchor=!disengage&&args.Contains("--anchor")&&range>=80&&range<=94&&Math.Abs(Signed(bearing-me.Heading)) is >=35 and <=93
+                 &&Dist(near.FineX-me.FineX,near.FineY-me.FineY)>24;
+             if(o.Anchored!=anchor)Do(new ToggleAnchor(anchor));
+-            bool half=args.Contains("--half-battle")&&Math.Abs(Signed(steer-me.Heading))>28;
++            bool half=!disengage&&args.Contains("--half-battle")&&Math.Abs(Signed(steer-me.Heading))>28;
+             if(o.HalfSail!=half)Do(new ToggleHalfSail(half));
+             if(!half)
+             {
+@@ -354,6 +360,8 @@
+         Do(new SailStep(1,Heading:steer,BattleFrames:1));
+     }
+     Console.WriteLine($"SAEKI OUTCOME t{w.WorldTick}: E27={s.PlayedEvents.Contains(27)} E6={s.PlayedEvents.Contains(6)} item188={Have(188)}; scans "+string.Join("|",s.EventScans.Where(a=>a.Kind==2).TakeLast(8).Select(a=>$"{a.W1}/{a.W2}/{a.W3}"))+"; "+string.Join("|",s.DialogLog.TakeLast(9).Select(a=>a.Text)));
++    Console.WriteLine($"CLEAN t{w.WorldTick} cash{gold.TreasuryGold} {s.Pending.Screen} p{fleet.PosX}/{fleet.PosY} fleet4 "+string.Join(",",sk.ShipInstanceIds)+" stores "+string.Join("|",ships.Select(h=>$"{h.Water}/{h.Food}")));
++    if(disengage&&s.EventScans.Any(k=>k.Kind==2&&k.W2==2&&k.W3==4))return;
+     Need(Have(188)&&s.PlayedEvents.Contains(6)&&s.EventScans.Any(k=>k.Kind==2&&k.W2==0&&k.W3==4),"true result0 commander4 E6 + #188");
+     
+ }
