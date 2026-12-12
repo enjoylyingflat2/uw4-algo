@@ -1,0 +1,85 @@
+--- a/checks/core-wooding-normal-triangle/Program.cs
++++ b/checks/core-wooding-normal-triangle/Program.cs
+@@ -283,13 +283,26 @@
+     Need(ships[0].CannonId==1&&ships[0].RoomTypes.Count(r=>r==8)==3&&ships[0].RoomTypes.Count(r=>r==9)==7&&s.PlayedEvents.Contains(27)&&s.Screen.NavalBattle!.Ships.Count(a=>a.FleetId==4)==(second?3:5)&&s.Screen.NavalBattle!.Ships.Count(a=>a.FleetId==w.PlayerFleetId)==3&&w.FlagshipCabinPersonIds[18]==35,"contrast actual load");
+     int lastThird=-1,thirdShots=0; int lastCycle=-1,shots=0,priorCover=-1,coverShots=0;string previous="",dues="";
+     bool disengage=false;int lastHP=-1,lastMy=-1,orbitSign=0;
++    // Observations only: shell due now is not a predicted hit.
++    using var trace=second?File.CreateText("tangent.tsv"):null;
++    trace?.WriteLine("frame\ttick\tstate\tduePreviously\toldCmd\tcmd\tanchored\tobstructed\thulls:(slot:hp/crew/state/X/Y/heading/reloadMax)");
++    bool precision=false, moving=false;
++    int prevHeading=-1, previousCmd=-1, tangent=-1, release=-1;
++    double x0=-1,y0=-1, safeX=0,safeY=0;
++    bool Wet(double x,double y,int heading,double runway)
++    {
++        var (dx,dy)=Ray(heading,1);
++        for(double r=1.0/32;r<=runway;r+=r<2?1.0/32:0.25)
++            if(!Clear(x+dx*r,y+dy*r))return false;
++        return true;
++    }
+     for(int n=0;n<8500&&!Have(188);n++)
+     {
+         if(s.Pending.Kind==PendingKind.YesNo){Answer(false);continue;}
+         if(s.Pending.Screen==ScreenId.BootyCargoView){Do(new CancelBootyCargo());continue;}
+         if(s.Pending.Screen==ScreenId.DeckPersonnelView&&s.Screen.Panel is DeckPanel {VictoryFlash:true}){Do(new DeckOp(DeckOpKind.EventAdvance));continue;}
+-        if(s.Pending.Screen==ScreenId.BoardingView){Do(new ContinueBoarding());continue;}
+-        if(s.Pending.Screen==ScreenId.DuelView){Do(new ContinueDuel());continue;}
++        if(s.Pending.Screen==ScreenId.BoardingView){trace?.WriteLine($"{n}\t{w.WorldTick}\tBOARD");Do(new ContinueBoarding());continue;}
++        if(s.Pending.Screen==ScreenId.DuelView){trace?.WriteLine($"{n}\t{w.WorldTick}\tDUEL");Do(new ContinueDuel());continue;}
+         if(s.Pending.Kind==PendingKind.CrewAlloc)
+         {
+             var ids=fleet.ShipInstanceIds.Where(k=>k!=208).ToArray();
+@@ -326,7 +339,7 @@
+             var aux=v.Ships.First(x=>x.FleetId==w.PlayerFleetId&&x.MobileSlot==1);
+             Console.WriteLine($"PAIR f{n} t{w.WorldTick} cover{coverShots} third{thirdShots} cycle{coverCycle} hp{hp} impactDuePrev[{dues}] closest{threats.Min(a=>Dist(a.FineX-aux.FineX,a.FineY-aux.FineY)):F1}");
+         }
+-        priorCover=coverCycle;dues=string.Join(",",w.BattleShells.Where(q=>q.TotalFlightTicks>0&&q.FlightTick+1==q.TotalFlightTicks).Select(q=>q.FirerSlot));
++        var previousDue=dues;priorCover=coverCycle;dues=string.Join(",",w.BattleShells.Where(q=>q.TotalFlightTicks>0&&q.FlightTick+1==q.TotalFlightTicks).Select(q=>q.FirerSlot));
+         if(emit||hp!=previous||abort||n%60==0||n==465)Console.WriteLine($"OBS {n} t{w.WorldTick} HP {hp} support={w.BattleGuns[1].ReloadCounter}/{w.BattleGuns[1].ReloadMax} fired={emit} shots={shots} reload={cycle} r={range:F1} nearest={closestNow:F1} rel={Signed(bearing-me.Heading)} stop={abort}");
+         previous=hp;lastCycle=cycle;
+         if(abort){Console.WriteLine("THREE states "+string.Join("|",v.Ships.Select(z=>$"{z.MobileSlot}:{z.Durability}/{z.BattleState}"))+" stocks "+string.Join("|",ships.Select(h=>$"{h.Water}/{h.Food}")));Console.WriteLine($"DUAL HALT t{w.WorldTick} E6={s.PlayedEvents.Contains(6)} #188={Have(188)}");return;}
+@@ -349,6 +362,32 @@
+             ideal=away;
+         }
+         int steer=Enumerable.Range(0,32).Select(i=>i*8).Append(ideal).OrderBy(ScoreHeading).First();
++        int baseline=steer;
++        bool stuck=second&&moving&&x0==me.FineX&&y0==me.FineY&&!Wet(x0,y0,prevHeading,2);
++        if(stuck&&!precision)
++        {
++            precision=true;
++            Console.WriteLine($"ACTUAL BLOCK f{n} t{w.WorldTick} at {me.FineX}/{me.FineY}, prev heading{prevHeading} cmd{previousCmd} now{me.Heading} r{range:F1}");
++        }
++        if(precision){
++            if(tangent>=0&&(Dist(me.FineX-safeX,me.FineY-safeY)>=16||n>=release||!Wet(me.FineX,me.FineY,tangent,12)))tangent=-1;
++            if(tangent<0&&(stuck||!Wet(me.FineX,me.FineY,steer,24))){
++                int away=(bearing+128)&255;
++                // Keep edge escape legal and progress away from the nearest coast.
++                var wet=Enumerable.Range(0,64).Select(j=>4*j).Where(h=>Wet(me.FineX,me.FineY,h,32))
++                    .OrderBy(h=>Math.Abs(Signed(h-away))+Math.Abs(Signed(h-me.Heading))/4+(Wet(me.FineX,me.FineY,h,112)?0:72));
++                tangent=wet.FirstOrDefault(-1);
++                if(tangent<0)tangent=Enumerable.Range(0,64).Select(j=>4*j).Where(h=>Wet(me.FineX,me.FineY,h,8)).OrderBy(h=>Math.Abs(Signed(h-away))).FirstOrDefault(-1);
++                if(tangent<0){Console.WriteLine($"NO WET EXIT f{n}");return;}
++                safeX=me.FineX;safeY=me.FineY;release=n+160;
++                Console.WriteLine($"WET TANGENT f{n} t{w.WorldTick} from {me.FineX}/{me.FineY} to h{tangent} old{steer} away{away} r{range:F1}");
++            }
++            if(tangent>=0)steer=tangent;
++        }
++        if(second){
++            trace!.WriteLine($"{n}\t{w.WorldTick}\tNAV\t{previousDue}\t{baseline}\t{steer}\t{s.Screen.Ocean?.Anchored}\t{stuck}\t"+string.Join("|",v.Ships.Select(a=>$"{a.MobileSlot}:{a.Durability}/{a.SailorCount}/{a.BattleState}/{a.FineX}/{a.FineY}/{a.Heading}/{w.BattleGuns[a.MobileSlot].ReloadMax}")));
++            x0=me.FineX;y0=me.FineY;prevHeading=me.Heading;previousCmd=steer;
++        }
+         if(n%90==0||me.Durability!=lastMy||e.Durability!=lastHP)
+         {
+             Console.WriteLine($"FIGHT {n} t{w.WorldTick} self {me.Durability}/{me.SailorCount}/{me.Heading} enemy {e.Durability}/{e.SailorCount}/{e.Heading} r {range:F1} rel {Signed(bearing-me.Heading)} steer {steer} shells {v.Shells.Count} gun {w.BattleGuns[0].ReloadCounter}/{w.BattleGuns[0].ReloadMax} flags {e.BattleFlags}; stores {ships[0].Water}/{ships[0].Food}");
+@@ -358,9 +397,9 @@
+         if(n<2)Console.WriteLine($"FOE TRACK telemetry ocean {o!=null}; gun {w.BattleGuns[0].ReloadCounter}/{w.BattleGuns[0].ReloadMax}; speed {s.SailTrace().Speed}");
+         if(o!=null)
+         {
+-            bool anchor=!disengage&&args.Contains("--anchor")&&range>=80&&range<=94&&Math.Abs(Signed(bearing-me.Heading)) is >=35 and <=93
++            bool anchor=tangent<0&&!disengage&&args.Contains("--anchor")&&range>=80&&range<=94&&Math.Abs(Signed(bearing-me.Heading)) is >=35 and <=93
+                 &&Dist(near.FineX-me.FineX,near.FineY-me.FineY)>24;
+-            if(o.Anchored!=anchor)Do(new ToggleAnchor(anchor));
++            moving=!anchor;if(o.Anchored!=anchor)Do(new ToggleAnchor(anchor));
+             bool half=!disengage&&!(second&&closestNow<80)&&args.Contains("--half-battle")&&Math.Abs(Signed(steer-me.Heading))>28;
+             if(o.HalfSail!=half)Do(new ToggleHalfSail(half));
+             if(!half)
