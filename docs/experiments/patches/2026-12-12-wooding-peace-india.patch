@@ -1,0 +1,107 @@
+--- a/checks/core-wooding-normal-triangle/Program.cs
++++ b/checks/core-wooding-normal-triangle/Program.cs
+@@ -45,6 +45,7 @@
+     uint money=gold.TreasuryGold;
+     Do(new ConfirmTrade());Yes();
+     Console.WriteLine($"t{w.WorldTick} units {units} delta {(long)gold.TreasuryGold-money}, gold {gold.TreasuryGold}");
++    if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
+     Do(new SelectTradeMenu(3));
+ }
+ for(int cycle=0;cycle<2;cycle++){
+@@ -2096,6 +2097,73 @@
+     Need(Have(196)&&Have(197)&&s.PlayedEvents.Contains(229)&&s.PlayedEvents.Contains(259),"both real proofs 196 and 197");
+     Console.WriteLine($"PAIR FOUND t{w.WorldTick} cash{gold.TreasuryGold} EA{gold.SeaAreaInfluence[5]} SEA{gold.SeaAreaInfluence[4]} xy{fleet.PosX}/{fleet.PosY} #196={Have(196)} #197={Have(197)} #184={Have(184)} #167={Have(167)} E118={s.PlayedEvents.Contains(118)} E224={s.PlayedEvents.Contains(224)}");
+     Milestones("pair");NextStatus("PAIR READY");HullLine("pair");
++if(args.Contains("--go-west")){
++    Need(Have(196)&&Have(197),"pair");
++    Hop(53,"安勃那",new[]{(34088,10296),(34200,10424)},maneuver:true,continuing:true,radius:7);
++    void IndiaPanel(string title){
++        Console.WriteLine($"WEST2 {title} t{w.WorldTick} p{fleet.CurrentTownId} cash{gold.TreasuryGold} India={gold.SeaAreaInfluence[3]} EA{gold.SeaAreaInfluence[5]} SEA{gold.SeaAreaInfluence[4]} marks="+string.Join(",",new[]{38,99,100,101,102,103,118,197,198,222,223,224,225,226,229,259}.Where(u=>s.PlayedEvents.Contains(u)))+" items="+string.Join(",",new[]{159,160,166,167,184,189,196,197}.Where(Have)));
++        foreach(int townW in new[]{38,40,41,42,43,44,45,47,77,78,79,80}){var pW=w.Towns[townW];Console.WriteLine($"WEST2PORT {townW} {Harbor(townW)} own{Share(townW)} open{openPoints(townW)} dev{pW.EconomyDev}/{pW.MilitaryDev} freight{Forecast(fleet.CurrentTownId,townW)}");}
++    }
++    IndiaPanel("ambon");
++    if(Forecast(53,47).gross>1500)Freight(47,true);
++    AutoHop(47,"麻六甲");
++    if(stockQty()>0)Freight(47,false);
++    IndiaPanel("malacca");HullLine("malacca");
++if(args.Contains("--india-open")){
++    AutoHop(80,"阿鎮");
++    Console.WriteLine($"GOINDIA t{w.WorldTick} cash{gold.TreasuryGold} India{gold.SeaAreaInfluence[3]} freight78={Forecast(80,78)}");
++    if(Forecast(80,78).gross>0&&Forecast(80,78).cost+80000<gold.TreasuryGold)Freight(78,true);
++    Hop(78,"馬德拉斯",new[]{(30744,9352),(30160,9352),(28936,8504)},maneuver:true,radius:7);
++    if(openPoints(78)>0&&Share(78)==0)Contract(78);
++    if(Share(78)>0&&stockQty()>0)Freight(78,false);
++    int stake78=StakeCheapest(78,Math.Min(43,openPoints(78)),550,80000);
++    Console.WriteLine($"GOINDIA p78 t{w.WorldTick} cash{gold.TreasuryGold} India{gold.SeaAreaInfluence[3]} stake{stake78} share{Share(78)} open44{openPoints(44)} freight44={Forecast(78,44)}");
++    if(Share(78)>0&&Forecast(78,44).gross>0&&Forecast(78,44).cost+72000<gold.TreasuryGold)Freight(44,true);
++    Hop(44,"錫蘭",new[]{(28968,8728),(28728,9144),(28856,9256)},maneuver:true,radius:7);
++    if(openPoints(44)>0&&Share(44)==0)Contract(44);
++    if(Share(44)>0&&stockQty()>0)Freight(44,false);
++    int stake44=0;
++    if(Share(44)>0&&gold.SeaAreaInfluence[3]<1000){
++        int want44=(int)Math.Ceiling((1002-gold.SeaAreaInfluence[3])*2000.0/(w.Towns[44].EconomyDev+w.Towns[44].MilitaryDev));
++        stake44=StakeCheapest(44,Math.Min(want44,openPoints(44)),1400,36000);
++    }
++    Console.WriteLine($"GOINDIA p44 t{w.WorldTick} cash{gold.TreasuryGold} India{gold.SeaAreaInfluence[3]} stake{stake44} share{Share(44)} open42{openPoints(42)}");
++    if(gold.SeaAreaInfluence[3]>=1000){
++        Hop(42,"卡利亥特",new[]{(28456,9144),(28440,8853)},maneuver:true,radius:7);
++        Console.WriteLine($"GOINDIA p42 t{w.WorldTick} screen{s.Pending.Screen} India{gold.SeaAreaInfluence[3]} E100={s.PlayedEvents.Contains(100)}");
++    }
++    IndiaPanel("south");HullLine("south");
++if(args.Contains("--mogul")){
++    Need(Have(196)&&Have(197)&&s.PlayedEvents.Contains(100),"pair+E100");
++
++    Hop(78,"馬德拉斯",new[]{(28456,9144),(28728,9144),(28968,8728),(28936,8504)},maneuver:true,radius:7);
++    Console.WriteLine($"MOGUL E101 t{w.WorldTick} p{fleet.CurrentTownId} screen{s.Pending.Screen} played="+string.Join(",",s.PlayedEvents.TakeLast(5)));
++    Need(s.PlayedEvents.Contains(101),"E101");
++    Hop(79,"馬斯利巴丹",new[]{(29160,8200),(29160,8136)},maneuver:true,radius:7);
++    Need(s.PlayedEvents.Contains(102),"E102");
++    Console.WriteLine($"MOGUL E102 t{w.WorldTick} p{fleet.CurrentTownId} screen{s.Pending.Screen} cash{gold.TreasuryGold} India{gold.SeaAreaInfluence[3]} E223={s.PlayedEvents.Contains(223)}");
++    if(s.Pending.Screen==ScreenId.PlazaMenu)Do(new LeaveFacility());
++    Hop(45,"加爾各答",new[]{(29672,7816),(29768,7592)},maneuver:true,radius:7);
++    Do(new EnterFacility(4));Need(s.PlayedEvents.Contains(197)&&s.Pending.Kind==PendingKind.Menu,"Calcutta E197");
++    Console.WriteLine($"MOGUL E197 t{w.WorldTick} menu="+string.Join("|",s.Pending.MenuOptions!.Select(z=>z.Text)));
++    Do(new ChooseMenuItem(2));
++    Hop(79,"馬斯利巴丹",new[]{(29672,7816),(29160,8136)},maneuver:true,radius:7);
++    Hop(78,"馬德拉斯",new[]{(29160,8200),(28936,8504)},maneuver:true,radius:7);
++    Console.WriteLine($"MOGUL E103 t{w.WorldTick} p{fleet.CurrentTownId} screen{s.Pending.Screen} played="+string.Join(",",s.PlayedEvents.TakeLast(5)));
++    Do(new EnterFacility(8));Need(Have(167)&&s.PlayedEvents.Contains(198),"real #167");
++    if(s.Pending.Screen==ScreenId.InnMenu)Do(new SelectInnMenu(2));
++    if(stockQty()>0)Freight(78,false);
++    Console.WriteLine($"MOGUL E198 t{w.WorldTick} p{fleet.CurrentTownId} cash{gold.TreasuryGold} India{gold.SeaAreaInfluence[3]} E223={s.PlayedEvents.Contains(223)} #167={Have(167)}");
++    Hop(42,"卡利亥特",new[]{(28968,8728),(28728,9144),(28456,9144),(28440,8853)},maneuver:true,radius:7);
++    for(int jW=0;jW<2&&s.Pending.Screen==ScreenId.TownSceneView&&(!s.PlayedEvents.Contains(224)||!Have(184));jW++)Do(new EnterFacility(11));
++    Console.WriteLine($"MOGUL TEMPLE t{w.WorldTick} p{fleet.CurrentTownId} cash{gold.TreasuryGold} E224={s.PlayedEvents.Contains(224)} E118={s.PlayedEvents.Contains(118)} E223={s.PlayedEvents.Contains(223)} #184={Have(184)} #196={Have(196)} #197={Have(197)}");
++    IndiaPanel("mogul");HullLine("mogul");
++}
++
++}
++
++}
++
+ }
+ 
+ }
+@@ -2354,4 +2422,22 @@
+         if(sail!=trim)Do(new TurnSail(sail>trim?-4:4));
+ if(n%150==0)Console.WriteLine($"t{w.WorldTick} pos{o.FleetX},{o.FleetY} idx{idx} gold{gold.TreasuryGold}");
+         Do(new SailStep(1,Heading:heading));
++        if(s.Pending.Screen is ScreenId.BoardingView or ScreenId.DuelView){
++            Console.WriteLine($"PASSAGE ENCOUNTER t{w.WorldTick} xy{fleet.PosX}/{fleet.PosY} {s.Pending.Screen} enemy{s.Screen.Boarding?.EnemyBanner}/{s.Screen.Boarding?.EnemyLeaderPersonId} last="+string.Join("|",s.DialogLog.TakeLast(4).Select(b=>b.Text)));
++            for(int kx=0;kx<3&&s.Pending.Screen is ScreenId.BoardingView or ScreenId.DuelView;kx++){
++                if(s.Pending.Screen==ScreenId.BoardingView)Do(new ContinueBoarding());else Do(new ContinueDuel());
++            }
++            Console.WriteLine($"PASSAGE AFTER t{w.WorldTick} {s.Pending.Screen} crew="+string.Join(",",ships.Select(h=>h.SailorCount))+" last="+string.Join("|",s.DialogLog.TakeLast(4).Select(b=>b.Text)));
++
++        }
++
++        if(s.Pending.Screen==ScreenId.BootyCargoView)Do(new CancelBootyCargo());
++        if(s.Pending.Screen==ScreenId.DeckPersonnelView&&s.Screen.Panel is DeckPanel {VictoryFlash:true}) Do(new DeckOp(DeckOpKind.EventAdvance));
++        if(s.Pending.Kind==PendingKind.CrewAlloc){
++            var actuals=fleet.ShipInstanceIds.Where(k=>k!=208).ToArray();
++            int remains=s.Pending.CrewTarget;
++            for(int jj=0;jj<actuals.Length;jj++){int give=remains/(actuals.Length-jj);Do(new AdjustCrewAlloc(jj,give));remains-=give;}
++            Do(new ConfirmCrewAlloc());
++        }
++
+ }Need(false,"stuck");}

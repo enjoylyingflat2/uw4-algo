@@ -1,0 +1,136 @@
+--- a/checks/core-wooding-normal-triangle/Program.cs
++++ b/checks/core-wooding-normal-triangle/Program.cs
+@@ -1881,6 +1881,125 @@
+         SM("proof196");GATE("proof196");
+         Need(Have(196)&&Have(197),"true settled pair");
+         Console.WriteLine($"PAIR t{w.WorldTick} day{w.WorldTick/48.0} cash{gold.TreasuryGold} own="+string.Join(",",Enumerable.Range(192,7).Where(Have)));
++        void W(string k){
++            Console.WriteLine($"WEST {k} t{w.WorldTick} town{fleet.CurrentTownId} xy{fleet.PosX}/{fleet.PosY} cash{gold.TreasuryGold} India{gold.SeaAreaInfluence[3]} Africa{gold.SeaAreaInfluence[2]} EA{gold.SeaAreaInfluence[5]} pair{Have(196)&&Have(197)} #166={Have(166)} #167={Have(167)} #184={Have(184)} E100={s.PlayedEvents.Contains(100)} E224={s.PlayedEvents.Contains(224)} fatigue{fleet.Fatigue} cargo{stockQty()} cost{stockBasis()} min{ships.Min(h=>Math.Min(h.Water,h.Food))} UI{s.Pending.Screen}/{s.Pending.Kind} {s.Pending.Text}");
++        }
++        void IndianBook(string k){
++            W(k);
++            foreach(int p in new[]{34,35,36,37,38,39,40,41,42,43,44,45,46,78,79}){
++                var v=w.Towns[p];
++                Console.WriteLine($"BOOK {k} p{p} active{(v.TownFlags&1)!=0} own{Share(p)} free{100-v.ForceShares.Sum(a=>(int)a.SharePercent)} eco{v.EconomyDev} mil{v.MilitaryDev} pool{v.EconomyInvestAccum}/{v.MilitaryInvestAccum} quotes{(v.EconomyDev+v.MilitaryDev)/4}/{v.EconomyDev/2}/{v.MilitaryDev/2} facilities{v.FacilityBitmask} slots{v.ForceShares.Count(a=>a.SharePercent==0)}");
++            }
++        }
++        IndianBook("after196");
++        if(s.Screen.Ocean?.Anchored==true)Do(new ToggleAnchor(false));
++        Hop(53,"安勃那",new[]{(34088,10296),(34200,10424)},maneuver:true,radius:6,atSea:true);
++        W("refuel53");Need(Share(53)>0&&Have(197)&&Have(196),"west leg port");
++        Console.WriteLine($"TALLY at53 to82={Forecast(53,82)}");
++        Freight(82,true);
++        Hop(82,"漢傑魯馬辰",new[]{(33512,10856),(33208,10792),(33144,10632),(32696,10504),(32696,10392)},maneuver:true,radius:6);
++        W("refuel82");SeaSwap(82,47,53000);W("cargo47");
++        Hop(47,"麻六甲",new[]{(32328,10440),(31720,10024),(31488,9864),(31400,9832),(31320,9736)},maneuver:true,radius:6);
++        W("west47");SeaSwap(47,80,53000);W("cargo80");
++        Hop(80,"阿鎮",new[]{(31224,9720),(30856,9352),(30792,9400)},maneuver:true,radius:6);
++        W("west80");Freight(80,false);IndianBook("fromAceh");
++        foreach(int p in new[]{42,43,44,45,46,78})Console.WriteLine($"TALLY from80 to{p} {Forecast(80,p)}");
++        Need(Have(197)&&Have(196),"both proofs before India");
++        void Foothold(int p,int cap,int amt=1){
++            if(Share(p)>0)return;
++            var city=w.Towns[p];int free=100-city.ForceShares.Sum(z=>(int)z.SharePercent);
++            Need(amt>0&&amt<=20&&free>=amt,"vacancy");
++            Do(new EnterFacility(s.Screen.TownInfo!.FacilityOpen[7]?7:6));Do(new ChooseMenuItem(0));
++            int contractStep=s.Pending.Step;
++            Need(s.Pending.Kind==PendingKind.Amount&&contractStep>0&&contractStep<=cap&&s.Pending.MaxAmount>=amt*contractStep,"price");
++            Do(new CommercialInvest(contractStep*amt));if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
++            if(s.Pending.Screen==ScreenId.PalaceMenu)Do(new ChooseMenuItem(7));
++            Console.WriteLine($"DEAL {p} t{w.WorldTick} gold{gold.TreasuryGold} step{contractStep} own{Share(p)} India{gold.SeaAreaInfluence[3]} Africa{gold.SeaAreaInfluence[2]}");
++            Need(Share(p)>=amt,"confirmed stake");
++        }
++        void QuoteWest(int at){
++            foreach(int p in new[]{34,35,36,37,39,42,44,78,79})if(p!=at)Console.WriteLine($"ORIENT at{at} to{p} out{Forecast(at,p)} back{Forecast(p,at)}");
++        }
++        Freight(44,true);W("depart80");
++        Hop(44,"錫蘭",new[]{(30744,9352),(29160,9352),(28856,9384),(28856,9256)},maneuver:true,radius:6);IndianBook("Ceylon");
++        Foothold(44,1450);Freight(44,false);W("exCeylon");QuoteWest(44);
++        if(w.Towns[37].ForceShares.Sum(z=>(int)z.SharePercent)<100&&fleet.Fatigue<25){
++            Freight(37,true);W("out37");
++            Hop(37,"摩加迪休",new[]{(28856,9384),(25176,9800),(25016,9800)},maneuver:true,radius:6);
++            IndianBook("Horn");Foothold(37,1300);Freight(37,false);W("exHorn");QuoteWest(37);
++            Need(w.WorldTick==49309&&Have(197)&&Have(196)&&gold.TreasuryGold==127519,"true Horn arrival");
++            void AfricaBook(string marker){
++                W(marker);
++                foreach(int p in new[]{29,32,33,34,35,36,37,72,73,74,75,76,77}){
++                    var v=w.Towns[p];
++                    Console.WriteLine($"AFRICA {marker} p{p} active{(v.TownFlags&1)!=0} own{Share(p)} free{100-v.ForceShares.Sum(a=>(int)a.SharePercent)} eco{v.EconomyDev} mil{v.MilitaryDev} quotes{(v.EconomyDev+v.MilitaryDev)/4}/{v.EconomyDev/2}/{v.MilitaryDev/2} facilities{v.FacilityBitmask} holders "+string.Join("|",v.ForceShares.Where(x=>x.SharePercent>0).Select(x=>$"{x.ForceId}:{x.SharePercent}")));
++                }
++            }
++            Hop(36,"莫三比克",new[]{(24552,11640)},maneuver:true,radius:6);W("Moz");
++            Hop(34,"索法拉",new[]{(24584,11864),(24016,12792),(23912,12784),(23896,12744)},maneuver:true,radius:6);
++            W("Sofala");Need(fleet.CurrentTownId==34&&Have(197)&&Have(196),"Sofala");
++            Do(new EnterFacility(5));Do(new SelectGuildMenu(0));
++            Console.WriteLine($"SOFALA #166 home{w.Items[166].HomeTownId} flags{w.Items[166].Flags} shop "+string.Join(",",s.Pending.ItemIds??[]));
++            if(s.Pending.ItemIds?.Contains(166)==true){
++                Do(new SelectItemSlot(166));Do(new ConfirmItemInfo());long pre166=gold.TreasuryGold;
++                Yes();Need(Have(166),"166 bought");
++                Console.WriteLine($"SOFALA paid{pre166-gold.TreasuryGold} t{w.WorldTick}");
++            }
++            if(s.Pending.Screen==ScreenId.ItemSelectView)Do(new CancelItemSelect());
++            if(s.Pending.Screen==ScreenId.GuildMenu)Do(new SelectGuildMenu(5));
++            if(Have(166))Do(new EnterFacility(9));
++            Console.WriteLine($"SOFALA t{w.WorldTick} #166={Have(166)} ruin11={w.RuinStates[11]} E221={s.PlayedEvents.Contains(221)} #183={Have(183)}");
++            AfricaBook("Sofala");
++            Need(Have(166)&&(w.RuinStates[11]&1)!=0&&Have(197)&&Have(196),"Sofala map actual");
++            void CoastShare(int p,int cap,long reserve){
++                int rem=100-w.Towns[p].ForceShares.Sum(a=>(int)a.SharePercent);
++                if(rem<=0)return;
++                var v=w.Towns[p];int cheap=Math.Min(v.EconomyDev,v.MilitaryDev)/2;
++                int first=rem%20;
++                if(first==0)first=20;
++                if(Share(p)==0){
++                    Need(gold.TreasuryGold>reserve+rem*cap,"reserve");
++                    Foothold(p,cap,first);
++                }
++                TakeOpen(p,cap,reserve);
++                Console.WriteLine($"COAST p{p} t{w.WorldTick} held{Share(p)} Africa{gold.SeaAreaInfluence[2]} pools{v.EconomyInvestAccum}/{v.MilitaryInvestAccum} cash{gold.TreasuryGold} E189={s.PlayedEvents.Contains(189)}");
++            }
++            void CoastQuote(int at){
++                foreach(int p in new[]{29,32,33,35,72,73})if(p!=at)Console.WriteLine($"FUND p{at} to{p} {Forecast(at,p)}");
++            }
++            Hop(35,"開普敦",new[]{(23768,13112),(23048,13816),(22168,13912),(22088,13832)},maneuver:true,radius:6);
++            AfricaBook("Cape");CoastShare(35,305,94000);CoastQuote(35);W("CapeStake");
++            Freight(33,true);W("CapeDepart");
++            Hop(33,"盧安達",new[]{(21960,13832),(21160,11960),(21448,11064)},maneuver:true,radius:6);
++            AfricaBook("Luanda");CoastShare(33,170,76000);CoastQuote(33);W("LuandaStake");
++            Freight(33,false);W("LuandaCash");
++            Need(w.WorldTick==51980&&Share(33)==85&&gold.TreasuryGold==117368,"Luanda");
++            void AFClues(string label){
++                Console.WriteLine($"AFLIVE {label} t{w.WorldTick} Africa{gold.SeaAreaInfluence[2]} E189={s.PlayedEvents.Contains(189)} #165={Have(165)} home{w.Items[165].HomeTownId} flags{w.Items[165].Flags} #176={Have(176)} #189={Have(189)} #166={Have(166)} "+string.Join("|",Enumerable.Range(0,w.Items.Length).Where(k=>w.Items[k].RegionIndex==2&&(w.Items[k].Flags&3)==1).Select(k=>$"{k}:{w.Items[k].PosX}/{w.Items[k].PosY}")));
++            }
++            AFClues("33");if(!w.Items.Any(it=>it.RegionIndex==2&&(it.Flags&3)==1))OneRumor();AFClues("Tale33");
++            void GrowPort(int p,bool arm,int count,int cap,int reserve){
++                int prevShare=Share(p);
++                Need(prevShare>0&&fleet.CurrentTownId==p,"own foothold");
++                if(arm)Do(new EnterFacility(s.Screen.TownInfo!.FacilityOpen[7]?7:6));else Do(new EnterFacility(1));
++                for(int j=0;j<count;j++){
++                    if(arm)Do(new ChooseMenuItem(1));else Do(new SelectTradeMenu(1));
++                    int cost=s.Pending.Step*20;
++                    Need(s.Pending.Kind==PendingKind.Amount&&cost>0&&cost<=cap*20&&s.Pending.MaxAmount>=cost&&gold.TreasuryGold>=reserve+cost,"growth budget");
++                    Do(new CommercialInvest(cost));if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
++                    Console.WriteLine($"SAMPLE grow{p} arm{arm} t{w.WorldTick} cost{cost} cash{gold.TreasuryGold} Africa{gold.SeaAreaInfluence[2]} hold{Share(p)} eco{w.Towns[p].EconomyDev}/{w.Towns[p].MilitaryDev} pools{w.Towns[p].EconomyInvestAccum}/{w.Towns[p].MilitaryInvestAccum}");
++                }
++                if(arm)Do(new ChooseMenuItem(7));else Do(new SelectTradeMenu(3));
++            }
++            GrowPort(33,false,8,150,79000);GrowPort(33,true,5,100,79000);
++            AfricaBook("after33");CoastQuote(33);AFClues("after33");
++            if(Forecast(33,73).gross>0){
++                Freight(73,true);W("ship73");
++                Hop(73,"聖多美",new[]{(20744,9976)},maneuver:true,radius:6);
++                AfricaBook("Tome");CoastShare(73,180,60000);
++                Freight(73,false);W("cash73");CoastQuote(73);AFClues("Tome");
++            }
++        }
+     }
+     }
+ 
+@@ -2023,6 +2142,7 @@
+  for(int n=0;n<1600;n++){
+ if((id==49||id==48||id==93||id==82||id==52)&&w.WorldTick>=31037)Need(n<1200&&ships.All(h=>h.Water>38&&h.Food>38),"south crossing reserve");
+ if(id==49&&w.WorldTick>40000&&n%100==0)Console.WriteLine($"FUEL t{w.WorldTick} i{n} x{fleet.PosX}/{fleet.PosY} min{ships.Min(h=>Math.Min(h.Water,h.Food))}");
++if(w.WorldTick>46676) Need(ships.All(h=>h.Water>=32&&h.Food>=32),"west reserve");
+  if(id==85)Need(n<=500&&ships.All(h=>h.Water>45&&h.Food>45),"Yi route guard");
+  if(id==60)Need(n<=800&&ships.All(h=>h.Water>45&&h.Food>45),"Naha route guard");
+  if(id==59)Need(n<=700&&ships.All(h=>h.Water>45&&h.Food>45),"OSAKA route guard");
