@@ -830,6 +830,12 @@ public sealed class NavalBattleController
     /// <summary>攻港戰撤退次數（旗艦耐久 &lt; 45%、水手 &lt; 30%、守軍太強、或 3000 步還沒開城）。</summary>
     public int SiegeRetreats { get; private set; }
 
+    /// <summary>Leave every siege at once (a weak fleet only loses crew and days at a port it cannot open).</summary>
+    public bool AvoidSieges { get; set; }
+
+    /// <summary>The port of the last siege, or -1.</summary>
+    public int LastSiegeTown { get; set; } = -1;
+
     /// <summary>
     /// 攻港戰（NavalBattleRules.Siege）：Core 讓我方每艘船「先試打港口」（射程內、舷側對準港口中心就開火），港口砲台（射程 98）還擊，
     /// 城防武裝度跌破門檻擲骰開城。所以旗艦繞著港口中心（MapX＋24／16）保持約 44 像素、舷側朝港；
@@ -860,7 +866,8 @@ public sealed class NavalBattleController
         // 全艦戰力掉到開戰時的 55% 以下、艦隊疲勞 >= 82 或剩餘水糧 < 4 天也撤（防止攻城 33 天餓死僚艦剩 1/1/1 水手）。
         bool siegeStarve = _bs.PlayerFleet.Fatigue >= 82 || _nav.SailableDays() < 4;
         bool crewLow = me.SailorCount < _siegeStartSailors * 0.5 || myP < _siegeStartPower * 0.55 || siegeStarve;
-        if (!_siegeRetreat && (HullRatio(me) < 0.45 || crewLow || (enemies.Count > 0 && enP * 1.35 > myP) || _battleSteps > 3000))
+        LastSiegeTown = town;
+        if (!_siegeRetreat && (AvoidSieges || HullRatio(me) < 0.45 || crewLow || (enemies.Count > 0 && enP * 1.35 > myP) || _battleSteps > 3000))
         {
             _siegeRetreat = true;
             _fight = false;

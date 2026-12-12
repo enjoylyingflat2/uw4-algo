@@ -92,7 +92,15 @@ public sealed partial class HuameiRunner
         => towns.Where(t => TownQueries.IsActive(W, t)).OrderBy(t => _planner.Days(from, t)).DefaultIfEmpty(towns[0]).First();
 
     /// <summary>A port held outright by a house we are at war with: docking there starts a siege we lose.</summary>
-    private bool Hostile(int t) => _planner.Share(t) <= 0 && W.Towns[t].ForceShares.Any(x => x.ForceId != Uw4Constants.NO_FORCE && x.ForceId != PF && x.SharePercent >= 100 && AtWar(x.ForceId));
+    private bool Hostile(int t) => _planner.Share(t) <= 0 && (SiegedLately(t) || W.Towns[t].ForceShares.Any(x => x.ForceId != Uw4Constants.NO_FORCE && x.ForceId != PF && x.SharePercent >= 100 && AtWar(x.ForceId)));
+
+    private readonly Dictionary<int, int> _siegeDay = new();
+    /// <summary>A port that started a siege on us in the last 60 days: keep away from it (it is an enemy's outright).</summary>
+    private bool SiegedLately(int t)
+    {
+        if (_battle.LastSiegeTown >= 0) { _siegeDay[_battle.LastSiegeTown] = (int)_bs.ElapsedDays; _battle.LastSiegeTown = -1; }
+        return _siegeDay.TryGetValue(t, out int d) && _bs.ElapsedDays - d <= 60;
+    }
 
     private static readonly double HopDays = EnvInt("HM_HOP_DAYS", 16);
 
@@ -182,10 +190,15 @@ public sealed partial class HuameiRunner
     }
     private int _villageSerial, _villageLast = -1;
 
+    private readonly Dictionary<int, int> _evDay = new();
+    private int _evNoted;
+    private int EvDay(int ev) => _evDay.TryGetValue(ev, out int d) ? d : int.MaxValue / 2;
+
     private void AdvanceRoute()
     {
         var pl = _bs.Session.PlayedEvents;
-        for (; _evSeen < pl.Count; _evSeen++) Note($"[EV] d{_bs.ElapsedDays} E{pl[_evSeen]} at {(_bs.CurrentTown != Uw4Constants.NO_TOWN ? _bs.TownName(_bs.CurrentTown) : "sea")}");
+        for (; _evSeen < pl.Count; _evSeen++) _evDay.TryAdd(pl[_evSeen], (int)_bs.ElapsedDays);
+        for (; _evNoted < pl.Count; _evNoted++) Note($"[EV] d{_bs.ElapsedDays} E{pl[_evNoted]} at {(_bs.CurrentTown != Uw4Constants.NO_TOWN ? _bs.TownName(_bs.CurrentTown) : "sea")}");
         int idx = _route.Count;
         for (int i = 0; i < _route.Count; i++)
         {
@@ -443,6 +456,17 @@ public sealed partial class HuameiRunner
                 if (_nav.Destination == null || _nav.Destination.TownId != null || _nav.Destination.X != pt.X || _nav.Destination.Y != pt.Y)
                     if (!(_nav.Destination?.Why.StartsWith("緊急") ?? false) && !_nav.VillageDetourActive)
                         _nav.SetDestination(new SeaDestination(null, pt.X, pt.Y, s.Name));
+            }
+            else if (_nav.Destination is { TownId: int to } && Hostile(to) && !_nav.VillageDetourActive)
+            {
+                // The port went hostile (war landed, a siege started): pick the step's destination again from here.
+                int near = _nav.NearestKnownTown(fx, fy);
+                int dest = s.Dest(near);
+                if (dest >= 0 && Hostile(dest)) dest = -1;
+                if (dest < 0) dest = Enumerable.Range(0, Uw4Constants.TOWN_COUNT).Where(t => TownQueries.IsActive(W, t) && !Hostile(t) && t != to)
+                    .OrderBy(t => PassMap.PixelDistance(W.TownStatics[t].MapX, W.TownStatics[t].MapY, fx, fy)).First();
+                Note($"[NAV] d{_bs.ElapsedDays} {_bs.TownName(to)} is hostile now; re-route to {_bs.TownName(dest)}");
+                _nav.SetDestination(SeaDestination.Town(W, dest, s.Name));
             }
             else if (_nav.Destination == null || _nav.Destination.TownId == null && !_nav.VillageDetourActive)
             {

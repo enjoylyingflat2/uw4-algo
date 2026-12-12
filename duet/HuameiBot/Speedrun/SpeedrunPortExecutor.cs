@@ -329,7 +329,7 @@ public sealed class SpeedrunPortExecutor
             case OrderKind.RepairAll:
                 return _bs.PlayerShips.All(sh => sh.MaxDurability == 0 || sh.Durability >= sh.MaxDurability * 0.95);
             case OrderKind.RestAtInn:
-                return _facilityDone || _bs.PlayerFleet.Fatigue <= 15 || (SpeedrunFlags.SailFix && !FatigueNearLimitNextLeg());
+                return _facilityDone || (!o.Why.StartsWith("wait") && (_bs.PlayerFleet.Fatigue <= 15 || (SpeedrunFlags.SailFix && !FatigueNearLimitNextLeg())));
             case OrderKind.EnterFacility:
                 return _entered || _facilityDone;
             case OrderKind.GuildBuyItem:
@@ -604,7 +604,12 @@ public sealed class SpeedrunPortExecutor
                 return _ui.LeaveMenu(p);
 
             case ScreenId.InnMenu:
-                if (o.Kind == OrderKind.RestAtInn && _bs.PlayerFleet.Fatigue > 15 && _menuPicks < 6 && _bs.Gold >= 200)
+                if (o.Kind == OrderKind.RestAtInn && o.Why.StartsWith("wait") && _menuPicks < 1 && _bs.Gold >= 200)
+                {
+                    _menuPicks++;
+                    return _ui.Do(new SelectInnMenu(0), "旅館住1天（等待）");
+                }
+                if (o.Kind == OrderKind.RestAtInn && !o.Why.StartsWith("wait") && _bs.PlayerFleet.Fatigue > 15 && _menuPicks < 6 && _bs.Gold >= 200)
                 {
                     _menuPicks++;
                     return _ui.Do(new SelectInnMenu(0), $"旅館住1天清疲勞(現{_bs.PlayerFleet.Fatigue})");

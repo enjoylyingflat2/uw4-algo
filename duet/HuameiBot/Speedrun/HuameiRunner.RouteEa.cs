@@ -123,6 +123,53 @@ public sealed partial class HuameiRunner
             }, _ => -1, SeaPoint: () => VillagePoint(village), Village: village);
     }
 
+    private const int Amsterdam = 2, Mary = 215, Clifford = 4, NsSea = 0;
+
+    /// <summary>
+    /// North Sea proof #148 (decoded triggers): Amsterdam guild #128 (gift) and #162 (map); London tavern meet Mary and give #128
+    /// (TalkMark 215 ≥ 2); North Sea ≥ 700 → NS dock E256 → London guild E257 (lends Lime's drip #21); 30 days later London guild
+    /// E261; London gate E255 (#162) → street E90 #174. Clifford (#4) gone + NS first → London dock E124 → Amsterdam tavern E125 #181.
+    /// NS dock E126 (#174 + #181) → #155 → sea search #148.
+    /// </summary>
+    private List<RouteStep> NorthSeaSteps()
+    {
+        bool Got174() => OwnsItem(174) || OwnsItem(155) || OwnsItem(148);
+        bool Got181() => OwnsItem(181) || OwnsItem(155) || OwnsItem(148);
+        int nsDock(int here) => TownQueries.RegionOf(W, here) == NsSea && HasFacility(here, FDock) && !Hostile(here) ? here : Amsterdam;
+        return new List<RouteStep>
+        {
+            new("阿姆斯特丹公會買 #128、#162", () => (OwnsItem(128) || TalkMark(Mary) >= 2) && (OwnsItem(162) || Got174()), _ => Amsterdam,
+                (here, o) =>
+                {
+                    if (here != Amsterdam) return;
+                    if (!OwnsItem(128) && TalkMark(Mary) < 2) o.Add(NewOrder(here, OrderKind.GuildBuyItem, "buy gift #128", targetItemId: 128, maxGold: 12_000, reserveGold: 2_000));
+                    if (!OwnsItem(162) && !Got174()) o.Add(NewOrder(here, OrderKind.GuildBuyItem, "buy London map #162", targetItemId: 162, maxGold: 12_000, reserveGold: 2_000));
+                }, NeedGold: () => 20_000),
+            new("倫敦酒館認識瑪麗", () => TalkMark(Mary) >= 1 || Got174(), _ => London,
+                (here, o) => { if (here == London) o.Add(NewOrder(here, OrderKind.Drink, "drink, meet Mary", targetItemId: -1)); }, Ready: () => !Hostile(London)),
+            new("倫敦酒館送瑪麗 #128", () => TalkMark(Mary) >= 2 || Got174(), _ => London,
+                (here, o) => { if (here == London) o.Add(NewOrder(here, OrderKind.Drink, "gift #128 to Mary", targetItemId: 128)); }, Ready: () => !Hostile(London) && OwnsItem(128)),
+            RemoveHouse("北海：滅克利福德（擠股＋壞話）", Clifford) with { Ready = () => TalkMark(Mary) >= 2 },
+            NsInfluence(700),
+            new("北海碼頭 E256", () => Played(256) || Got174(), nsDock,
+                (here, o) => { if (nsDock(here) == here) o.Add(NewOrder(here, OrderKind.EnterFacility, "E256 NS dock", facilityId: FDock)); },
+                Ready: () => TalkMark(Mary) >= 2 && Influence(NsSea) >= 700),
+            new("倫敦公會 E257 借萊姆的滴汁", () => Played(257) || Got174(), _ => London, Enter(London, FGuild), Ready: () => Played(256) && !Hostile(London)),
+            new("倫敦公會 E261（借出滿 30 天）", () => Played(261) || Got174(), _ => London, Enter(London, FGuild),
+                Ready: () => Played(257) && _bs.ElapsedDays >= EvDay(257) + 30 && !Hostile(London)),
+            new("倫敦城門 E255→E90 #174", Got174, _ => London, Enter(London, FGate), Ready: () => Played(261) && OwnsItem(162) && !Hostile(London)),
+            Campaign("北海第一", NsSea, 700, London) with { Ready = () => !Got181() },
+            new("倫敦碼頭 E124", () => Played(124) || Got181(), _ => London, Enter(London, FDock), Ready: () => HouseGone(Clifford) && IsFirst(NsSea)),
+            new("阿姆斯特丹酒館 E125 #181", Got181, _ => Amsterdam, Enter(Amsterdam, FTavern), Ready: () => Played(124)),
+            new("北海碼頭 E126 合成 #155", () => OwnsItem(155) || OwnsItem(148), nsDock,
+                (here, o) => { if (nsDock(here) == here) o.Add(NewOrder(here, OrderKind.EnterFacility, "E126 NS dock", facilityId: FDock)); },
+                Ready: () => OwnsItem(174) && OwnsItem(181)),
+            new("海上探索北海霸者之證 #148", () => OwnsItem(148), _ => -1, SeaPoint: () => (W.Items[148].PosX, W.Items[148].PosY), SearchItem: 148),
+        };
+    }
+
+    private RouteStep NsInfluence(int floor) => Campaign($"北海勢力 {floor}", NsSea, floor, London) with { Done = () => Influence(NsSea) >= floor || Played(256) };
+
     private List<RouteStep> BuildRoute()
     {
         var r = new List<RouteStep>
@@ -261,9 +308,22 @@ public sealed partial class HuameiRunner
                     af.Add(new("聖喬治城門 E288→E99 拿石板上半部 #176", () => OwnsItem(176) || OwnsItem(157) || OwnsItem(150), _ => SaoJorge, Enter(SaoJorge, FGate)));
                     af.Add(new("非洲碼頭 E119 合成 #157", () => OwnsItem(157) || OwnsItem(150), here => TownQueries.RegionOf(W, here) == 2 ? here : SaoJorge,
                         (here, o) => { if (TownQueries.RegionOf(W, here) == 2) o.Add(NewOrder(here, OrderKind.EnterFacility, "E119 dock", facilityId: FDock)); }));
+                    if (NorthSea) af.AddRange(NorthSeaSteps());
                     af.Add(new("海上探索非洲霸者之證 #150", () => OwnsItem(150), _ => -1, SeaPoint: () => (W.Items[150].PosX, W.Items[150].PosY), SearchItem: 150));
                 }
                 r.InsertRange(lotus + 1, af);
+            }
+        }
+        if (EaFirst)
+        {
+            // East Asia proof first (d452 alone), then the Indian Ocean lotus and Africa on one westbound trip.
+            int from = r.FindIndex(x => x.Name.StartsWith("卡利亥特酒館認識委奈治爾"));
+            int to = r.FindIndex(x => x.Name.StartsWith("大阪酒館認識櫻子"));
+            if (from >= 0 && to > from)
+            {
+                var west = r.GetRange(from, to - from);
+                r.RemoveRange(from, to - from);
+                r.AddRange(west);
             }
         }
         if (InvestLast)
@@ -282,6 +342,8 @@ public sealed partial class HuameiRunner
     private static readonly bool AfricaBook = EnvInt("HM_AFRICA", 0) >= 2;
     private static readonly bool AfricaFull = EnvInt("HM_AFRICA", 0) >= 3;
     private static readonly bool AfricaFirst = EnvInt("HM_AF_FIRST", 0) >= 1;
+    private static readonly bool NorthSea = EnvInt("HM_NS", 0) == 1;
+    private static readonly bool EaFirst = EnvInt("HM_EA_FIRST", 0) == 1;
     private static readonly bool AfricaSqueezeFirst = EnvInt("HM_AF_FIRST", 0) == 2;
     private const int London = 0, SaoJorge = 29, Sofala = 34;
     private int Held(int cid) => _planner.HeldCargo().Count(c => c.Cid == cid);
