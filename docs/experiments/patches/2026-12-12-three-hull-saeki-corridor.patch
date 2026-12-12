@@ -1,0 +1,174 @@
+--- a/checks/core-wooding-normal-triangle/Program.cs
++++ b/checks/core-wooding-normal-triangle/Program.cs
+@@ -219,9 +219,12 @@
+     Console.WriteLine($"SAEKI ACTIVE @{w.WorldTick} player {fleet.PosX}/{fleet.PosY} enemy {sk.PosX}/{sk.PosY} dock {sk.CurrentTownId} nav {sk.NavigationFlags} order {sk.ActionOrderMode} target {sk.ActionTargetTownId}");
+     Need(Math.Abs(sk.PosX-fleet.PosX)>=96||Math.Abs(sk.PosY-fleet.PosY)>=96,"no point blank port");Console.WriteLine($"OPEN stocks {ships[0].Water}/{ships[0].Food} cash {gold.TreasuryGold}");
+     RunSession(false);
+-    void RunSession(bool second)
++    void RunSession(bool second,bool third=false)
+     {
+-        if(second){
++        if(third){
++            Need(second&&fleet.CurrentTownId==47&&w.WorldTick==14730&&sk.ShipInstanceIds.Count(x=>x!=208)==2&&gold.TreasuryGold==174562,"verified #47");
++            Console.WriteLine($"THIRD t{w.WorldTick} current fleet4 {sk.PosX}/{sk.PosY} dest{sk.ActionTargetTownId}");
++        }else if(second){
+             Need(fleet.CurrentTownId==56&&w.WorldTick==12301&&sk.ShipInstanceIds.Count(x=>x!=208)==3,"true restock");
+             Console.WriteLine($"REUNITE t{w.WorldTick} current fleet4 {sk.PosX}/{sk.PosY} dest{sk.ActionTargetTownId}");
+         }
+@@ -244,7 +247,7 @@
+         for(int r=2;r<=24;r+=3){var (dx,dy)=Ray(h,r);if(!Clear(x+dx,y+dy))return false;}
+         return true;
+     }
+-    int prevX=sk.PosX,prevY=sk.PosY,portSide=0;
++    int prevX=sk.PosX,prevY=sk.PosY,portSide=0;bool exited=!third;
+     for(int n=0;n<1700&&s.Pending.Screen==ScreenId.OceanSceneView;n++)
+     {
+         var o=s.Screen.Ocean!;
+@@ -253,6 +256,10 @@
+         if(args.Contains("--oblique")){
+             double current=Dist(sk.PosX-o.FleetX,sk.PosY-o.FleetY);
+             int dx=sk.PosX-prevX,dy=sk.PosY-prevY;prevX=sk.PosX;prevY=sk.PosY;
++            if(!exited){
++                if(o.FleetY>=9812||current<340)exited=true;
++                else toward=Bearing(31400-o.FleetX,9832-o.FleetY);
++            }
+             if(current<340){
+                 if(portSide==0){
+                     int chosen=Enumerable.Range(0,2).Select(j=>j==0?-1:1).OrderByDescending(side=>{
+@@ -280,13 +287,14 @@
+     }
+     Need(s.Pending.Screen is ScreenId.NavalBattleView or ScreenId.BoardingView or ScreenId.DuelView,"live battle opened");
+     Console.WriteLine($"LIVE BATTLE t{w.WorldTick}, E27={s.PlayedEvents.Contains(27)} "+string.Join("|",s.Screen.NavalBattle?.Ships.Select(a=>$"{a.FleetId}/{a.MobileSlot}/{a.ShipSlot}/{a.Durability}/{a.SailorCount}/{a.FineX:F1},{a.FineY:F1}/{a.Heading}/{a.CannonName}")??[]));
+-    Need(ships[0].CannonId==1&&ships[0].RoomTypes.Count(r=>r==8)==3&&ships[0].RoomTypes.Count(r=>r==9)==7&&s.PlayedEvents.Contains(27)&&s.Screen.NavalBattle!.Ships.Count(a=>a.FleetId==4)==(second?3:5)&&s.Screen.NavalBattle!.Ships.Count(a=>a.FleetId==w.PlayerFleetId)==3&&w.FlagshipCabinPersonIds[18]==35,"contrast actual load");
++    Need(ships[0].CannonId==1&&ships[0].RoomTypes.Count(r=>r==8)==3&&ships[0].RoomTypes.Count(r=>r==9)==7&&s.PlayedEvents.Contains(27)&&s.Screen.NavalBattle!.Ships.Count(a=>a.FleetId==4)==(third?2:second?3:5)&&s.Screen.NavalBattle!.Ships.Count(a=>a.FleetId==w.PlayerFleetId)==3&&w.FlagshipCabinPersonIds[18]==35,"contrast actual load");
+     int lastThird=-1,thirdShots=0; int lastCycle=-1,shots=0,priorCover=-1,coverShots=0;string previous="",dues="";
+     bool disengage=false;int lastHP=-1,lastMy=-1,orbitSign=0;
+     // Observations only: shell due now is not a predicted hit.
+-    using var trace=second?File.CreateText("tangent.tsv"):null;
++    using var trace=second?File.CreateText(third?"corridor.tsv":"reproduce.tsv"):null;
+     trace?.WriteLine("frame\ttick\tstate\tduePreviously\toldCmd\tcmd\tanchored\tobstructed\thulls:(slot:hp/crew/state/X/Y/heading/reloadMax)");
+-    bool precision=false, moving=false;
++    bool precision=third, moving=false, spacing=false;
++    int lastGain=0, enemyHp=int.MaxValue, rejoinAt=-1;
+     int prevHeading=-1, previousCmd=-1, tangent=-1, release=-1;
+     double x0=-1,y0=-1, safeX=0,safeY=0;
+     bool Wet(double x,double y,int heading,double runway)
+@@ -329,8 +337,28 @@
+         int sunk=v.Ships.Count(x=>x.FleetId==4&&x.BattleState==5);
+         int least=ships.Min(h=>Math.Min((int)h.Water,(int)h.Food));
+         if(((n>=2750&&sunk>=2)||second)&&!disengage&&(closestNow<33||least<=54||v.Ships.Any(x=>x.FleetId==w.PlayerFleetId&&x.Durability<=26))){
++            spacing=third&&n==0&&closestNow<33&&least>54&&v.Ships.Where(a=>a.FleetId==w.PlayerFleetId).All(a=>a.Durability>26);
+             disengage=true;Console.WriteLine($"RETREAT f{n} least{least} sunk{sunk} at {me.FineX},{me.FineY}");
+         }
++        if(spacing){
++            var ours=v.Ships.Where(a=>a.FleetId==w.PlayerFleetId).ToArray();
++            var gap=ours.Min(a=>threats.Min(t=>Dist(t.FineX-a.FineX,t.FineY-a.FineY)));
++            if(least<=54||ours.Any(a=>a.Durability<=26||a.BattleState!=8)||closestNow>140){
++                spacing=false;
++                Console.WriteLine($"COMMITTED RETREAT f{n} t{w.WorldTick} nearest{closestNow:F1} rear gap{gap:F1} least{least}");
++            }else if(gap>=80&&closestNow>=100){
++                spacing=false;disengage=false;rejoinAt=lastGain=n;
++                Console.WriteLine($"REJOIN f{n} t{w.WorldTick} nearest{closestNow:F1} rear gap{gap:F1} least{least} hp {hp}");
++            }
++        }
++        if(third&&rejoinAt>=0&&!disengage){
++            int remaining=v.Ships.Where(a=>a.FleetId==4).Sum(a=>a.Durability);
++            if(remaining<enemyHp){enemyHp=remaining;lastGain=n;}
++            if(n-lastGain>=800){
++                disengage=true;tangent=-1;
++                Console.WriteLine($"NO PROGRESS RETREAT f{n} t{w.WorldTick} last hit{lastGain} hp {hp}");
++            }
++        }
+         if(n==2750||n%250==0&&n>2750)Console.WriteLine($"EXTEND f{n} least{least} sunk{sunk} {hp}");
+         bool abort=(!second&&n==0&&args.Contains("--oblique")&&(range<85||range>125||Math.Abs(Signed(bearing-me.Heading)) is <34 or >100))||v.Ships.Any(x=>x.FleetId==w.PlayerFleetId&&x.Durability<=18)||gold.TreasuryGold<100000||n>=6000||(!disengage&&closestNow<30)||least<=40;
+         if(w.BattleGuns[2].ReloadCounter<lastThird)thirdShots++;lastThird=w.BattleGuns[2].ReloadCounter;int coverCycle=w.BattleGuns[1].ReloadCounter;
+@@ -369,10 +397,26 @@
+             precision=true;
+             Console.WriteLine($"ACTUAL BLOCK f{n} t{w.WorldTick} at {me.FineX}/{me.FineY}, prev heading{prevHeading} cmd{previousCmd} now{me.Heading} r{range:F1}");
+         }
++        bool corridor=third&&rejoinAt>=0&&!disengage;
++        if(corridor){
++            // Core ranges: 99 for the lead and 86 for both followers.
++            // Advance via a short, wet segment; don't push away when the
++            // next point on the same circle is clear. Commit only if stuck.
++            double RouteCost(int h){
++                var (dx,dy)=Ray(h,16);
++                double projected=Dist(e.FineX-me.FineX-dx,e.FineY-me.FineY-dy);
++                double side=Math.Abs(Signed(Bearing(e.FineX-me.FineX-dx,e.FineY-me.FineY-dy)-h));
++                int change=Math.Abs(Signed(h-me.Heading));
++                return Math.Abs(projected-83)*5+Math.Max(0,79-projected)*15+change*0.22+
++                    (projected<=90&&(side<34||side>94)?24:0);
++            }
++            int good=Enumerable.Range(0,64).Select(k=>k*4).Where(h=>Wet(me.FineX,me.FineY,h,24)).OrderBy(RouteCost).FirstOrDefault(-1);
++            if(good>=0)steer=good;
++        }
+         if(precision){
+             if(tangent>=0&&(Dist(me.FineX-safeX,me.FineY-safeY)>=16||n>=release||!Wet(me.FineX,me.FineY,tangent,12)))tangent=-1;
+-            if(tangent<0&&(stuck||!Wet(me.FineX,me.FineY,steer,24))){
+-                int away=(bearing+128)&255;
++            if(tangent<0&&(stuck||(!corridor&&!Wet(me.FineX,me.FineY,steer,24)))){
++                int away=corridor?steer:(bearing+128)&255;
+                 // Keep edge escape legal and progress away from the nearest coast.
+                 var wet=Enumerable.Range(0,64).Select(j=>4*j).Where(h=>Wet(me.FineX,me.FineY,h,32))
+                     .OrderBy(h=>Math.Abs(Signed(h-away))+Math.Abs(Signed(h-me.Heading))/4+(Wet(me.FineX,me.FineY,h,112)?0:72));
+@@ -399,6 +443,7 @@
+         {
+             bool anchor=tangent<0&&!disengage&&args.Contains("--anchor")&&range>=80&&range<=94&&Math.Abs(Signed(bearing-me.Heading)) is >=35 and <=93
+                 &&Dist(near.FineX-me.FineX,near.FineY-me.FineY)>24;
++            if(corridor)anchor=tangent<0&&range>=80&&range<=86&&Math.Abs(Signed(bearing-me.Heading)) is >=35 and <=93;
+             moving=!anchor;if(o.Anchored!=anchor)Do(new ToggleAnchor(anchor));
+             bool half=!disengage&&!(second&&closestNow<80)&&args.Contains("--half-battle")&&Math.Abs(Signed(steer-me.Heading))>28;
+             if(o.HalfSail!=half)Do(new ToggleHalfSail(half));
+@@ -445,6 +490,43 @@
+         RunSession(true);
+         return;
+     }
++    if(second&&w.WorldTick==13475&&sk.ShipInstanceIds.Count(x=>x!=208)==2){
++        Need(s.Pending.Screen==ScreenId.OceanSceneView&&gold.TreasuryGold==181401&&s.EventScans.Last(k=>k.Kind==2).W2==2,"second lawful retreat");
++        Hop(81,"吉阿丁",new[]{(32120,8840),(31944,8840)},maneuver:true,atSea:true);
++        void ServiceLog(string step){
++            HullLine(step);
++            Console.WriteLine($"CARE {step} t{w.WorldTick}, {s.Pending.Screen} {s.Pending.Kind} {s.Pending.MsgId} F4:{sk.PosX}/{sk.PosY} mode{sk.ActionOrderMode} dest{sk.ActionTargetTownId} fac81:{w.Towns[81].FacilityBitmask} fac48:{w.Towns[48].FacilityBitmask} fac47:{w.Towns[47].FacilityBitmask} fleet "+string.Join(",",sk.ShipInstanceIds));
++        }
++        ServiceLog("landed");
++        Do(new EnterFacility(3));while(s.Pending.Kind==PendingKind.YesNo)Answer(s.Pending.MsgId==54);
++        ServiceLog("refill");
++        Need((w.Towns[81].FacilityBitmask&4)==0&&(w.Towns[48].FacilityBitmask&4)==0&&(w.Towns[47].FacilityBitmask&4)!=0&&sk.ActionTargetTownId==56,"closest available yard away from F4");
++        Do(new SelectPierMenu(3));
++        Hop(47,"麻六甲",new[]{(31880,9960),(31720,10024),(31400,9832),(31320,9736)},maneuver:true);
++        ServiceLog("Malacca yard");
++        Do(new EnterFacility(2));if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==947)Yes();
++        ServiceLog("seaworthy");
++        if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);ServiceLog("report handled");
++        Need(ships.All(h=>h.Durability==h.MaxDurability)&&gold.TreasuryGold>=100000,"all healthy");
++        Do(new LeaveFacility());
++        Do(new EnterFacility(4));Do(new SelectTavernMenu(1));
++        while(s.Pending.Kind==PendingKind.YesNo)Answer(s.Pending.MsgId!=99);
++        Do(new SelectTavernMenu(2));Yes();
++        for(int k=0;k<4&&s.Pending.Kind==PendingKind.YesNo;k++)Answer(s.Pending.MsgId!=99&&k<1);
++        Need(s.Pending.Kind==PendingKind.CrewAlloc,"recruited");
++        int available=s.Pending.CrewTarget;
++        var desired=available>=215?new[]{71,80,64}:new[]{available*71/215,available*80/215,available-available*71/215-available*80/215};
++        for(int i=0;i<desired.Length;i++)Do(new AdjustCrewAlloc(i,desired[i]));
++        Do(new ConfirmCrewAlloc());if(s.Pending.Kind==PendingKind.YesNo)Yes();
++        Do(new SelectTavernMenu(4));
++        Do(new EnterFacility(3));while(s.Pending.Kind==PendingKind.YesNo)Answer(s.Pending.MsgId==54);
++        ServiceLog("replenished");
++        RunSession(true,true);
++        return;
++    }
++    if(third&&!Have(188)&&s.Pending.Screen==ScreenId.OceanSceneView&&s.EventScans.Last(k=>k.Kind==2).W2==2){
++        Console.WriteLine($"ACTUAL RETREAT t{w.WorldTick}; no E6 or #188");return;
++    }
+     Need(Have(188)&&s.PlayedEvents.Contains(6)&&s.EventScans.Any(k=>k.Kind==2&&k.W2==0&&k.W3==4),"true result0 commander4 E6 + #188");
+     
+ }
+@@ -510,7 +592,7 @@
+  for(int n=0;n<1600;n++){
+  if(s.Pending.Kind==PendingKind.YesNo){Console.WriteLine($"prompt t{w.WorldTick} {s.Pending.Text}");bool target=s.Pending.Text?.Contains(name)==true;Answer(target);if(target){Need(fleet.CurrentTownId==id,"dock");return;}continue;}
+         if(atSea&&n%24==0)Console.WriteLine($"SERVICE {w.WorldTick} {fleet.PosX}/{fleet.PosY} "+string.Join("|",ships.Select(h=>$"{h.Water}/{h.Food}")));
+-        Need(!atSea||ships.All(h=>h.Water>=40&&h.Food>=40),"reserve");
++        Need(!atSea||ships.All(h=>h.Water>=(id==81?24:40)&&h.Food>=(id==81?24:40)),"reserve");
+         var v=s.Screen.Ocean;
+         Need(v!=null&&v.Water>0&&v.Food>0,$"cannot continue to {name}, at {v?.FleetX}/{v?.FleetY}, waypoint {idx}, stores {v?.Water}/{v?.Food}");
+         var o=v!; var p=path[idx];

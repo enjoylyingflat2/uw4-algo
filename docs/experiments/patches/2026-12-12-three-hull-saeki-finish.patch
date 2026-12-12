@@ -1,0 +1,52 @@
+--- a/checks/core-wooding-normal-triangle/Program.cs
++++ b/checks/core-wooding-normal-triangle/Program.cs
+@@ -291,9 +291,9 @@
+     int lastThird=-1,thirdShots=0; int lastCycle=-1,shots=0,priorCover=-1,coverShots=0;string previous="",dues="";
+     bool disengage=false;int lastHP=-1,lastMy=-1,orbitSign=0;
+     // Observations only: shell due now is not a predicted hit.
+-    using var trace=second?File.CreateText(third?"corridor.tsv":"reproduce.tsv"):null;
++    using var trace=second?File.CreateText(third?"finish.tsv":"reproduce.tsv"):null;
+     trace?.WriteLine("frame\ttick\tstate\tduePreviously\toldCmd\tcmd\tanchored\tobstructed\thulls:(slot:hp/crew/state/X/Y/heading/reloadMax)");
+-    bool precision=third, moving=false, spacing=false;
++    bool precision=third, moving=false, spacing=false, panicObserved=false;
+     int lastGain=0, enemyHp=int.MaxValue, rejoinAt=-1;
+     int prevHeading=-1, previousCmd=-1, tangent=-1, release=-1;
+     double x0=-1,y0=-1, safeX=0,safeY=0;
+@@ -398,6 +398,10 @@
+             Console.WriteLine($"ACTUAL BLOCK f{n} t{w.WorldTick} at {me.FineX}/{me.FineY}, prev heading{prevHeading} cmd{previousCmd} now{me.Heading} r{range:F1}");
+         }
+         bool corridor=third&&rejoinAt>=0&&!disengage;
++        bool finish=corridor&&panicObserved&&(e.BattleFlags&1)!=0;
++        if(corridor&&!panicObserved&&(e.BattleFlags&1)!=0){
++            panicObserved=true;Console.WriteLine($"PANIC OBSERVED f{n} t{w.WorldTick} {hp}");
++        }
+         if(corridor){
+             // Core ranges: 99 for the lead and 86 for both followers.
+             // Advance via a short, wet segment; don't push away when the
+@@ -407,6 +411,8 @@
+                 double projected=Dist(e.FineX-me.FineX-dx,e.FineY-me.FineY-dy);
+                 double side=Math.Abs(Signed(Bearing(e.FineX-me.FineX-dx,e.FineY-me.FineY-dy)-h));
+                 int change=Math.Abs(Signed(h-me.Heading));
++                if(finish)return Math.Abs(projected-44)*5+Math.Max(0,39-projected)*18+change*0.2+
++                    (projected<56&&(side<36||side>92)?30:0);
+                 return Math.Abs(projected-83)*5+Math.Max(0,79-projected)*15+change*0.22+
+                     (projected<=90&&(side<34||side>94)?24:0);
+             }
+@@ -444,6 +450,17 @@
+             bool anchor=tangent<0&&!disengage&&args.Contains("--anchor")&&range>=80&&range<=94&&Math.Abs(Signed(bearing-me.Heading)) is >=35 and <=93
+                 &&Dist(near.FineX-me.FineX,near.FineY-me.FineY)>24;
+             if(corridor)anchor=tangent<0&&range>=80&&range<=86&&Math.Abs(Signed(bearing-me.Heading)) is >=35 and <=93;
++            if(finish){
++                // Hold a close, safe window if two or more live ships can bear.
++                int bearingCount=0;double nearestPair=double.MaxValue;
++                foreach(var mine in v.Ships.Where(a=>a.FleetId==w.PlayerFleetId&&a.BattleState==8)){
++                    nearestPair=Math.Min(nearestPair,threats.Min(z=>Dist(z.FineX-mine.FineX,z.FineY-mine.FineY)));
++                    var rel=Math.Abs(Signed(Bearing(e.FineX-mine.FineX,e.FineY-mine.FineY)-mine.Heading));
++                    if(rel is >=34 and <=94 && Dist(e.FineX-mine.FineX,e.FineY-mine.FineY)<=60)bearingCount++;
++                }
++                anchor=range<=55&&nearestPair>=35&&bearingCount>=2;
++                if(anchor!=o.Anchored)Console.WriteLine($"FINISH HOLD {anchor} f{n} t{w.WorldTick} gap{nearestPair:F1} arc{bearingCount} hp {hp}");
++            }
+             moving=!anchor;if(o.Anchored!=anchor)Do(new ToggleAnchor(anchor));
+             bool half=!disengage&&!(second&&closestNow<80)&&args.Contains("--half-battle")&&Math.Abs(Signed(steer-me.Heading))>28;
+             if(o.HalfSail!=half)Do(new ToggleHalfSail(half));
