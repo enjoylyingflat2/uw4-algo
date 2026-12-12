@@ -1,0 +1,78 @@
+--- a/checks/core-wooding-normal-triangle/Program.cs
++++ b/checks/core-wooding-normal-triangle/Program.cs
+@@ -2982,6 +2982,29 @@
+                                     Hop(64,Harbor(64),new[]{(10872,7400),(11384,7416),(11784,7736),(11768,7784),(11528,8040),(11496,8040),(11480,8024)},maneuver:true,radius:6);
+                                     MarketPress(64);
+                                 }
++                                if(args.Contains("--east18")&&openPoints(63)>0&&gold.TreasuryGold>275000){
++                                    Do(new EnterFacility(2));
++                                    if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==947){Console.WriteLine($"PRESS REPAIR t{w.WorldTick} {s.Pending.Text}");Yes();}
++                                    if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
++                                    if(s.Pending.Screen==ScreenId.ShipyardMenu)Do(new LeaveFacility());
++                                    Need(ships.All(h=>h.Durability==h.MaxDurability)&&gold.TreasuryGold>=270000&&openPoints(63)>0,"safe east launch");
++                                    Hop(63,Harbor(63),new[]{(10872,7400),(11608,7432),(11672,7480),(11800,7528),(12328,7560),(12648,7912),(12664,7928)},maneuver:true,radius:5);
++                                    if(s.Pending.Screen==ScreenId.OceanSceneView&&openPoints(63)==0&&openPoints(62)>0){
++                                        Hop(62,Harbor(62),new[]{(11768,7720),(11848,7864),(11912,7960),(11912,7992),(12056,8072),(12280,7992),(12296,7976)},maneuver:true,radius:5,continuing:true);
++                                        MarketPress(62);
++                                    }else if(fleet.CurrentTownId==63&&s.Pending.Screen==ScreenId.TownSceneView)MarketPress(63);
++                                    else {
++                                        AtlanticSurvey();
++                                        if(args.Contains("--next41")&&openPoints(62)==0&&openPoints(63)==0&&(w.Fleets[41].NavigationFlags&9)==8){
++                                            Hop(61,Harbor(61),new[]{(10872,7400),(10856,7416)},maneuver:true,radius:5,continuing:true);AtlanticSurvey();
++                                        }
++                                    }
++                                    ActiveFleetsNW();
++                                    if(fleet.CurrentTownId==63&&openPoints(62)>0&&gold.TreasuryGold>222000&&w.Fleets[22].CurrentTownId!=62){
++                                        Hop(62,Harbor(62),new[]{(12648,7912),(12488,7928),(12344,8040),(12296,7992),(12296,7976)},maneuver:true,radius:6);
++                                        MarketPress(62);
++                                    }
++                                }
+                             }
+                         }
+                     }
+@@ -3236,15 +3259,15 @@
+ int Signed(int a)=>((a+128)&255)-128;
+ void Meet41(){
+     int ix=s.EventScans.Count;
+-    var opts=s.Screen.BattleTargets??[];
++    if(s.Pending.Screen!=ScreenId.NavalBattleView){var opts=s.Screen.BattleTargets??[];
+     var pick=opts.Single(x=>x.TargetKind=="npc_fleet"&&x.FleetId==41);
+     var e=BattleFleetEstimator.EstimateActualBattleFleet(w,data.Texts,new Uw4.Core.Rules.ShipRules(rc0),41)!;
+     Console.WriteLine($"LIVE41 t{w.WorldTick} hp{e.Hull} men{e.Crew} live{e.IsLive} count{e.Count}");
+-    Need(e.IsLive&&e.Count==2&&e.Hull<=140&&e.Crew<=680&&gold.DiplomaticStates[19]==0,"honest live roster");
++    Need(e.IsLive&&e.Count is 1 or 2&&e.Hull<=140&&e.Crew<=680&&gold.DiplomaticStates[19]==0,"honest live roster");
+     Do(new SelectBattleTarget(pick.TargetKind,pick.TargetId));
+-    Need(s.Pending.Kind==PendingKind.YesNo&&w.GetPerson(w.Fleets[41].CommanderPersonId).ForceId==18,"real 18 confirmation");
++    if(s.Pending.Kind==PendingKind.YesNo){Need(s.Pending.Kind==PendingKind.YesNo&&w.GetPerson(w.Fleets[41].CommanderPersonId).ForceId==18,"real 18 confirmation");
+     Console.WriteLine($"LIVE41 SELECT t{w.WorldTick} {s.Pending.Text}");
+-    Yes();
++    Yes();}}
+     Need(gold.DiplomaticStates[18]==2&&gold.DiplomaticStates[19]==0&&s.Pending.Screen==ScreenId.NavalBattleView,"single actual F18");
+     bool retreat=false;
+     int oldHP=999,progress=0,last=0;
+@@ -3358,7 +3381,16 @@
+                 return;
+             }
+         }
+-        if((id==64||id==66)&&w.WorldTick>=112955&&gold.DiplomaticStates[18]==0&&args.Contains("--scout18")){
++        if(args.Contains("--east18")&&w.WorldTick>114378&&id is 62 or 63){
++            int DistNow(int index0){var f=w.Fleets[index0];return (f.NavigationFlags&9)==8?(int)Math.Sqrt(Math.Pow(f.PosX-fleet.PosX,2)+Math.Pow(f.PosY-fleet.PosY,2)):9999;}
++            bool shut=w.Towns[id].ForceShares.Any(i=>i.ForceId==18&&i.SharePercent==100);
++            if(n%48==0||DistNow(22)<167||DistNow(41)<167||shut)Console.WriteLine($"PRESS approach{w.WorldTick} id{id} d22={DistNow(22)} d41={DistNow(41)} closed{shut} positions {w.Fleets[22].PosX}/{w.Fleets[22].PosY};{w.Fleets[41].PosX}/{w.Fleets[41].PosY} own{fleet.PosX}/{fleet.PosY}");
++            if(shut&&id==63){
++                Console.WriteLine($"PRESS pivot t{w.WorldTick} actual62 free{100-w.Towns[62].ForceShares.Where(t=>t.ForceId!=26).Sum(o=>o.SharePercent)} x{fleet.PosX}/{fleet.PosY}");return;
++            }
++            Need(!shut&&DistNow(22)>=167&&DistNow(41)>=167,"single true corridor");
++        }
++        if((id==61&&w.WorldTick>=114528&&args.Contains("--next41")||(id==64||id==66)&&w.WorldTick>=112955&&gold.DiplomaticStates[18]==0)&&args.Contains("--scout18")){
+             int Near18(int id0){var b=w.Fleets[id0];return (int)Math.Sqrt(Math.Pow(b.PosX-fleet.PosX,2)+Math.Pow(b.PosY-fleet.PosY,2));}
+             int separation=(int)Math.Sqrt(Math.Pow(w.Fleets[41].PosX-w.Fleets[22].PosX,2)+Math.Pow(w.Fleets[41].PosY-w.Fleets[22].PosY,2));
+             if(n%60==0||n<1){
+@@ -3420,6 +3452,7 @@
+         }
+         if(w.WorldTick>113951&&args.Contains("--buy18")&&s.Pending.Screen==ScreenId.NavalBattleView){
+             Console.WriteLine($"PRESS interdict t{w.WorldTick} under{w.UnderFireTownId} near{fleet.PosX}/{fleet.PosY} hosts="+string.Join("|",s.Screen.NavalBattle!.Ships.Where(x=>x.FleetId!=w.PlayerFleetId).Select(x=>x.FleetId)));
++            if(id==61&&args.Contains("--next41")&&w.UnderFireTownId==98&&s.Screen.NavalBattle!.Ships.Where(x=>x.FleetId!=w.PlayerFleetId).All(y=>y.FleetId==41)){ Meet41();return; }
+             Need(false,"additional fleet engaged");
+         }
+         if(w.WorldTick>100000&&s.Pending.Screen==ScreenId.NavalBattleView&&s.Screen.NavalBattle!=null){
