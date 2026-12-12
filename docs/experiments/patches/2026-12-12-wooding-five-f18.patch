@@ -1,0 +1,49 @@
+--- a/checks/core-wooding-normal-triangle/Program.cs
++++ b/checks/core-wooding-normal-triangle/Program.cs
+@@ -3363,6 +3363,46 @@
+  if(stockQty()>0)Freight(63,false);
+ }
+ Status26("cash29");Console.WriteLine("WEST news29 "+string.Join("|",s.DialogLog.TakeLast(50).Where(z=>z.Text.Contains("收買")||z.Text.Contains("經紀")||z.Text.Contains("牙買加")).Select(z=>z.Text)));
++if(SmallBook(62,61).gross>8500&&gold.TreasuryGold>SmallBook(62,61).cost+30600)FreightN(61,30600);
++Hop(64,"牙買加",new[]{(12312,7992),(12360,8184),(12088,8072),(11496,8040),(11480,8024)},maneuver:true,radius:6);
++Status26("visit64");
++Need(Dip26(19)==0&&w.Towns[64].ForceShares.Where(a=>a.ForceId==19).Sum(a=>(int)a.SharePercent)==75,"F19 unchanged pre");
++Useful28(64,2400);Status26("cleared64");HullLine("end64");
++Hop(61,"哈瓦那",new[]{(11496,8040),(11688,7976),(11800,7736),(11224,7432),(10888,7384),(10872,7400),(10856,7416)},maneuver:true,radius:5);
++Status26("capital arrival");if(stockQty()>0&&Share(61)>0)Freight(61,false);Status26("paid61");
++int Total31()=>w.Towns.SelectMany(x=>x.ForceShares).Where(x=>x.ForceId==18).Sum(x=>(int)x.SharePercent);
++int At31(int town)=>w.Towns[town].ForceShares.Where(x=>x.ForceId==18).Sum(x=>(int)x.SharePercent);
++if(Share(61)>0&&Dip26(19)==0&&Dip26(18)==2&&At31(61)==Total31()&&At31(61)>2){
++ var v=w.Towns[61];int fee=Math.Min(v.EconomyDev,v.MilitaryDev)/2;int count=Math.Min(20,Math.Min(At31(61)-2,((int)gold.TreasuryGold-3450)/fee));
++ if(count>0)GrowN(61,v.MilitaryDev<=v.EconomyDev,count,3450);
++}
++Status26("ready31");
++Console.WriteLine($"WEST tail31 F18 total={Total31()} only61={At31(61)} cash{gold.TreasuryGold} skill{local20.Schemes.Scheming()} gate{Gate29(61)} P21={w.FlagshipCabinPersonIds[slot10]} t{w.WorldTick}");
++
++if(Total31()==At31(61)&&At31(61) is 1 or 2&&gold.TreasuryGold>2200){
++ if(Gate29(61)>=local20.Schemes.Scheming()&&(Gate29(61)+47)%600<local20.Schemes.Scheming())Rest19(-1);
++ Mail29(61,61,8,"哈瓦那");
++}
++Console.WriteLine($"WEST ready-end t{w.WorldTick} shares18={Total31()} cap{w.Forces[18].CapitalTownId} cash{gold.TreasuryGold} skill{local20.Schemes.Scheming()} gate{Gate29(61)} trade62 {SmallBook(61,62)} trade63 {SmallBook(61,63)} trade64 {SmallBook(61,64)}");
++void End32(){
++ uint sent=w.WorldTick;
++ for(int k=0;k<13&&Total31()>0&&w.Forces[18].CapitalTownId!=98;k++){
++  Rest19(-1);
++  Console.WriteLine($"WEST settle32 t{w.WorldTick} sum{Total31()} cash{gold.TreasuryGold} cap{w.Forces[18].CapitalTownId} F19{Dip26(19)}");
++  if(k>=7&&s.DialogLog.TakeLast(6).Any(z=>z.Text.Contains("謠言")||z.Text.Contains("惡言")||z.Text.Contains("流言")))break;
++ }
++ Status26("end32");
++ Console.WriteLine("WEST full result "+string.Join("|",s.DialogLog.TakeLast(46).Select(c=>c.Text)));
++}
++
++End32();
++Market14();Survey20("aft18");Status26("merchant33");
++foreach(var p33 in new[]{61,62,63,64,65,66,67,68,69,70,71}){
++Console.WriteLine($"SOUTH opportunities #{p33} hold{Share(p33)} free{Empty11(p33)} gate{Gate29(p33)} index{w.AnnualStarCommodityId} acc{w.Towns[p33].CategoryPriceIndex[w.Commodities[w.AnnualStarCommodityId].CategoryId]} shots"+string.Join("/",new[]{61,62,63,64,69,71}.Where(q=>q!=p33).Select(q=>$"p{q}:{SmallBook(p33,q)}")));}
++Console.WriteLine($"SOUTH leads {string.Join("/",w.Items.Select((z,i)=>(z,i)).Where(y=>y.z.RegionIndex==6&&(y.z.Flags&3)==1).Select(y=>$"#{y.i}:{y.z.PosX},{y.z.PosY}"))} wallet{gold.TreasuryGold}");
++
++Console.WriteLine($"WEST option30 t{w.WorldTick} stock{stockQty()} cost{stockBasis()} sell61 {ships.SelectMany(z=>z.CargoSlots).Where(z=>z.CommodityId<106).Sum(z=>(long)price0.GetSellPrice(61,z.CommodityId,z.Grade))} sell63 {ships.SelectMany(z=>z.CargoSlots).Where(z=>z.CommodityId<106).Sum(z=>(long)price0.GetSellPrice(63,z.CommodityId,z.Grade))} #61Gate={Gate29(61)}");
++
+ 
+ Console.WriteLine($"WEST commerce {SmallBook(63,62)} {SmallBook(62,63)} {SmallBook(63,71)} {SmallBook(71,63)}");
+ 
