@@ -1,0 +1,426 @@
+--- a/checks/core-wooding-normal-triangle/Program.cs
++++ b/checks/core-wooding-normal-triangle/Program.cs
+@@ -1019,11 +1019,19 @@
+                                         }
+                                         void SafeCycle(int round){
+                                             var view=new List<(int id,long profit)>();
++                                            long eligibleBalance=gold.TreasuryGold;
++                                            if(round>=5&&stockQty()>0){
++                                                Do(new EnterFacility(1));if(s.Pending.Screen==ScreenId.EventChoiceMenu)Do(new ChooseMenuItem(s.Pending.MenuOptions!.Single(x=>x.Enabled&&x.Text=="不問").Index));Do(new SelectTradeMenu(0));
++                                                for(int m=0;m<ships.Length;m++)for(int c=ships[m].CargoSlots.Length-1;c>=0;c--)if(ships[m].CargoSlots[c].CommodityId<106)Do(new MoveCargoToSell(m,c));
++                                                eligibleBalance+=s.Screen.Trading!.TotalIncome;
++                                                Console.WriteLine($"NET BID t{w.WorldTick} wallet{gold.TreasuryGold} proceeds{s.Screen.Trading.TotalIncome} grossAvailable{eligibleBalance}");
++                                                Do(new CancelTrade());Do(new SelectTradeMenu(3));
++                                            }
+                                             foreach(int id in new[]{55,58,60,85}){
+                                                 var a=Forecast(54,id);var b=Forecast(id,54);
+                                                 var row=w.Towns[id];int k=1000+row.EconomyDev+row.MilitaryDev;int vacant=100-row.ForceShares.Sum(q=>(int)q.SharePercent);
+                                                 Console.WriteLine($"PROJECT round{round} t{w.WorldTick} dest{id} out{a} back{b} vacant{vacant} k{k} m{row.MilitaryDev/2} share{Share(id)}");
+-                                                if(Share(id)>0&&a.count==10&&b.count>=8&&gold.TreasuryGold-a.cost>=40000&&a.gross+b.gross>=22000)view.Add((id,a.gross+b.gross));
++                                                if(Share(id)>0&&a.count==10&&b.count>=8&&eligibleBalance-a.cost>=40000&&a.gross+b.gross>=22000)view.Add((id,a.gross+b.gross));
+                                             }
+                                             if(view.Count==0)return;
+                                             var route=view.OrderByDescending(x=>x.profit).First();
+@@ -1046,7 +1054,7 @@
+                                                 }
+                                             }
+                                             long goCost=s.Screen.Trading!.TotalExpense;
+-                                            Need(teaReceipt>teaCost&&goCost>0&&goCost<gold.TreasuryGold-30000,"funded cargo");
++                                            Need(teaReceipt>teaCost&&goCost>0&&(round>=5?gold.TreasuryGold+teaReceipt-goCost>=40000:goCost<gold.TreasuryGold-30000),"funded cargo");
+                                             Do(new ConfirmTrade());Yes();if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
+                                             Do(new SelectTradeMenu(3));
+                                             Console.WriteLine($"TEA JOIN t{w.WorldTick} sold{teaReceipt} gross{teaReceipt-teaCost} bought{goCost} cash{gold.TreasuryGold} dest{place} EA{gold.SeaAreaInfluence[5]}");
+@@ -1259,6 +1267,328 @@
+                                                             SafeCycle(4);
+                                                             Console.WriteLine($"RESERVES t{w.WorldTick} p{fleet.CurrentTownId} cash{gold.TreasuryGold} EA{gold.SeaAreaInfluence[5]} gap{2000-gold.SeaAreaInfluence[5]} op{(long)gold.TreasuryGold-cashAtReserve} shares56={Share(56)} shop56={aomen.EconomyDev}/{aomen.MilitaryDev} E125={s.PlayedEvents.Contains(125)} #188={Have(188)} #197={Have(197)}");
+                                                             Milestones("reserve");NextStatus("RESERVES RETURN");
++                                                            if(args.Contains("--vacant")){
++                                                                uint oldWallet=gold.TreasuryGold;
++                                                                Do(new EnterFacility(4));if(s.Pending.Screen==ScreenId.TavernMenu){Do(new SelectTavernMenu(0));Console.WriteLine("DRINK submitted at #54");}
++                                                                if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==64)Answer(false);
++                                                                Console.WriteLine($"PUBLIC HZ t{w.WorldTick} cash{gold.TreasuryGold} F17dia{gold.DiplomaticStates[17]} {potential()} "+string.Join("|",s.DialogLog.TakeLast(6).Select(a=>a.Text)));
++                                                                if(s.Pending.Screen==ScreenId.TavernMenu)Do(new SelectTavernMenu(4));
++                                                                Need(s.Pending.Screen==ScreenId.TownSceneView&&Have(188)&&gold.DiplomaticStates[17]==0,"ordinary HZ contact");
++                                                                var dir=Forecast(54,56);var f1=Forecast(54,55);var f2=Forecast(55,56);
++                                                                Console.WriteLine($"MAC PROFIT direct{dir} p55={f1} relay={f2} p58={Forecast(54,58)}");
++                                                                Need(dir.count==10&&dir.gross>10000&&Share(56)>0,"positive voyage");
++                                                                long grossBefore=0;
++                                                                if(f1.count==10&&f2.count==10&&f1.gross+f2.gross>dir.gross+8500){
++                                                                    Freight(55,true);
++                                                                    Need(stockQty()==10&&gold.TreasuryGold>60000,"relay outbound");
++                                                                    AutoHop(55,"泉州");
++                                                                    long splitCost=stockBasis();
++                                                                    Do(new EnterFacility(1));if(s.Pending.Screen==ScreenId.EventChoiceMenu)Do(new ChooseMenuItem(s.Pending.MenuOptions!.Single(x=>x.Enabled&&x.Text=="不問").Index));Do(new SelectTradeMenu(0));
++                                                                    for(int m=0;m<ships.Length;m++)for(int c=ships[m].CargoSlots.Length-1;c>=0;c--)if(ships[m].CargoSlots[c].CommodityId<106)Do(new MoveCargoToSell(m,c));
++                                                                    long income55=s.Screen.Trading!.TotalIncome;grossBefore=income55-splitCost;
++                                                                    for(int m=0;m<ships.Length;m++){
++                                                                        int rooms=ships[m].RoomTypes.Count(r=>r==10);
++                                                                        if(rooms==0)continue;Do(new SelectShip(m));
++                                                                        for(int c=0;c<rooms;c++){
++                                                                            var offer=s.Screen.Trading!.Offers.Where(q=>!q.DoublePrice&&q.Remaining>0&&margin(56,q)>0).OrderByDescending(q=>margin(56,q)).FirstOrDefault();
++                                                                            if(offer==null)break;
++                                                                            Do(new BuySpecialty(offer.OfferRow));
++                                                                        }
++                                                                    }
++                                                                    long expense55=s.Screen.Trading!.TotalExpense;
++                                                                    Console.WriteLine($"NET CART t{w.WorldTick} wallet{gold.TreasuryGold} proceeds{income55} expense{expense55} finalBeforeClock{gold.TreasuryGold+income55-expense55}");
++                                                                    Need(grossBefore>0&&expense55>0&&gold.TreasuryGold+income55-expense55>=60000,"actual net reserve");
++                                                                    Do(new ConfirmTrade());Yes();if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
++                                                                    Do(new SelectTradeMenu(3));
++                                                                }else Freight(56,true);
++                                                                long lastCost=stockBasis();
++                                                                Need(stockQty()==10&&gold.TreasuryGold>60000,"real post-clock reserve");
++                                                                AutoHop(56,"澳門");
++                                                                long cash56q=gold.TreasuryGold;
++                                                                Freight(56,false);
++                                                                long gross56=gold.TreasuryGold-cash56q-lastCost+grossBefore;
++                                                                int vacantM=100-aomen.ForceShares.Sum(q=>(int)q.SharePercent);
++                                                                Console.WriteLine($"FILLED TRADE t{w.WorldTick} cash{gold.TreasuryGold} EA{gold.SeaAreaInfluence[5]} gross{gross56} beforeStakeNet{(long)gold.TreasuryGold-oldWallet} vacant{vacantM}");
++                                                                if(vacantM>0){
++                                                                    Do(new EnterFacility(1));Do(new SelectTradeMenu(1));int quote56=s.Pending.Step;
++                                                                    int want=Math.Min(16,vacantM);
++                                                                    int pay=want*quote56;
++                                                                    Need(s.Pending.Kind==PendingKind.Amount&&quote56<=1814&&quote56>0&&gold.TreasuryGold>=pay+70000,"economical last stake");
++                                                                    Do(new CommercialInvest(pay));if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
++                                                                    Do(new SelectTradeMenu(3));
++                                                                    Console.WriteLine($"FILLED t{w.WorldTick} p{fleet.CurrentTownId} cash{gold.TreasuryGold} EA{gold.SeaAreaInfluence[5]} gap{2000-gold.SeaAreaInfluence[5]} pct{Share(56)} quote{quote56} qty{want} paid{pay} #188={Have(188)} E125={s.PlayedEvents.Contains(125)}");
++                                                                }
++                                                                Milestones("filled");NextStatus("FILLED READY");
++                                                                if(args.Contains("--growth")){
++                                                                    var beforeGrow=gold.TreasuryGold;
++                                                                    var forecastLoad=Forecast(56,54);
++                                                                    Need(Share(56)>=90&&forecastLoad.count==10&&forecastLoad.gross>11000&&gold.DiplomaticStates[17]==0,"productive high ownership");
++                                                                    Do(new EnterFacility((aomen.FacilityBitmask&128)!=0?7:6));Do(new ChooseMenuItem(1));
++                                                                    int armCost=s.Pending.Step;int paymentA=armCost*20;
++                                                                    Need(s.Pending.Kind==PendingKind.Amount&&armCost is >0 and <=1882&&paymentA<=s.Pending.MaxAmount&&gold.TreasuryGold>=paymentA+forecastLoad.cost+60000,"growth reserve");
++                                                                    Do(new CommercialInvest(paymentA));if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
++                                                                    Do(new ChooseMenuItem(7));
++                                                                    Console.WriteLine($"GROW PAID t{w.WorldTick} money{gold.TreasuryGold} EA{gold.SeaAreaInfluence[5]} pct{Share(56)} paid{paymentA} ecoPool{aomen.EconomyInvestAccum} milPool{aomen.MilitaryInvestAccum} tea{forecastLoad}");
++                                                                    Freight(54,true);
++                                                                    Need(stockQty()==10&&gold.TreasuryGold>=60000,"reserve actually held");
++                                                                    AutoHop(54,"杭州");
++                                                                    Console.WriteLine($"GROW HOME t{w.WorldTick} cash{gold.TreasuryGold} EA{gold.SeaAreaInfluence[5]} hold{stockQty()} baseM{aomen.EconomyDev}/{aomen.MilitaryDev}");
++                                                                    SafeCycle(5);
++                                                                    Console.WriteLine($"GROW RESULT t{w.WorldTick} p{fleet.CurrentTownId} cash{gold.TreasuryGold} EA{gold.SeaAreaInfluence[5]} gap{2000-gold.SeaAreaInfluence[5]} delta{(long)gold.TreasuryGold-beforeGrow} F17dia{gold.DiplomaticStates[17]} #188={Have(188)} E125={s.PlayedEvents.Contains(125)}");
++                                                                    Milestones("growth");NextStatus("GROW READY");
++                                                                    if(args.Contains("--clues")){
++                                                                        int ReadCurrentClues(string where){
++                                                                            int valid=0;
++                                                                            Console.WriteLine($"CLUE STATUS {where} t{w.WorldTick} fleet{w.PlayerFleetId} EA{gold.SeaAreaInfluence[5]} talk {potential()}");
++                                                                            for(int id=0;id<w.Items.Length;id++){
++                                                                                var obj=w.Items[id];
++                                                                                if(obj.RegionIndex!=5)continue;
++                                                                                int ask=data.Texts.Facilities.Items.TryGetValue(id,out var desc)?desc.BasePrice:0;
++                                                                                int value=ask/2000*(w.PlayerFleetId is 0 or 5?2:1);
++                                                                                bool known=(obj.Flags&3)==1;
++                                                                                bool allowed=obj.BonusValue==0&&(obj.Flags&11)==0&&gold.SeaAreaInfluence[5]>ask/20;
++                                                                                if(known||allowed||id is 45 or 68 or 109)Console.WriteLine($"CLUE item{id} {desc?.Name} flags{obj.Flags} bonus{obj.BonusValue} price{ask} gain{value} known{known} tavern{allowed}"+(known?$" position{obj.PosX}/{obj.PosY}":""));
++                                                                                if(known&&obj.PosX>=0&&obj.PosY>=0&&value>0)valid++;
++                                                                            }
++                                                                            return valid;
++                                                                        }
++                                                                        int clue=ReadCurrentClues("start");
++                                                                        if(clue==0){
++                                                                            Do(new EnterFacility(4));
++                                                                            if(s.Pending.Screen==ScreenId.TavernMenu)Do(new SelectTavernMenu(0));
++                                                                            if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==64)Answer(false);
++                                                                            Console.WriteLine($"ONE VISIT t{w.WorldTick} cash{gold.TreasuryGold} {potential()} "+string.Join("|",s.DialogLog.TakeLast(6).Select(a=>a.Text)));
++                                                                            if(s.Pending.Screen==ScreenId.TavernMenu)Do(new SelectTavernMenu(4));
++                                                                            Need(s.Pending.Screen==ScreenId.TownSceneView&&Have(188)&&gold.DiplomaticStates[17]==0,"stay neutral");
++                                                                            clue=ReadCurrentClues("after");
++                                                                        }
++                                                                        Console.WriteLine($"CLUE END trueTargets{clue} t{w.WorldTick} cash{gold.TreasuryGold} EA{gold.SeaAreaInfluence[5]} q55={Forecast(54,55)} back55={Forecast(55,54)} q85={Forecast(54,85)} back85={Forecast(85,54)}");
++                                                                        if(args.Contains("--invite")&&clue==0){
++                                                                            foreach(int id in new[]{103,98,109,63,45,68}) Console.WriteLine($"CANDIDATE {id} region{w.Items[id].RegionIndex} flags{w.Items[id].Flags} bonus{w.Items[id].BonusValue}");
++                                                                            Do(new EnterFacility(4));
++                                                                            Need(s.Pending.Screen==ScreenId.TavernMenu,"real treats");
++                                                                            Do(new SelectTavernMenu(1));
++                                                                            Need(s.Pending.Kind==PendingKind.YesNo,"receive invitation bill");
++                                                                            Console.WriteLine($"TREAT CHECK t{w.WorldTick} cash{gold.TreasuryGold} {s.Pending.Text}");
++                                                                            Yes();
++                                                                            Console.WriteLine($"TREAT RESULT t{w.WorldTick} cash{gold.TreasuryGold} EA{gold.SeaAreaInfluence[5]} "+string.Join("|",s.DialogLog.TakeLast(5).Select(a=>a.Text)));
++                                                                            if(s.Pending.Screen==ScreenId.TavernMenu)Do(new SelectTavernMenu(4));
++                                                                            Need(s.Pending.Screen==ScreenId.TownSceneView&&Have(188)&&gold.DiplomaticStates[17]==0,"lawful town after drink");
++                                                                            clue=ReadCurrentClues("invited");
++                                                                        }
++                                                                        if(args.Contains("--apron")){
++                                                                            Need(clue==1&&(w.Items[103].Flags&3)==1,"revealed #103");
++                                                                            var live103=w.Items[103];
++                                                                            Need(live103.PosX==34184&&live103.PosY==5576,"charted coast for current clue");
++                                                                            Console.WriteLine($"APRON PRICE t{w.WorldTick} #54to58{Forecast(54,58)} #58to59{Forecast(58,59)}");
++                                                                            int growthCost=east54.MilitaryDev/2;
++                                                                            int amountLots=(int)Math.Ceiling((9*2000.0/Share(54))*100/growthCost);
++                                                                            if(Share(54)>=75&&amountLots<=12&&growthCost*amountLots+Forecast(54,58).cost+100000<gold.TreasuryGold){
++                                                                                Do(new EnterFacility((east54.FacilityBitmask&128)!=0?7:6));Do(new ChooseMenuItem(1));
++                                                                                Need(s.Pending.Step==growthCost&&s.Pending.Kind==PendingKind.Amount,"HZ overlap");
++                                                                                Do(new CommercialInvest(amountLots*growthCost));if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
++                                                                                Do(new ChooseMenuItem(7));
++                                                                                Console.WriteLine($"APRON INVEST t{w.WorldTick} n{amountLots} cost{amountLots*growthCost} cash{gold.TreasuryGold} EA{gold.SeaAreaInfluence[5]}");
++                                                                            }
++                                                                            Freight(58,true);long basisHop=stockBasis();
++                                                                            Need(stockQty()==10&&gold.TreasuryGold>=100000&&Have(188),"live high reserve");
++                                                                            AutoHop(58,"長崎");
++                                                                            Console.WriteLine($"APRON NAGASAKI t{w.WorldTick} cash{gold.TreasuryGold} EA{gold.SeaAreaInfluence[5]} actualReturn{Forecast(58,59)}");
++                                                                            Do(new EnterFacility(1));Do(new SelectTradeMenu(0));
++                                                                            for(int m=0;m<ships.Length;m++)for(int c=ships[m].CargoSlots.Length-1;c>=0;c--)if(ships[m].CargoSlots[c].CommodityId<106)Do(new MoveCargoToSell(m,c));
++                                                                            long incN=s.Screen.Trading!.TotalIncome;
++                                                                            for(int m=0;m<ships.Length;m++){
++                                                                                int rooms=ships[m].RoomTypes.Count(r=>r==10);
++                                                                                if(rooms==0)continue;Do(new SelectShip(m));
++                                                                                for(int c=0;c<rooms;c++){
++                                                                                    var offer=s.Screen.Trading!.Offers.Where(q=>!q.DoublePrice&&q.Remaining>0&&margin(59,q)>0).OrderByDescending(q=>margin(59,q)).FirstOrDefault();
++                                                                                    if(offer==null)break;
++                                                                                    Do(new BuySpecialty(offer.OfferRow));
++                                                                                }
++                                                                            }
++                                                                            long expN=s.Screen.Trading!.TotalExpense;
++                                                                            Need(incN>basisHop&&gold.TreasuryGold+incN-expN>100000,"proper sales");
++                                                                            Do(new ConfirmTrade());Yes();if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);Do(new SelectTradeMenu(3));
++                                                                            Console.WriteLine($"APRON OUT t{w.WorldTick} gross{incN-basisHop} cargo{stockQty()} basis{expN} cash{gold.TreasuryGold}");
++                                                                            Hop(-103,"",new[]{(34398,6232),(34428,6222),(34456,5936),(34440,5840),(34334,5670),(34204,5586)},maneuver:true,radius:7);
++                                                                            Need(Have(103)&&Have(188)&&s.Pending.Screen==ScreenId.OceanSceneView,"retrieved lead");
++                                                                            Hop(59,"大阪",new[]{(34334,5670),(34440,5840),(34456,5936),(34456,6184),(34664,6264),(34712,6408),(34856,6408),(35032,6168)},maneuver:true,atSea:false,radius:7,continuing:true);
++                                                                            Console.WriteLine($"AFTER103 t{w.WorldTick} town{fleet.CurrentTownId} cash{gold.TreasuryGold} EA{gold.SeaAreaInfluence[5]} #103={Have(103)} #188={Have(188)}");
++                                                                            Need(fleet.CurrentTownId==59&&Have(103)&&Have(188),"Osaka landed");
++                                                                            if(stockQty()>0){long cashNaga=gold.TreasuryGold; Freight(59,false);Console.WriteLine($"NAGA RETURN t{w.WorldTick} margin{(long)gold.TreasuryGold-cashNaga-expN}");}
++                                                                            Do(new EnterFacility(4));
++                                                                            if(s.Pending.Screen==ScreenId.TavernMenu){
++                                                                                Do(new SelectTavernMenu(1));Need(s.Pending.Kind==PendingKind.YesNo,"Osaka treat");Yes();
++                                                                                Console.WriteLine($"OSAKA RUMOR t{w.WorldTick} cash{gold.TreasuryGold} "+string.Join("|",s.DialogLog.TakeLast(2).Select(a=>a.Text)));
++                                                                                if(s.Pending.Screen==ScreenId.TavernMenu)Do(new SelectTavernMenu(4));
++                                                                            }
++                                                                            ReadCurrentClues("Osaka");Milestones("apron");NextStatus("APRON READY");
++                                                                            if(args.Contains("--plane")){
++                                                                                Need((w.Items[98].Flags&3)==1&&w.Items[98].PosX==35240&&w.Items[98].PosY==5912&&Have(103),"actual plane item");
++                                                                                var northCargo=Forecast(59,58);
++                                                                                Console.WriteLine($"PLANE PRICE t{w.WorldTick} to58{northCargo}");
++                                                                                Need(northCargo.count>=5&&northCargo.gross>0,"market supports west");
++                                                                                Freight(58,true);long basisWest=stockBasis();
++                                                                                AutoHop(58,"長崎");
++                                                                                long beforeWest=gold.TreasuryGold;Freight(58,false);
++                                                                                Console.WriteLine($"PLANE STAGE t{w.WorldTick} cash{gold.TreasuryGold} gross{(long)gold.TreasuryGold-beforeWest-basisWest} #98={Have(98)} #103={Have(103)}");
++                                                                                uint tn=w.WorldTick;
++                                                                                Hop(-98,"",new[]{(34398,6232),(34428,6222),(34496,6016),(35096,5792),(35274,5800),(35272,5860),(35252,5895)},maneuver:true,radius:6);
++                                                                                Need(Have(98)&&Have(103)&&Have(188),"genuine #98");
++                                                                                Console.WriteLine($"PLANE TURN t{w.WorldTick} spent{w.WorldTick-tn} water{ships.Sum(h=>h.Water)} food{ships.Sum(h=>h.Food)} EA{gold.SeaAreaInfluence[5]}");
++                                                                                Hop(58,"長崎",new[]{(35274,5850),(35274,5800),(35096,5792),(34496,6016),(34428,6222),(34398,6232),(34376,6280)},maneuver:true,continuing:true,radius:7);
++                                                                                Console.WriteLine($"PLANE RETURN t{w.WorldTick} dt{w.WorldTick-tn} cash{gold.TreasuryGold} p{fleet.CurrentTownId} EA{gold.SeaAreaInfluence[5]} #98={Have(98)} #103={Have(103)}");
++                                                                                Need(fleet.CurrentTownId==58&&Have(98)&&Have(103)&&Have(188),"safe return");
++                                                                                Do(new EnterFacility(4));
++                                                                                if(s.Pending.Screen==ScreenId.TavernMenu){
++                                                                                    Do(new SelectTavernMenu(1));Need(s.Pending.Kind==PendingKind.YesNo,"return treat");Yes();
++                                                                                    Console.WriteLine($"RETURN RUMOR t{w.WorldTick} cash{gold.TreasuryGold} "+string.Join("|",s.DialogLog.TakeLast(2).Select(a=>a.Text)));
++                                                                                    if(s.Pending.Screen==ScreenId.TavernMenu)Do(new SelectTavernMenu(4));
++                                                                                }
++                                                                                ReadCurrentClues("Plane");Milestones("plane");NextStatus("PLANE READY");
++                                                                                if(args.Contains("--book")){
++                                                                                    Need((w.Items[109].Flags&3)==1&&w.Items[109].PosX==33384&&w.Items[109].PosY==6600,"earned #109 clue");
++                                                                                    var eastReturn=Forecast(58,54);
++                                                                                    Console.WriteLine($"BOOK OFFER t{w.WorldTick} return{eastReturn}");
++                                                                                    Need(eastReturn.gross>0&&eastReturn.count>=5,"useful shipment");
++                                                                                    Freight(54,true);long bookBasis=stockBasis();
++                                                                                    AutoHop(54,"杭州");long beforeBookSale=gold.TreasuryGold;
++                                                                                    Freight(54,false);
++                                                                                    Console.WriteLine($"BOOK HOME t{w.WorldTick} p{fleet.CurrentTownId} gross{(long)gold.TreasuryGold-beforeBookSale-bookBasis} cash{gold.TreasuryGold} EA{gold.SeaAreaInfluence[5]} xy{fleet.PosX}/{fleet.PosY} fatigue{fleet.Fatigue}");
++                                                                                    uint startBook=w.WorldTick;
++                                                                                    Hop(-109,"",new[]{(33448,6620),(33401,6619)},maneuver:true,radius:6);
++                                                                                    Need(Have(109)&&Have(98)&&Have(103)&&Have(188),"three true clues");
++                                                                                    Hop(54,"杭州",new[]{(33448,6620),(33480,6632)},maneuver:true,radius:6,continuing:true);
++                                                                                    Need(fleet.CurrentTownId==54&&Have(109)&&Have(98)&&Have(103)&&Have(188),"three acquired and docked");
++                                                                                    Console.WriteLine($"BOOK END t{w.WorldTick} costTicks{w.WorldTick-startBook} p{fleet.CurrentTownId} cash{gold.TreasuryGold} EA{gold.SeaAreaInfluence[5]} gap{2000-gold.SeaAreaInfluence[5]} #188={Have(188)} #98={Have(98)} #103={Have(103)} #109={Have(109)} E125={s.PlayedEvents.Contains(125)} #197={Have(197)}");
++                                                                                    Milestones("book");NextStatus("BOOK READY");
++                                                                                    if(args.Contains("--monthly")){
++                                                                                        uint atBook=gold.TreasuryGold;
++                                                                                        Do(new EnterFacility(5));
++                                                                                        Need(s.Pending.Screen==ScreenId.GuildMenu,"guild");
++                                                                                        Do(new SelectGuildMenu(1));
++                                                                                        foreach(int sellId in new[]{103,98}){
++                                                                                            Need(Have(sellId)&&!w.Persons.Any(person=>person.EquippedItems.Contains((byte)sellId))&&s.Pending.ItemIds!.Contains(sellId),"public and unequipped");
++                                                                                            Do(new SelectItemSlot(sellId));
++                                                                                            Need(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==1274,"actual guild offer");
++                                                                                            Console.WriteLine($"GUILD SELL t{w.WorldTick} id{sellId} {s.Pending.Text}");Yes();
++                                                                                            Need(!Have(sellId)&&Have(109)&&Have(188),"only permitted non-story");
++                                                                                        }
++                                                                                        if(s.Pending.Kind==PendingKind.Item)Do(new CancelItemSelect());
++                                                                                        Do(new SelectGuildMenu(5));
++                                                                                        long sold=(long)gold.TreasuryGold-atBook;
++                                                                                        Console.WriteLine($"GUILD NET t{w.WorldTick} cash{gold.TreasuryGold} delta{sold} EA{gold.SeaAreaInfluence[5]}");
++                                                                                        Need(sold>=29600&&w.WorldTick==31786&&gold.SeaAreaInfluence[5]==1938&&east54.MilitaryDev==4856&&east54.EconomyDev==4882&&Share(54)==78,"observed sufficient");
++                                                                                        Do(new EnterFacility(1));Do(new SelectTradeMenu(1));
++                                                                                        Need(s.Pending.Step==2441,"commercial quote HZ");
++                                                                                        Do(new CommercialInvest(17*s.Pending.Step));if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
++                                                                                        Do(new SelectTradeMenu(3));Do(new EnterFacility((east54.FacilityBitmask&128)!=0?7:6));
++                                                                                        for(int z=0;z<3;z++){
++                                                                                            Do(new ChooseMenuItem(1));Need(s.Pending.Step==2428&&gold.TreasuryGold>=20*s.Pending.Step+41000,"military quote HZ");
++                                                                                            Do(new CommercialInvest(20*s.Pending.Step));if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
++                                                                                        }
++                                                                                        Do(new ChooseMenuItem(7));
++                                                                                        Console.WriteLine($"SELF GROW t{w.WorldTick} cash{gold.TreasuryGold} pools{east54.EconomyInvestAccum}/{east54.MilitaryInvestAccum} EA{gold.SeaAreaInfluence[5]} stake{Share(54)}");
++                                                                                        Need(w.WorldTick<32112&&gold.TreasuryGold>=41000&&Have(188)&&Have(109),"crossing funded");
++                                                                                        Do(new EnterFacility(1));Do(new SelectTradeMenu(0));
++                                                                                        for(int m=0;m<ships.Length;m++){
++                                                                                            int rooms=ships[m].RoomTypes.Count(r=>r==10);
++                                                                                            if(rooms==0)continue;
++                                                                                            Do(new SelectShip(m));
++                                                                                            for(int c=0;c<rooms;c++){
++                                                                                                var candidate=s.Screen.Trading!.Offers.Where(q=>!q.DoublePrice&&q.Remaining>0&&margin(85,q)>0&&q.Price<=1100).OrderByDescending(q=>margin(85,q)).FirstOrDefault();
++                                                                                                if(candidate==null)break; Do(new BuySpecialty(candidate.OfferRow));
++                                                                                            }
++                                                                                        }
++                                                                                        long basisY=s.Screen.Trading!.TotalExpense;Need(basisY>0&&gold.TreasuryGold-basisY>=30200,"budget freight");
++                                                                                        Do(new ConfirmTrade());Yes();if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);Do(new SelectTradeMenu(3));
++                                                                                        Console.WriteLine($"SELF LOAD t{w.WorldTick} cash{gold.TreasuryGold} loaded{stockQty()} price{basisY}");Need(gold.TreasuryGold>=30200,"cash retained");
++                                                                                        AutoHop(85,"沂州");
++                                                                                        Console.WriteLine($"SELF ARRIVE t{w.WorldTick} p{fleet.CurrentTownId} cash{gold.TreasuryGold} EA{gold.SeaAreaInfluence[5]} HZ{east54.EconomyDev}/{east54.MilitaryDev} E125={s.PlayedEvents.Contains(125)} E127={s.PlayedEvents.Contains(127)} #188={Have(188)} #109={Have(109)} D17={gold.DiplomaticStates[17]}");
++                                                                                        Console.WriteLine("SELF STORY "+string.Join("|",s.DialogLog.TakeLast(7).Select(a=>a.Text)));
++                                                                                        Need(fleet.CurrentTownId==85&&s.Pending.Screen==ScreenId.TownSceneView&&Have(188),"YI landed");
++                                                                                        long emptyY=gold.TreasuryGold;
++                                                                                        Freight(85,false);
++                                                                                        Console.WriteLine($"SELF SELL t{w.WorldTick} cash{gold.TreasuryGold} sold{gold.TreasuryGold-emptyY} gross{gold.TreasuryGold-emptyY-basisY} back{Forecast(85,54)}");
++                                                                                        Milestones("monthly");NextStatus("SELF READY");
++                                                                                        if(args.Contains("--east-map")){
++                                                                                            Need(s.PlayedEvents.Contains(125)&&gold.SeaAreaInfluence[5]>=2000&&Have(188),"peace story");
++                                                                                            Console.WriteLine($"MATERIAL PLAN t{w.WorldTick} to55={Forecast(85,55)} back={Forecast(55,54)}");
++                                                                                            if(Forecast(85,55).gross>0)Freight(55,true);
++                                                                                            AutoHop(55,"泉州");
++                                                                                            Console.WriteLine($"CHECK126 t{w.WorldTick} p{fleet.CurrentTownId} E126={s.PlayedEvents.Contains(126)} E127={s.PlayedEvents.Contains(127)} cash{gold.TreasuryGold} EA{gold.SeaAreaInfluence[5]} "+string.Join("|",s.DialogLog.TakeLast(4).Select(a=>a.Text)));
++                                                                                            Need(s.PlayedEvents.Contains(126)&&fleet.CurrentTownId==55,"true E126");
++                                                                                            if(stockQty()==0)Freight(54,true);else{
++                                            long eaBasis=stockBasis();
++                                            Do(new EnterFacility(1));if(s.Pending.Screen==ScreenId.EventChoiceMenu)Do(new ChooseMenuItem(s.Pending.MenuOptions!.Single(x=>x.Enabled&&x.Text=="不問").Index));Do(new SelectTradeMenu(0));
++                                            for(int j=0;j<ships.Length;j++)for(int c=ships[j].CargoSlots.Length-1;c>=0;c--)if(ships[j].CargoSlots[c].CommodityId<106)Do(new MoveCargoToSell(j,c));
++                                            long eaReceipt=s.Screen.Trading!.TotalIncome;
++                                            for(int j=0;j<ships.Length;j++){
++                                                int rooms=ships[j].RoomTypes.Count(r=>r==10);
++                                                if(rooms<=0)continue;
++                                                Do(new SelectShip(j));
++                                                for(int c=0;c<rooms;c++){
++                                                    var pick=s.Screen.Trading!.Offers.Where(q=>!q.DoublePrice&&q.Remaining>0&&margin(54,q)>0).OrderByDescending(q=>margin(54,q)).FirstOrDefault();
++                                                    if(pick==null)break;
++                                                    Console.WriteLine($"NEWLOAD {j} {pick.Name} {pick.Price}");Do(new BuySpecialty(pick.OfferRow));
++                                                }
++                                            }
++                                            long eastCost=s.Screen.Trading!.TotalExpense;
++                                            Need(eaReceipt>eaBasis&&eastCost>0&&(true?gold.TreasuryGold+eaReceipt-eastCost>=40000:eastCost<gold.TreasuryGold-30000),"funded cargo");
++                                            Do(new ConfirmTrade());Yes();if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
++                                            Do(new SelectTradeMenu(3));
++                                            Console.WriteLine($"E126 JOIN t{w.WorldTick} sold{eaReceipt} gross{eaReceipt-eaBasis} bought{eastCost} cash{gold.TreasuryGold} dest54 EA{gold.SeaAreaInfluence[5]}");
++
++                                                                                            }
++                                                                                            long basisReturn=stockBasis();AutoHop(54,"杭州");
++                                                                                            Console.WriteLine($"CHECK127 t{w.WorldTick} p{fleet.CurrentTownId} E127={s.PlayedEvents.Contains(127)} cash{gold.TreasuryGold} EA{gold.SeaAreaInfluence[5]} "+string.Join("|",s.DialogLog.TakeLast(3).Select(a=>a.Text)));
++                                                                                            Need(s.PlayedEvents.Contains(127)&&fleet.CurrentTownId==54,"true E127");
++                                                                                            if(stockQty()>0){long beforeFinal=gold.TreasuryGold;Freight(54,false);Console.WriteLine($"E127 SALE t{w.WorldTick} gain{(long)gold.TreasuryGold-beforeFinal-basisReturn}");}
++                                                                                            Do(new EnterFacility(11));
++                                                                                            foreach(int choice in new[]{0,2,1}){
++                                                                                                if(s.Pending.Screen!=ScreenId.EventChoiceMenu)break;
++                                                                                                Console.WriteLine($"E222 QUIZ choose{choice} "+string.Join("/",s.Pending.MenuOptions!.Select(m=>m.Index+":"+m.Text)));
++                                                                                                Do(new ChooseMenuItem(choice));
++                                                                                            }
++                                                                                            Console.WriteLine($"CHECK222 t{w.WorldTick} E222={s.PlayedEvents.Contains(222)} material179={Have(179)} screen{s.Pending.Screen}");
++                                                                                            Need(Have(179)&&s.PlayedEvents.Contains(222),"true E222 #179");
++                                                                                            Do(new EnterFacility(8));
++                                                                                            Need(Have(160)&&s.PlayedEvents.Contains(261)&&!Have(197),"map not proof");
++                                                                                            if(s.Pending.Screen==ScreenId.InnMenu)Do(new SelectInnMenu(2));
++                                                                                            Console.WriteLine($"EAST MAP t{w.WorldTick} cash{gold.TreasuryGold} EA{gold.SeaAreaInfluence[5]} E261={s.PlayedEvents.Contains(261)} #160={Have(160)} #197={Have(197)} status{w.Items[197].Flags} "+((w.Items[197].Flags&3)==1?$"xy{w.Items[197].PosX}/{w.Items[197].PosY}":"pending"));
++                                                                                            Console.WriteLine($"SOUTH PRICES #49={Forecast(54,49)} #48={Forecast(54,48)} #81={Forecast(54,81)} #60={Forecast(54,60)} #58={Forecast(54,58)}");
++                                                                                            NextStatus("PEACE MAP");
++                                                                                            if(args.Contains("--proof")){
++                                                                                                Need(Have(160)&&(w.Items[197].Flags&3)==1&&w.Items[197].PosX==34312&&w.Items[197].PosY==5800,"actual map");
++                                                                                                Freight(58,true);long pBasis=stockBasis();
++                                                                                                Need(stockQty()==10&&gold.TreasuryGold>=60000,"capital to stay mobile");
++                                                                                                AutoHop(58,"長崎");
++                                                                                                long dock58=gold.TreasuryGold;
++                                                                                                Freight(58,false);
++                                                                                                Console.WriteLine($"PROOF STAGE t{w.WorldTick} cash{gold.TreasuryGold} EA{gold.SeaAreaInfluence[5]} margin{gold.TreasuryGold-dock58-pBasis} #197={Have(197)}");
++                                                                                                Hop(-197,"",new[]{(34398,6232),(34428,6222),(34456,5936),(34460,5762),(34355,5762),(34330,5788)},maneuver:true,radius:7);
++                                                                                                Need(Have(197)&&Have(188)&&Have(109)&&gold.DiplomaticStates[17]==0,"true no-war proof");
++                                                                                                Console.WriteLine($"TRUE EAST t{w.WorldTick} cash{gold.TreasuryGold} xy{fleet.PosX}/{fleet.PosY} EA{gold.SeaAreaInfluence[5]} SEA{gold.SeaAreaInfluence[4]} fatigue{fleet.Fatigue} stores{ships.Sum(h=>h.Water)}/{ships.Sum(h=>h.Food)} F17state{gold.DiplomaticStates[17]} #197={Have(197)} #188={Have(188)}");
++                                                                                                Milestones("proof");NextStatus("PROOF DONE");
++                                                                                            }
++
++                                                                                        }
++
++                                                                                    }
++
++                                                                                }
++
++                                                                            }
++
++                                                                        }
++
++
++                                                                    }
++
++                                                                }
++
++                                                            }
++
+                                                         }
+ 
+                                                     }
+@@ -1339,7 +1669,7 @@
+     for(int i=0;i<2200&&(fleet.CurrentTownId!=id||(fleet.NavigationFlags&8)!=0);i++)
+     {
+         Do(new SailStep(1));
+-        if(w.WorldTick is 21431 or 22697 or 23448 or 24000 or 24768 or 25000 or 26000 or 26208 or 26500 or 27000)Console.WriteLine($"OBS POINT t{w.WorldTick} xy{fleet.PosX}/{fleet.PosY} dest{id} cash{gold.TreasuryGold} EA{gold.SeaAreaInfluence[5]} SEA{gold.SeaAreaInfluence[4]} #188={Have(188)} cargo{ships.Sum(h=>h.CargoSlots.Count(q=>q.CommodityId<106))}");
++        if(w.WorldTick is 21431 or 22697 or 23448 or 24000 or 24768 or 25000 or 26000 or 26208 or 26500 or 27000 or 27696 or 28000 or 28500 or 32111 or 32112 or 32113)Console.WriteLine($"OBS POINT t{w.WorldTick} xy{fleet.PosX}/{fleet.PosY} dest{id} cash{gold.TreasuryGold} EA{gold.SeaAreaInfluence[5]} SEA{gold.SeaAreaInfluence[4]} #188={Have(188)} cargo{ships.Sum(h=>h.CargoSlots.Count(q=>q.CommodityId<106))}");
+         if(w.WorldTick is 19007 or 19008 or 19009)
+             Console.WriteLine($"MONTH2 t{w.WorldTick} cash{gold.TreasuryGold} EA{gold.SeaAreaInfluence[5]} SEA{gold.SeaAreaInfluence[4]} econ54={w.Towns[54].EconomyDev} pool54={w.Towns[54].EconomyInvestAccum} share54={Share(54)} cargo{ships.Sum(h=>h.CargoSlots.Count(q=>q.CommodityId<106))} #188={Have(188)}");
+         if(w.WorldTick is 17519 or 17520 or 17521){
+@@ -1383,7 +1713,7 @@
+ void Yes()=>Answer(true);
+ void Log(string label)=>Console.WriteLine($"{label}: t{w.WorldTick}, {gold.TreasuryGold} gold, crew {ships.Sum(x=>x.SailorCount)}, water/food {ships.Sum(x=>x.Water)}/{ships.Sum(x=>x.Food)}, fatigue {fleet.Fatigue}");
+ int Signed(int a)=>((a+128)&255)-128;
+-void Hop(int id,string name,(int X,int Y)[] path,bool maneuver=false,int radius=8,bool atSea=false){if(!atSea){
++void Hop(int id,string name,(int X,int Y)[] path,bool maneuver=false,int radius=8,bool atSea=false,bool continuing=false){if(!atSea&&!continuing){
+  Do(new EnterFacility(3));if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==54)Yes();
+ if(s.Pending.Screen==ScreenId.TownSceneView){Do(new EnterFacility(3));if(s.Pending.MsgId==54)Yes();}
+  Do(new SelectPierMenu(0));Do(new SelectDepartMenu(0));Log("depart");}
+@@ -1391,19 +1721,43 @@
+  for(int n=0;n<1600;n++){
+  if(id==85)Need(n<=500&&ships.All(h=>h.Water>45&&h.Food>45),"Yi route guard");
+  if(id==60)Need(n<=800&&ships.All(h=>h.Water>45&&h.Food>45),"Naha route guard");
+- if(id==59)Need(n<=700&&ships.All(h=>h.Water>45&&h.Food>45),"OSAKA route guard");
+- if(id==58)Need(n<=700&&ships.All(h=>h.Water>45&&h.Food>45),"NAGASAKI route guard");
++ if(id==59)Need(n<=(continuing?1100:700)&&ships.All(h=>h.Water>45&&h.Food>45),"OSAKA route guard");
++ if(id==54&&continuing)Need(n<120,"HZ recovery guard");
++ if(id==58)Need(n<=(continuing?1000:700)&&ships.All(h=>h.Water>45&&h.Food>45),"NAGASAKI route guard");
+  if(id==56&&w.WorldTick>16105)Need(n<=1200&&ships.All(h=>h.Water>40&&h.Food>40),"MACAU early supply guard");
+  if(id==81&&w.WorldTick>15688)Need(n<=1200&&ships.All(h=>h.Water>40&&h.Food>40),"GIA early supply guard");
+- if(s.Pending.Kind==PendingKind.YesNo){Console.WriteLine($"prompt t{w.WorldTick} {s.Pending.Text}");bool target=s.Pending.Text?.Contains(name)==true;Answer(target);if(target){Need(fleet.CurrentTownId==id,"dock");return;}continue;}
++ if(s.Pending.Kind==PendingKind.YesNo){Console.WriteLine($"prompt t{w.WorldTick} {s.Pending.Text}");bool target=id>=0&&s.Pending.Text?.Contains(name)==true;Answer(target);if(target){Need(fleet.CurrentTownId==id,"dock");return;}continue;}
+         if(atSea&&id==47&&n>120){Need(false,"port 47 local cap");}
+         if(atSea&&n%24==0)Console.WriteLine($"SERVICE {w.WorldTick} {fleet.PosX}/{fleet.PosY} "+string.Join("|",ships.Select(h=>$"{h.Water}/{h.Food}")));
+         Need(!atSea||ships.All(h=>h.Water>=(id==81?24:40)&&h.Food>=(id==81?24:40)),"reserve");
+         var v=s.Screen.Ocean;
+         Need(v!=null&&v.Water>0&&v.Food>0,$"cannot continue to {name}, at {v?.FleetX}/{v?.FleetY}, waypoint {idx}, stores {v?.Water}/{v?.Food}");
+         var o=v!; var p=path[idx];
++        if(id<0){
++            var targetItem=w.Items[-id];
++            int dx=o.FleetX-targetItem.PosX,dy=o.FleetY-targetItem.PosY;
++            if(id==-109&&n%3==0)Console.WriteLine($"BAY t{w.WorldTick} n{n} xy{o.FleetX}/{o.FleetY} hdg{o.Heading} sail{o.SailAngle} wind{o.WindAngle} wp{idx} dx{dx} dy{dy}");
++            Need(n<(id==-109?95:id==-98?690:1100)&&ships.All(h=>h.Water>90&&h.Food>90)&&(targetItem.Flags&3)==1,"safe actual search lead");
++            if(dx*dx+dy*dy<=(id==-109?32*32:30*30)){
++                Console.WriteLine($"FIND START t{w.WorldTick} p{o.FleetX}/{o.FleetY} EA{gold.SeaAreaInfluence[5]} flags{targetItem.Flags} #188={Have(188)}");
++                Do(new OpenExplore());Need(s.Pending.Kind==PendingKind.YesNo,"proximity search");
++                Need(s.AnswerYesNo(true).Accepted,"accept explore");int seen=-1;
++                for(int k=0;s.Pending.Kind==PendingKind.EventDialog&&k<150;k++){
++                    if(s.Screen.FoundItem!=null)seen=s.Screen.FoundItem.ItemId;
++                    Need(s.Submit(new AdvanceDialog()).Accepted,"lead dialogue");
++                }
++                Console.WriteLine($"FIND END t{w.WorldTick} seen{seen} EA{gold.SeaAreaInfluence[5]} flags{targetItem.Flags} active{Have(-id)} view{s.Pending.Screen} "+string.Join("|",s.DialogLog.TakeLast(5).Select(a=>a.Text)));
++                Need(Have(-id)&&seen==-id,"truth");
++                return;
++            }
++        }
+         if(idx<path.Length-1&&Math.Abs(p.X-o.FleetX)<=radius&&Math.Abs(p.Y-o.FleetY)<=radius)p=path[++idx];
+         int heading=(int)Math.Round(Math.Atan2(p.X-o.FleetX,-(p.Y-o.FleetY))*128/Math.PI)&255;
++        if(id==-109&&o.FleetX<=33470&&o.FleetY<6615)heading=128;
++        if(id==-109&&o.FleetX<=33460&&o.FleetY>=6632)heading=210;
++        if(id==54&&continuing&&o.FleetX<33460&&o.FleetY<=6615)heading=84;
++        if(id==54&&continuing&&o.FleetX<33460&&o.FleetY>=6632)heading=42;
++        if(id==54&&continuing&&n%6==0)Console.WriteLine($"HOME BAY t{w.WorldTick} n{n} xy{o.FleetX}/{o.FleetY} hdg{o.Heading} wp{idx}");
+         if(id==59&&idx==path.Length-1&&o.FleetX>=34997&&o.FleetY is >=6199 and <=6224)heading=248;
+         bool turning=maneuver&&Math.Abs(Signed(heading-o.Heading))>=12;
+         if(maneuver&&o.HalfSail!=turning)Do(new ToggleHalfSail(turning));
