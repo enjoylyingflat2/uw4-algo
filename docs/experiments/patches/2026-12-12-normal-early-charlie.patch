@@ -1,0 +1,29 @@
+--- a/checks/core-wooding-live-journey/Program.cs
++++ b/checks/core-wooding-live-journey/Program.cs
+@@ -172,9 +172,9 @@
+ Hop(47,"麻六甲",new[]{(30856,9352),(31224,9720),(31320,9736)},maneuver:true);
+ Need(Have(167)&&Have(184)&&s.PlayedEvents.Contains(243),"Malacca opening goals");
+ Log("Malacca reached");
+-if(neonEast)GetEmptyShares(47);
++if(neonEast)Invest(7,new[]{(0,1)});
+ Action<int,bool>? freight=null;
+-    if(args.Contains("--malacca-loop")){
++    if(!args.Contains("--early-charlie")&&args.Contains("--malacca-loop")){
+         uint start=w.WorldTick,cash=gold.TreasuryGold;
+         var ship=ships[0];
+         Need(!args.Contains("--cash-rich")&&(Have(167)&&Have(184)&&s.PlayedEvents.Contains(243)&&!s.PlayedEvents.Contains(154))&&fleet.CurrentTownId==47,"pre-E154 berth");
+@@ -231,12 +231,12 @@
+ 
+ if(neonEast)
+ {
+-    GetEmptyShares(81);
++    Invest(7,new[]{(0,1)});
+     Do(new EnterFacility(1));
+     if(s.Pending.Screen==ScreenId.TradeMenu)Do(new SelectTradeMenu(3));
+     Need(s.PlayedEvents.Contains(239)&&w.Persons[21].ForceId==w.PlayerForceId,"first Gia Dinh Charlie");
+     Do(new OpenDeck());Put(7,21);Do(new DeckOp(DeckOpKind.Leave));
+-    Log("First Gia Dinh: Charlie at survey desk");freight?.Invoke(51,false);
++    Log("First Gia Dinh: Charlie at survey desk");if(args.Contains("--early-charlie")){Console.WriteLine($"CHARLIE {w.FlagshipCabinPersonIds[7]} E239={s.PlayedEvents.Contains(239)} E154={s.PlayedEvents.Contains(154)} proof={Have(196)}");return;}freight?.Invoke(51,false);
+ }
+ bool defer=args.Contains("--defer-saeki");
+ if(!defer)
