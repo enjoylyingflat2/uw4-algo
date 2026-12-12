@@ -1,0 +1,119 @@
+--- a/checks/core-wooding-live-journey/Program.cs
++++ b/checks/core-wooding-live-journey/Program.cs
+@@ -15,6 +15,9 @@
+ var s=GameSession.StartAtTitle(data.Texts,GameOptions.Original,new MemorySaveSlotStore(),new FileWorldSource(data.SavesDir),data.Library);
+ Do(new ChooseMenuItem(1));Do(new ChooseMenuItem(5));Do(new ChooseMenuItem(0));
+ var w=s.World;
++bool without223=args.Contains("--without-e223");
++bool E223Fixture()=>without223?(!s.PlayedEvents.Contains(223)&&!s.EventRecordState(223).Completed):s.PlayedEvents.Contains(223);
++void Audit223(string label)=>Console.WriteLine($"AUDIT {label} t{w.WorldTick} E223 played:{s.PlayedEvents.Contains(223)} completed:{s.EventRecordState(223).Completed} E224:{s.EventRecordState(224).Completed} E225:{s.EventRecordState(225).Completed} E222:{s.EventRecordState(222).Completed} E114:{s.EventRecordState(114).Completed} ending:{new Uw4.Bot.Quest.LiveEventState(s).EndingRequested} bit5:{(s.ClearRecord.EndingsSeenMask&(1<<5))!=0}");
+ var fleet=w.Fleets[w.PlayerFleetId];
+ var gold=w.Forces[w.PlayerForceId];
+ if(args.Contains("--cash-rich"))
+@@ -1118,7 +1121,7 @@
+             fiveIndiaActive=true;
+             bool Five()=>Four()&&Have(193);
+             Need(Five(),"five proof India departure");
+-            Need(s.PlayedEvents.Contains(223)&&s.PlayedEvents.Contains(224)&&Have(166)&&Have(167)&&Have(184),"four proof India real prerequisites");
++            Need(E223Fixture()&&s.PlayedEvents.Contains(224)&&Have(166)&&Have(167)&&Have(184),"four proof India real prerequisites");
+             void IndiaLog(string tag)=>Console.WriteLine($"FIVE INDIA t{w.WorldTick} {tag} {fleet.PosX}/{fleet.PosY}, crew {ships.Sum(h=>h.SailorCount)}, proofs "+string.Join(",",new[]{192,193,194,195,196,197}.Where(Have)));
+             void Bridge(int id,string name,(int X,int Y)[] points)
+             {
+@@ -1467,7 +1470,7 @@
+             int invest=0, wait=0; long paid=0;
+             bool liveMonth=args.Contains("--cayenne-calendar");
+             bool ownsPort=fleet.CurrentTownId==71 && s.Pending.Screen==ScreenId.TownSceneView && town.ForceShares.Where(q=>q.ForceId==w.PlayerForceId).Sum(q=>(int)q.SharePercent)==100;
+-            Need((liveMonth?ownsPort:start==106880) && Five() && s.PlayedEvents.Contains(223),"verified Cayenne prefix, five proofs + E223");
++            Need((liveMonth?ownsPort:start==106880) && Five() && E223Fixture(),"verified Cayenne prefix, five proofs + E223");
+             uint MonthEdge() {
+                 var c=Uw4.Core.Time.Calendar.At(w.WorldTick);
+                 return (uint)(c.DayIndex+Uw4.Core.Time.Calendar.MonthDays[c.MonthIndex]-c.DayInMonth)*48u;
+@@ -1518,7 +1521,7 @@
+                         where power>=1000 orderby a+b,power descending select (a,b,power)).First();
+             Console.WriteLine($"CAYENNE EARLY final predicted with fresh pools E{last.a}/M{last.b}: {last.power}");
+             Pay(true,last.a); Pay(false,last.b); State("pre-month3"); WaitUntil(liveMonth?edge:110880); State("first-threshold");
+-            Need(Five()&&s.PlayedEvents.Contains(223)&&gold.SeaAreaInfluence[6]>=1000,"true third-month threshold with five proofs");
++            Need(Five()&&E223Fixture()&&gold.SeaAreaInfluence[6]>=1000,"true third-month threshold with five proofs");
+             Console.WriteLine($"CAYENNE EARLY SUCCESS elapsed {w.WorldTick-start}, treasury net {cash-gold.TreasuryGold}, E97 {s.PlayedEvents.Contains(97)} (not tested after leaving Cayenne)");
+             if(!args.Contains("--cayenne-early-downstream"))return;
+         }
+@@ -1607,7 +1610,7 @@
+             Do(new EnterFacility(2));while(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId is 947 or 99)Answer(s.Pending.MsgId==947);
+             if(s.Pending.Screen==ScreenId.ShipyardMenu)Do(new SelectShipyardMenu(5));
+             if(args.Contains("--john-first-havana")){
+-                Need(fleet.CurrentTownId==61&&(fleet.NavigationFlags&8)==0&&ReadyForE88()&&s.PlayedEvents.Contains(223)&&Armed().Length==5&&gold.DiplomaticStates[18]==0&&gold.DiplomaticStates[19]==0&&!s.PlayedEvents.Contains(88),"five armed hulls and proofs plus #187 neutral Havana");
++                Need(fleet.CurrentTownId==61&&(fleet.NavigationFlags&8)==0&&ReadyForE88()&&E223Fixture()&&Armed().Length==5&&gold.DiplomaticStates[18]==0&&gold.DiplomaticStates[19]==0&&!s.PlayedEvents.Contains(88),"five armed hulls and proofs plus #187 neutral Havana");
+                 E88EarlyDeclare18();
+             } else {
+             neutralSaintJohnStage=true;
+@@ -1618,7 +1621,7 @@
+             if(s.Pending.Screen==ScreenId.ShipyardMenu)Do(new SelectShipyardMenu(5));
+             Do(new EnterFacility(3));while(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId is 54 or 962 or 99)Answer(s.Pending.MsgId==54);
+             if(s.Pending.Screen==ScreenId.PierMenu)Do(new SelectPierMenu(3));
+-            Need(fleet.CurrentTownId==63&&(fleet.NavigationFlags&8)==0&&Five()&&Have(187)&&s.PlayedEvents.Contains(121)&&s.PlayedEvents.Contains(223),"material/five/India prep maintained at Saint John");
++            Need(fleet.CurrentTownId==63&&(fleet.NavigationFlags&8)==0&&Five()&&Have(187)&&s.PlayedEvents.Contains(121)&&E223Fixture(),"material/five/India prep maintained at Saint John");
+             Need(gold.DiplomaticStates[18]==0&&gold.DiplomaticStates[19]==0&&!s.PlayedEvents.Contains(88),"Saint John remains neutral");
+             Console.WriteLine($"EARLY STAGE Saint John t{w.WorldTick} after {w.WorldTick-stageFrom}, armed {Armed().Length}, hulls {Hulls()}, fatigue {fleet.Fatigue}, NW {gold.SeaAreaInfluence[6]}, #187 True, relations 0/0");
+             Need(Armed().Length==5,"five live cannon-5 war ships (ready >=65 crew / >=40 HP and >=3 gun rooms)");
+@@ -1768,7 +1771,7 @@
+         }
+         void State(string label)
+         {
+-            Need(new[]{192,193,194,196,197}.All(Have)&&s.PlayedEvents.Contains(223)&&(trueNewWorldReturn?Have(198):Have(187)),"retains five prior proofs, E223 and the validated New World evidence");
++            Need(new[]{192,193,194,196,197}.All(Have)&&E223Fixture()&&(trueNewWorldReturn?Have(198):Have(187)),"retains five prior proofs, E223 and the validated New World evidence");
+             var live=fleet.ShipInstanceIds.Where(x=>x!=208).Select(i=>w.Ships[i]);
+             Console.WriteLine($"EAST RETURN {label} t{w.WorldTick} {fleet.PosX}/{fleet.PosY} dock {fleet.CurrentTownId} " + string.Join("|",live.Select(x=>$"{x.Durability}/{x.SailorCount}/{x.Water}/{x.Food}")));
+         }
+@@ -1996,7 +1999,7 @@
+         State("Socotra before service");
+         Recover(76);
+         if(!args.Contains("--india-proof-after-carib"))return;
+-        Need(s.PlayedEvents.Contains(223)&&s.PlayedEvents.Contains(224)&&Have(166)&&Have(167)&&Have(184)&&w.Persons[37].ForceId==w.PlayerForceId,"actual Indian series prerequisites");
++        Need(E223Fixture()&&s.PlayedEvents.Contains(224)&&Have(166)&&Have(167)&&Have(184)&&w.Persons[37].ForceId==w.PlayerForceId,"actual Indian series prerequisites");
+         fiveIndiaActive=true;
+         void IndiaLog(string tag)
+         {
+@@ -2014,6 +2017,8 @@
+         Bridge(38,"巴斯拉",new[]{(26200,7112),(25928,7112),(25368,6712)});
+         Do(new EnterFacility(11));
+         Need(s.PlayedEvents.Contains(225),"genuine E225");
++        Need(E223Fixture()&&s.EventRecordState(224).Completed&&s.EventRecordState(225).Completed,"E224 and E225 completed at Basra under actual E223 test condition");
++        Audit223("India E225");
+         void PrepIndiaEscorts(int po)
+         {
+             Do(new EnterFacility(2));while(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId is 947 or 99)Answer(s.Pending.MsgId==947);
+@@ -2250,6 +2255,8 @@
+             Need(fleet.CurrentTownId==38&&(fleet.NavigationFlags&8)==0&&s.PlayedEvents.Contains(113)&&s.PlayedEvents.Contains(114),"natural same-session Basra E114 ending");
+             Need(s.Pending.Screen==ScreenId.TitleView&&(s.ClearRecord.EndingsSeenMask&(1<<5))!=0,"actual completed Wooding ending returned to title and wrote the clear record");
+             Console.WriteLine($"WOODING E114 VERIFIED t{w.WorldTick}, seven proofs, port #{fleet.CurrentTownId}, screen {s.Pending.Screen}");
++            Audit223("Final");
++            Need(E223Fixture()&&s.EventRecordState(114).Completed,"E114 completed under actual E223 test condition");
+         }
+         else
+         {
+@@ -2479,7 +2486,7 @@
+         Need(s.PlayedEvents.Contains(126),"E126 Quanzhou");
+         Hop(54,"杭州",new[]{(33656,6808),(33656,6600),(33560,6600),(33480,6632)},maneuver:true,maxTicks:2600);
+         Need(s.PlayedEvents.Contains(127),"E127 Hangzhou");
+-        if(args.Contains("--east-india-full")||args.Contains("--india-prep-before-E222"))
++        if(!without223 && (args.Contains("--east-india-full")||args.Contains("--india-prep-before-E222")))
+         {
+             Do(new EnterFacility(3));
+             while(s.Pending.Kind==PendingKind.YesNo)Answer(s.Pending.MsgId!=99);
+@@ -2488,6 +2495,7 @@
+             ELog("INDIA E223 pre-map");
+         }
+ 
++        Audit223("after E127 before E222");
+         Do(new EnterFacility(11));
+         foreach(int choice in new[]{0,2,1})
+         {
+@@ -3808,7 +3816,7 @@
+                 void LastHavana(){
+                     const int foe=18,havana=61;
+                     bool Berth(int k)=>fleet.CurrentTownId==k&&(fleet.NavigationFlags&8)==0&&s.Pending.Screen==ScreenId.TownSceneView;
+-                    bool Keep()=>ReadyForE88()&&s.PlayedEvents.Contains(223)&&!s.PlayedEvents.Contains(88);
++                    bool Keep()=>ReadyForE88()&&E223Fixture()&&!s.PlayedEvents.Contains(88);
+                     bool Sole()=>EnemyShare(61,18)==1 && !Enumerable.Range(0,w.Towns.Length).Any(i=>i!=61&&EnemyShare(i,18)>0);
+         int Sh(int t)=>EnemyShare(t,foe);
+         bool Gone()=>w.Forces[foe].CapitalTownId==98&&!Enumerable.Range(0,w.Towns.Length).Any(t=>Sh(t)>0)
