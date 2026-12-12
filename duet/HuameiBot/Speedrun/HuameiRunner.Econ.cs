@@ -44,6 +44,14 @@ public sealed partial class HuameiRunner
                 if (!want.SequenceEqual(sh.RoomTypes) && _bs.Gold >= 20_000)
                     orders.Add(NewOrder(town, OrderKind.RemodelShip, $"cargo refit #{sid}", targetShipId: sid, desiredCabins: want));
             }
+            // Manual sailing uses the flagship's sails only: all-lateen [13,13,x] is about 1.7x the stock junk rig [3,1,0].
+            if (FastSails && ShipIds().FirstOrDefault(-1) is int flag && flag >= 0 && _bs.Gold >= 15_000)
+            {
+                var fs = W.Ships[flag];
+                byte[] wantSails = fs.SailConfig.Select((b, i) => i < 2 && b != 0 ? (byte)13 : b).ToArray();
+                if (!wantSails.SequenceEqual(fs.SailConfig))
+                    orders.Add(NewOrder(town, OrderKind.RemodelShip, $"fast sails #{flag}", targetShipId: flag, desiredSails: wantSails));
+            }
             int tmpl = ShipIds().First();
             if (_bs.ShipCount < 5 && _bs.Gold >= BuyShipGold)
                 orders.Add(NewOrder(town, OrderKind.BuyCustomShip, $"copy junk #{tmpl}", targetShipId: tmpl, reserveGold: BuyShipReserve));
@@ -81,6 +89,7 @@ public sealed partial class HuameiRunner
     }
 
     private static int EnvInt(string k, int def) => int.TryParse(Environment.GetEnvironmentVariable(k), out int v) ? v : def;
+    private static readonly bool FastSails = EnvInt("HM_FAST_SAILS", 1) == 1;
     private static readonly int BuyShipGold = EnvInt("HM_BUY_GOLD", 60_000);
     private static readonly int BuyShipReserve = EnvInt("HM_BUY_RESERVE", 25_000);
     private static readonly int ContractBags = EnvInt("HM_CONTRACT_BAGS", 1);
