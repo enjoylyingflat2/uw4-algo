@@ -236,9 +236,25 @@ public sealed partial class HuameiRunner
                 if (EnvInt("HM_INFLOG", 0) == 1)
                     Note("[INF] " + string.Join(" ", Enumerable.Range(0, 7).Select(sea => { int r = BestRival(sea, out int rf); return $"s{sea}:me{Influence(sea)}/#{rf}:{r}"; })));
                     if (Africa) HouseLog(12);
-                if (_rec != null) _rec.Goal = n.Name;
+                if (_rec != null) { _rec.Goal = n.Name; _rec.Phase = PhaseOf(n.Name, _rec.Phase); }
             }
         }
+    }
+
+    /// <summary>Video chapter for a route step (tape `phase`), by the sea / chain the step belongs to; keeps the last one otherwise.</summary>
+    private static string PhaseOf(string step, string last)
+    {
+        static bool Any(string s, params string[] keys) => keys.Any(s.Contains);
+        if (Any(step, "E54", "E56", "七證")) return "結局";
+        if (Any(step, "蓮葉", "印度洋", "巴斯拉", "卡利亥特廣場")) return "印度洋篇";
+        if (Any(step, "北海道", "東亞", "大阪", "澳門", "京城", "科爾夫", "E141", "卡利亥特酒館認識", "卡利亥特酒館送", "卡利亥特公會買遺跡", "算盤")) return "東亞篇";
+        if (Any(step, "地中海", "熱那亞", "亞力山卓", "伊斯坦堡", "休達", "雅典", "E108")) return "地中海篇";
+        if (Any(step, "非洲", "索法拉", "聖喬治")) return "非洲篇";
+        if (Any(step, "北海", "倫敦", "阿姆斯特丹", "萊姆")) return "北海篇";
+        if (Any(step, "新大陸", "哈瓦那", "委拉克路斯", "加勒比", "喀勞", "補給村", "幽靈船", "繞南美")) return "新大陸篇";
+        if (Any(step, "東南亞", "麻六甲", "鯊魚", "印尼", "雅加達", "關島", "庫恩", "魚翅", "魚貨")) return "東南亞篇";
+        if (step.Contains("跑商")) return "跑商存錢";
+        return last;
     }
 
     private readonly HashSet<int> _sticky = new();

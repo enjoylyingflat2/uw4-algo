@@ -89,11 +89,19 @@ public sealed partial class HuameiRunner : IYesNoPolicy
             if (_bs.Steps >= _cfg.MaxSteps) { stop = $"max steps {_cfg.MaxSteps}"; break; }
             if (DateTime.UtcNow > deadline) { stop = "wall timeout"; break; }
             UpdateProofs();
-            if (EndingReached()) { stop = $"ending on day {_bs.ElapsedDays}"; break; }
             if (_routeOut) { stop = $"未完賽: route has no step for the remaining proofs (day {_bs.ElapsedDays})"; break; }
 
             PendingInput p = _bs.Pending;
             if (p.Kind == PendingKind.GameOver) { stop = $"GameOver day {_bs.ElapsedDays}"; break; }
+            if (EndingReached())
+            {
+                // E56 done: play the ending through and stop at the first wait point on the title screen.
+                if (_endTick < 0) { _endTick = W.WorldTick; if (_rec != null) { _rec.Phase = "結局"; _rec.Goal = "結局，回到標題"; } }
+                if (p.Screen == ScreenId.TitleView) { stop = $"ending: back at title, day {_bs.ElapsedDays}, tick {W.WorldTick}"; break; }
+                if (++_endSteps > 5000) { stop = $"ending: stuck before title ({p.Kind} {p.Screen}) day {_bs.ElapsedDays}"; break; }
+                StepGameplay(p);
+                continue;
+            }
             if (_inTitle)
             {
                 if (p.Screen == ScreenId.TownSceneView && W.Fleets.Length > 0 && _bs.CurrentTown != Uw4Constants.NO_TOWN)
@@ -140,6 +148,8 @@ public sealed partial class HuameiRunner : IYesNoPolicy
     }
 
     private bool EndingReached() => !_inTitle && Played(56);
+    private long _endTick = -1;
+    private int _endSteps;
 
     // ───────────────────────── title and opening ─────────────────────────
 
