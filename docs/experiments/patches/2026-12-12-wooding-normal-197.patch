@@ -1,0 +1,66 @@
+--- a/checks/core-wooding-normal-triangle/Program.cs
++++ b/checks/core-wooding-normal-triangle/Program.cs
+@@ -1434,6 +1434,63 @@
+     Anchor17("afterExit");
+     Console.WriteLine($"CROSS DIALOG screen{s.Pending.Screen} crew{ships.Sum(x=>x.SailorCount)} goods{stockQty()} held188={Have(188)} held189={Have(189)} flags{string.Join(",",s.PlayedEvents.TakeLast(12))} "+string.Join("|",s.DialogLog.TakeLast(8).Select(a=>a.Text)));
+     Survey17();Milestones("cross");NextStatus("BRIDGE");
++if(args.Contains("--real-proof")){
++    Need(w.WorldTick==29003&&gold.TreasuryGold==106626&&gold.SeaAreaInfluence[5]==2002&&s.PlayedEvents.Contains(125)&&stockQty()==0&&Have(188)&&Have(189),"actual E125");
++    void MarkEA(string label){
++        Console.WriteLine($"REAL-EA {label} t{w.WorldTick} p{fleet.CurrentTownId} xy{fleet.PosX}/{fleet.PosY} cash{gold.TreasuryGold} EA{gold.SeaAreaInfluence[5]} crew{ships.Sum(x=>x.SailorCount)} fatigue{fleet.Fatigue} cargo{stockQty()} UI{s.Pending.Screen}/{s.Pending.Kind} dip17={gold.DiplomaticStates[17]} map={Have(160)} real={Have(197)} held="+string.Join(",",new[]{169,170,179,186,188,189,196,197}.Where(Have))+" story="+string.Join(",",new[]{125,126,127,222,223,261,262}.Where(s.PlayedEvents.Contains)));
++    }
++    MarkEA("depart58");
++    Hop(55,"泉州",new[]{(34248,6376),(33976,6624),(33896,7128),(33320,7176)},maneuver:true,radius:7);
++    MarkEA("anchor55");Survey17();
++    Need(s.PlayedEvents.Contains(126)&&Have(188)&&Have(189),"real Quanzhou event");
++    AutoHop(54,"杭州");MarkEA("anchor54");Survey17();
++    Need(s.PlayedEvents.Contains(127)&&Have(188)&&Have(189),"real Hangzhou event");
++    Do(new EnterFacility(11));
++    foreach(int chosen in new[]{0,2,1}){
++        if(s.Pending.Screen!=ScreenId.EventChoiceMenu)break;
++        Console.WriteLine("LIVE QUIZ "+string.Join("|",s.Pending.MenuOptions!.Select(a=>$"{a.Index}:{a.Text}")));
++        Do(new ChooseMenuItem(chosen));
++    }
++    MarkEA("E222");Need(Have(179)&&s.PlayedEvents.Contains(222),"E222 and 179");
++    Do(new EnterFacility(8));if(s.Pending.Screen==ScreenId.InnMenu)Do(new SelectInnMenu(2));
++    MarkEA("E261");Need(Have(160)&&s.PlayedEvents.Contains(261)&&!Have(197),"map before sea");
++    Do(new EnterFacility(3));if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==54)Yes();
++    while(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId is 947 or 958 or 951 or 957 or 962 or 99)Answer(s.Pending.MsgId!=99&&s.Pending.MsgId!=962);
++    Do(new SelectPierMenu(0));Do(new SelectDepartMenu(0));
++    int cursorEA=0;
++    var chartEA=new CoreQueries(data.Texts).For(w);var gridEA=Uw4.Bot.Nav.PassMap.Shared(chartEA.Sailing);
++    var itemEA=w.Items[197];Need((itemEA.Flags&3)==1&&itemEA.PosX>0&&itemEA.PosY>0,"revealed");
++    var routeEA=gridEA.FindPath(fleet.PosX,fleet.PosY,itemEA.PosX,itemEA.PosY)!.ToArray();
++    Console.WriteLine($"ACTUAL EA item197={itemEA.PosX}/{itemEA.PosY} flags{itemEA.Flags} r{chartEA.SeaSearch.Radius()} waypoints "+string.Join("|",routeEA));
++    for(int ix=0;ix<1200;ix++){
++        var ob=s.Screen.Ocean;
++        Need(ob!=null&&ships.All(h=>h.Water>=35&&h.Food>=35),"actual sea search");
++        int dX=ob!.FleetX-itemEA.PosX,dY=ob.FleetY-itemEA.PosY;
++        if(chartEA.SeaSearch.FindTreasure()==197){
++            Do(new OpenExplore());Need(s.AnswerYesNo(true).Accepted,"search");
++            int foundEA=-1;
++            for(int j=0;s.Pending.Kind==PendingKind.EventDialog&&j<150;j++){
++                if(s.Screen.FoundItem!=null)foundEA=s.Screen.FoundItem.ItemId;
++                Need(s.Submit(new AdvanceDialog()).Accepted,"discovery");
++            }
++            MarkEA("sea");Console.WriteLine($"REAL-FOUND item{foundEA} origin{ob.FleetX}/{ob.FleetY} tick{w.WorldTick}");
++            Need(Have(197)&&foundEA==197,"real item");
++            break;
++        }
++        var destEA=routeEA[cursorEA];
++        if(cursorEA<routeEA.Length-1&&Math.Abs(destEA.X-ob.FleetX)<=6&&Math.Abs(destEA.Y-ob.FleetY)<=6)destEA=routeEA[++cursorEA];
++        int hdEA=(int)Math.Round(Math.Atan2(destEA.X-ob.FleetX,-(destEA.Y-ob.FleetY))*128/Math.PI)&255;
++        bool tnEA=Math.Abs(Signed(hdEA-ob.Heading))>=12;
++        if(ob.HalfSail!=tnEA)Do(new ToggleHalfSail(tnEA));
++        int trEA=tnEA?64:Math.Clamp(Signed(ob.WindAngle-hdEA)/2,-40,40)/4*4;
++        int curEA=Signed(ob.SailAngle);
++        if(curEA!=trEA)Do(new TurnSail(curEA>trEA?-4:4));
++        Do(new SailStep(1,Heading:hdEA));
++        if(s.Pending.Kind==PendingKind.YesNo)Answer(false);
++        if(ix%150==0)MarkEA("search");
++    }
++    Need(Have(197),"real proof search finished");
++}
+ }
+ }
+ }
