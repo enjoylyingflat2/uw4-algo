@@ -84,9 +84,18 @@ public sealed partial class HuameiRunner
         return want;
     }
 
-    private RouteStep GunRefit() => new("船廠改裝砲艙（打幽靈船）", () => _gunsDone, GunYard, (here, o) =>
+    private RouteStep GunRefit() => GunRefitStep("船廠改裝砲艙（打幽靈船）", () => _gunsDone, () => _gunsDone = true, GunYard, () => Played(298));
+
+    // The shark (type 36, hull 500, resets every battle) only takes cannon fire; one gun room scratched 30 hull in 1,100 steps.
+    private bool _sharkGuns;
+    private int SharkYard(int here) => Enumerable.Range(0, Uw4Constants.TOWN_COUNT)
+        .Where(t => TownQueries.IsActive(W, t) && HasFacility(t, FYard) && !Hostile(t))
+        .OrderBy(t => _planner.Days(here, t) - W.Towns[t].MilitaryDev / 1000.0).DefaultIfEmpty(-1).First();
+    private RouteStep SharkGunRefit() => GunRefitStep("船廠改裝砲艙（打鯊魚）", () => _sharkGuns, () => _sharkGuns = true, SharkYard, () => Played(263), bestAll: true);
+
+    private RouteStep GunRefitStep(string name, Func<bool> done, Action mark, Func<int, int> yard, Func<bool> ready, bool bestAll = false) => new(name, done, yard, (here, o) =>
     {
-        if (!HasFacility(here, FYard) || GunYard(here) != here) return;
+        if (!HasFacility(here, FYard) || yard(here) != here) return;
         _keepGuns = true;
         int best = R.Shipyard.AvailableCannonTypesCount(W.Towns[here].MilitaryDev) - 1;
         // Core refuses to turn a cargo room into a gun room while the goods would no longer fit: sell first.
@@ -99,7 +108,12 @@ public sealed partial class HuameiRunner
         {
             Ship sh = W.Ships[sid];
             byte[] want = GunCabins(sh);
-            int? cannon = n++ == 0 ? (best > sh.CannonId ? best : null) : (sh.CannonId < 1 ? 1 : null);
+            // The shark keeps its 500 hull only within one battle (about 16 days of cannon fire): the flagship's troop rooms
+            // become supply rooms so its stores last the whole fight.
+            if (bestAll && n == 0)
+                for (int slot = 0; slot < want.Length; slot++)
+                    if (want[slot] == 7) want[slot] = 9;
+            int? cannon = n++ == 0 || bestAll ? (best > sh.CannonId ? best : null) : (sh.CannonId < 1 ? 1 : null);
             if (!want.SequenceEqual(sh.RoomTypes) || cannon != null)
                 o.Add(NewOrder(here, OrderKind.RemodelShip, $"gun refit #{sid} guns {want.Count(r => r == 8)} cannon {cannon?.ToString() ?? "-"}",
                     targetShipId: sid, desiredCabins: want, desiredCannonId: cannon));
@@ -108,9 +122,59 @@ public sealed partial class HuameiRunner
             .OrderByDescending(t => W.Towns[t].MilitaryDev).Take(12).Select(t => $"{_bs.TownName(t)}({t}):{W.Towns[t].MilitaryDev}/{_planner.Days(here, t):F0}d{(Hostile(t) ? "/H" : "")}")));
         Note($"[GUNS] d{_bs.ElapsedDays} {_bs.TownName(here)} mil {W.Towns[here].MilitaryDev} best cannon {best} gold {_bs.Gold:N0} " + string.Join(" ", ShipIds().Select(id => $"t{W.Ships[id].ShipTypeId}/c{W.Ships[id].CannonId}/g{W.Ships[id].RoomTypes.Count(r => r == 8)}")));
         _port.GunnerFirst = true;
+        if (bestAll) _port.MustSeat.UnionWith(new[] { 20, 25 }); // the cub only comes with Al #20 and Sevi #25 aboard (NavalBattleFlow.Victory.cs)
         o.Add(NewOrder(here, OrderKind.ApplyDeck, "gunner to the gun room"));
-        _gunsDone = true;
-    }, NeedGold: () => 150_000, Ready: () => Played(298));
+        mark();
+    }, NeedGold: () => 150_000, Ready: ready);
+
+    // ── Callao (village 17) is on the Pacific side: sail round South America by supply villages ──
+    private const int RioV = 2, MontevideoV = 7, ValparaisoV = 4;
+    private bool _southRefit;
+
+    private int YardNear(int here) => HasFacility(here, FYard) && !Hostile(here) ? here
+        : Enumerable.Range(0, Uw4Constants.TOWN_COUNT).Where(t => TownQueries.IsActive(W, t) && !Hostile(t) && HasFacility(t, FYard))
+            .OrderBy(t => _planner.Days(here, t)).First();
+
+    /// <summary>Gun, troop and spare cargo rooms become supply rooms: water and food for the legs round Cape Horn (5 ships sailed 16 days).</summary>
+    private RouteStep SouthRefit() => new("改物資艙（繞南美去喀勞）", () => _southRefit, YardNear, (here, o) =>
+    {
+        if (!HasFacility(here, FYard)) return;
+        _keepGuns = false;
+        if (HasFacility(here, FTrade) && ShipIds().Any(id => W.Ships[id].CargoSlots.Any(c => c.CommodityId != Uw4Constants.NO_COMMODITY)))
+            o.Add(NewOrder(here, OrderKind.TradeSingleVisit, "sell before the supply refit", sellOnly: true));
+        foreach (int sid in ShipIds())
+        {
+            byte[] cur = W.Ships[sid].RoomTypes, want = (byte[])cur.Clone();
+            for (int k = want.Length - 1; k >= 0; k--)
+                if (want[k] is 7 or 8 || want[k] == 10 && want.Count(r => r == 10) > KeepCargo) want[k] = 9;
+            if (!want.SequenceEqual(cur))
+                o.Add(NewOrder(here, OrderKind.RemodelShip, $"south supply refit #{sid}", targetShipId: sid, desiredCabins: want));
+        }
+        Note($"[SOUTH] d{_bs.ElapsedDays} {_bs.TownName(here)} supply refit, sail {_nav.SailableDays()} gold {_bs.Gold:N0} " + string.Join(" ", ShipIds().Select(id => $"#{id}:s{W.Ships[id].RoomTypes.Count(r => r == 9)}/sailors{W.Ships[id].SailorCount}")));
+        _southRefit = true;
+    }, NeedGold: () => 30_000);
+
+    private bool _cargoBack;
+
+    /// <summary>Back from Callao: supply rooms turn back into cargo rooms, or trade earns nothing (seed 29 sat at 15k gold for 400 days).</summary>
+    private RouteStep CargoBack() => new("恢復貨艙（喀勞回來）", () => _cargoBack, YardNear, (here, o) =>
+    {
+        if (!HasFacility(here, FYard)) return;
+        foreach (int sid in ShipIds())
+        {
+            byte[] want = CargoCabins(W.Ships[sid].RoomTypes);
+            if (!want.SequenceEqual(W.Ships[sid].RoomTypes))
+                o.Add(NewOrder(here, OrderKind.RemodelShip, $"cargo back #{sid}", targetShipId: sid, desiredCabins: want));
+        }
+        Note($"[SOUTH] d{_bs.ElapsedDays} {_bs.TownName(here)} cargo back, gold {_bs.Gold:N0}");
+        _cargoBack = true;
+    }, NeedGold: () => 20_000);
+
+    private RouteStep SouthVillage(string name, int village, Func<bool> skip, Func<bool> ready)
+    {
+        RouteStep v = VillageStep(name, village);
+        return v with { Done = () => skip() || v.Done(), Ready = ready };
+    }
 
     private void GunnerSeat(int here, List<PortOrder> o)
     {
@@ -144,7 +208,15 @@ public sealed partial class HuameiRunner
             new("哈瓦那城門 E296、遺跡 19", () => Flag(19) || got180() || W.Items[180].HomeTownId == Uw4Constants.NO_TOWN && OwnsItem(180), _ => Havana, Enter(Havana, FGate), Ready: () => Played(299) && OwnsItem(172)),
             new("哈瓦那 E102 拿 #180", got180, here => here == Havana ? HopIn(here, 19) : Havana),
             new("委拉克路斯總督府 E127", () => Played(127) || got187(), _ => Veracruz, Enter(Veracruz, FGov), Ready: () => HouseGone(Escante)),
-            VillageStep("喀勞 E301 拿 #187", Callao) with { Done = got187, Ready = () => Played(127) },
+            SouthRefit() with { Done = () => _southRefit || got187(), Ready = () => Played(127) },
+            SouthVillage("補給村里約熱內盧（去喀勞）", RioV, got187, () => Played(127)),
+            SouthVillage("補給村蒙特維多（去喀勞）", MontevideoV, got187, () => Played(127)),
+            SouthVillage("補給村法耳巴拉索（去喀勞）", ValparaisoV, got187, () => Played(127)),
+            VillageStep("補給村喀勞 E301 拿 #187", Callao) with { Done = got187, Ready = () => Played(127) },
+            SouthVillage("補給村法耳巴拉索（回）", ValparaisoV, () => Has(161, 154), got187),
+            SouthVillage("補給村蒙特維多（回）", MontevideoV, () => Has(161, 154), got187),
+            SouthVillage("補給村里約熱內盧（回）", RioV, () => Has(161, 154), got187),
+            CargoBack() with { Ready = () => got187() && _southRefit },
             new("新大陸碼頭 E128 合成 #161", () => Has(161, 154), here => RegionPort(here, NwSea, FDock), RegionEnter(NwSea, FDock, "E128 NW dock"), Ready: () => got180() && got187()),
             new("海上探索新大陸霸者之證 #154", () => OwnsItem(154), _ => -1, SeaPoint: () => (W.Items[154].PosX, W.Items[154].PosY), SearchItem: 154, Ready: () => OwnsItem(161)),
 
@@ -153,22 +225,24 @@ public sealed partial class HuameiRunner
                 here => Nearest(here, SaoJorge, Alexandria),
                 (here, o) => { if (here is SaoJorge or Alexandria) o.Add(NewOrder(here, OrderKind.EnterFacility, "companion dock", facilityId: FDock)); }),
             Campaign("印度洋勢力 1000", IoSea, 1000, Basra) with { Done = () => Influence(IoSea) >= 1000 || Played(275) || got184() },
-            new("巴斯拉造船廠 E274/E275", () => Played(275) || got184(), _ => Basra, Enter(Basra, FYard),
+            new("巴斯拉造船廠 E274/E275", () => Played(275) || Flag(30) || got184(), _ => Basra, Enter(Basra, FYard),
                 Ready: () => InFleet(Charlie) && second() && Influence(IoSea) >= 1000),
-            new("巴斯拉公會 E276 拿 #184", got184, _ => Basra, Enter(Basra, FGuild), Ready: () => Played(275)),
+            new("巴斯拉公會 E276 拿 #184", got184, _ => Basra, Enter(Basra, FGuild), Ready: () => Played(275) || Flag(30)),
             new("巴斯拉酒館 E129 阿爾加入", () => InFleet(Al) || got178(), _ => Basra, Enter(Basra, FTavern)),
             new("印度洋旅館 E117 合成 #158", () => Has(158, 151), here => RegionPort(here, IoSea, FInn), RegionEnter(IoSea, FInn, "E117 IO inn"), Ready: () => OwnsItem(177) && got184()),
             new("海上探索印度洋霸者之證 #151", () => OwnsItem(151), _ => -1, SeaPoint: () => (W.Items[151].PosX, W.Items[151].PosY), SearchItem: 151, Ready: () => OwnsItem(158)),
 
             // ── South-East Asia ──
             new("卡利亥特廣場 E134 塞維加入", () => InFleet(Sevi) || got178(), _ => Calicut, Enter(Calicut, FPlaza), Ready: () => InFleet(James)),
+            BribeOrRemove("東南亞：滅庫恩（擠股＋壞話）", Kuhn) with { Done = () => HouseGone(Kuhn) || Played(112) || got185() },
             Campaign("東南亞勢力 1000", SeaSea, 1000, Malacca) with { Done = () => Influence(SeaSea) >= 1000 || Played(263) || got178() },
             new("麻六甲公會 E263", () => Played(263) || got178(), _ => Malacca, Enter(Malacca, FGuild),
                 Ready: () => InFleet(Sevi) && InFleet(Al) && Influence(SeaSea) >= 1000),
+            SharkGunRefit() with { Done = () => _sharkGuns || OwnsItem(Shark) || FinOpen() || Played(264) || Played(265) || got178() },
             new("印尼出港遇鯊魚，飼養拿 #4", () => OwnsItem(Shark) || FinOpen() || Played(264) || Played(265) || got178(), here => HopIn(here, 15), Ready: () => Played(263)),
             new("交易所讓出鯊魚幼魚", () => FinOpen() || Played(264) || Played(265) || got178(), here => FinTown(here),
                 (here, o) => { if (here == FinTown(here)) o.Add(NewOrder(here, OrderKind.EnterFacility, "give shark cub", facilityId: FTrade)); }, Ready: () => OwnsItem(Shark)),
-            new("買魚翅或魚子醬 1 艙", () => Held(21) + Held(20) >= 1 || Played(264) || Played(265) || got178(), here => FinMarket(here),
+            new("買魚翅或魚子醬 1 艙", () => Played(264) || Played(265) || got178() || KeepFishBag(), here => FinMarket(here),
                 (here, o) =>
                 {
                     if (here != FinMarket(here)) return;
@@ -179,7 +253,6 @@ public sealed partial class HuameiRunner
                 _ => Malacca, Enter(Malacca, FGuild), Ready: () => Held(21) + Held(20) >= 1),
             BuyAt("雅加達公會買 #168", 168, got178),
             new("麻六甲城門 E266 拿 #178", got178, _ => Malacca, Enter(Malacca, FGate), Ready: () => (Played(264) || Played(265)) && OwnsItem(168)),
-            BribeOrRemove("東南亞：滅庫恩（擠股＋壞話）", Kuhn) with { Done = () => HouseGone(Kuhn) || Played(112) || got185() },
             Campaign("東南亞第一", SeaSea, 1000, Malacca) with { Done = () => IsFirst(SeaSea) || Played(112) || got185() },
             new("東南亞碼頭 E112", () => Played(112) || got185(), here => RegionPort(here, SeaSea, FDock) == Malacca ? HopIn(here, 14) : RegionPort(here, SeaSea, FDock),
                 (here, o) => { if (here != Malacca) RegionEnter(SeaSea, FDock, "E112 SEA dock")(here, o); }, Ready: () => HouseGone(Kuhn) && IsFirst(SeaSea)),
@@ -193,6 +266,14 @@ public sealed partial class HuameiRunner
             new("杭州 E56 結局", () => Played(56), _ => Hangzhou, Ready: () => Played(54)),
         };
         return r;
+    }
+
+    // A trade leg may buy the bag before this step does: hold whatever fin/caviar is aboard until the Malacca guild takes it.
+    private bool KeepFishBag()
+    {
+        foreach (int c in new[] { 21, 20 })
+            if (Held(c) >= 1) { _port.HoldCargo[c] = 1; return true; }
+        return false;
     }
 
     // Fin (21) / caviar (20): markets whose locked specialty slot opens with the shark cub (#4).

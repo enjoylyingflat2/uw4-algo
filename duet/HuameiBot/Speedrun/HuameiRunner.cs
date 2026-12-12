@@ -47,6 +47,7 @@ public sealed partial class HuameiRunner : IYesNoPolicy
     private bool _inTitle;
     private bool _wasAtSea;
     private bool _inBattle;
+    private static readonly bool DbgDialog = Environment.GetEnvironmentVariable("HM_DBG_DLG") == "1";
     private int _docks;
     private DuetRecorder? _rec;
 
@@ -186,6 +187,8 @@ public sealed partial class HuameiRunner : IYesNoPolicy
         switch (p.Kind)
         {
             case PendingKind.EventDialog:
+                if (DbgDialog && _log.Count < 20000)
+                    foreach (var dl in _bs.Session.Screen.DialogQueue.Take(1)) _log.Add($"[DLG] d{_bs.ElapsedDays} {p.Screen} #{dl.MsgId} {dl.ShownText.Replace("\n", " ")}");
                 _ui.Do(new AdvanceDialog(), "dialog");
                 return;
             case PendingKind.YesNo:
@@ -193,6 +196,12 @@ public sealed partial class HuameiRunner : IYesNoPolicy
                 return;
             case PendingKind.Menu:
                 if (p.Screen == ScreenId.EventChoiceMenu && ChooseEventOption(p)) return;
+                // the shark cub (#4, SEA chain): keep it ("飼養"), never "殺"
+                if (p.Screen == ScreenId.SeaChoiceMenu && p.MenuOptions?.FirstOrDefault(o => o.Enabled && o.Text.Contains("飼養")) is { } feed)
+                {
+                    _ui.Do(UiDriver.MenuAction(p.Screen, feed.Index), "keep the shark cub");
+                    return;
+                }
                 if (p.Screen == ScreenId.VillageMenu)
                 {
                     _nav.OnVillageMenu();

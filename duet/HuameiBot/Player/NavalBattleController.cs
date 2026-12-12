@@ -176,7 +176,7 @@ public sealed class NavalBattleController
         // HM_LATE: the ghost ship (type 38, fleet 62) carries 422 crew that cannon fire never reduces, so Power() always says retreat;
         // its 400 hull is what sinks it, contact only warps it and it can't board -> always fight it with cannon (E29 needs the win);
         // its hull resets every battle, so stay until 1.5 days of stores (ports are a day or two away) rather than 4.
-        bool ghost = GhostFight && enemies.Any(e => e.ShipTypeId == 38);
+        bool ghost = GhostFight && enemies.Any(e => e.ShipTypeId is 38 or 36); // HM_LATE: also the shark (type 36): only a win gives the cub #4 for the SEA chain
         // 路過時保留旗艦自己能撐的水糧；全隊合計會把僚艦的庫存當成旗艦可用。
         var flag = view.Ships.FirstOrDefault(s => s.FleetId == pf && s.MobileSlot % 5 == 0 && Alive(s));
         bool preserveStores = !_combat.Active && !_gaveUpFleeing
@@ -272,7 +272,7 @@ public sealed class NavalBattleController
         BattleShipView enemyFlag = enemyFlag0;
         double engageSep = PassMap.PixelDistance(mx, my2, (int)enemyFlag.FineX, (int)enemyFlag.FineY);
         // Phase 4.3（常駐安全）：迎戰時被海岸或船群夾住原地不動超過 36 步且敵艦已逼近接舷距離 → 立即轉撤退，避免全滅（華梅 S2 麻六甲海峽 120 步不動陣亡）。
-        if (_fight == true && !_escortFight && _engageStill >= 36 && engageSep < 55)
+        if (_fight == true && !_escortFight && !ghost && _engageStill >= 36 && engageSep < 55)
         {
             _fight = false;
             if (_log.Count < 20000) _log.Add($"[海戰] 迎戰原地卡住 {_engageStill} 步且敵逼近（距離 {engageSep:F0}）→ 主動撤退保艦");
@@ -295,11 +295,11 @@ public sealed class NavalBattleController
             if (_log.Count < 20000) _log.Add($"[海戰] 撤退 {_fleeSteps} 步仍甩不掉（距離 {retreatSep:F0}）→ 改迎戰");
         }
 
-        if (_battleSteps % 40 == 1 && _log.Count < 20000)
+        if ((_battleSteps % 40 == 1 || (ghost && enemyFlag.Durability < 40)) && _log.Count < 20000)
         {
             bool fighting = _fight == true;
             BattleShipView reported = fighting ? enemyFlag : retreatReference;
-            _log.Add($"[海戰細節] 步 {_battleSteps} {(fighting ? "迎戰" : "撤退")} 我({mx},{my2}) 耐久 {me.Durability}/{me.MaxDurability} 水手 {me.SailorCount} 船頭 {me.Heading}｜敵參考艦({(int)reported.FineX},{(int)reported.FineY}) 耐久 {reported.Durability} 水手 {reported.SailorCount}｜距離 {(fighting ? engageSep : retreatSep):F0}｜我方 {mine.Count} 艘 敵 {enemies.Count} 艘");
+            _log.Add($"[海戰細節] 步 {_battleSteps} {(fighting ? "迎戰" : "撤退")} 我({mx},{my2}) 耐久 {me.Durability}/{me.MaxDurability} 水手 {me.SailorCount} 船頭 {me.Heading}｜敵參考艦({(int)reported.FineX},{(int)reported.FineY}) 耐久 {reported.Durability} 水手 {reported.SailorCount}｜距離 {(fighting ? engageSep : retreatSep):F0}｜我方 {mine.Count} 艘 敵 {enemies.Count} 艘" + (ghost ? $" d{_bs.ElapsedDays} wf{(flag != null && (uint)flag.ShipSlot < (uint)w.Ships.Length ? $"{w.Ships[flag.ShipSlot].Water}/{w.Ships[flag.ShipSlot].Food}" : "?")} nav{w.PlayerFleetNavControlFlags} fat{_bs.PlayerFleet.Fatigue}" : ""));
         }
         int heading;
         if (_fight == true)

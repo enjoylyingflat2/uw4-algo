@@ -1207,6 +1207,9 @@ public sealed class SpeedrunPortExecutor
     /// <summary>HM_LATE ghost ship: seat the best gunner in the flagship's gun room (role 9 = room 8; an empty gun room fires
     /// with gunnery 0: reload (1100 - 0) / 10 steps and range - 12).</summary>
     public bool GunnerFirst { get; set; }
+    /// <summary>People who must be aboard (an event checks the fleet, e.g. the shark cub needs #20 and #25): seated last, taking the
+    /// lowest-priority cabin they can hold.</summary>
+    public HashSet<int> MustSeat { get; } = new();
 
     private void BuildDeckTarget(DeckTemplate mode)
     {
@@ -1255,7 +1258,23 @@ public sealed class SpeedrunPortExecutor
                 }
             }
         }
+        foreach (int pid in MustSeat)
+        {
+            if (assigned.Contains(pid) || W.Persons[pid].ForceId != W.PlayerForceId || R.Crew.IsPlayerFleetMember(pid) && !IsCabinPerson(pid) ) continue;
+            // free person cabins first, then the lowest-priority seat of the template
+            int seat = Enumerable.Range(0, rooms.Length).Where(k => !_deckTarget.ContainsKey(k) && roomOrder.Contains(rooms[k]) && R.Deck.CheckPlace(pid, rooms[k]).Ok)
+                .DefaultIfEmpty(-1).First();
+            if (seat < 0)
+                seat = _deckTarget.Where(kv => kv.Value != (int)W.ProtagonistId && !MustSeat.Contains(kv.Value) && R.Deck.CheckPlace(pid, rooms[kv.Key]).Ok)
+                    .OrderByDescending(kv => Array.IndexOf(roomOrder, (int)rooms[kv.Key])).Select(kv => kv.Key).DefaultIfEmpty(-1).First();
+            if (seat < 0) continue;
+            if (_deckTarget.TryGetValue(seat, out int old)) assigned.Remove(old);
+            _deckTarget[seat] = pid;
+            assigned.Add(pid);
+        }
     }
+
+    private bool IsCabinPerson(int pid) => Array.IndexOf(W.FlagshipCabinPersonIds, (byte)pid) >= 0;
 
     private int DesiredHashemRoom()
     {

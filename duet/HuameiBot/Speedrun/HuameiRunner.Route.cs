@@ -288,7 +288,7 @@ public sealed partial class HuameiRunner
         RouteStep? s = Cur;
         if (_replans == 1)
         {
-            Note($"[PORT] d{_bs.ElapsedDays} {_bs.TownName(town)}({town}) gold={_bs.Gold:N0} sail={_nav.SailableDays()} fat={_bs.PlayerFleet.Fatigue} step={s?.Name} eaInf={Influence(5)} war17={AtWar(17)} ships={_bs.ShipCount} dip={R.Crew.FindFlagshipRolePerson(1)}");
+            Note($"[PORT] d{_bs.ElapsedDays} {_bs.TownName(town)}({town}) gold={_bs.Gold:N0} sail={_nav.SailableDays()} fat={_bs.PlayerFleet.Fatigue} step={s?.Name} eaInf={Influence(5)} war17={AtWar(17)} ships={_bs.ShipCount} dip={R.Crew.FindFlagshipRolePerson(1)}" + (s?.Name?.Contains("鯊魚") == true ? $" it4={W.Items[4].Flags} p25={W.GetPerson(25).ForceId}/{W.GetPerson(25).State}/{R.Crew.IsPlayerFleetMember(25)} p20={W.GetPerson(20).ForceId}/{W.GetPerson(20).State}/{R.Crew.IsPlayerFleetMember(20)} pf={W.PlayerForceId}" : ""));
             Housekeeping(town, orders);
             HoldHousekeeping(town, orders);
         }

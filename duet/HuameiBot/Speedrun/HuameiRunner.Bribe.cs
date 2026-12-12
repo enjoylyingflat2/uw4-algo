@@ -17,6 +17,8 @@ public sealed partial class HuameiRunner
     private static int BribesPerVisit => EnvInt("HM_BRIBES", 10);
     private int _bhSerial = -1, _bhInvSerial = -1, _bhGwSerial = -1, _bhLogNext;
     private static int BhFriend => EnvInt("HM_BH_FRIEND", 35);
+    /// <summary>Per house (HM_BH_FRIEND_16): Kuhn sits on a 12M treasury, so a war squeeze there only buys its points back.</summary>
+    private static int BhFriendOf(int force) => EnvInt($"HM_BH_FRIEND_{force}", BhFriend);
     private static int BhLetters => EnvInt("HM_BH_LETTERS", 4);
     private static long BhKeep => EnvInt("HM_BH_KEEP", 300_000);
 
@@ -32,8 +34,21 @@ public sealed partial class HuameiRunner
         {
             Dest = here => BribeOn(force) ? BribeDest(force, here) : rm.Dest(here),
             AtPort = (here, o) => { if (BribeOn(force)) BribeAt(force, here, o); else rm.AtPort!(here, o); },
-            NeedGold = () => BribeOn(force) ? 30_000 : rm.NeedGold!(),
+            NeedGold = () => Funded(force) ? (BribeOn(force) ? 30_000 : rm.NeedGold!()) : RmGold(force),
         };
+    }
+
+    /// <summary>HM_RM_GOLD_16: trade up to this much before starting on the house, so the squeeze finishes before its
+    /// month-start buy-backs undo it (Kuhn, 12M treasury: seed 29 ran dry halfway and lost the fleet).</summary>
+    private static long RmGold(int force) => EnvInt($"HM_RM_GOLD_{force}", 0);
+    private readonly HashSet<int> _rmFunded = new();
+    private bool Funded(int force)
+    {
+        if (_rmFunded.Contains(force)) return true;
+        if (_bs.Gold < RmGold(force) && !AtWar(force)) return false;
+        _rmFunded.Add(force);
+        Note($"[RM] d{_bs.ElapsedDays} #{force}: funded with {_bs.Gold:N0}");
+        return true;
     }
 
     private int BribeDest(int force, int here)
@@ -43,7 +58,7 @@ public sealed partial class HuameiRunner
         var unseen = HouseTowns(force).Where(t => TownQueries.RegionOf(W, t) == region && (W.Towns[t].TownFlags & 2) == 0 && !Hostile(t))
             .OrderBy(t => _planner.Days(here, t)).ToList();
         if (unseen.Count > 0 && unseen[0] != here) { Note($"[BH] d{_bs.ElapsedDays} discover {_bs.TownName(unseen[0])}"); return unseen[0]; }
-        if (Friendship(force) < BhFriend && _bs.Gold >= 12_000)
+        if (Friendship(force) < BhFriendOf(force) && _bs.Gold >= 12_000)
         {
             // Each bribe success also costs its friendship (−1..5); under 20 it declares war, and at war it buys every bribed
             // point back. Goodwill letters (+2..4 each) from a guild of that sea keep it above.
@@ -76,7 +91,7 @@ public sealed partial class HuameiRunner
             Note($"[BH] d{_bs.ElapsedDays} #{force} {string.Join(",", towns.Select(t => $"{_bs.TownName(t)}:{ShareOfForce(t, force)}/ours {_planner.Share(t)} dev {W.Towns[t].EconomyDev + W.Towns[t].MilitaryDev}"))} treasury {W.Forces[force].TreasuryGold:N0} gold {_bs.Gold:N0} sch {StaffSch()} friend {Friendship(force)} pending {PendingPlans(9, force)}");
         }
         if (towns.Count == 0) return;
-        if (Friendship(force) < BhFriend && HasFacility(here, FGuild) && _bhGwSerial != _bs.ArrivalSerial && _bs.Gold >= 12_000)
+        if (Friendship(force) < BhFriendOf(force) && HasFacility(here, FGuild) && _bhGwSerial != _bs.ArrivalSerial && _bs.Gold >= 12_000)
         {
             _bhGwSerial = _bs.ArrivalSerial;
             if (R.Crew.FindFlagshipRolePerson(1) != (int)W.ProtagonistId) { _port.HeroRoomType = 6; o.Add(NewOrder(here, OrderKind.ApplyDeck, "Huamei to the aide's cabin (letters)")); }
