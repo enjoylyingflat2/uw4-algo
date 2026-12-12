@@ -1,0 +1,8 @@
+tape=run.tape.jsonl
+total=1803
+matched=1803
+end_ok=True
+end_rule=8c16014bb235e501
+end_flow=e1|pMenu/PlazaMenu|m2:0,7|tPlazaMenu/PlazaMenu|dq0|aw0|ev4|bp1
+first_diff=none 
+seconds=21.7
