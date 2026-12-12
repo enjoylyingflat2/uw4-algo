@@ -1,0 +1,8 @@
+tape=run.tape.jsonl
+total=19300
+matched=19300
+end_ok=True
+end_rule=92f768a672a28353
+end_flow=e1|pMenu/VillageMenu|m1:4|tVillageMenu/VillageMenu|dq0|aw0|r79|h245|sa60|ev16|bp1
+first_diff=none
+seconds=184.5
