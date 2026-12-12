@@ -98,7 +98,9 @@ public sealed partial class HuameiRunner
                 double r = CampaignRate(here, t, budget, anchor);
                 if (r > bestRate) { bestRate = r; best = t; }
             }
-            if (best < 0) Note($"[CAMP] d{_bs.ElapsedDays} no port left in r{region} (gold {_bs.Gold:N0}, me {Influence(region)})");
+            if (best < 0) Note($"[CAMP] d{_bs.ElapsedDays} no port left in r{region} (gold {_bs.Gold:N0}, me {Influence(region)}) forces "
+                + string.Join(" ", Enumerable.Range(0, Math.Min(24, W.Forces.Length)).Where(f => W.Forces[f].SeaAreaInfluence[region] > 200)
+                    .OrderByDescending(f => W.Forces[f].SeaAreaInfluence[region]).Select(f => $"#{f}:{W.Forces[f].SeaAreaInfluence[region]}{(AtWar(f) ? "W" : "")}cap{W.Forces[f].CapitalTownId}")));
             _campNoPort = best < 0;
             if (war && best < 0 && CampWarTarget(region) >= 0)
             {

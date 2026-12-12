@@ -281,6 +281,16 @@ public sealed partial class HuameiRunner
             Note($"[PORT] d{_bs.ElapsedDays} {_bs.TownName(town)}({town}) gold={_bs.Gold:N0} sail={_nav.SailableDays()} fat={_bs.PlayerFleet.Fatigue} step={s?.Name} eaInf={Influence(5)} war17={AtWar(17)} ships={_bs.ShipCount} dip={R.Crew.FindFlagshipRolePerson(1)}");
             Housekeeping(town, orders);
             HoldHousekeeping(town, orders);
+        }
+        // The fast flagship is bought, swapped in and refitted in one visit: later replans of the same visit can add the refit.
+        if (FlagType > 0 && _replans > 1 && orders.Count == 0)
+        {
+            FastFlagOrders(town, orders);
+            if (orders.Count > 0) return; // back to the street after the purchase / swap / refit, then re-plan
+        }
+        else if (FlagType > 0 && _replans == 1) FastFlagOrders(town, orders);
+        if (_replans == 1)
+        {
             if (Africa && _bs.ElapsedDays >= _houseLogNext)
             {
                 _houseLogNext = (int)_bs.ElapsedDays + 30; HouseLog(12);
@@ -382,10 +392,22 @@ public sealed partial class HuameiRunner
         orders.Add(NewOrder(town, OrderKind.Depart, s.Name, destinationTownId: dest, allowAutoSail: true));
     }
 
+    private long _yardProbeNext;
     private void Housekeeping(int town, List<PortOrder> orders)
     {
         _nav.AvoidHostilePortZones = _campDecl.Keys.Any(AtWar);
         if (_docks == 1) Probe();
+        if (EnvInt("HM_YARDPROBE", 0) is int yp && yp > 0 && _bs.ElapsedDays >= _yardProbeNext)
+        {
+            _yardProbeNext = _bs.ElapsedDays + yp;
+            int[] fast = { 4, 5, 6, 7, 14, 19, 25, 26, 29 };
+            for (int t = 0; t < W.Towns.Length && t < W.TownStatics.Length; t++)
+            {
+                if (!HasFacility(t, FYard)) continue;
+                var specs = R.Shipyard.BuildableSpecs(t, 4).Where(sp => fast.Contains(sp.Id)).Select(sp => $"t{sp.Id}").ToList();
+                if (specs.Count > 0) Note($"[YARD] d{_bs.ElapsedDays} {_bs.TownName(t)}({t}) {string.Join(",", specs)}");
+            }
+        }
         if (_bs.PlayerFleet.Fatigue >= 35 && HasFacility(town, FInn) && _bs.Gold >= 500)
             orders.Add(NewOrder(town, OrderKind.RestAtInn, $"fatigue {_bs.PlayerFleet.Fatigue}"));
         if (HasFacility(town, FYard) && _bs.PlayerShips.Any(s => s.MaxDurability > 0 && s.Durability < s.MaxDurability * 0.88))
@@ -429,8 +451,8 @@ public sealed partial class HuameiRunner
             Note($"[PURSER] d{_bs.ElapsedDays} deck #13 acc={R.Ability.CalcAccountingCap(13)}");
         }
         // More junks while trading for East Asia first place: income scales with cargo rooms.
-        if (Cur?.Name.StartsWith("跑商存錢") == true && HasFacility(town, FYard) && _bs.ShipCount < MaxShips && _bs.Gold >= BuyShipGold)
-            orders.Add(NewOrder(town, OrderKind.BuyCustomShip, $"copy junk #{ShipIds().First()}", targetShipId: ShipIds().First(), reserveGold: BuyShipReserve));
+        if (Cur?.Name.StartsWith("跑商存錢") == true && HasFacility(town, FYard) && _bs.ShipCount < MaxShips && !FlagSlotReserved() && _bs.Gold >= BuyShipGold)
+            orders.Add(NewOrder(town, OrderKind.BuyCustomShip, $"copy junk #{JunkTemplate()}", targetShipId: JunkTemplate(), reserveGold: BuyShipReserve));
         if (_bs.PlayerShips.Any(s => s.SailorCount < R.Ships.RequiredCrew(s)) && HasFacility(town, FTavern))
         {
             orders.Add(NewOrder(town, OrderKind.RecruitSailors, "crew", allowTreatAll: false));

@@ -53,15 +53,16 @@ public sealed partial class HuameiRunner
                     orders.Add(NewOrder(town, OrderKind.RemodelShip, $"cargo refit #{sid}", targetShipId: sid, desiredCabins: want));
             }
             // Manual sailing uses the flagship's sails only: all-lateen [13,13,x] is about 1.7x the stock junk rig [3,1,0].
-            if (FastSails && ShipIds().FirstOrDefault(-1) is int flag && flag >= 0 && _bs.Gold >= 15_000)
+            FastFlagOrders(town, orders);
+            if (FastSails && ShipIds().FirstOrDefault(-1) is int flag && flag >= 0 && W.Ships[flag].ShipTypeId != FlagType && _bs.Gold >= 15_000)
             {
                 var fs = W.Ships[flag];
                 byte[] wantSails = fs.SailConfig.Select((b, i) => i < 2 && b != 0 ? (byte)13 : b).ToArray();
                 if (!wantSails.SequenceEqual(fs.SailConfig))
                     orders.Add(NewOrder(town, OrderKind.RemodelShip, $"fast sails #{flag}", targetShipId: flag, desiredSails: wantSails));
             }
-            int tmpl = ShipIds().First();
-            if (_bs.ShipCount < 5 && _bs.Gold >= BuyShipGold)
+            int tmpl = JunkTemplate();
+            if (_bs.ShipCount < 5 && !FlagSlotReserved() && _bs.Gold >= BuyShipGold)
                 orders.Add(NewOrder(town, OrderKind.BuyCustomShip, $"copy junk #{tmpl}", targetShipId: tmpl, reserveGold: BuyShipReserve));
         }
 

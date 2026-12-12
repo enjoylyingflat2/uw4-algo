@@ -202,7 +202,7 @@ public sealed partial class HuameiRunner : IYesNoPolicy
                 if (_port.HandleMenu(p)) return;
                 _ui.HandleDefault(p);
                 return;
-            case PendingKind.Ship or PendingKind.Text or PendingKind.Amount or PendingKind.AutoSailTarget or PendingKind.Remodel or PendingKind.Item or PendingKind.Person:
+            case PendingKind.Ship or PendingKind.Text or PendingKind.Amount or PendingKind.AutoSailTarget or PendingKind.Remodel or PendingKind.Item or PendingKind.Person or PendingKind.DockShipSwap:
                 if (_port.HandleOther(p)) return;
                 _ui.HandleDefault(p);
                 return;

@@ -30,6 +30,10 @@ public enum OrderKind
     EquipItem,
     /// <summary>duet: tavern 確定計劃 kind FacilityId (6..9) against force TargetItemId at town DestinationTownId.</summary>
     TavernPlan,
+    /// <summary>duet: shipyard dock 任命艦長 → ship TargetShipId → the hero, yes to 265: the ship becomes the flagship.</summary>
+    SetFlagship,
+    /// <summary>duet: shipyard dock 交換船舶: flagship to the dock, docked ship TargetShipId into the fleet's first slot (new flagship).</summary>
+    SwapInFlagship,
 }
 
 public enum DeckTemplate

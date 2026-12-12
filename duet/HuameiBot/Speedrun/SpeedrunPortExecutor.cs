@@ -76,6 +76,9 @@ public sealed class SpeedrunPortExecutor
     private bool _facilityDone;
     private bool _guildBought;
     private bool _captainMenu, _captainShipPicked;
+    private List<int>? _swapDock;
+    private bool _stdBought;
+    private int _swapStep, _swapTarget = -1;
 
     private readonly Dictionary<int, int> _deckTarget = new();
     private readonly HashSet<int> _deckTried = new();
@@ -147,6 +150,7 @@ public sealed class SpeedrunPortExecutor
         _remodelAborted = false;
         _customMenuEntered = false;
         _customShipCountBefore = _bs.ShipCount;
+        _stdBought = false;
         _tradeConfirmSent = false;
         _tradeDone = false;
         _tradeSellDone = false;
@@ -277,7 +281,7 @@ public sealed class SpeedrunPortExecutor
 
     private int FacilityFor(PortOrder o) => o.Kind switch
     {
-        OrderKind.RemodelShip or OrderKind.BuyCustomShip or OrderKind.BuyNewShip or OrderKind.RepairAll or OrderKind.AppointCaptain => 2,
+        OrderKind.RemodelShip or OrderKind.BuyCustomShip or OrderKind.BuyNewShip or OrderKind.RepairAll or OrderKind.AppointCaptain or OrderKind.SetFlagship or OrderKind.SwapInFlagship => 2,
         OrderKind.TradeSingleVisit or OrderKind.InvestEco => 1,
         OrderKind.RecruitSailors => 4,
         OrderKind.ContractTown or OrderKind.InvestMil => FacilityOpen(Town, 6) ? 6 : 7,
@@ -305,8 +309,9 @@ public sealed class SpeedrunPortExecutor
     {
         switch (o.Kind)
         {
-            case OrderKind.BuyCustomShip:
             case OrderKind.BuyNewShip:
+                return _stdBought || (_customShipCountBefore < 5 && (_bs.ShipCount >= 5 || (_entered && _bs.ShipCount > _customShipCountBefore)));
+            case OrderKind.BuyCustomShip:
                 return _bs.ShipCount >= 5 || (_entered && _bs.ShipCount > _customShipCountBefore);
             case OrderKind.RemodelShip:
                 if (_remodelAborted || o.TargetShipId < 0 || o.TargetShipId >= W.Ships.Length) return true;
@@ -348,6 +353,10 @@ public sealed class SpeedrunPortExecutor
                 return false;
             case OrderKind.AppointCaptain:
                 return _facilityDone || HasOfficerCaptain(o.TargetShipId);
+            case OrderKind.SetFlagship:
+                return _facilityDone || _bs.PlayerFleet.ShipInstanceIds[0] == o.TargetShipId;
+            case OrderKind.SwapInFlagship:
+                return _facilityDone || W.Ships[_bs.PlayerFleet.ShipInstanceIds[0]].ShipTypeId == o.TargetItemId;
             case OrderKind.Drink:
             case OrderKind.SendGoodwill:
             case OrderKind.TavernPlan:
@@ -367,7 +376,7 @@ public sealed class SpeedrunPortExecutor
         switch (p.Screen)
         {
             case ScreenId.ShipyardMenu:
-                if (o.Kind is OrderKind.BuyCustomShip or OrderKind.BuyNewShip && _bs.ShipCount < 5 && !_customMenuEntered)
+                if ((o.Kind == OrderKind.BuyCustomShip && _bs.ShipCount < 5 || o.Kind == OrderKind.BuyNewShip && !_stdBought) && !_customMenuEntered)
                 {
                     _customMenuEntered = true;
                     if (_ui.ChooseByText(p, "買船", "購買")) return true;
@@ -382,7 +391,7 @@ public sealed class SpeedrunPortExecutor
                     _menuPicks++;
                     if (_ui.ChooseByText(p, "修理")) return true;
                 }
-                if (o.Kind == OrderKind.AppointCaptain && !IsOrderSatisfied(o) && _menuPicks == 0)
+                if (o.Kind is OrderKind.AppointCaptain or OrderKind.SetFlagship or OrderKind.SwapInFlagship && !IsOrderSatisfied(o) && _menuPicks == 0)
                 {
                     _menuPicks++;
                     if (_ui.ChooseByText(p, "船塢")) return true;
@@ -390,7 +399,15 @@ public sealed class SpeedrunPortExecutor
                 return _ui.ChooseByText(p, "離開") || _ui.LeaveMenu(p);
 
             case ScreenId.DockMenu:
-                if (o.Kind == OrderKind.AppointCaptain && !_captainMenu)
+                if (o.Kind == OrderKind.SwapInFlagship && !_captainMenu)
+                {
+                    _captainMenu = true;
+                    _swapDock = R.Shipyard.DockedShips(Town).ToList();
+                    _swapTarget = _swapDock.FirstOrDefault(id => W.Ships[id].ShipTypeId == o.TargetItemId, -1);
+                    _swapStep = 0;
+                    if (_ui.ChooseByText(p, "交換船舶")) return true;
+                }
+                if (o.Kind is OrderKind.AppointCaptain or OrderKind.SetFlagship && !_captainMenu)
                 {
                     _captainMenu = true;
                     if (_ui.ChooseByText(p, "任命艦長")) return true;
@@ -404,7 +421,7 @@ public sealed class SpeedrunPortExecutor
                     _menuPicks++;
                     if (_ui.ChooseByText(p, "特別訂造")) return true;
                 }
-                if (o.Kind == OrderKind.BuyNewShip && _bs.ShipCount < 5 && _menuPicks == 0)
+                if (o.Kind == OrderKind.BuyNewShip && !_stdBought && _menuPicks == 0)
                 {
                     _menuPicks++;
                     if (_ui.ChooseByText(p, "標準")) return true;
@@ -802,6 +819,7 @@ public sealed class SpeedrunPortExecutor
                 {
                     long budget = Math.Max(0, (long)_bs.Gold - o.ReserveGold);
                     int idx = list.ToList().FindIndex(c => c.Enabled && c.ShipTypeId == o.TargetShipId && c.Price <= budget);
+                    if (idx < 0 && o.Why.StartsWith("fast flagship")) return _ui.Do(new SelectShipSlot(-1), "買船取消");
                     if (idx < 0)
                     {
                         idx = Enumerable.Range(0, list.Count)
@@ -810,7 +828,7 @@ public sealed class SpeedrunPortExecutor
                             .DefaultIfEmpty(-1)
                             .First();
                     }
-                    if (idx >= 0) return _ui.Do(new SelectShipSlot(idx), $"購買標準船 {list[idx].Name}");
+                    if (idx >= 0) { _stdBought = true; return _ui.Do(new SelectShipSlot(idx), $"購買標準船 {list[idx].Name}"); }
                     return _ui.Do(new SelectShipSlot(-1), "買船取消");
                 }
                 if (p.ShipKind == ShipSelectKind.Remodel && o.Kind == OrderKind.RemodelShip)
@@ -826,13 +844,42 @@ public sealed class SpeedrunPortExecutor
                 {
                     return _ui.Do(new SelectShipSlot(list.Count > 0 ? 0 : -1), "修船");
                 }
-                if (p.ShipKind == ShipSelectKind.DockCaptain && o.Kind == OrderKind.AppointCaptain && !_captainShipPicked)
+                if (p.ShipKind == ShipSelectKind.DockCaptain && o.Kind is OrderKind.AppointCaptain or OrderKind.SetFlagship && !_captainShipPicked)
                 {
                     _captainShipPicked = true;
                     int idx = list.ToList().FindIndex(c => c.ShipId == o.TargetShipId);
                     if (idx >= 0) return _ui.Do(new SelectShipSlot(idx), $"任命艦長 #{o.TargetShipId}");
                 }
                 return _ui.Do(new SelectShipSlot(-1));
+
+            case PendingKind.DockShipSwap:
+                if (o.Kind == OrderKind.SwapInFlagship && _swapDock != null)
+                {
+                    // Flagship (left 0) out: it goes to dock index 0, so the target's index moves up by one; the target then fills left 0.
+                    int at = _swapDock.IndexOf(_swapTarget);
+                    _swapStep++;
+                    if (_swapStep == 1 && at >= 0 && at + 1 < 5)
+                        return _ui.Do(new DockShipSwapOp("fleet_to_dock", 0), "旗艦入塢");
+                    if (_swapStep == 2)
+                        return _ui.Do(new DockShipSwapOp("dock_to_fleet", at + 1), $"#{_swapTarget} 出塢當旗艦");
+                    if (_swapStep == 3)
+                    {
+                        _facilityDone = true;
+                        if (_log.Count < 4000) _log.Add($"[旗艦] d{_bs.ElapsedDays} 交換船舶：#{_swapTarget} 當旗艦");
+                        return _ui.Do(new ConfirmDockShipSwap(), "交換船舶確定");
+                    }
+                }
+                _facilityDone = true;
+                return _ui.Do(new CancelDockShipSwap(), "交換船舶取消");
+
+            case PendingKind.Person when p.Screen == ScreenId.CaptainSelectView && o.Kind == OrderKind.SetFlagship:
+                _facilityDone = true;
+                if ((p.PersonChoices ?? Array.Empty<int>()).Contains((int)W.ProtagonistId))
+                {
+                    if (_log.Count < 4000) _log.Add($"[旗艦] d{_bs.ElapsedDays} 主角任 #{o.TargetShipId} 艦長（換旗艦）");
+                    return _ui.Do(new SelectPerson((int)W.ProtagonistId), "主角換旗艦");
+                }
+                return _ui.Do(new CancelPersonSelect());
 
             case PendingKind.Person when p.Screen == ScreenId.CaptainSelectView && o.Kind == OrderKind.AppointCaptain:
                 _facilityDone = true;
@@ -1331,6 +1378,7 @@ public sealed class SpeedrunPortExecutor
         if (a.MsgId is 54 or 958 or 951 or 957 or 961) return true; // 補給
         if (a.MsgId == 962) return false; // 維持 50/50 補給比例
         if (a.MsgId is 947 or 945) return true; // 修船
+        if (_current?.Kind is OrderKind.SetFlagship or OrderKind.SwapInFlagship && a.MsgId == 265) return true; // 更換旗艦
         if (a.Has("再募集嗎"))
         {
             _recruitRounds--;
