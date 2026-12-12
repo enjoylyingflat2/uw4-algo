@@ -226,7 +226,27 @@ public sealed partial class HuameiRunner
                             if (e >= 0) { want[e] = 19; o.Add(NewOrder(here, OrderKind.RemodelShip, "staff room 19", targetShipId: fl, desiredCabins: want)); }
                         }, NeedGold: () => 20_000));
                 }
+                if (AfricaFull)
+                {
+                    int sev = W.Items[111].HomeTownId;
+                    af.Add(new("買聖喬治交件貨：甲冑 5、洋槍 5（塞維亞）、大砲 2（倫敦）", () => { if (Played(293)) return true; HoldForSaoJorge(); return HoldMissing() == 0; },
+                        HoldTown, BrugesGuns, NeedGold: () => 40_000));
+                }
                 af.Add(AfricaBook ? RemoveHouse("非洲：滅埃斯皮諾沙（擠股＋壞話）", 12) : Squeeze("非洲：擠光埃斯皮諾沙的港", 12));
+                if (AfricaFull)
+                {
+                    af.Add(new("索法拉 E49 拿石板下半部 #183", () => OwnsItem(183) || OwnsItem(157) || OwnsItem(150), _ => Sofala));
+                    af.Add(new("聖喬治公會交件 E290–E293", () => Played(293), _ => SaoJorge, Enter(SaoJorge, FGuild, FGuild, FGuild, FGuild),
+                        Ready: () => Influence(2) >= 1000));
+                    int mapTown = W.Items[165].HomeTownId;
+                    af.Add(new($"{_bs.TownName(mapTown)}公會買撒哈拉地圖 #165", () => OwnsItem(165) || OwnsItem(176) || OwnsItem(157) || OwnsItem(150), _ => mapTown,
+                        (here, o) => { _port.HoldCargo.Clear(); if (here == mapTown) o.Add(NewOrder(here, OrderKind.GuildBuyItem, "buy Sahara map #165", targetItemId: 165, maxGold: 8_000, reserveGold: 2_000)); },
+                        NeedGold: () => 8_000));
+                    af.Add(new("聖喬治城門 E288→E99 拿石板上半部 #176", () => OwnsItem(176) || OwnsItem(157) || OwnsItem(150), _ => SaoJorge, Enter(SaoJorge, FGate)));
+                    af.Add(new("非洲碼頭 E119 合成 #157", () => OwnsItem(157) || OwnsItem(150), here => TownQueries.RegionOf(W, here) == 2 ? here : SaoJorge,
+                        (here, o) => { if (TownQueries.RegionOf(W, here) == 2) o.Add(NewOrder(here, OrderKind.EnterFacility, "E119 dock", facilityId: FDock)); }));
+                    af.Add(new("海上探索非洲霸者之證 #150", () => OwnsItem(150), _ => -1, SeaPoint: () => (W.Items[150].PosX, W.Items[150].PosY), SearchItem: 150));
+                }
                 r.InsertRange(lotus + 1, af);
             }
         }
@@ -244,6 +264,72 @@ public sealed partial class HuameiRunner
     private static readonly bool Lotus = EnvInt("HM_LOTUS", 0) == 1;
     private static readonly bool Africa = EnvInt("HM_AFRICA", 0) >= 1;
     private static readonly bool AfricaBook = EnvInt("HM_AFRICA", 0) >= 2;
+    private static readonly bool AfricaFull = EnvInt("HM_AFRICA", 0) >= 3;
+    private const int London = 0, SaoJorge = 29, Sofala = 34;
+    private int Held(int cid) => _planner.HeldCargo().Count(c => c.Cid == cid);
+    private void HoldForSaoJorge() { if (_port.HoldCargo.Count == 0 && !Played(293)) { _port.HoldCargo[93] = 5; _port.HoldCargo[90] = 5; _port.HoldCargo[91] = 2; } }
+    private int HoldMissing(params int[] only) => _port.HoldCargo.Where(kv => only.Length == 0 || only.Contains(kv.Key)).Sum(kv => Math.Max(0, kv.Value - Held(kv.Key)));
+
+    private bool SellsMissing(int town) => _port.HoldCargo.Any(kv => Held(kv.Key) < kv.Value && Enumerable.Range(0, 5).Any(sl =>
+        R.Specialty.GetSpecialtyGrade(town, sl) < Uw4Constants.NO_SLOT && R.Specialty.GetSpecialtyCommodity(town, sl, true) == kv.Key));
+
+    /// <summary>Nearest town that sells a held commodity still missing and where we can trade (share, or a contract to sign).</summary>
+    private int HoldTown(int here)
+    {
+        HoldForSaoJorge();
+        var c = Enumerable.Range(0, W.Towns.Length).Where(t => TownQueries.IsActive(W, t) && SellsMissing(t) && (_planner.Share(t) > 0 || _planner.Contractable(t))
+            && !(t == here && _holdTradeSerial == _bs.ArrivalSerial)).OrderBy(t => t == here ? 0 : _planner.Days(here, t)).ToList();
+        if (c.Count > 0) return c[0];
+        // Guns (c90) only at London/Lisbon/Sevilla, which fill to 100% by mid-game: open Bruges' gun slot (eco dev 4000) instead.
+        if (Held(90) < 5 && !BrugesGunsOpen && BrugesGunGold() > 0) return Bruges;
+        return here == Bruges ? London : Bruges; // wait for the month start that turns the pool into dev
+    }
+    private const int Bruges = 3;
+    private long _brugesInvestDay = -1;
+    private bool BrugesGunsOpen => R.Specialty.FindSpecialtySlot(Bruges, 90) != Uw4Constants.NO_SLOT;
+
+    /// <summary>At Bruges with its gun slot shut: contract, then invest the gold the pool needs to lift eco dev to 4,000.</summary>
+    private void BrugesGuns(int here, List<PortOrder> o)
+    {
+        if (here != Bruges || BrugesGunsOpen || Held(90) >= 5 || BrugesGunGold() <= 0) return;
+        if (_planner.Share(here) <= 0) { ContractIfNeeded(here, o); return; }
+        int eco = W.Towns[Bruges].EconomyDev;
+        long gold = BrugesGunGold() + 3_000;
+        int step = _planner.InvestStep(Bruges);
+        int bags = (int)Math.Max(1, (gold + step - 1) / step); // money past the share room still feeds the pool
+        Note($"[HOLD] d{_bs.ElapsedDays} Bruges eco {eco} invest {bags} bags x {step} for {gold:N0} (room {AvailableShareRoomOf(Bruges)})");
+        _brugesInvestDay = _bs.ElapsedDays;
+        if (bags > 0) o.Add(NewOrder(here, OrderKind.InvestEco, "布魯日投資開特產（洋槍）", maxBags: bags, reserveGold: 20_000));
+    }
+    /// <summary>Gold the Bruges pool still needs before the next month start lifts eco dev to 4,000 (20 per point per band).</summary>
+    private long BrugesGunGold()
+    {
+        int eco = W.Towns[Bruges].EconomyDev;
+        if (eco >= 4000) return 0;
+        return (long)(4000 - eco) * (eco / 1000 + 1) * 20 - W.Towns[Bruges].EconomyInvestAccum;
+    }
+    private int AvailableShareRoomOf(int t) => _planner.FreeSharePoints(t);
+    private int _holdTradeSerial = -1;
+
+    /// <summary>First plan of a visit: a town that sells a held commodity still missing gets a contract so the trade window opens.</summary>
+    private void HoldHousekeeping(int town, List<PortOrder> o)
+    {
+        if (AfricaFull && OwnsItem(111) && !Played(293)) HoldForSaoJorge();
+        if (_port.HoldCargo.Count > 0 && HoldMissing() > 0)
+            Note($"[HOLD] d{_bs.ElapsedDays} {_bs.TownName(town)} eco {W.Towns[town].EconomyDev} pool {W.Towns[town].EconomyInvestAccum} share {_planner.Share(town)} missing {string.Join(",", _port.HoldCargo.Select(kv => $"c{kv.Key}:{Held(kv.Key)}/{kv.Value}"))} offers {string.Join(",", _planner.OffersAt(town).Select(of => $"c{of.CommodityId}x{of.Quota}@{of.Price}"))}");
+        if (_port.HoldCargo.Count == 0 || HoldMissing() == 0 || !SellsMissing(town)) return;
+        _holdTradeSerial = _bs.ArrivalSerial;
+        if (_planner.Share(town) > 0) return; // the leg's own trade order buys it
+        int n = o.Count;
+        ContractIfNeeded(town, o);
+        Note($"[HOLD] d{_bs.ElapsedDays} contract {_bs.TownName(town)} added {o.Count - n} contractable {_planner.Contractable(town)} fee {_planner.ContractFee(town)}");
+        if (o.Count > n) o.Add(NewOrder(town, OrderKind.TradeSingleVisit, "buy held cargo", destinationTownId: town == London ? 13 : London, reserveGold: 10_000));
+    }
+    private void ContractIfNeeded(int here, List<PortOrder> o)
+    {
+        if (_planner.Share(here) > 0 || !_planner.Contractable(here) || _bs.Gold < _planner.ContractFee(here) + 10_000) return;
+        o.Add(NewOrder(here, OrderKind.ContractTown, $"contract {_bs.TownName(here)} to trade", maxBags: ContractBags, reserveGold: 10_000));
+    }
     private static readonly int LotusFloor = EnvInt("HM_LOTUS_FLOOR", 0);
     private static readonly int AbacusGold = EnvInt("HM_ABACUS_GOLD", 60_000);
     private static readonly bool SmartInvest = EnvInt("HM_SMART_INVEST", 1) == 1;

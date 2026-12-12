@@ -91,6 +91,9 @@ public sealed partial class HuameiRunner
     private int Nearest(int from, params int[] towns)
         => towns.Where(t => TownQueries.IsActive(W, t)).OrderBy(t => _planner.Days(from, t)).DefaultIfEmpty(towns[0]).First();
 
+    /// <summary>A port held outright by a house we are at war with: docking there starts a siege we lose.</summary>
+    private bool Hostile(int t) => _planner.Share(t) <= 0 && W.Towns[t].ForceShares.Any(x => x.ForceId != Uw4Constants.NO_FORCE && x.ForceId != PF && x.SharePercent >= 100 && AtWar(x.ForceId));
+
     private static readonly double HopDays = EnvInt("HM_HOP_DAYS", 16);
 
     /// <summary>Long legs go port to port: the farthest-forward town within one supply budget.</summary>
@@ -102,7 +105,7 @@ public sealed partial class HuameiRunner
         double bestLeft = direct;
         for (int t = 0; t < Math.Min(W.Towns.Length, Uw4Constants.TOWN_COUNT); t++)
         {
-            if (t == from || t == dest || !TownQueries.IsActive(W, t)) continue;
+            if (t == from || t == dest || !TownQueries.IsActive(W, t) || Hostile(t)) continue;
             double leg = _planner.Days(from, t);
             if (leg > HopDays) continue;
             double left = _planner.Days(t, dest);
@@ -114,7 +117,7 @@ public sealed partial class HuameiRunner
             double bestLeg = double.MaxValue;
             for (int t = 0; t < Math.Min(W.Towns.Length, Uw4Constants.TOWN_COUNT); t++)
             {
-                if (t == from || t == dest || !TownQueries.IsActive(W, t)) continue;
+                if (t == from || t == dest || !TownQueries.IsActive(W, t) || Hostile(t)) continue;
                 double leg = _planner.Days(from, t), left = _planner.Days(t, dest);
                 if (left < direct * 0.85 && leg < bestLeg) { bestLeg = leg; best = t; bestLeft = left; }
             }
@@ -218,6 +221,12 @@ public sealed partial class HuameiRunner
 
     private void FleetProbe()
     {
+        foreach (int cid in new[] { 90, 91, 93 })
+            for (int t = 0; t < W.Towns.Length; t++)
+                for (int slot = 0; slot < 5; slot++)
+                    if (R.Specialty.GetSpecialtyGrade(t, slot) < Uw4Constants.NO_SLOT && R.Specialty.GetSpecialtyCommodity(t, slot, true) == cid)
+                        Note($"[FPROBE] sells c{cid} at {t} {_bs.TownName(t)} slot {slot} grade {R.Specialty.GetSpecialtyGrade(t, slot)} price {R.Prices.GetBuyPrice(t, cid, R.Specialty.GetSpecialtyGrade(t, slot))}");
+
         var wp = _nav.War;
         Note($"[FPROBE] d{_bs.ElapsedDays} my power {wp.MyPower():F0} ships {_bs.ShipCount} " + string.Join(" ", _bs.PlayerShips.Select(s => $"t{s.ShipTypeId}/c{s.CannonId}/g{s.RoomTypes.Count(r => r == 8)}/sail{s.SailorCount}/dur{s.Durability}")));
         Note($"[FPROBE] staff room19 ranking: " + string.Join(", ", R.Deck.RankCandidates(19).Take(8).Select(pid => $"#{pid} sch={R.Ability.GetPersonStat(pid, 8, 19, 0)}")) + $"; role sch={R.Schemes.Scheming()}");
@@ -255,7 +264,14 @@ public sealed partial class HuameiRunner
         {
             Note($"[PORT] d{_bs.ElapsedDays} {_bs.TownName(town)}({town}) gold={_bs.Gold:N0} sail={_nav.SailableDays()} fat={_bs.PlayerFleet.Fatigue} step={s?.Name} eaInf={Influence(5)} war17={AtWar(17)} ships={_bs.ShipCount} dip={R.Crew.FindFlagshipRolePerson(1)}");
             Housekeeping(town, orders);
-            if (Africa && _bs.ElapsedDays >= _houseLogNext) { _houseLogNext = (int)_bs.ElapsedDays + 30; HouseLog(12); }
+            HoldHousekeeping(town, orders);
+            if (Africa && _bs.ElapsedDays >= _houseLogNext)
+            {
+                _houseLogNext = (int)_bs.ElapsedDays + 30; HouseLog(12);
+                if (EnvInt("HM_GUNLOG", 0) == 1)
+                    foreach (int gt in new[] { 3, 11 })
+                        Note($"[GUN] d{_bs.ElapsedDays} {_bs.TownName(gt)} contractable {_planner.Contractable(gt)} eco {W.Towns[gt].EconomyDev} open {R.Specialty.FindSpecialtySlot(gt, 90)} shares {string.Join(",", W.Towns[gt].ForceShares.Select(x => $"{x.ForceId}:{x.SharePercent}"))}");
+            }
             if (_fleetProbeDone == false && EnvInt("HM_FLEETPROBE", -1) is int pd && pd >= 0 && _bs.ElapsedDays >= pd) { _fleetProbeDone = true; FleetProbe(); }
         }
         if (s is { Econ: true })

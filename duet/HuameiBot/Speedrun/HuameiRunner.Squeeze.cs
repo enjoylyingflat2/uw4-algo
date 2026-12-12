@@ -47,7 +47,7 @@ public sealed partial class HuameiRunner
             if (_sqzSerial != _bs.ArrivalSerial) { _sqzSerial = _bs.ArrivalSerial; _sqzTried.Remove(here); }
             _sqzTried.Add(here);
             int cap = W.Forces[force].CapitalTownId;
-            var left = HouseTowns(force).Where(t => Squeezable(t, force) > 0 && !_sqzTried.Contains(t)).ToList();
+            var left = HouseTowns(force).Where(t => Squeezable(t, force) > 0 && Enterable(t) && !_sqzTried.Contains(t)).ToList();
             // The capital last: losing other ports first keeps it from moving.
             var pick = left.Where(t => t != cap).OrderBy(t => _planner.Days(here, t)).Concat(left.Where(t => t == cap)).ToList();
             if (pick.Count == 0) { Note($"[SQZ] d{_bs.ElapsedDays} #{force}: no port left; towns {string.Join(",", HouseTowns(force).Select(t => $"{_bs.TownName(t)}:{ShareOfForce(t, force)}"))}"); return -1; }
@@ -114,7 +114,7 @@ public sealed partial class HuameiRunner
             int cap = W.Forces[force].CapitalTownId;
             int region = TownQueries.RegionOf(W, cap);
             bool justSqueezed = _sqzSerial == _bs.ArrivalSerial;
-            var open = HouseTowns(force).Where(t => Squeezable(t, force) > 0 && !(justSqueezed && t == here)).ToList();
+            var open = HouseTowns(force).Where(t => Squeezable(t, force) > 0 && Enterable(t) && !(justSqueezed && t == here)).ToList();
             var others = open.Where(t => t != cap).OrderBy(t => t == here ? 0 : _planner.Days(here, t)).ToList();
             if (others.Count > 0) return others[0];
             if (open.Contains(cap)) return cap;
@@ -122,7 +122,7 @@ public sealed partial class HuameiRunner
             if (pend < BadMouthPerVisit && !(here == cap && HasFacility(here, FTavern) && _planPortSerial == _bs.ArrivalSerial))
             {
                 // The tavern only offers plans on days its town seed is below the staff's scheming: go where it is open on arrival.
-                var tavs = RegionTowns(region).Where(t => HasFacility(t, FTavern) && !(t == here && _planPortSerial == _bs.ArrivalSerial))
+                var tavs = RegionTowns(region).Where(t => HasFacility(t, FTavern) && !Hostile(t) && !(t == here && _planPortSerial == _bs.ArrivalSerial))
                     .Select(t => (t, d: t == here ? 0 : _planner.Days(here, t))).OrderBy(x => x.d).ToList();
                 var openTav = tavs.Where(x => PlanOpenDays(x.t, (int)Math.Ceiling(x.d)) > 0).ToList();
                 var tav = openTav.Count > 0 ? openTav[0].t : tavs[0].t;
@@ -130,7 +130,7 @@ public sealed partial class HuameiRunner
                 return tav;
             }
             // Plans pending: shuttle to the nearest other port of that sea and back (each arrival re-checks).
-            var near = RegionTowns(region).Where(t => t != here).OrderBy(t => _planner.Days(here, t)).First();
+            var near = RegionTowns(region).Where(t => t != here && !Hostile(t)).OrderBy(t => _planner.Days(here, t)).First();
             Note($"[RM] d{_bs.ElapsedDays} wait for {pend} plans; shuttle {_bs.TownName(here)} → {_bs.TownName(near)}");
             return near;
         },
@@ -173,7 +173,9 @@ public sealed partial class HuameiRunner
             // Few remnants left: bad-mouth them now (a success ignores the fleet floor), while the squeeze keeps regrowth down.
             var rem = HouseTowns(force).ToList();
             int total = rem.Sum(t => ShareOfForce(t, force));
-            if (rem.Count > 3 || total > RmBadMouthAt || !HasFacility(here, FTavern) || _planPortSerial == _bs.ArrivalSerial) return;
+            // Bad-mouth once the remnants are few and small, or once nothing we can enter is left to squeeze (a port it owns outright).
+            bool stuck = !rem.Any(t => Squeezable(t, force) > 0 && Enterable(t));
+            if ((!stuck && (rem.Count > 3 || total > RmBadMouthAt)) || !HasFacility(here, FTavern) || _planPortSerial == _bs.ArrivalSerial) return;
             int n = Math.Min(BadMouthPerVisit - PendingPlans(8, force), PlanOpenDays(here, 0));
             if (n <= 0 || _bs.Gold < 3_000) return;
             _planPortSerial = _bs.ArrivalSerial;
@@ -192,6 +194,9 @@ public sealed partial class HuameiRunner
         NeedGold: () => SqzKeep + 5_000);
 
     private int _planPortSerial = -1;
+
+    /// <summary>A port we can squeeze from: we hold a share or can sign one. A port an enemy owns outright starts a siege on entry.</summary>
+    private bool Enterable(int t) => _planner.Share(t) > 0 || _planner.Contractable(t);
 
     /// <summary>
     /// How many days in a row, starting <paramref name="ahead"/> days from now, this town's tavern offers 確定計劃: the town seed

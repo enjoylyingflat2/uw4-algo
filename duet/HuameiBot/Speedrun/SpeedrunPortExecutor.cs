@@ -57,6 +57,11 @@ public sealed class SpeedrunPortExecutor
     private bool _tradeConfirmSent;
     private bool _tradeDone;
     private bool _tradeSellDone;
+
+    /// <summary>duet: commodities to buy and keep (cid → rooms), e.g. 5 armor for a guild delivery. Never sold while listed.</summary>
+    public Dictionary<int, int> HoldCargo { get; } = new();
+    private readonly Dictionary<int, int> _holdBought = new();
+    private int HeldRooms(int cid) => _planner.HeldCargo().Count(c => c.Cid == cid);
     private int _tradeShipIdx;
     private readonly HashSet<(int Ship, int Slot)> _tradeSkipped = new();
     private IReadOnlyDictionary<int, uint>? _projectedBuyHere;
@@ -147,6 +152,7 @@ public sealed class SpeedrunPortExecutor
         _tradeSellDone = false;
         _tradeShipIdx = 0;
         _tradeSkipped.Clear();
+        _holdBought.Clear();
         _projectedBuyHere = null;
         _treatingAll = false;
         _recruitPlanned = false;
@@ -313,7 +319,7 @@ public sealed class SpeedrunPortExecutor
             case OrderKind.ContractTown:
                 return _planner.Share(Town) > 0 || _investDone;
             case OrderKind.InvestEco:
-                return _investDone || _planner.Share(Town) <= 0 || (AvailableShareRoom(Town) <= 0 && (!o.Why.Contains("衝發展") || W.Towns[Town].EconomyDev >= 9900));
+                return _investDone || _planner.Share(Town) <= 0 || (AvailableShareRoom(Town) <= 0 && !o.Why.Contains("開特產") && (!o.Why.Contains("衝發展") || W.Towns[Town].EconomyDev >= 9900));
             case OrderKind.InvestMil:
                 return _investDone || SpeedrunGuards.IsMilitaryInvestForbidden(Town) || W.Towns[Town].MilitaryDev >= 9900;
             case OrderKind.TradeSingleVisit:
@@ -413,7 +419,7 @@ public sealed class SpeedrunPortExecutor
                 }
                 if (o.Kind == OrderKind.InvestEco && !_investDone)
                 {
-                    bool devBoost = o.Why.Contains("衝發展") && _planner.Share(Town) >= 80 && W.Towns[Town].EconomyDev < 9900;
+                    bool devBoost = (o.Why.Contains("衝發展") && _planner.Share(Town) >= 80 && W.Towns[Town].EconomyDev < 9900) || o.Why.Contains("開特產");
                     int avail = devBoost ? 200 : AvailableShareRoom(Town);
                     int step = _planner.InvestStep(Town);
                     long budget = Math.Max(0, (long)_bs.Gold - o.ReserveGold);
@@ -1058,6 +1064,7 @@ public sealed class SpeedrunPortExecutor
                 foreach (CargoView c in tv.CargoSlots)
                 {
                     if (!c.IsRoom || c.CommodityId is not int cid || c.IsNewPurchase || _tradeSkipped.Contains((slot, c.CargoSlot))) continue;
+                    if (HoldCargo.ContainsKey(cid)) { _tradeSkipped.Add((slot, c.CargoSlot)); continue; }
                     uint price = c.UnitPrice ?? 0;
                     int cost = c.CostPrice ?? 0;
                     // SellOnly 清倉後不買，LiquidateCargo 清倉後按新目的港補貨。
@@ -1077,7 +1084,7 @@ public sealed class SpeedrunPortExecutor
             {
                 int cap = _planner.CargoCapacity();
                 int remainingHeld = _tradeSkipped.Count;
-                int projFree = Math.Max(0, cap - remainingHeld);
+                int projFree = Math.Max(0, cap - remainingHeld - HoldCargo.Sum(kv => Math.Max(0, kv.Value - HeldRooms(kv.Key))));
                 long projBudget = Math.Max(0, (long)_bs.Gold + tv.TotalIncome - o.ReserveGold);
                 _projectedBuyHere = o.LoopAhead is { } ahead
                     ? _planner.BuyAhead(Town, ahead, projFree, projBudget)
@@ -1092,6 +1099,28 @@ public sealed class SpeedrunPortExecutor
         // Phase 2：同一交易視窗直接買滿往目的港的高利貨，一次結算只耗 1 天！
         IReadOnlyDictionary<int, uint> want = _projectedBuyHere ?? new Dictionary<int, uint>();
         long budgetLeft = (long)_bs.Gold + tv.TotalIncome - o.ReserveGold - tv.TotalExpense;
+        // Held cargo first (a guild delivery): buy the rooms still missing, whatever the price.
+        foreach ((int hc, int need) in HoldCargo)
+        {
+            int have = HeldRooms(hc) + _holdBought.GetValueOrDefault(hc);
+            if (have >= need) continue;
+            OfferView? ho = tv.Offers.FirstOrDefault(of => of.CommodityId == hc && of.Remaining > 0 && of.Price <= budgetLeft);
+            if (ho == null) continue;
+            while (_tradeShipIdx < ships.Count)
+            {
+                int slot = ships[_tradeShipIdx];
+                if (tv.SelectedShipSlot != slot) return _ui.Do(new SelectShip(slot));
+                if (tv.CargoSlots.Any(c => c.IsRoom && c.CommodityId == null))
+                {
+                    _holdBought[hc] = _holdBought.GetValueOrDefault(hc) + 1;
+                    _log.Add($"[HOLD] d{_bs.ElapsedDays} buy c{hc} at {_bs.TownName(Town)} {have + 1}/{need} price {ho.Price}");
+                    return _ui.Do(new BuySpecialty(ho.OfferRow), $"買 {ho.Name}（保留 {have + 1}/{need}）");
+                }
+                _tradeShipIdx++;
+            }
+            _tradeShipIdx = 0;
+            break;
+        }
         OfferView? offer = tv.Offers
             .Where(of => of.Remaining > 0 && want.TryGetValue(of.CommodityId, out uint sell) && sell > of.Price * 1.08 + 20 && of.Price <= budgetLeft)
             .OrderByDescending(of => (double)want[of.CommodityId] - of.Price)
