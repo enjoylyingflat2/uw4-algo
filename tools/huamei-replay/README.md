@@ -20,3 +20,14 @@ dotnet bin/Release/net10.0/Replay.dll /path/to/uw4-game huamei-a-503003-mascat.j
 | `huamei-a-503003-eight-holds-calicut.jsonl.gz` | 8 艙先投資分支到卡利亥特，119,482 金、持 #171 | 5,239 步／115 錨 |
 
 用前述命令替換錄帶名稱。三條都不是七證成績。更早的六／八／十貨艙比較在 [huamei-opening](../huamei-opening)。
+
+## 不同指定種子的外交對照
+
+用最後一個參數傳入指定種子（省略仍為 503003）：
+
+```sh
+dotnet bin/Release/net10.0/Replay.dll /path/to/uw4-game huamei-a-503004-early-diplomacy.jsonl.gz 503004
+dotnet bin/Release/net10.0/Replay.dll /path/to/uw4-game huamei-a-503013-early-diplomacy.jsonl.gz 503013
+```
+
+503004 第 30 天真停戰，490 步／34 錨；503013 被拒，452 步／34 錨。兩局均由相同工具獨立重播，兩條不拼。這是早期外交比較，不是盲測或取證成績。

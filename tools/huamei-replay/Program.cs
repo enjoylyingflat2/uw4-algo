@@ -3,11 +3,12 @@ using System.Text.Json;
 using Uw4.Bot.Harness;
 using Uw4.Core.Flow;
 
-if (args.Length != 2)
-    throw new ArgumentException("Expected: <uw4-game directory> <fixed operations .jsonl.gz>");
+if (args.Length is < 2 or > 3)
+    throw new ArgumentException("Expected: <uw4-game directory> <fixed operations .jsonl.gz> [title seed]");
 
 var data = BotSession.GameData.Load(args[0]);
-var session = Uw4.Bot.Video.HeadlessVideo.StartAtTitle(data, 503003u);
+var seed = args.Length == 3 ? uint.Parse(args[2], System.Globalization.CultureInfo.InvariantCulture) : 503003u;
+var session = Uw4.Bot.Video.HeadlessVideo.StartAtTitle(data, seed);
 var bot = BotSession.Attach(session, data, "title→newgame_3");
 var types = typeof(PlayerAction).Assembly.GetTypes()
     .Where(t => !t.IsAbstract && typeof(PlayerAction).IsAssignableFrom(t))
