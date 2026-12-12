@@ -44,6 +44,20 @@ public sealed partial class HuameiRunner
             }
         }
         File.WriteAllText(path, sb.ToString(), new UTF8Encoding(false));
+        var sb3 = new StringBuilder("town\tname\tregion\teco\tmil\tecoStep\tmilStep\tk\tinfPer10k\tshares\n");
+        for (int t = 0; t < Uw4Constants.TOWN_COUNT; t++)
+        {
+            if (!TownQueries.IsActive(W, t)) continue;
+            var town = W.Towns[t];
+            int se = _planner.InvestStep(t);
+            int sm = SpeedrunGuards.IsMilitaryInvestForbidden(t) ? 0 : R.Palace.MilitaryStep(t);
+            double k = (town.EconomyDev + town.MilitaryDev + 1000) / 2000.0;
+            int step = sm > 0 ? Math.Min(se, sm) : se;
+            sb3.AppendLine(string.Join('\t', t, _bs.TownName(t), TownQueries.RegionOf(W, t), town.EconomyDev, town.MilitaryDev, se, sm, k.ToString("F2"),
+                step > 0 ? (k * 10000.0 / step).ToString("F1") : "-",
+                string.Join(",", town.ForceShares.Where(f => f.ForceId != Uw4Constants.NO_FORCE).Select(f => $"{f.ForceId}:{f.SharePercent}"))));
+        }
+        File.WriteAllText(path + ".inv.tsv", sb3.ToString(), new UTF8Encoding(false));
         var sb2 = new StringBuilder();
         foreach (int room in new[] { 20, 3, 4, 6 })
             sb2.AppendLine($"room {room}: " + string.Join(", ", r.Deck.RankCandidates(room).Select(pid => $"#{pid} acc={r.Ability.CalcAccountingCap(pid)}")));

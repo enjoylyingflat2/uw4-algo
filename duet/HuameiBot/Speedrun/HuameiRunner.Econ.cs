@@ -93,8 +93,21 @@ public sealed partial class HuameiRunner
         dest ??= TradePort(town, markets);
         int d = dest ?? (town == 54 ? 55 : 54);
         orders.Add(NewOrder(town, OrderKind.TradeSingleVisit, $"trade -> {_bs.TownName(d)}", destinationTownId: d, reserveGold: 8_000));
+        // Reinvest part of the surplus into loop ports: more eco means bigger restocks and more share means bigger quotas,
+        // and the points count toward the East Asia #1 anyway.
+        if (EconInvKeep > 0 && EaTowns.Contains(town) && _planner.Share(town) > 0 && _bs.Gold > EconInvKeep + 20_000)
+        {
+            var pl = InvestPlan(town, (long)((_bs.Gold - EconInvKeep) * EconInvFrac / 100));
+            if (pl.Eco > 0)
+            {
+                Note($"[EINV] d{_bs.ElapsedDays} {_bs.TownName(town)} eco {pl.Eco} share {_planner.Share(town)} gold {_bs.Gold:N0}");
+                orders.Add(NewOrder(town, OrderKind.InvestEco, "東亞勢力 eco (econ)", maxBags: pl.Eco, reserveGold: EconInvKeep));
+            }
+        }
         orders.Add(NewOrder(town, OrderKind.Depart, $"to {_bs.TownName(d)}", destinationTownId: d, allowAutoSail: true));
     }
+    private static readonly int EconInvKeep = EnvInt("HM_ECON_INV_KEEP", 0);
+    private static readonly int EconInvFrac = EnvInt("HM_ECON_INV_FRAC", 50);
 
     private static int EnvInt(string k, int def) => int.TryParse(Environment.GetEnvironmentVariable(k), out int v) ? v : def;
     private static readonly bool Abacus = EnvInt("HM_ABACUS", 0) == 1;

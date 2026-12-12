@@ -176,6 +176,32 @@ public sealed partial class HuameiRunner
                     (here, o) => { Note($"[ABACUS] d{_bs.ElapsedDays} equip; wears={_port.Wears(13, 112)} acc={R.Ability.CalcAccountingCap(13)}"); o.Add(NewOrder(here, OrderKind.EquipItem, "equip abacus on #13", targetItemId: 112, facilityId: 13)); }),
             });
         }
+        if (Lotus)
+        {
+            // Indian Ocean half 1 (lotus #177) on the same trip as the Kinkakuji map: bowl #142 from its home guild,
+            // meet Venaicher (#226) and give the bowl at the Calicut tavern, then enter the tavern as Indian Ocean #1.
+            int bowlTown = W.Items[142].HomeTownId;
+            bool LotusDone() => OwnsItem(177);
+            int at = r.FindIndex(x => x.Name.StartsWith("E141"));
+            r.InsertRange(at, new List<RouteStep>
+            {
+                new($"{_bs.TownName(bowlTown)}公會買黑琉璃碗 #142", () => OwnsItem(142) || TalkMark(226) >= 2 || LotusDone(), _ => bowlTown,
+                    (here, o) => { if (here == bowlTown) o.Add(NewOrder(here, OrderKind.GuildBuyItem, "buy bowl #142", targetItemId: 142, maxGold: 12_000, reserveGold: 2_000)); },
+                    NeedGold: () => 12_000),
+            });
+            int map = r.FindIndex(x => x.Name.StartsWith("卡利亥特公會買遺跡地圖"));
+            r.InsertRange(map + 1, new List<RouteStep>
+            {
+                new("卡利亥特酒館認識委奈治爾", () => TalkMark(226) >= 1 || LotusDone(), _ => Calicut,
+                    (here, o) => { if (here == Calicut) o.Add(NewOrder(here, OrderKind.Drink, "drink, meet Venaicher", targetItemId: -1)); }),
+                new("卡利亥特酒館送黑琉璃碗", () => TalkMark(226) >= 2 || LotusDone(), _ => Calicut,
+                    (here, o) => { if (here == Calicut) o.Add(NewOrder(here, OrderKind.Drink, "gift bowl #142", targetItemId: 142)); },
+                    Ready: () => OwnsItem(142)),
+                Campaign("印度洋第一（投資小港）", 3, LotusFloor, Calicut) with { Ready = () => !LotusDone() },
+                new("卡利亥特酒館拿不枯萎的蓮葉 #177", LotusDone, _ => Calicut, Enter(Calicut, FTavern),
+                    Ready: () => TalkMark(226) >= 2 && IsFirst(3)),
+            });
+        }
         if (InvestLast)
         {
             // Story chain first (trading on every hop), then invest, truce and E108 just before E109.
@@ -187,6 +213,8 @@ public sealed partial class HuameiRunner
         return r;
     }
 
+    private static readonly bool Lotus = EnvInt("HM_LOTUS", 0) == 1;
+    private static readonly int LotusFloor = EnvInt("HM_LOTUS_FLOOR", 0);
     private static readonly int AbacusGold = EnvInt("HM_ABACUS_GOLD", 60_000);
     private static readonly bool SmartInvest = EnvInt("HM_SMART_INVEST", 1) == 1;
     private static readonly bool InvestLast = EnvInt("HM_INVEST_LAST", 0) == 1;

@@ -204,6 +204,8 @@ public sealed partial class HuameiRunner
             if (Cur is RouteStep n)
             {
                 Note($"[ROUTE] d{_bs.ElapsedDays} now: {n.Name} (gold {_bs.Gold:N0})");
+                if (EnvInt("HM_INFLOG", 0) == 1)
+                    Note("[INF] " + string.Join(" ", Enumerable.Range(0, 7).Select(sea => { int r = BestRival(sea, out int rf); return $"s{sea}:me{Influence(sea)}/#{rf}:{r}"; })));
                 if (_rec != null) _rec.Goal = n.Name;
             }
         }
