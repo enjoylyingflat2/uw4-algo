@@ -1,0 +1,94 @@
+--- a/checks/core-wooding-normal-triangle/Program.cs
++++ b/checks/core-wooding-normal-triangle/Program.cs
+@@ -13,6 +13,15 @@
+ var w=s.World;
+ var fleet=w.Fleets[w.PlayerFleetId];
+ var gold=w.Forces[w.PlayerForceId];
++if(args.Length!=2 || args[1] is not ("--strict-1" or "--live-1" or "--live-2"))throw new ArgumentException("<Core> --strict-1 | --live-1 | --live-2");
++bool strict=args[1]=="--strict-1";
++int malaccaSteps=args[1]=="--live-2"?2:1;
++bool Dock(int id)=>fleet.CurrentTownId==id&&(fleet.NavigationFlags&8)==0;
++void Gate(string label,int port,bool ok,uint expectedTick,uint expectedMoney){
++    Need(Dock(port)&&ok,label+" semantic gate");
++    if(strict) Need(w.WorldTick==expectedTick&&gold.TreasuryGold==expectedMoney,label+" fixture");
++    Console.WriteLine($"GATE {label} #{port} t{w.WorldTick} cash{gold.TreasuryGold} share47={Share(47)} SEA={gold.SeaAreaInfluence[4]}");
++}
+ Console.WriteLine($"Opening E37 {s.PlayedEvents.Contains(37)} t{w.WorldTick} gold {gold.TreasuryGold}");
+ var ships=fleet.ShipInstanceIds.Where(i=>i!=208).Select(i=>w.Ships[i]).ToArray();
+ Do(new OpenCrewAlloc());
+@@ -55,7 +64,7 @@
+ Freight(40,false);Freight(38,true);
+ Hop(38,"巴斯拉",new[]{(26344,7176),(26296,7048),(26200,7048),(26176,7104),(25928,7112),(cycle==0?25336:25368,cycle==0?6736:6752),(25368,6696)},radius:14);
+ Freight(38,false);Log("DONE");}
+-Need(w.WorldTick==3307&&gold.TreasuryGold==226697,"same starting point");
++Gate("Basra",38,ships.All(h=>h.CargoSlots.All(z=>z.CommodityId==106)),3307,226697);
+ Freight(41,true);
+ Hop(41,"荷姆",new[]{(25928,7112),(26200,7112),(26264,7000)},radius:12);
+ Freight(41,false);Freight(40,true);
+@@ -65,7 +74,7 @@
+ Log("Goa arrived");
+ Do(new EnterFacility(3));
+ Need(s.PlayedEvents.Contains(243),"E243");Log("Goa E243");
+-Need(w.WorldTick==4756&&gold.TreasuryGold==235903,"matching Goa");
++Gate("Goa",43,s.PlayedEvents.Contains(243),4756,235903);
+ if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==54)Yes();
+ if(s.Pending.Screen==ScreenId.PierMenu)Do(new SelectPierMenu(3));
+ int Share(int p)=>w.Towns[p].ForceShares.Where(x=>x.ForceId==w.PlayerForceId).Sum(x=>x.SharePercent);
+@@ -76,7 +85,9 @@
+ Do(new ChooseMenuItem(0));
+ Console.WriteLine($"quote {p} {s.Pending.Kind} step {s.Pending.Step} max {s.Pending.MaxAmount}");
+ Need(s.Pending.Kind==PendingKind.Amount&&s.Pending.Step is >0 and <=3000,"contract quote");
+-Do(new CommercialInvest(s.Pending.Step*(p==55?13:1)));if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
++int amount=s.Pending.Step*(p==55?13:p==47?malaccaSteps:1);
++Need(amount>0&&amount<=s.Pending.MaxAmount&&amount<=gold.TreasuryGold,"affordable live contract");
++Do(new CommercialInvest(amount));if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
+ if(s.Pending.Screen==ScreenId.PalaceMenu)Do(new ChooseMenuItem(7));
+ Log($"access {p} after {Share(p)}%");
+ }
+@@ -90,7 +101,8 @@
+ Log("Aceh");
+ Hop(47,"麻六甲",new[]{(30856,9352),(31224,9720),(31320,9736)},maneuver:true);
+ Log($"Malacca SEA={gold.SeaAreaInfluence[4]} India={gold.SeaAreaInfluence[3]} share47={Share(47)} share80={Share(80)}");
+-Need(w.WorldTick==5877&&gold.TreasuryGold==243581,"matching #47");Contract(47);
++Gate("Malacca",47,s.PlayedEvents.Contains(243),5877,243581);Contract(47);
++Need(Share(47)==malaccaSteps,"actual Malacca purchase");
+ Hop(81,"吉阿丁",new[]{(31400,9832),(31720,10024),(31880,9960),(31944,8840)},maneuver:true);
+ int previous=gold.SeaAreaInfluence[4]; uint beforeTick=w.WorldTick, beforeGold=gold.TreasuryGold;
+ Do(new EnterFacility(11));
+@@ -104,7 +116,7 @@
+ Need(w.FlagshipCabinPersonIds[7]==21&&!s.PlayedEvents.Contains(154),"actual Charlie assignment");
+ Hop(56,"澳門",new[]{(32120,8840),(32680,7544)},maneuver:true);
+ Log($"Macau #56 SEA={gold.SeaAreaInfluence[4]} EA={gold.SeaAreaInfluence[5]} E239={s.PlayedEvents.Contains(239)} E154={s.PlayedEvents.Contains(154)} E93={s.PlayedEvents.Contains(93)} share={Share(56)} free={100-w.Towns[56].ForceShares.Sum(x=>(int)x.SharePercent)} screen={s.Pending.Screen}");
+-Need(w.WorldTick==6990&&gold.TreasuryGold==241324,"matching Macau");
++Gate("Macau",56,w.FlagshipCabinPersonIds[7]==21&&s.PlayedEvents.Contains(239)&&!s.PlayedEvents.Contains(154),6990,241324);
+     Need(fleet.CurrentTownId==56&&(fleet.NavigationFlags&8)==0&&!s.PlayedEvents.Contains(154),"public Macau");
+     if(s.Pending.Screen==ScreenId.EventChoiceMenu) {
+       var reply=s.Pending.MenuOptions?.SingleOrDefault(x=>x.Enabled&&x.Text.Contains("兩邊都不是"));
+@@ -119,7 +131,7 @@
+ Freight(56,true);AutoHop(56,"澳門");Freight(56,false);
+ Need(ships.All(sh=>sh.CargoSlots.All(z=>z.CommodityId==106)),"sold");
+ Log($"Quanzhou freight complete #55={Share(55)} #56={Share(56)} EA={gold.SeaAreaInfluence[5]}");
+-Need(w.WorldTick==7578&&gold.TreasuryGold==235254,"matching #55");
++Gate("Quanzhou sold in Macau",56,Share(55)>0&&Share(56)>0&&ships.All(h=>h.CargoSlots.All(z=>z.CommodityId==106)),7578,235254);
+ var cart=new Uw4.Core.Rules.TradeCartRules(rc0,new Uw4.Core.Rules.TownQueries(rc0),new Uw4.Core.Rules.SpecialtyRules(rc0),price0,new Uw4.Core.Rules.CrewRules(rc0),new Uw4.Core.Rules.AbilityRules(rc0));
+ Console.WriteLine("remaining55 "+string.Join("|",w.Towns[55].SpecialtySlots.Select((x,i)=>$"{i} stock{x.Stock} bought{x.MonthlyBought} quota{cart.GetBuyQuota(55,i)}")));
+ bool Have(int id)=>(w.Items[id].Flags&4)!=0;
+@@ -160,7 +172,7 @@
+     Do(new EnterFacility(11));Need((w.RuinStates[16]&1)!=0,"Hangzhou ruins after #169");
+     Log("Hangzhou #16, setup for further East material");
+ Contract(54);Need(Have(186)&&!s.PlayedEvents.Contains(154),"East state");Log($"Hangzhou share {Share(54)} military {w.Towns[54].MilitaryDev} #169={Have(169)} #186={Have(186)} E154={s.PlayedEvents.Contains(154)}");
+-Need(w.WorldTick==8384&&gold.TreasuryGold==231641&&fleet.CurrentTownId==54&&Have(169)&&Have(186)&&!s.PlayedEvents.Contains(154),"licensed prefix");
++Gate("Hangzhou",54,Share(54)>0&&(w.RuinStates[16]&1)!=0&&Have(169)&&Have(186)&&!s.PlayedEvents.Contains(154),8384,231641);
+ Need(fleet.ShipInstanceIds.Take(3).Select(i=>(int)i).SequenceEqual(new[]{0,8,9}),"real starter fleet");
+ void HullLine(string tag){
+     Console.WriteLine($"REFIT {tag} t{w.WorldTick} cash{gold.TreasuryGold} dock{fleet.CurrentTownId} E154={s.PlayedEvents.Contains(154)}");
+@@ -197,7 +209,8 @@
+ if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==54)Yes();
+ HullLine("ready");
+ Need(gold.TreasuryGold>=100000&&fleet.CurrentTownId==54&&(fleet.NavigationFlags&8)==0&&!s.PlayedEvents.Contains(154)&&ships.Select(x=>(int)x.SailorCount).SequenceEqual(crew)&&ships.All(h=>h.Water>0&&h.Food>0),"ready, on pier only");
+-DualBrunei();return;
++Console.WriteLine($"DONE-AB {args[1]} t{w.WorldTick} cash{gold.TreasuryGold} share47={Share(47)} SEA={gold.SeaAreaInfluence[4]} EA={gold.SeaAreaInfluence[5]} #169={Have(169)} #186={Have(186)} E154={s.PlayedEvents.Contains(154)}");
++return;
+ void DualBrunei()
+ {
+     Need(!s.PlayedEvents.Contains(154)&&!Have(188),"start with natural E154 unopened");
