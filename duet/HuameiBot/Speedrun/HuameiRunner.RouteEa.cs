@@ -163,6 +163,19 @@ public sealed partial class HuameiRunner
                 (here, o) => { if (EaTowns.Contains(here)) o.Add(NewOrder(here, OrderKind.EnterFacility, "E109 dock", facilityId: FDock)); }),
             new("海上探索東亞霸者之證 #153", () => OwnsItem(153), _ => -1, SeaPoint: () => (W.Items[153].PosX, W.Items[153].PosY), SearchItem: 153),
         };
+        if (Abacus)
+        {
+            // Money v2: Kinokuniya abacus (#112, Osaka guild, accounting +39) on #13 → purser ≥160 → overbuy at double price.
+            r.InsertRange(0, new List<RouteStep>
+            {
+                new($"跑商存錢到 {AbacusGold:N0}（買算盤前）", () => _bs.Gold >= AbacusGold || OwnsItem(112) || _port.Wears(13, 112), _ => -1, Econ: true),
+                new("大阪公會買算盤 #112", () => OwnsItem(112) || _port.Wears(13, 112), _ => Osaka,
+                    (here, o) => { if (here == Osaka) o.Add(NewOrder(here, OrderKind.GuildBuyItem, "buy abacus #112", targetItemId: 112, maxGold: 22_000, reserveGold: 3_000)); },
+                    NeedGold: () => 22_000),
+                new("#13 裝上算盤", () => _port.Wears(13, 112), here => here,
+                    (here, o) => { Note($"[ABACUS] d{_bs.ElapsedDays} equip; wears={_port.Wears(13, 112)} acc={R.Ability.CalcAccountingCap(13)}"); o.Add(NewOrder(here, OrderKind.EquipItem, "equip abacus on #13", targetItemId: 112, facilityId: 13)); }),
+            });
+        }
         if (InvestLast)
         {
             // Story chain first (trading on every hop), then invest, truce and E108 just before E109.
@@ -174,6 +187,7 @@ public sealed partial class HuameiRunner
         return r;
     }
 
+    private static readonly int AbacusGold = EnvInt("HM_ABACUS_GOLD", 60_000);
     private static readonly bool SmartInvest = EnvInt("HM_SMART_INVEST", 1) == 1;
     private static readonly bool InvestLast = EnvInt("HM_INVEST_LAST", 0) == 1;
 }

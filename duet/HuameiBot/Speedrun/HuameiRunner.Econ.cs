@@ -41,6 +41,14 @@ public sealed partial class HuameiRunner
             {
                 var sh = W.Ships[sid];
                 byte[] want = CargoCabins(sh.RoomTypes);
+                if (Abacus && sid == ShipIds().FirstOrDefault(-1) && !want.Contains((byte)20))
+                {
+                    // 主計室 20 是唯一艙：只能從已有的唯一艙格（12..19）輪替過去。先犧牲單人房 12。
+                    int e = -1;
+                    foreach (byte u in new byte[] { 12, 16, 17, 19, 18, 13, 15, 14 })
+                        if ((e = Array.IndexOf(want, u)) >= 0) break;
+                    if (e >= 0) want[e] = 20;
+                }
                 if (!want.SequenceEqual(sh.RoomTypes) && _bs.Gold >= 20_000)
                     orders.Add(NewOrder(town, OrderKind.RemodelShip, $"cargo refit #{sid}", targetShipId: sid, desiredCabins: want));
             }
@@ -89,6 +97,7 @@ public sealed partial class HuameiRunner
     }
 
     private static int EnvInt(string k, int def) => int.TryParse(Environment.GetEnvironmentVariable(k), out int v) ? v : def;
+    private static readonly bool Abacus = EnvInt("HM_ABACUS", 0) == 1;
     private static readonly bool FastSails = EnvInt("HM_FAST_SAILS", 1) == 1;
     private static readonly int BuyShipGold = EnvInt("HM_BUY_GOLD", 60_000);
     private static readonly int BuyShipReserve = EnvInt("HM_BUY_RESERVE", 25_000);

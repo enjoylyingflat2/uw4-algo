@@ -26,6 +26,8 @@ public enum OrderKind
     Drink,
     /// <summary>duet: guild letter of goodwill (親善) to force TargetItemId.</summary>
     SendGoodwill,
+    /// <summary>duet: deck → person info roster → equip item TargetItemId on person FacilityId.</summary>
+    EquipItem,
 }
 
 public enum DeckTemplate

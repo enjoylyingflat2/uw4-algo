@@ -304,6 +304,12 @@ public sealed partial class HuameiRunner
             }
             Note($"[GOODWILL] d{_bs.ElapsedDays} letters to #{_goodwillSent} at {_bs.TownName(town)}; friend {Friendship(17)}");
         }
+        if (Abacus && _port.Wears(13, 112) && ShipIds().FirstOrDefault(-1) is int fl && fl >= 0 && W.Ships[fl].RoomTypes.Contains((byte)20)
+            && R.Crew.FindFlagshipRolePerson(3) != 13)
+        {
+            orders.Insert(0, NewOrder(town, OrderKind.ApplyDeck, "#13 to the purser's cabin (overbuy)"));
+            Note($"[PURSER] d{_bs.ElapsedDays} deck #13 acc={R.Ability.CalcAccountingCap(13)}");
+        }
         // More junks while trading for East Asia first place: income scales with cargo rooms.
         if (Cur?.Name.StartsWith("跑商存錢") == true && HasFacility(town, FYard) && _bs.ShipCount < MaxShips && _bs.Gold >= BuyShipGold)
             orders.Add(NewOrder(town, OrderKind.BuyCustomShip, $"copy junk #{ShipIds().First()}", targetShipId: ShipIds().First(), reserveGold: BuyShipReserve));

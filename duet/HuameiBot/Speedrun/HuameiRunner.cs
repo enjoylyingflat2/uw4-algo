@@ -96,6 +96,7 @@ public sealed partial class HuameiRunner : IYesNoPolicy
                 if (p.Screen == ScreenId.TownSceneView && W.Fleets.Length > 0 && _bs.CurrentTown != Uw4Constants.NO_TOWN)
                 {
                     _inTitle = false;
+                    if (Environment.GetEnvironmentVariable("HM_SCAN") is { Length: > 0 } scan) { ScanSpecialties(scan); stop = "scan"; break; }
                     if (_cfg.Stage == "quest") { stop = RunQuest(deadline); break; }
                     if (_cfg.Stage == "route")
                     {
@@ -234,7 +235,7 @@ public sealed partial class HuameiRunner : IYesNoPolicy
                     return;
                 }
                 if (p.Screen == ScreenId.TradingView) { _port.HandleTrade(p); return; }
-                if (p.Screen is ScreenId.DeckPersonnelView or ScreenId.CabinRecommendView || p.Panel is DeckPanel or RecommendPanel or PersonSelectPanel)
+                if (p.Screen is ScreenId.DeckPersonnelView or ScreenId.CabinRecommendView || p.Panel is DeckPanel or RecommendPanel or PersonSelectPanel or PersonStatusPanel or EquipListPanel or ItemDetailPanel)
                 {
                     _port.HandleDeck(p);
                     return;

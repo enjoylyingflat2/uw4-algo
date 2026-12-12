@@ -245,6 +245,13 @@ public sealed class SpeedrunPortExecutor
             _ui.CombatCrewFactor = o.CrewFactor > 1.12 ? o.CrewFactor : 0;
             return _ui.Do(new OpenCrewAlloc(), o.Why);
         }
+        if (o.Kind == OrderKind.EquipItem)
+        {
+            _entered = true;
+            _deckTarget.Clear();
+            _equipTries = 0;
+            return _ui.Do(new OpenDeck(), o.Why);
+        }
         if (o.Kind == OrderKind.ApplyDeck)
         {
             _entered = true;
@@ -329,6 +336,8 @@ public sealed class SpeedrunPortExecutor
                 return _entered;
             case OrderKind.ApplyDeck:
                 return _entered;
+            case OrderKind.EquipItem:
+                return _entered || Wears(o.FacilityId, o.TargetItemId);
             case OrderKind.Depart:
                 return false;
             case OrderKind.AppointCaptain:
@@ -1135,8 +1144,46 @@ public sealed class SpeedrunPortExecutor
         return seaNeed <= trNeed ? 4 : 20;
     }
 
+    private int _equipTries;
+
+    public bool Wears(int person, int item) => person >= 0 && person < W.Persons.Length && W.Persons[person].EquippedItems.Contains((byte)item);
+
+    /// <summary>duet EquipItem: deck → info mode → roster → pick the person → free equip slot → pick the item → close → yes.</summary>
+    private bool HandleEquip(PendingInput p, PortOrder o)
+    {
+        int person = o.FacilityId, item = o.TargetItemId;
+        bool done = Wears(person, item) || ++_equipTries > 40;
+        if (_log.Count < 8000) _log.Add($"[EQUIP] {p.Screen} {p.Panel?.GetType().Name} done={done} try={_equipTries}");
+        switch (p.Panel)
+        {
+            case DeckPanel deck:
+                if (deck.EventFlashSlot >= 0) return _ui.Do(new DeckOp(DeckOpKind.EventAdvance));
+                if (done) return _ui.Do(new DeckOp(DeckOpKind.Leave), "裝備完成");
+                if (deck.Personnel) return _ui.Do(new DeckOp(DeckOpKind.ToggleMode));
+                return _ui.Do(new DeckOp(DeckOpKind.Roster), "一覽");
+            case PersonStatusPanel ps:
+                if (done) return _ui.Do(new PanelOp(PanelOpKind.Close));
+                if (ps.PersonId != person)
+                    return ps.Roster != null && ps.Roster.People.Any(c => c.PersonId == person)
+                        ? _ui.Do(new PanelOp(PanelOpKind.Pick, person))
+                        : _ui.Do(new PanelOp(PanelOpKind.Close));
+                for (int s = 0; s < W.Persons[person].EquippedItems.Length && s < 5; s++)
+                    if (W.Persons[person].EquippedItems[s] == 209 && R.Deck.EquippableItems(s, person).Contains(item))
+                        return _ui.Do(new PanelOp(PanelOpKind.EquipSlot, s), $"裝備格 {s}");
+                _equipTries = 99;
+                return _ui.Do(new PanelOp(PanelOpKind.Close), "沒有可裝的格");
+            case EquipListPanel:
+                return _ui.Do(new PanelOp(done ? PanelOpKind.Close : PanelOpKind.Pick, item));
+            case ItemDetailPanel:
+                return _ui.Do(new PanelOp(PanelOpKind.Close));
+            default:
+                return _ui.Escape();
+        }
+    }
+
     public bool HandleDeck(PendingInput p)
     {
+        if (_current is { Kind: OrderKind.EquipItem } eo) return HandleEquip(p, eo);
         if (p.Panel is DeckPanel { VictoryFlash: true }) return _ui.Do(new DeckOp(DeckOpKind.EventAdvance));
         if (++_deckOps > 50)
             return p.Panel is DeckPanel ? _ui.Do(new DeckOp(DeckOpKind.Leave)) : _ui.Do(new PanelOp(PanelOpKind.Close));
@@ -1223,6 +1270,7 @@ public sealed class SpeedrunPortExecutor
             return true;
         if (a.BaseScreen == ScreenId.TradingView) return true;
         if (a.BaseScreen == ScreenId.DeckRemodelView) return true;
+        if (_current?.Kind == OrderKind.EquipItem && a.MsgId == 351) return true;
         return null;
     }
 }
