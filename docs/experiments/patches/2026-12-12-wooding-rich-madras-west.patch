@@ -1,0 +1,15 @@
+--- a/checks/core-wooding-live-journey/Program.cs
++++ b/checks/core-wooding-live-journey/Program.cs
+@@ -2238,10 +2238,12 @@
+             Console.WriteLine($"WOODING E113 VERIFIED t{w.WorldTick}, first non-Basra berth #{fleet.CurrentTownId}");
+         }
+         if(!madrasReturn)Bridge(78,"馬德拉斯",new[]{(29160,8200),(28936,8504)});
++        if(args.Contains("--madras-west"))Bridge(43,"哥亞",new[]{(28968,8728),(28728,9144),(28456,9144),(28040,9048),(28040,8736),(28072,8552),(28232,8440),(28248,8424)});else {
+         Bridge(44,"錫蘭",new[]{(28968,8728),(28728,9144),(28856,9384),(28856,9256)});
+         if(args.Contains("--india-skip-calicut-after-map"))
+             Bridge(43,"哥亞",new[]{(28856,9384),(28456,9144),(28040,9048),(28040,8736),(28072,8552),(28232,8440),(28248,8424)});
+         else Bridge(42,"卡利亥特",new[]{(28456,9144),(28440,8853)});
++        }
+         IndiaBetween(false);
+         if(trueNewWorldReturn)
+         {
