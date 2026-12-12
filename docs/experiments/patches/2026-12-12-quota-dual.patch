@@ -1,0 +1,78 @@
+--- a/checks/core-wooding-live-journey/Program.cs
++++ b/checks/core-wooding-live-journey/Program.cs
+@@ -887,6 +887,75 @@
+                 Console.WriteLine($"SILK paid t{w.WorldTick} cash{gold.TreasuryGold} own{EnemyShare(55,w.PlayerForceId)}");
+                 freight(56,false);AutoHop(56,"澳門");freight(55,true);
+                 Console.WriteLine($"SILK end t{w.WorldTick} cash{gold.TreasuryGold} EA{gold.SeaAreaInfluence[5]} E154={s.PlayedEvents.Contains(154)}");
++                if(args.Contains("--east-quote")){
++                    for(int n=0;n<2&&gold.TreasuryGold<146283;n++){
++                        AutoHop(55,"泉州");freight(56,false);
++                        if(ships[0].CargoSlots.All(q=>q.CommodityId==106))break;
++                        AutoHop(56,"澳門");freight(55,true);
++                        Console.WriteLine($"EQUOTE leg{n} t{w.WorldTick} cash{gold.TreasuryGold} EA{gold.SeaAreaInfluence[5]} E154={s.PlayedEvents.Contains(154)}");
++                    }
++                    if(fleet.CurrentTownId==56)AutoHop(55,"泉州");
++                    Hop(54,"杭州",new[]{(33656,6808),(33656,6600),(33560,6600),(33480,6632)},maneuver:true,maxTicks:4400);
++                    Need(Have(196)&&Have(186)&&Have(169)&&!s.PlayedEvents.Contains(154),"return with materials");
++                    Do(new EnterFacility(2));if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==947)Yes();
++                    Do(new SelectShipyardMenu(0));Do(new SelectShipyardBuyMenu(0));
++                    Console.WriteLine($"EQUOTE t{w.WorldTick} cash{gold.TreasuryGold} F{fleet.CurrentTownId} stock "+string.Join("|",s.Screen.ShipSelect!.Rows.Select(x=>$"{x.Index}/{x.ShipTypeId}/{x.Name}/{x.PriceText}/{x.Enabled}")));
++                    foreach(var row in s.Screen.ShipSelect!.Rows.Where(x=>x.ShipTypeId==29))
++                        Console.WriteLine($"EQUOTE type29 enabled{row.Enabled} fee{row.PriceText} crew{row.CrewReq}/{row.CrewMax} supply{row.SupplyRooms} gun{row.GunRooms}/{row.CannonName} crewRooms{row.CrewRooms} hull{row.MaxDurability} cargo{row.CargoRooms}");
++                    if(args.Contains("--two-ready")){
++                        Need(w.WorldTick==67110&&gold.TreasuryGold==142280,"original quote checkpoint");
++                        Do(new SelectShipSlot(-1));Do(new SelectShipyardBuyMenu(2));Do(new SelectShipyardMenu(3));Do(new SelectShipSlot(0));
++                        foreach(int slot in new[]{9,10,18,11,16,17}){
++                            int goal=slot is 9 or 10 or 18?8:9;
++                            for(int n=0;n<6&&s.Screen.Remodel!.Rooms[slot]!=goal;n++)Do(new RemodelAction(slot));
++                            Need(s.Screen.Remodel!.Rooms[slot]==goal,"valid conversion");
++                        }
++                        Do(new OpenCannonSelect());Do(new SelectCannon(1));
++                        Console.WriteLine($"DUAL refit {s.Screen.Remodel!.Cost} {s.Screen.Remodel!.Days} days");
++                        Need(s.Screen.Remodel!.Cost<=53500,"real quote");
++                        void AcceptLayout(){
++                            Do(new ConfirmRemodel());
++                            while(s.Pending.Kind==PendingKind.YesNo)Answer(s.Pending.MsgId!=99);
++                            Do(new SelectShipSlot(-1));
++                        }
++                        AcceptLayout();
++                        Console.WriteLine($"DUAL settled t{w.WorldTick} cash{gold.TreasuryGold}");
++                        if(gold.TreasuryGold<96000)return;
++                        Do(new SelectShipyardMenu(0));Do(new SelectShipyardBuyMenu(0));
++                        int pick29=s.Screen.ShipSelect!.Rows.Single(x=>x.Enabled&&x.ShipTypeId==29).Index;
++                        Do(new SelectShipSlot(pick29));Console.WriteLine($"DUAL offer {s.Pending.Text}");
++                        Yes();Do(new ConfirmShipName("海風"));while(s.Pending.Kind==PendingKind.YesNo)Answer(s.Pending.MsgId!=99);
++                        if(s.Pending.Screen==ScreenId.ShipyardBuyMenu)Do(new SelectShipyardBuyMenu(2));
++                        ships=fleet.ShipInstanceIds.Where(j=>j!=208).Select(j=>w.Ships[j]).ToArray();
++                        Need(ships.Length==2&&ships[1].ShipTypeId==29&&gold.TreasuryGold>=22000,"active escort");
++                        Do(new SelectShipyardMenu(3));Do(new SelectShipSlot(1));
++                        for(int j=0;j<s.Screen.Remodel!.Rooms.Count;j++){
++                            if(s.Screen.Remodel!.Rooms[j]!=10)continue;
++                            for(int n=0;n<6&&s.Screen.Remodel!.Rooms[j]!=9;n++)Do(new RemodelAction(j));
++                        }
++                        Console.WriteLine($"DUAL escort {s.Screen.Remodel!.Cost} days{s.Screen.Remodel!.Days} supply{s.Screen.Remodel!.Rooms.Count(x=>x==9)} cash{gold.TreasuryGold}");
++                        if(s.Screen.Remodel!.Cost>gold.TreasuryGold-22000)return;
++                        AcceptLayout();Do(new LeaveFacility());
++                        Do(new EnterFacility(4));if(s.Pending.Screen==ScreenId.TownSceneView)Do(new EnterFacility(4));
++                        Do(new SelectTavernMenu(1));while(s.Pending.Kind==PendingKind.YesNo)Answer(s.Pending.MsgId!=99);
++                        Do(new SelectTavernMenu(2));Yes();
++                        int count29=0;
++                        for(int k=0;k<12&&s.Pending.Kind==PendingKind.YesNo;k++){
++                            if(s.Pending.MsgId==99)Answer(false);else Answer(count29++<2);
++                        }
++                        Console.WriteLine($"DUAL offered {s.Pending.CrewTarget} cash{gold.TreasuryGold}");
++                        Need(s.Pending.Kind==PendingKind.CrewAlloc&&s.Pending.CrewTarget>=234,"public crew funded");
++                        Do(new AdjustCrewAlloc(0,134));Do(new AdjustCrewAlloc(1,Math.Min(120,s.Pending.CrewTarget-134)));Do(new ConfirmCrewAlloc());
++                        if(s.Pending.Kind==PendingKind.YesNo)Yes();
++                        Do(new SelectTavernMenu(4));Do(new OpenDeck());Put(18,35);Put(8,24);Put(0,33);Put(3,32);Do(new DeckOp(DeckOpKind.Leave));
++                        Do(new EnterFacility(3));while(s.Pending.Kind==PendingKind.YesNo)Answer(s.Pending.MsgId==54);
++                        var f4=w.Fleets[4];
++                        Console.WriteLine($"DUAL end t{w.WorldTick} cash{gold.TreasuryGold} E154={s.PlayedEvents.Contains(154)} F4 {f4.PosX}/{f4.PosY} dock{f4.CurrentTownId} flags{f4.NavigationFlags} target{f4.ActionTargetTownId} "+string.Join(" | ",ships.Select(h=>$"type{h.ShipTypeId} hull{h.Durability} crew{h.SailorCount} supply{h.RoomTypes.Count(z=>z==9)} water{h.Water}/{h.Food} gunRooms{h.RoomTypes.Count(z=>z==8)} crewRooms{h.RoomTypes.Count(z=>z==7)} cannon{h.CannonId}")));
++                        Need(gold.TreasuryGold>=15000&&!s.PlayedEvents.Contains(154)&&ships.All(h=>h.SailorCount>=100&&h.Water>0&&h.Food>0),"funded readiness");
++                    }
++
++                }
++
+             }
+ 
+         }
