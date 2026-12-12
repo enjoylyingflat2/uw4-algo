@@ -52,9 +52,9 @@
 | `docs/huamei/AX_華梅白紙方向.md` | **顧問對李華梅的完整分析**：A 版約 1,680 天、B 版約 1,080 天的估計、路線、四家敵人怎麼消失、休達 30 天限制、鯊魚與幽靈船、前兩週驗證計畫 |
 | `guides/3_華梅.md` | 李華梅攻略：每件證的條件、105 步完整路線、70 步最快路線（以劇本檔為準，攻略可能有錯） |
 | `docs/HERO_STARTING_STATES.md` | 七位主角開局狀態 |
-| `PLAYBOOK.md` | 主人的玩法（經濟、船、投資、滅勢力、海戰）。A 版很有用 |
+| `PLAYBOOK.md` | 主人（人類玩家）的玩法。**只拿來快速了解遊戲有哪些系統，不是標準答案。** 人類玩法通常比較慢：照它走就超不過人類，更到不了極速。數字和規則以 Core 為準，跟它衝突就照 Core |
 | `docs/tas/` | 伍丁線的 TAS 經驗（見下節） |
-| `docs/reference/` | 規則公式、主人經驗、開源調查、卡丁車 AI 參考 |
+| `docs/reference/` | 規則公式、開源調查、卡丁車 AI 參考；`L_主人經驗.md` 同樣只是人類經驗，參考價值低 |
 
 ### `docs/tas/`：伍丁線已經驗過的東西
 
@@ -70,32 +70,55 @@
 
 舊方向的任務書和交接檢核移到 `docs/archive/`，只當歷史參考。
 
-## 四、遊戲版本與工具
+## 四、分工：你只要專心做演算法，遊戲本體與錄影由主人這邊提供
 
-- 遊戲倉庫：`enjoylyingflat2/uw4-game`。
-- **目前 TAS 用的版本是分支 `dot/tas-woodin`**。它是 `core-audit` 加上：
+**你要做的**：寫搜尋、規劃或學習程式，從標題開局玩出最快的一局，交出操作帶（`uw4-video-tape/1`）和交付文件（第五節）。
+
+**你不用做、也不要改的**：
+- 遊戲本體（Core）、Bot 執行器、錄影與重播程式、Godot 畫面：都在遊戲倉庫，**主人這邊維護**。
+- Godot 真畫面重播和剪片：**主人這邊播**。你只要交無頭重播通過的帶子。
+
+如果發現遊戲本體有 bug，或工具不夠用，寫進 `findings.md` 並告訴主人，由主人轉給負責的人修；不要自己改 Core。
+
+### 用哪一版遊戲
+
+- 遊戲倉庫：`enjoylyingflat2/uw4-game`，**鎖定 commit `e63c7e7437531c3182a439eb2e4a905b3454ca9c`**（在分支 `dot/tas-woodin` 上）。
+- 分支名字有「伍丁」，只是因為 Dot 先在伍丁身上驗證。裡面是**通用的遊戲本體**，七位主角都能用，包含：
+  - `core-audit` 最新的 Core；
   - 錄影推骰快轉；
   - 字卡顯示正確主角與證物數；
-  - 骰序預測工具 `tools/dot-tas-rng/`；
-  - 第 222 天北海證操作帶。
-- 文件裡的 `D:/UW4_PPO_dottas` 指的就是這個分支的 checkout；`D:/UW4_ALGO` 指的是這個倉庫。
-- Core 還會修。正式成績以主人公布時指定的同一版為準。
-- 從標題開局、錄影、簽章：`src/Uw4.Bot/Video/`（`HeadlessVideo.StartAtTitle`、`TrialDriver`、`VideoTape`）。
-- 無頭自我重播：`dotnet run --project src/Uw4.Bot -c Release -- video-tape --replay <帶子>`。
-- Godot 真畫面重播加錄影（要用 Debug 版，含驗證程式）：
+  - 骰序預測工具 `tools/dot-tas-rng/`。
+- 換版本時，主人會在這裡更新 commit；不同版本的成績不互相比較。
 
 ```
-dotnet build src/Uw4.Godot/Uw4.Godot.csproj -c Debug
-Godot_v4.7.2-stable_mono_win64_console.exe --path src/Uw4.Godot --write-movie out.avi --fixed-fps 30 --disable-vsync -- --uw4-mode video-replay --uw4-video-tape <帶子> --uw4-video-out <輸出資料夾> --uw4-video-sea-speed 4
+git clone https://github.com/enjoylyingflat2/uw4-game.git
+cd uw4-game
+git checkout e63c7e7437531c3182a439eb2e4a905b3454ca9c
+dotnet build src/Uw4.Bot -c Release     # 需要 .NET 10 SDK
 ```
 
-- `tools/video-tape-example/`：Claude 寫的小範例，示範從標題開局、在廣場點店主並標推骰段、再接正常操作，寫出一捲能在 Godot 快轉播放的 `uw4-video-tape/1`。
+文件裡出現的 `D:/UW4_PPO_dottas` 指的就是這個 checkout，`D:/UW4_ALGO` 指的是本倉庫，請換成你自己的路徑。
+
+### 你會用到的程式入口（都在遊戲倉庫裡，直接呼叫，不用改）
+
+- 從標題開局：`src/Uw4.Bot/Video/TrialDriver.cs` 的 `HeadlessVideo.StartAtTitle(data, seed)`。
+- 送操作並記錄：`TrialDriver.Execute(TrialOp)`；寫帶子用 `VideoTape.cs` 的 `TapeWriter`、`TapeHead`、`TapeEnd`。
+- 規則簽章：`TrialDriver.SignNow()`。推骰段只需段尾簽章。
+- 讀狀態：`GameSession.World`（金錢、勢力、港、船、骰子狀態 `RngState`）、`GameSession.Screen`、`GameSession.Pending`。
+- 在副本上試跑：從標題用同樣的操作重播到某一步，就得到同一個狀態。`BotSession` 也有快照工具，用之前先驗證還原後重播結果一致。
+- 無頭重播自己的帶子（交件前必跑）：
+
+```
+dotnet run --project src/Uw4.Bot -c Release -- video-tape --replay <帶子.jsonl>
+```
+
+- 最小範例：本倉庫 `tools/video-tape-example/`。它從標題開李華梅新局，在廣場點店主並標推骰段，再接正常操作，寫出一捲帶子。主人這邊已用 Godot 真畫面播過，結果全對（`docs/tas/AY_Godot快轉實測.md`）。
 
 ## 五、分支與交付
 
 - 每個機器人開自己的分支，例如 `dot-b/huamei-a`。**`main` 只放共用需求與資料**；要補共用資料，請告訴主人。
 - **交付規格見 `docs/SUBMISSION.md`。**
-  - 必交：`summary.json`、從標題開局的操作帶、無頭與 Godot 重播結果、可複製貼上的重現指令；每一筆操作的 `phase`／`goal`／`doing` 要寫成人看得懂的話（會直接變成影片字卡）；A 版另交同一動作計次表。
+  - 必交：`summary.json`、從標題開局的操作帶、無頭重播結果、可複製貼上的重現指令；每一筆操作的 `phase`／`goal`／`doing` 要寫成人看得懂的話（會直接變成影片字卡）；A 版另交同一動作計次表。
   - 強烈建議：策略說明（含試過但放棄的做法與數字）、分段里程碑表、推骰紀錄、新發現、開船與海戰量測。
 - 另一條線（Claude，倉庫 `enjoylyingflat2/uw4-ppo`）也在做同一個目標，各做各的，最後比作品。可以互相參考對方公開的東西。
 

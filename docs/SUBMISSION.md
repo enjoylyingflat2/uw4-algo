@@ -19,14 +19,13 @@
   "version": "B",
   "days": 1043,
   "tick": 50071,
-  "game_repo_commit": "uw4-game 的完整 commit",
+  "game_repo_commit": "e63c7e7437531c3182a439eb2e4a905b3454ca9c（README 指定的版本）",
   "data_fingerprint": "錄影帶檔頭的 data 欄位",
   "seed": 20261124,
   "tape": "run.tape.jsonl.gz",
   "ops": 512345,
   "dice_ops": 401234,
   "headless_replay": "全對 / 第幾步不一致",
-  "godot_replay": "result_replay_4x.json 的 matched/ops 與 exitCode",
   "proofs_days": {"北海": 0, "地中海": 0, "非洲": 0, "印度洋": 0, "東南亞": 0, "東亞": 0, "新大陸": 0},
   "ending_day": 1043,
   "compute": "大約花了多少 CPU 小時、在哪裡跑",
@@ -40,7 +39,7 @@
 
 - `run.tape.jsonl.gz`：從標題「新遊戲」到結局片尾的 `uw4-video-tape/1`，用 gzip 壓縮。
 - `headless_replay.txt`：`Uw4.Bot video-tape --replay` 的輸出。
-- `result_replay_4x.json`：Godot `video-replay` 的結果檔。有畫面最好；沒有顯示環境可以用無頭 Godot。
+- Godot 真畫面重播由主人這邊做，你不用交。
 - 寫上完整的重現指令，從 clone 到重播出同樣結果，別人複製貼上就能跑。
 
 ### 3. 每一筆操作的三個說明欄要寫好
