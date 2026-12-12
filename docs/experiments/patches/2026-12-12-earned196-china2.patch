@@ -1,0 +1,32 @@
+--- a/checks/core-wooding-live-journey/Program.cs
++++ b/checks/core-wooding-live-journey/Program.cs
+@@ -849,6 +849,29 @@
+     Hop(54,"杭州",new[]{(33944,6104),(33624,6552),(33480,6632)},maneuver:true,maxTicks:4400);
+     Do(new EnterFacility(11));Need((w.RuinStates[16]&1)!=0,"Hangzhou ruins after #169");
+     Log("Hangzhou #16, setup for further East material");
++    if(args.Contains("--china-trade")&&freight!=null){
++        Need(Have(196)&&Have(186)&&Have(169)&&!s.PlayedEvents.Contains(154),"earned east");
++        void OpenChina(int port){
++            var city=w.Towns[port];int free=100-city.ForceShares.Sum(q=>(int)q.SharePercent);
++            Console.WriteLine($"CHINA #{port} t{w.WorldTick} free {free} cash {gold.TreasuryGold} own{EnemyShare(port,w.PlayerForceId)}");
++            if(EnemyShare(port,w.PlayerForceId)==0&&free>0)Invest((city.FacilityBitmask&64)!=0?6:7,new[]{(0,1)});
++            Need(EnemyShare(port,w.PlayerForceId)>0,"real Chinese trade access");
++        }
++        Hop(55,"泉州",new[]{(33560,6600),(33656,6600),(33656,6808),(33320,7176)},maneuver:true,maxTicks:3800);
++        OpenChina(55);freight(56,false);
++        Hop(56,"澳門",new[]{(33288,7288),(32888,7576),(32680,7544)},maneuver:true,maxTicks:2600);
++        OpenChina(56);freight(55,false);AutoHop(55,"泉州");freight(56,true);
++        Console.WriteLine($"CHINA result t{w.WorldTick} cash {gold.TreasuryGold} EA{gold.SeaAreaInfluence[5]} E154={s.PlayedEvents.Contains(154)}");
++        Need(Have(196)&&Have(186)&&Have(169)&&!s.PlayedEvents.Contains(154)&&ships[0].CargoSlots.All(q=>q.CommodityId==106),"china trade complete");
++        if(args.Contains("--porcelain")){
++            uint prev=gold.TreasuryGold;freight(56,false);
++            Need(ships[0].CargoSlots.Any(q=>q.CommodityId==49),"real repeat quota");
++            AutoHop(56,"澳門");freight(55,true);
++            Console.WriteLine($"CHINA sale t{w.WorldTick} cash {gold.TreasuryGold} net {(long)gold.TreasuryGold-prev} EA{gold.SeaAreaInfluence[5]} E154={s.PlayedEvents.Contains(154)}");
++            Need(ships[0].CargoSlots.All(q=>q.CommodityId==106)&&gold.TreasuryGold>prev,"positive direct leg");
++        }
++        return;
++    }
+     if(args.Contains("--west-backup")){WestAfterProof();return;}
+     if(args.Contains("--hangzhou-finance"))
+     {

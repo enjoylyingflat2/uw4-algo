@@ -1,0 +1,29 @@
+--- a/checks/core-wooding-live-journey/Program.cs
++++ b/checks/core-wooding-live-journey/Program.cs
+@@ -869,6 +869,26 @@
+             AutoHop(56,"澳門");freight(55,true);
+             Console.WriteLine($"CHINA sale t{w.WorldTick} cash {gold.TreasuryGold} net {(long)gold.TreasuryGold-prev} EA{gold.SeaAreaInfluence[5]} E154={s.PlayedEvents.Contains(154)}");
+             Need(ships[0].CargoSlots.All(q=>q.CommodityId==106)&&gold.TreasuryGold>prev,"positive direct leg");
++            if(args.Contains("--silk-quota")){
++                AutoHop(55,"泉州");
++                var port=w.Towns[55];var silk=port.SpecialtySlots[2];var root55=port.SpecialtySlots[4];
++                int share=EnemyShare(55,w.PlayerForceId),free=100-port.ForceShares.Sum(x=>(int)x.SharePercent);
++                int full=25*(port.EconomyDev/50+100)/100;
++                int delta=Math.Min(free,Math.Max(0,((silk.MonthlyBought+3)*100+full-1)/full-share));
++                Console.WriteLine($"SILK before t{w.WorldTick} cash{gold.TreasuryGold} own{share} free{free} full{full} silk{silk.Stock} bought{silk.MonthlyBought} root{root55.Stock} bought{root55.MonthlyBought} development{port.EconomyDev}/{port.MilitaryDev} delta{delta}");
++                if(delta<=0||silk.Stock<2)return;
++                if(port.EconomyDev<port.MilitaryDev){
++                    Do(new EnterFacility(1));Do(new SelectTradeMenu(1));
++                    int cost=s.Pending.Step*delta;
++                    Need(cost>0&&cost<=s.Pending.MaxAmount&&gold.TreasuryGold>cost+30000,"live silk contract");
++                    Do(new CommercialInvest(cost));if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
++                    if(s.Pending.Screen==ScreenId.TradeMenu)Do(new SelectTradeMenu(3));
++                }else Invest((port.FacilityBitmask&64)!=0?6:7,new[]{(1,delta)});
++                Console.WriteLine($"SILK paid t{w.WorldTick} cash{gold.TreasuryGold} own{EnemyShare(55,w.PlayerForceId)}");
++                freight(56,false);AutoHop(56,"澳門");freight(55,true);
++                Console.WriteLine($"SILK end t{w.WorldTick} cash{gold.TreasuryGold} EA{gold.SeaAreaInfluence[5]} E154={s.PlayedEvents.Contains(154)}");
++            }
++
+         }
+         return;
+     }
