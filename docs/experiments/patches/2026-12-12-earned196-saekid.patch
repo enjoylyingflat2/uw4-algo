@@ -1,0 +1,54 @@
+--- a/checks/core-wooding-live-journey/Program.cs
++++ b/checks/core-wooding-live-journey/Program.cs
+@@ -849,6 +849,17 @@
+     Hop(54,"杭州",new[]{(33944,6104),(33624,6552),(33480,6632)},maneuver:true,maxTicks:4400);
+     Do(new EnterFacility(11));Need((w.RuinStates[16]&1)!=0,"Hangzhou ruins after #169");
+     Log("Hangzhou #16, setup for further East material");
++    if(args.Contains("--saeki-budget")){
++        Need(Have(196)&&Have(186)&&Have(169)&&!s.PlayedEvents.Contains(154),"earned east");
++        var ctx=new Uw4.Core.Rules.RuleContext(w,data.Texts,null!,GameOptions.Original);
++        var sr=new Uw4.Core.Rules.ShipRules(ctx);
++        foreach(var i in new[]{(int)w.PlayerFleetId,4}){
++            var e=BattleFleetEstimator.EstimateActualBattleFleet(w,data.Texts,sr,i);
++            Console.WriteLine($"BUDGET F{i} count{e?.Count} hull{e?.Hull} crew{e?.Crew} live{e?.IsLive} "+string.Join("/",e!.Ships.Select(a=>$"{a.Hull}:{a.Crew}")));
++        }
++        Console.WriteLine("BUDGET ports "+string.Join("|",new[]{54,55,56,57,58,59,60,49}.Select(i=>$"{i}:own{EnemyShare(i,w.PlayerForceId)} free{100-w.Towns[i].ForceShares.Sum(q=>(int)q.SharePercent)}")));
++        WarDeck54();if(s.Pending.Screen==ScreenId.PierMenu)LiveSaeki();return;
++    }
+     if(args.Contains("--west-backup")){WestAfterProof();return;}
+     if(args.Contains("--hangzhou-finance"))
+     {
+@@ -3255,13 +3266,32 @@
+     Do(new EnterFacility(2));
+     if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==947)Yes();
+     Do(new SelectShipyardMenu(3));Do(new SelectShipSlot(0));
+-    foreach(int slot in new[]{9,10,11,18})
++    foreach(int slot in args.Contains("--saeki-budget")?new[]{9,10,18}:new[]{9,10,11,18})
+     {
+         for(int n=0;n<5&&s.Screen.Remodel!.Rooms[slot]!=8;n++)Do(new RemodelAction(slot));
+         Need(s.Screen.Remodel!.Rooms[slot]==8,"arm four broadside rooms");
+     }
++    if(args.Contains("--saeki-budget")){
++        foreach(int k in new[]{11,16,17}){
++            for(int m=0;m<6&&s.Screen.Remodel!.Rooms[k]!=9;m++)Do(new RemodelAction(k));
++            Need(s.Screen.Remodel!.Rooms[k]==9,"freed cargo replenishment");
++        }
++        Console.WriteLine("BUDGET rooms "+string.Join(",",s.Screen.Remodel!.Rooms));
++    }
+     Do(new OpenCannonSelect());
+     var cannon=veracruz?s.Screen.Remodel!.Cannons.Single(c=>c.CannonId==5):s.Screen.Remodel!.Cannons.OrderByDescending(c=>c.Power).First();
++    if(args.Contains("--saeki-budget")){
++        var offers=s.Screen.Remodel!.Cannons.ToArray();Do(new CancelCannonSelect());
++        int best=-1;long cap=gold.TreasuryGold-21000;
++        Console.WriteLine($"BUDGET baseline {s.Screen.Remodel!.CannonName} cost{s.Screen.Remodel!.Cost} cash{gold.TreasuryGold}");
++        foreach(var opt in offers.OrderByDescending(o=>o.Power)){
++            Do(new OpenCannonSelect());Do(new SelectCannon(opt.CannonId));
++            Console.WriteLine($"BUDGET candidate {opt.CannonId} {opt.Name} {opt.Power} cost{s.Screen.Remodel!.Cost}");
++            if(best<0&&s.Screen.Remodel!.Cost<=cap)best=opt.CannonId;
++        }
++        if(best<0)return;
++        cannon=offers.First(o=>o.CannonId==best);Do(new OpenCannonSelect());
++    }
+     Do(new SelectCannon(cannon.CannonId));if(veracruz)Do(new RemodelAction(98));
+     var layout=s.Screen.Remodel!;
+     Console.WriteLine($"Hangzhou refit quote #{cannon.CannonId}, {layout.Days} days, fee {layout.Cost}, stores {layout.Rooms.Count(r=>r==9)}.");
