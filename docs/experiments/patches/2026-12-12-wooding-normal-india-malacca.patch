@@ -1,0 +1,45 @@
+--- a/checks/core-wooding-normal-triangle/Program.cs
++++ b/checks/core-wooding-normal-triangle/Program.cs
+@@ -64,7 +64,32 @@
+ Hop(43,"哥亞",new[]{(26744,7400),(28248,8424)});
+ Log("Goa arrived");
+ Do(new EnterFacility(3));
+-Need(s.PlayedEvents.Contains(243),"E243");Log("Goa E243");return;
++Need(s.PlayedEvents.Contains(243),"E243");Log("Goa E243");
++Need(w.WorldTick==4756&&gold.TreasuryGold==235903,"matching Goa");
++if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==54)Yes();
++if(s.Pending.Screen==ScreenId.PierMenu)Do(new SelectPierMenu(3));
++int Share(int p)=>w.Towns[p].ForceShares.Where(x=>x.ForceId==w.PlayerForceId).Sum(x=>x.SharePercent);
++void Contract(int p){
++Log($"access {p} before {Share(p)}%");
++if(Share(p)>0)return;
++Do(new EnterFacility((w.Towns[p].FacilityBitmask&128)!=0?7:6));
++Do(new ChooseMenuItem(0));
++Console.WriteLine($"quote {p} {s.Pending.Kind} step {s.Pending.Step} max {s.Pending.MaxAmount}");
++Need(s.Pending.Kind==PendingKind.Amount&&s.Pending.Step is >0 and <=3000,"contract quote");
++Do(new CommercialInvest(s.Pending.Step));if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
++if(s.Pending.Screen==ScreenId.PalaceMenu)Do(new ChooseMenuItem(7));
++Log($"access {p} after {Share(p)}%");
++}
++Contract(43);
++if(Share(43)>0)Freight(43,false);
++Hop(42,"卡利亥特",new[]{(28248,8728),(28440,8853)});
++Log($"Calicut E100={s.PlayedEvents.Contains(100)}");
++Hop(44,"錫蘭",new[]{(28456,9144),(28856,9256)});
++Log("Ceylon");
++Hop(80,"阿鎮",new[]{(28856,9384),(29160,9352),(30744,9352),(30792,9400)},maneuver:true);
++Log("Aceh");
++Hop(47,"麻六甲",new[]{(30856,9352),(31224,9720),(31320,9736)},maneuver:true);
++Log($"Malacca SEA={gold.SeaAreaInfluence[4]} India={gold.SeaAreaInfluence[3]} share47={Share(47)} share80={Share(80)}");return;
+ void Need(bool condition,string tag)
+ {if(!condition)throw new InvalidOperationException($"{tag}: t{s.World.WorldTick}, {s.Pending.Screen}/{s.Pending.Kind}/{s.Pending.MsgId} {s.Pending.Text}");}
+ void Do(PlayerAction a)
+@@ -97,7 +122,7 @@
+         bool turning=maneuver&&Math.Abs(Signed(heading-o.Heading))>=12;
+         if(maneuver&&o.HalfSail!=turning)Do(new ToggleHalfSail(turning));
+         int trim=turning?64:Math.Clamp(Signed(o.WindAngle-heading)/2,-40,40)/4*4;
+- {var ship=ships[0];
++ if(!turning){var ship=ships[0];
+             int Bit(int b)=>(ship.EquipmentFlags>>b)&1;
+             int Sq(int p)=>((ship.SailConfig[p]&3)==3?7:0)+((ship.SailConfig[p]&4)!=0?3:0);
+             int Tri(int p)=>((ship.SailConfig[p]&3)==1?8:0)+((ship.SailConfig[p]&8)!=0?4:0);

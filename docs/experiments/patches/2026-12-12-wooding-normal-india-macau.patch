@@ -1,0 +1,34 @@
+--- a/checks/core-wooding-normal-triangle/Program.cs
++++ b/checks/core-wooding-normal-triangle/Program.cs
+@@ -89,7 +89,30 @@
+ Hop(80,"阿鎮",new[]{(28856,9384),(29160,9352),(30744,9352),(30792,9400)},maneuver:true);
+ Log("Aceh");
+ Hop(47,"麻六甲",new[]{(30856,9352),(31224,9720),(31320,9736)},maneuver:true);
+-Log($"Malacca SEA={gold.SeaAreaInfluence[4]} India={gold.SeaAreaInfluence[3]} share47={Share(47)} share80={Share(80)}");return;
++Log($"Malacca SEA={gold.SeaAreaInfluence[4]} India={gold.SeaAreaInfluence[3]} share47={Share(47)} share80={Share(80)}");
++Need(w.WorldTick==5877&&gold.TreasuryGold==243581,"matching #47");Contract(47);
++Hop(81,"吉阿丁",new[]{(31400,9832),(31720,10024),(31880,9960),(31944,8840)},maneuver:true);
++int previous=gold.SeaAreaInfluence[4]; uint beforeTick=w.WorldTick, beforeGold=gold.TreasuryGold;
++Do(new EnterFacility(11));
++Console.WriteLine($"Gia Dinh #24={(w.RuinStates[24]&1)!=0}; SEA {previous}->{gold.SeaAreaInfluence[4]}, time {beforeTick}->{w.WorldTick}, cash {beforeGold}->{gold.TreasuryGold}, events {string.Join(",",s.PlayedEvents)}; {string.Join("|",s.DialogLog.TakeLast(4).Select(x=>x.Text))}");
++Contract(81);
++    Do(new EnterFacility(1));
++    if(s.Pending.Screen==ScreenId.TradeMenu)Do(new SelectTradeMenu(3));
++    Need(s.PlayedEvents.Contains(239)&&w.Persons[21].ForceId==w.PlayerForceId,"first Gia Dinh Charlie");
++    Do(new OpenDeck());Put(7,21);Do(new DeckOp(DeckOpKind.Leave));
++    Log("First Gia Dinh: Charlie at survey desk");
++Need(w.FlagshipCabinPersonIds[7]==21&&!s.PlayedEvents.Contains(154),"actual Charlie assignment");
++Hop(56,"澳門",new[]{(32120,8840),(32680,7544)},maneuver:true);
++Log($"Macau #56 SEA={gold.SeaAreaInfluence[4]} EA={gold.SeaAreaInfluence[5]} E239={s.PlayedEvents.Contains(239)} E154={s.PlayedEvents.Contains(154)} E93={s.PlayedEvents.Contains(93)} share={Share(56)} free={100-w.Towns[56].ForceShares.Sum(x=>(int)x.SharePercent)} screen={s.Pending.Screen}");return;
++void Put(int slot,int person)
++{
++    Do(new DeckOp(DeckOpKind.Slot,slot));
++    var panel=s.Screen.Panel as RecommendPanel;
++    int i=Array.FindIndex(panel?.Candidates.ToArray()??[],x=>x.PersonId==person);
++    Console.WriteLine($"Deck slot {slot}, {panel?.RoomName}/{panel?.Threshold}, candidates "+string.Join(",",panel?.Candidates.Select(x=>$"{x.PersonId}/{x.Value}")??[]));
++    Need(i>=0,$"eligible #{person} in slot {slot}");
++    Do(new PanelOp(PanelOpKind.Pick,i));
++}
+ void Need(bool condition,string tag)
+ {if(!condition)throw new InvalidOperationException($"{tag}: t{s.World.WorldTick}, {s.Pending.Screen}/{s.Pending.Kind}/{s.Pending.MsgId} {s.Pending.Text}");}
+ void Do(PlayerAction a)
