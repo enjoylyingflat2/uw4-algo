@@ -1,0 +1,21 @@
+--- a/checks/core-wooding-live-journey/Program.cs
++++ b/checks/core-wooding-live-journey/Program.cs
+@@ -381,6 +381,18 @@
+           if(ship.CargoSlots.Any(x=>x.CommodityId!=106))Round(56,true);
+           Need(ship.CargoSlots.All(x=>x.CommodityId==106)&&!s.PlayedEvents.Contains(154),"clear cargo");
+           Log("HZ round end");
++          if(args.Contains("--triangle")){
++            void CheckFunds(int destination){
++              Need(gold.TreasuryGold>=100000&&EnemyShare(destination,w.PlayerForceId)>0&&!s.PlayedEvents.Contains(154),"funded owned route");
++              Console.WriteLine($"TRI guard t{w.WorldTick} from{fleet.CurrentTownId} to{destination} cash{gold.TreasuryGold} own{EnemyShare(destination,w.PlayerForceId)} free{100-w.Towns[destination].ForceShares.Sum(q=>(int)q.SharePercent)}");
++            }
++            CheckFunds(55);Round(55);CheckFunds(55);AutoHop(55,"泉州");
++            CheckFunds(56);Round(56);CheckFunds(56);AutoHop(56,"澳門");
++            CheckFunds(54);Round(54);CheckFunds(54);AutoHop(54,"杭州");
++            if(ship.CargoSlots.Any(x=>x.CommodityId!=106))Round(55,true);
++            Need(ship.CargoSlots.All(x=>x.CommodityId==106)&&!s.PlayedEvents.Contains(154)&&gold.TreasuryGold>=100000,"clear cargo plus reserve");
++            Log("Triangle end");
++          }
+         }
+ 
+         }

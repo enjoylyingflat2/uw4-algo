@@ -1,0 +1,21 @@
+--- a/checks/core-wooding-normal-triangle/Program.cs
++++ b/checks/core-wooding-normal-triangle/Program.cs
+@@ -54,7 +54,17 @@
+ Hop(40,"馬斯喀特",new[]{(26344,7176),(26520,7368)});
+ Freight(40,false);Freight(38,true);
+ Hop(38,"巴斯拉",new[]{(26344,7176),(26296,7048),(26200,7048),(26176,7104),(25928,7112),(cycle==0?25336:25368,cycle==0?6736:6752),(25368,6696)},radius:14);
+-Freight(38,false);Log("DONE");}return;
++Freight(38,false);Log("DONE");}
++Need(w.WorldTick==3307&&gold.TreasuryGold==226697,"same starting point");
++Freight(41,true);
++Hop(41,"荷姆",new[]{(25928,7112),(26200,7112),(26264,7000)},radius:12);
++Freight(41,false);Freight(40,true);
++Hop(40,"馬斯喀特",new[]{(26344,7176),(26520,7368)});
++Freight(40,false);Freight(43,true);
++Hop(43,"哥亞",new[]{(26744,7400),(28248,8424)});
++Log("Goa arrived");
++Do(new EnterFacility(3));
++Need(s.PlayedEvents.Contains(243),"E243");Log("Goa E243");return;
+ void Need(bool condition,string tag)
+ {if(!condition)throw new InvalidOperationException($"{tag}: t{s.World.WorldTick}, {s.Pending.Screen}/{s.Pending.Kind}/{s.Pending.MsgId} {s.Pending.Text}");}
+ void Do(PlayerAction a)
