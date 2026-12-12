@@ -348,6 +348,44 @@ public sealed partial class HuameiRunner
         return t0;
     }
 
+    // HM_SIEGE_REFIT=n: before a house must go by siege, turn cargo rooms (beyond HM_SIEGE_KEEPCARGO per ship) into gun rooms and fit
+    // cannon n (cannons.json: 3 加農 needs a yard town at military 3,500, 4 重加農 5,000, 5 連射 7,000). Shell = power × (3×guns + 1) / 2.
+    private static readonly int SiegeCannon = EnvInt("HM_SIEGE_REFIT", 0);
+    private static readonly int SiegeKeepCargo = EnvInt("HM_SIEGE_KEEPCARGO", 1);
+    private static readonly int[] CannonMil = { 1, 1, 2000, 3500, 5000, 7000 };
+
+    private byte[] SiegeRooms(int sid)
+    {
+        byte[] want = (byte[])W.Ships[sid].RoomTypes.Clone();
+        for (int k = want.Length - 1; k >= 0; k--)
+            if (want[k] == 10 && want.Count(r => r == 10) > SiegeKeepCargo) want[k] = 8;
+        return want;
+    }
+
+    private bool SiegeRefitDone() => ShipIds().All(i => W.Ships[i].CannonId >= SiegeCannon && W.Ships[i].RoomTypes.Count(r => r == 10) <= SiegeKeepCargo);
+
+    private RouteStep SiegeRefit(int force) => new($"攻港整備：貨艙改砲室、換 {SiegeCannon} 號砲", () => HouseGone(force) || SiegeRefitDone(),
+        here =>
+        {
+            bool Ok(int t) => HasFacility(t, FYard) && W.Towns[t].MilitaryDev >= CannonMil[SiegeCannon] && !Hostile(t);
+            if (Ok(here) && !_refitTried.Contains(_bs.ArrivalSerial)) return here;
+            return Enumerable.Range(0, Uw4Constants.TOWN_COUNT).Where(t => TownQueries.IsActive(W, t) && t != here && Ok(t))
+                .OrderBy(t => _planner.Days(here, t)).FirstOrDefault(-1);
+        },
+        (here, o) =>
+        {
+            _refitTried.Add(_bs.ArrivalSerial);
+            if (!HasFacility(here, FYard) || W.Towns[here].MilitaryDev < CannonMil[SiegeCannon]) return;
+            Note($"[SIEGE] d{_bs.ElapsedDays} refit at {_bs.TownName(here)} mil {W.Towns[here].MilitaryDev} gold {_bs.Gold:N0}");
+            foreach (int sid in ShipIds())
+            {
+                byte[] want = SiegeRooms(sid);
+                if (!want.SequenceEqual(W.Ships[sid].RoomTypes) || W.Ships[sid].CannonId < SiegeCannon)
+                    o.Add(NewOrder(here, OrderKind.RemodelShip, $"siege refit #{sid}", targetShipId: sid, desiredCabins: want, desiredCannonId: SiegeCannon));
+            }
+        }, NeedGold: () => 60_000);
+    private readonly HashSet<int> _refitTried = new();
+
     private bool Enterable(int t) => _planner.Share(t) > 0 || _planner.Contractable(t);
 
     /// <summary>

@@ -378,6 +378,12 @@ public sealed partial class HuameiRunner
                 r.InsertRange(b < 0 ? r.Count : b + 1, rest);
             }
         }
+        if (SiegeCannon > 0 && SqzSiege)
+        {
+            // Refit for sieges just before the Africa removal (where Africa runs late, its ports are all held outright by then).
+            int rm = r.FindIndex(x => x.Name.StartsWith("非洲：滅埃斯皮諾沙"));
+            if (rm >= 0) r.Insert(rm, SiegeRefit(12));
+        }
         if (!EaFirst && EnvInt("HM_MARY", 0) == 1) MaryBeforeGuns(r);
         // HM_MOVE="A>B;C>D": move the first step whose name starts with A to just after the first step starting with B, in order.
         if (Environment.GetEnvironmentVariable("HM_MOVE") is string mv && mv.Length > 0)
