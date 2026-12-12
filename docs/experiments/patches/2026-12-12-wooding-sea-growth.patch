@@ -1,0 +1,55 @@
+--- a/checks/core-wooding-normal-triangle/Program.cs
++++ b/checks/core-wooding-normal-triangle/Program.cs
+@@ -1659,6 +1659,52 @@
+     GATE("Ruins");SM("Real185");
+     Need(Have(185)&&s.PlayedEvents.Contains(169)&&Have(197),"real185");
+     Freight(47,false);GATE("Liquid47");SM("Liquid47");NextStatus("Malacca");
++    Need(w.WorldTick==36650&&Have(185)&&Have(197)&&gold.TreasuryGold==78008,"185 live");
++    foreach(int destSEA in new[]{80,81,83,48,49,82})Console.WriteLine($"RATING at{fleet.CurrentTownId} to{destSEA} out{Forecast(47,destSEA)} back{Forecast(destSEA,47)}");
++    void OneRumor(){
++        Do(new EnterFacility(4));
++        if(s.Pending.Screen==ScreenId.TavernMenu){
++            Do(new SelectTavernMenu(1));
++            if(s.Pending.Kind==PendingKind.YesNo)Yes();
++            for(int reply=0;reply<3&&s.Pending.Kind==PendingKind.YesNo;reply++)Answer(false);
++            Console.WriteLine("RUMOR "+string.Join("|",s.DialogLog.TakeLast(6).Select(a=>a.Text)));
++        }
++        if(s.Pending.Screen==ScreenId.TavernMenu)Do(new SelectTavernMenu(4));
++        GATE("rumor");SM("rumor");
++    }
++    OneRumor();
++    Do(new EnterFacility(5));Do(new SelectGuildMenu(1));
++    if(s.Pending.ItemIds?.Contains(80)==true){
++        Do(new SelectItemSlot(80));
++        Console.WriteLine($"GATE PRICE #80 {s.Pending.MsgId} {s.Pending.Text} hold{Have(80)}");
++        if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==1274)Yes();
++    }
++    if(s.Pending.ItemIds?.Any()==true)Do(new CancelItemSelect());
++    if(s.Pending.Screen==ScreenId.GuildMenu)Do(new SelectGuildMenu(5));
++    SM("sell80");GATE("postGuild");
++    var planSEA=Forecast(47,80);
++    Need(gold.TreasuryGold>=60000&&Share(47)>0,"Profitable Aceh");
++    if(Forecast(47,81).gross<=planSEA.gross+5000&&Forecast(47,83).gross<=planSEA.gross+10000){
++        Freight(80,true);SM("departAceh");
++        Hop(80,"阿鎮",new[]{(31224,9720),(30856,9352),(30792,9400)},maneuver:true,radius:6);
++        SM("Aceh");GATE("Aceh");CompareSEA("Aceh");
++        Need(fleet.CurrentTownId==80&&Have(197)&&Have(185)&&s.Pending.Screen==ScreenId.TownSceneView,"Aceh actual");
++        TakeOpen(80,450,35000);SM("Own80");GATE("Own80");
++        foreach(int routeSEA in new[]{47,48,49,50,51,81,82,83})Console.WriteLine($"RATING at{fleet.CurrentTownId} to{routeSEA} out{Forecast(80,routeSEA)} back{Forecast(routeSEA,80)}");
++        Freight(80,false);SM("soldAceh");CompareSEA("after80");
++    Need(Share(80)==80&&gold.TreasuryGold==47584&&Have(197)&&Have(185),"Aceh");
++    Hop(81,"吉阿丁",new[]{(30856,9352),(31224,9720),(31340,9757),(31400,9816),(31448,9832),(31480,9864),(31576,9864),(31608,9848),(31944,9736),(31944,8840)},maneuver:true,radius:5);
++    SM("Gia");GATE("Gia");CompareSEA("Gia");
++    Need(fleet.CurrentTownId==81&&Have(197)&&Have(185)&&s.Pending.Screen==ScreenId.TownSceneView,"Gia actual");
++    TakeOpen(81,320,35000);SM("Own81");GATE("Own81");
++    void ListSEA(int srcSEA){
++        foreach(int routeSEA in new[]{47,48,49,50,51,52,53,54,55,56,80,81,82,83,84,85,93}){
++            if(routeSEA==srcSEA)continue;
++            Console.WriteLine($"RATING at{srcSEA} to{routeSEA} out{Forecast(srcSEA,routeSEA)} back{Forecast(routeSEA,srcSEA)}");
++        }
++    }
++    ListSEA(81);NextStatus("Next Capital");
++    }
+ 
+ }
+ }
