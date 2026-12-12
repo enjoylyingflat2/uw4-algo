@@ -152,7 +152,7 @@ public sealed partial class HuameiRunner
     private int _evSeen;
     private int _truceSent;
     private bool _waitHere, _itemProbeDone;
-    private int _goodsProbeNext;
+    private int _goodsProbeNext, _proxyProbeNext;
     private long _lastTruceDay = -99;
     private static readonly bool TruceLate = EnvInt("HM_TRUCE_LATE", 0) == 1;
     private int _goodwillSent;
@@ -295,6 +295,16 @@ public sealed partial class HuameiRunner
                     int nt = Enumerable.Range(0, Uw4Constants.TOWN_COUNT).Where(t => TownQueries.IsActive(W, t)).OrderBy(t => PassMap.PixelDistance(W.TownStatics[t].MapX, W.TownStatics[t].MapY, it.PosX, it.PosY)).First();
                     Note($"[ITEM] #{id} pos ({it.PosX},{it.PosY}) nearest {_bs.TownName(nt)} {PassMap.PixelDistance(W.TownStatics[nt].MapX, W.TownStatics[nt].MapY, it.PosX, it.PosY):F0}px");
                 }
+            }
+            if (EnvInt("HM_PROXYPROBE", 0) == 1 && _bs.ElapsedDays >= _proxyProbeNext)
+            {
+                _proxyProbeNext = (int)_bs.ElapsedDays + 100;
+                var mates = Enumerable.Range(0, W.Persons.Length).Where(p => p != (int)W.ProtagonistId && W.Persons[p].ForceId == PF).ToList();
+                if (_proxyProbeNext <= 100)
+                    for (int i = 0; i < W.Items.Length; i++)
+                        if (W.Items[i].EquipEffectType == 5)
+                            Note($"[PROXY] item #{i} +{W.Items[i].BonusValue} home {(W.Items[i].HomeTownId < W.Towns.Length ? _bs.TownName(W.Items[i].HomeTownId) : W.Items[i].HomeTownId.ToString())}");
+                Note($"[PROXY] d{_bs.ElapsedDays} capital {W.Forces[PF].CapitalTownId} canForm {R.Proxy.CanForm(town)} cands {string.Join(",", R.Proxy.CandidateCommanders())} mates {string.Join(",", mates.Select(p => $"{p}:{R.Proxy.Leadership(p)}"))}");
             }
             if (Environment.GetEnvironmentVariable("HM_GOODSPROBE") is string gp && _bs.ElapsedDays >= _goodsProbeNext)
             {
