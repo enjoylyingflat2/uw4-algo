@@ -588,8 +588,10 @@ public sealed partial class PortManager
     /// <summary>改造甲板畫面：照目標配置點艙位、裝甲、大砲，最後確定。</summary>
     private bool RefitSession(RemodelSession rs)
     {
-        if (!_refitPlans.TryGetValue(_refitShip, out RefitPlan? plan) || rs.ShipId != _refitShip)
+        if (_refitRejected || !_refitPlans.TryGetValue(_refitShip, out RefitPlan? plan) || rs.ShipId != _refitShip)
         {
+            // duet: a refused price quote cancels this remodel instead of re-confirming forever.
+            if (_refitRejected) { _refitRejected = false; _refitQueue.Clear(); if (_refitShip >= 0) _refitDay[_refitShip] = _bs.ElapsedDays; }
             if (_refitQueue.Count > 0 && _refitQueue[0] == _refitShip) _refitQueue.RemoveAt(0);
             return _ui.Do(new CancelRemodel());
         }
@@ -665,6 +667,8 @@ public sealed partial class PortManager
         return _ui.Do(new ConfirmRemodel(), "確定改造");
     }
 
+    private bool _refitRejected;
+
     private long SpendableRefitGold => Math.Max(0, (long)_bs.Gold - _refitKeepGold);
 
     private long RefitPrice(int town, Ship ship, RemodelPlan plan)
@@ -682,6 +686,7 @@ public sealed partial class PortManager
         if (_refitShip < 0 || a.MsgId != 1467) return null;
         if (ParseNumber(a.Text) is long cost && cost <= SpendableRefitGold) return true;
         if (_log.Count < 20000) _log.Add($"[改造預算] 拒絕報價；現金 {_bs.Gold:N0}、保留 {_refitKeepGold:N0}");
+        _refitRejected = true;
         return false;
     }
 }

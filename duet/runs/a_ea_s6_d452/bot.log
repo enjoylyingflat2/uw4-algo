@@ -1,0 +1,188 @@
+[ROUTE] start 杭州 gold 40,000; 20 steps
+[EV] d0 E35 at 杭州
+[ROUTE] d0 now: 跑商存錢到 80,000 (gold 40,000)
+[PORT] d0 杭州(54) gold=40,000 sail=0 fat=0 step=跑商存錢到 80,000 eaInf=175 war17=True ships=2 dip=236
+[PROBE] ship #0 type=28 rooms=[0,0,24,1,2,2,2,3,4,10,10,7,12,13,5,6,9,10,24,12,14,15,9,9,21,24,24,24,24,24,24] eq=0 sails=[3,1,0] dur=50/50 sail=57 req=15
+[PROBE] ship #8 type=28 rooms=[0,0,24,1,2,2,2,3,4,10,10,7,12,13,5,6,9,10,24,12,14,15,9,9,21,24,24,24,24,24,24] eq=0 sails=[3,1,0] dur=50/50 sail=57 req=15
+[PROBE] town 54 杭州 share=20 contractable=False fee=1900 shares=[3:20,26:0,26:0] days=1.0
+[PROBE] town 55 泉州 share=30 contractable=False fee=1325 shares=[3:30,26:0,26:0] days=10.2
+[PROBE] town 56 澳門 share=0 contractable=True fee=1550 shares=[26:0,26:0,26:0] days=18.8
+[PROBE] town 59 大阪 share=0 contractable=True fee=1200 shares=[17:40,26:0,26:0] days=20.8
+[PROBE] town 58 長崎 share=0 contractable=True fee=1125 shares=[17:45,26:0,26:0] days=11.0
+[PROBE] town 60 那霸 share=0 contractable=True fee=687 shares=[26:0,26:0,26:0] days=10.2
+[PROBE] town 85 沂州 share=0 contractable=True fee=550 shares=[26:5,26:0,26:0] days=8.7
+[PROBE] town 57 京城 share=0 contractable=True fee=1300 shares=[26:0,26:0,26:0] days=10.0
+[PROBE] town 89 淡水 share=10 contractable=False fee=100 shares=[3:10,26:0,26:0] days=11.4
+[PROBE] town 47 麻六甲 share=0 contractable=True fee=1450 shares=[15:70,26:0,26:0] days=53.9
+[PROBE] town 49 馬尼拉 share=0 contractable=True fee=125 shares=[26:0,26:0,26:0] days=24.5
+[PROBE] town 50 雅加達 share=0 contractable=True fee=1600 shares=[16:70,26:0,26:0] days=54.5
+[PROBE] town 81 吉阿丁 share=0 contractable=True fee=175 shares=[15:10,26:0,26:0] days=35.3
+[PROBE] town 84 泗水 share=0 contractable=True fee=225 shares=[16:30,26:0,26:0] days=65.2
+[TRUCE] d0 letters to #8 at 杭州; inf 175 vs 428; posture 26 vs 26; friend 0; eloq 0; actor 172 eloq 58; hero 3 eloq 133
+[PROBE] ship #0 type=28 rooms=[0,0,24,1,2,2,2,3,4,10,10,7,12,13,5,6,9,10,24,12,14,15,9,9,21,24,24,24,24,24,24] eq=0 sails=[3,1,0] dur=50/50 sail=57 req=15
+[PROBE] ship #8 type=28 rooms=[0,0,24,1,2,2,2,3,4,10,10,7,12,13,5,6,9,10,24,12,14,15,9,9,21,24,24,24,24,24,24] eq=0 sails=[3,1,0] dur=50/50 sail=57 req=15
+[PROBE] town 54 杭州 share=20 contractable=False fee=1900 shares=[3:20,26:0,26:0] days=1.0
+[PROBE] town 55 泉州 share=30 contractable=False fee=1325 shares=[3:30,26:0,26:0] days=10.2
+[PROBE] town 56 澳門 share=0 contractable=True fee=1550 shares=[26:0,26:0,26:0] days=18.8
+[PROBE] town 59 大阪 share=0 contractable=True fee=1200 shares=[17:40,26:0,26:0] days=20.8
+[PROBE] town 58 長崎 share=0 contractable=True fee=1125 shares=[17:45,26:0,26:0] days=11.0
+[PROBE] town 60 那霸 share=0 contractable=True fee=687 shares=[26:0,26:0,26:0] days=10.2
+[PROBE] town 85 沂州 share=0 contractable=True fee=550 shares=[26:5,26:0,26:0] days=8.7
+[PROBE] town 57 京城 share=0 contractable=True fee=1300 shares=[26:0,26:0,26:0] days=10.0
+[PROBE] town 89 淡水 share=10 contractable=False fee=100 shares=[3:10,26:0,26:0] days=11.4
+[PROBE] town 47 麻六甲 share=0 contractable=True fee=1450 shares=[15:70,26:0,26:0] days=53.9
+[PROBE] town 49 馬尼拉 share=0 contractable=True fee=125 shares=[26:0,26:0,26:0] days=24.5
+[PROBE] town 50 雅加達 share=0 contractable=True fee=1600 shares=[16:70,26:0,26:0] days=54.5
+[PROBE] town 81 吉阿丁 share=0 contractable=True fee=175 shares=[15:10,26:0,26:0] days=35.3
+[PROBE] town 84 泗水 share=0 contractable=True fee=225 shares=[16:30,26:0,26:0] days=65.2
+[改造] d11 #0 type=28 size=1 ok=True sat=True cannon=1/- guns=0 rooms=aaybcccdekkkmnfgjkymopjjkyyyyyy want=aaybcccdekkkmnfgjkymopjjkyyyyyy dg=-1,200 cargo refit #0
+[改造] d14 #8 type=28 size=1 ok=True sat=True cannon=1/- guns=0 rooms=aaybcccdekkkmnfgjkymopjjkyyyyyy want=aaybcccdekkkmnfgjkymopjjkyyyyyy dg=-1,200 cargo refit #8
+[PORT] d21 沂州(85) gold=29,000 sail=81 fat=1 step=跑商存錢到 80,000 eaInf=175 war17=False ships=2 dip=3
+[PORT] d27 京城(57) gold=28,408 sail=82 fat=0 step=跑商存錢到 80,000 eaInf=176 war17=False ships=2 dip=3
+[GOODWILL] d27 letters to #3 at 京城; friend 22
+[導航] 第 31 天 (34050,6012) 2 天位移 < 12 像素（往 to 那霸；同目的地脫困第 1 次）→ 往開闊海面拉出：航向 160（前方開闊 100 %）走 0.5 天後重算進港航線
+[導航] 到了 那霸 附近反覆回繞仍未被問靠港，改目的地為最近其他港
+[導航] 長崎 的入口 (34376,6280) 離靠港判定中心 25（半徑 32，太邊緣：船停在入口前就不會被問停靠）→ 終點改用 (34392,6280)
+[PORT] d45 那霸(60) gold=24,070 sail=74 fat=7 step=跑商存錢到 80,000 eaInf=179 war17=False ships=2 dip=3
+[導航] 第 47 天 (34192,7040) 2 天位移 < 12 像素（往 to 杭州；同目的地脫困第 1 次）→ 往開闊海面拉出：航向 192（前方開闊 100 %）走 0.5 天後重算進港航線
+[PORT] d57 杭州(54) gold=22,317 sail=77 fat=3 step=跑商存錢到 80,000 eaInf=180 war17=False ships=2 dip=3
+[EV] d58 E144 at 杭州
+[PORT] d63 那霸(60) gold=13,215 sail=83 fat=2 step=跑商存錢到 80,000 eaInf=180 war17=False ships=2 dip=3
+[PORT] d75 杭州(54) gold=46,411 sail=77 fat=7 step=跑商存錢到 80,000 eaInf=180 war17=False ships=2 dip=3
+[PORT] d80 那霸(60) gold=38,747 sail=84 fat=4 step=跑商存錢到 80,000 eaInf=180 war17=False ships=2 dip=3
+[PORT] d87 泉州(55) gold=69,921 sail=82 fat=3 step=跑商存錢到 80,000 eaInf=180 war17=False ships=2 dip=3
+[PORT] d93 那霸(60) gold=64,441 sail=82 fat=0 step=跑商存錢到 80,000 eaInf=180 war17=False ships=2 dip=3
+[導航] 第 105 天 (34194,7049) 2 天位移 < 12 像素（往 to 杭州；同目的地脫困第 1 次）→ 往開闊海面拉出：航向 224（前方開闊 100 %）走 2 天後重算進港航線（排除無效航向 192）
+[PORT] d115 杭州(54) gold=52,190 sail=77 fat=4 step=跑商存錢到 80,000 eaInf=180 war17=False ships=4 dip=3
+[PORT] d122 沂州(85) gold=31,392 sail=81 fat=0 step=跑商存錢到 80,000 eaInf=180 war17=False ships=4 dip=3
+[ROUTE] d123 done: 跑商存錢到 80,000 (gold 89,974)
+[ROUTE] d123 now: E141 南洋廣場 (gold 89,974)
+[PORT] d130 泉州(55) gold=89,974 sail=80 fat=1 step=E141 南洋廣場 eaInf=180 war17=False ships=4 dip=3
+[EV] d139 E36 at 馬尼拉
+[PORT] d139 馬尼拉(49) gold=90,788 sail=80 fat=1 step=E141 南洋廣場 eaInf=180 war17=False ships=4 dip=3
+[失敗] 第 2365 步 逃生路徑全被拒（Action/TownSceneView）：TownSceneView 不接受 AdvanceDialog
+[EV] d139 E110 at 馬尼拉
+[失敗] 第 2422 步 逃生路徑全被拒（Action/TownSceneView）：TownSceneView 不接受 AdvanceDialog
+[EV] d139 E141 at 馬尼拉
+[ROUTE] d139 done: E141 南洋廣場 (gold 90,788)
+[ROUTE] d139 now: 卡利亥特公會買遺跡地圖 #171 (gold 90,788)
+[HOP] d139 馬尼拉 → 汶萊 (then 33d to 卡利亥特; direct 44d)
+[PORT] d147 汶萊(48) gold=90,682 sail=79 fat=3 step=卡利亥特公會買遺跡地圖 #171 eaInf=180 war17=False ships=4 dip=3
+[HOP] d147 汶萊 → 阿鎮 (then 18d to 卡利亥特; direct 30d)
+[PORT] d162 阿鎮(80) gold=90,572 sail=73 fat=9 step=卡利亥特公會買遺跡地圖 #171 eaInf=180 war17=False ships=4 dip=3
+[HOP] d162 阿鎮 → 馬斯利巴丹 (then 15d to 卡利亥特; direct 25d)
+[導航] 第 2797 步 (30421,9185) 往航點 (29160,8136) 80 tick 沒接近，脫困重算（第 1 次；避開格 9）
+[導航] 第 170 天 (30421,9185) 2 天位移 < 12 像素（往 卡利亥特公會買遺跡地圖 #171；同目的地脫困第 2 次）→ 往開闊海面拉出：航向 208（前方開闊 100 %）走 0.5 天後重算進港航線
+[避敵] 第 182 天 (29232,8465) 敵對艦隊在 348 像素外（戰力比 29.2），航向 4→16
+[避敵] 第 183 天 (29269,8277) 敵對艦隊在 253 像素外（戰力比 29.2），航向 221→176
+[避敵] 第 184 天 (29180,8181) 敵對艦隊在 382 像素外（戰力比 29.2），航向 239→200
+[PORT] d184 馬斯利巴丹(79) gold=90,376 sail=66 fat=20 step=卡利亥特公會買遺跡地圖 #171 eaInf=180 war17=False ships=4 dip=3
+[PORT] d188 馬德拉斯(78) gold=90,086 sail=84 fat=16 step=卡利亥特公會買遺跡地圖 #171 eaInf=180 war17=False ships=4 dip=3
+[PORT] d196 卡利亥特(42) gold=90,040 sail=80 fat=16 step=卡利亥特公會買遺跡地圖 #171 eaInf=180 war17=False ships=4 dip=3
+[失敗] 第 3232 步 逃生路徑全被拒（Action/TownSceneView）：TownSceneView 不接受 AdvanceDialog
+[ROUTE] d197 done: 卡利亥特公會買遺跡地圖 #171 (gold 86,740)
+[ROUTE] d197 now: 大阪酒館認識櫻子 (gold 86,740)
+[HOP] d197 卡利亥特 → 錫蘭 (then 69d to 大阪; direct 74d)
+[PORT] d207 錫蘭(44) gold=86,632 sail=77 fat=12 step=大阪酒館認識櫻子 eaInf=180 war17=False ships=4 dip=3
+[HOP] d207 錫蘭 → 阿鎮 (then 78d to 大阪; direct 102d)
+[PORT] d228 阿鎮(80) gold=86,488 sail=67 fat=29 step=大阪酒館認識櫻子 eaInf=180 war17=False ships=4 dip=3
+[HOP] d228 阿鎮 → 巴鄰旁 (then 63d to 大阪; direct 73d)
+[導航] 巴鄰旁 的入口 (31608,10152) 離靠港判定中心 25（半徑 32，太邊緣：船停在入口前就不會被問停靠）→ 終點改用 (31608,10168)
+[PORT] d241 巴鄰旁(51) gold=86,206 sail=75 fat=30 step=大阪酒館認識櫻子 eaInf=180 war17=False ships=4 dip=3
+[HOP] d241 巴鄰旁 → 汶萊 (then 58d to 大阪; direct 68d)
+[PORT] d247 汶萊(48) gold=86,028 sail=82 fat=25 step=大阪酒館認識櫻子 eaInf=180 war17=False ships=4 dip=3
+[HOP] d247 汶萊 → 馬尼拉 (then 28d to 大阪; direct 40d)
+[PORT] d255 馬尼拉(49) gold=85,948 sail=80 fat=20 step=大阪酒館認識櫻子 eaInf=180 war17=False ships=4 dip=3
+[HOP] d255 馬尼拉 → 那霸 (then 10d to 大阪; direct 23d)
+[PORT] d265 那霸(60) gold=85,848 sail=78 fat=18 step=大阪酒館認識櫻子 eaInf=180 war17=False ships=4 dip=3
+[PORT] d273 大阪(59) gold=85,714 sail=80 fat=14 step=大阪酒館認識櫻子 eaInf=180 war17=False ships=4 dip=3
+[失敗] 第 4266 步 逃生路徑全被拒（Action/TownSceneView）：TownSceneView 不接受 AdvanceDialog
+[ROUTE] d273 done: 大阪酒館認識櫻子 (gold 85,699)
+[ROUTE] d273 now: E278 大阪酒館 (gold 85,699)
+[失敗] 第 4317 步 逃生路徑全被拒（Action/TownSceneView）：TownSceneView 不接受 AdvanceDialog
+[EV] d273 E278 at 大阪
+[ROUTE] d273 done: E278 大阪酒館 (gold 85,699)
+[ROUTE] d273 now: E279 澳門酒館 (gold 85,699)
+[HOP] d273 大阪 → 泉州 (then 6d to 澳門; direct 20d)
+[PORT] d292 泉州(55) gold=85,597 sail=70 fat=24 step=E279 澳門酒館 eaInf=180 war17=False ships=4 dip=3
+[PORT] d293 泉州(55) gold=85,353 sail=87 fat=19 step=E279 澳門酒館 eaInf=180 war17=False ships=4 dip=3
+[PORT] d300 澳門(56) gold=85,339 sail=81 fat=17 step=E279 澳門酒館 eaInf=180 war17=False ships=4 dip=3
+[失敗] 第 4666 步 逃生路徑全被拒（Action/TownSceneView）：TownSceneView 不接受 AdvanceDialog
+[EV] d301 E279 at 澳門
+[ROUTE] d301 done: E279 澳門酒館 (gold 84,339)
+[ROUTE] d301 now: E280 澳門碼頭 (gold 84,339)
+[失敗] 第 4711 步 逃生路徑全被拒（Action/TownSceneView）：TownSceneView 不接受 AdvanceDialog
+[EV] d301 E280 at 澳門
+[ROUTE] d301 done: E280 澳門碼頭 (gold 84,339)
+[ROUTE] d301 now: E281 澳門總督府 (gold 84,339)
+[失敗] 第 4753 步 逃生路徑全被拒（Action/TownSceneView）：TownSceneView 不接受 AdvanceDialog
+[EV] d301 E281 at 澳門
+[ROUTE] d301 done: E281 澳門總督府 (gold 84,339)
+[ROUTE] d301 now: E282 大阪酒館 (gold 84,339)
+[HOP] d301 澳門 → 那霸 (then 12d to 大阪; direct 26d)
+[PORT] d311 那霸(60) gold=84,243 sail=78 fat=16 step=E282 大阪酒館 eaInf=180 war17=False ships=4 dip=3
+[PORT] d318 大阪(59) gold=84,121 sail=80 fat=13 step=E282 大阪酒館 eaInf=180 war17=False ships=4 dip=3
+[失敗] 第 4968 步 逃生路徑全被拒（Action/TownSceneView）：TownSceneView 不接受 AdvanceDialog
+[EV] d318 E282 at 大阪
+[ROUTE] d318 done: E282 大阪酒館 (gold 84,121)
+[ROUTE] d318 now: E277 大阪城門、遺跡 18、E96 (gold 84,121)
+[CHOICE] d318 依靠磁石 of [依靠磁石 | 依靠直覺]
+[失敗] 第 5015 步 逃生路徑全被拒（Action/TownSceneView）：TownSceneView 不接受 AdvanceDialog
+[EV] d318 E277 at 大阪
+[EV] d318 E96 at 大阪
+[ROUTE] d318 done: E277 大阪城門、遺跡 18、E96 (gold 84,121)
+[ROUTE] d318 now: 大阪改物資艙（去科爾夫） (gold 84,121)
+[改造] d321 #0 type=28 size=1 ok=True sat=True cannon=1/- guns=0 rooms=aaybcccdekjjmnfgjjymopjjjyyyyyy want=aaybcccdekjjmnfgjjymopjjjyyyyyy dg=-160 supply refit #0
+[改造] d323 #8 type=28 size=1 ok=True sat=True cannon=1/- guns=0 rooms=aaybcccdekjjmnfgjjymopjjjyyyyyy want=aaybcccdekjjmnfgjjymopjjjyyyyyy dg=0 supply refit #8
+[改造] d325 #9 type=28 size=1 ok=True sat=True cannon=1/- guns=0 rooms=aaybcccdekjjmnfgjjymopjjjyyyyyy want=aaybcccdekjjmnfgjjymopjjjyyyyyy dg=0 supply refit #9
+[改造] d327 #10 type=28 size=1 ok=True sat=True cannon=1/- guns=0 rooms=aaybcccdekjjmnfgjjymopjjjyyyyyy want=aaybcccdekjjmnfgjjymopjjjyyyyyy dg=0 supply refit #10
+[失敗] 第 5101 步 逃生路徑全被拒（Action/TownSceneView）：TownSceneView 不接受 AdvanceDialog
+[ROUTE] d327 done: 大阪改物資艙（去科爾夫） (gold 83,961)
+[ROUTE] d327 now: 北海道補給（去） (gold 83,961)
+[導航] 第 327 天 (35025,6174) 2 天位移 < 12 像素（往 北海道補給（去）；同目的地脫困第 0 次）→ 往開闊海面拉出：航向 192（前方開闊 29 %）走 0.5 天後重算進港航線
+[導航] 第 5252 步 (35002,6221) 往航點 (35016,6248) 80 tick 沒接近，脫困重算（第 2 次；避開格 18）
+[VILLAGE] d341 北海道(#18) fat=16 sail=192
+[EV] d341 E303 at 大阪
+[ROUTE] d341 done: 北海道補給（去） (gold 82,262)
+[ROUTE] d341 now: 科爾夫 E305 拿 #179 (gold 82,262)
+[VILLAGE] d364 科爾夫(#22) fat=40 sail=183
+[EV] d364 E305 at 大阪
+[ROUTE] d364 done: 科爾夫 E305 拿 #179 (gold 82,264)
+[ROUTE] d364 now: 北海道補給（回） (gold 82,264)
+[VILLAGE] d384 北海道(#18) fat=23 sail=186
+[ROUTE] d384 done: 北海道補給（回） (gold 82,268)
+[ROUTE] d384 now: 恢復貨艙 (gold 82,268)
+[PORT] d394 大阪(59) gold=82,268 sail=195 fat=4 step=恢復貨艙 eaInf=220 war17=False ships=4 dip=3
+[改造] d397 #0 type=28 size=1 ok=True sat=True cannon=1/- guns=0 rooms=aaybcccdekkkmnfgjkymopjjkyyyyyy want=aaybcccdekkkmnfgjkymopjjkyyyyyy dg=0 cargo restore #0
+[改造] d399 #8 type=28 size=1 ok=True sat=True cannon=1/- guns=0 rooms=aaybcccdekkkmnfgjkymopjjkyyyyyy want=aaybcccdekkkmnfgjkymopjjkyyyyyy dg=0 cargo restore #8
+[改造] d401 #9 type=28 size=1 ok=True sat=True cannon=1/- guns=0 rooms=aaybcccdekkkmnfgjkymopjjkyyyyyy want=aaybcccdekkkmnfgjkymopjjkyyyyyy dg=0 cargo restore #9
+[改造] d403 #10 type=28 size=1 ok=True sat=True cannon=1/- guns=0 rooms=aaybcccdekkkmnfgjkymopjjkyyyyyy want=aaybcccdekkkmnfgjkymopjjkyyyyyy dg=0 cargo restore #10
+[失敗] 第 5964 步 逃生路徑全被拒（Action/TownSceneView）：TownSceneView 不接受 AdvanceDialog
+[ROUTE] d403 done: 恢復貨艙 (gold 81,658)
+[ROUTE] d403 now: 跑商、投資到東亞第一 (gold 81,658)
+[INVEST] d403 大阪 gold 81,658 EA 220 vs #17 542; plan eco 0 mil 0 gain 0 war17=False
+[PORT] d410 那霸(60) gold=81,658 sail=81 fat=0 step=跑商、投資到東亞第一 eaInf=220 war17=False ships=4 dip=3
+[INVEST] d410 那霸 gold 81,658 EA 220 vs #17 547; plan eco 82 mil 0 gain 154 war17=False
+[失敗] 第 6056 步 逃生路徑全被拒（Action/TownSceneView）：TownSceneView 不接受 AdvanceDialog
+[PORT] d421 泉州(55) gold=17,986 sail=83 fat=0 step=跑商、投資到東亞第一 eaInf=371 war17=False ships=4 dip=3
+[PORT] d428 那霸(60) gold=69,815 sail=82 fat=3 step=跑商、投資到東亞第一 eaInf=416 war17=False ships=4 dip=3
+[INVEST] d428 那霸 gold 69,815 EA 416 vs #17 555; plan eco 0 mil 17 gain 41 war17=False
+[失敗] 第 6234 步 逃生路徑全被拒（Action/TownSceneView）：TownSceneView 不接受 AdvanceDialog
+[PORT] d439 杭州(54) gold=90,501 sail=79 fat=3 step=跑商、投資到東亞第一 eaInf=457 war17=False ships=4 dip=3
+[INVEST] d439 杭州 gold 90,501 EA 457 vs #17 555; plan eco 33 mil 0 gain 142 war17=False
+[失敗] 第 6423 步 逃生路徑全被拒（Action/TownSceneView）：TownSceneView 不接受 AdvanceDialog
+[ROUTE] d441 now: E108 杭州公會拿 #186 (gold 31,101)
+[失敗] 第 6445 步 逃生路徑全被拒（Action/TownSceneView）：TownSceneView 不接受 AdvanceDialog
+[EV] d441 E108 at 杭州
+[ROUTE] d441 done: E108 杭州公會拿 #186 (gold 31,101)
+[ROUTE] d441 now: E109 東亞碼頭合成竹地圖 #160 (gold 31,101)
+[失敗] 第 6464 步 逃生路徑全被拒（Action/TownSceneView）：TownSceneView 不接受 AdvanceDialog
+[EV] d441 E109 at 杭州
+[ROUTE] d441 done: E109 東亞碼頭合成竹地圖 #160 (gold 31,101)
+[ROUTE] d441 now: 海上探索東亞霸者之證 #153 (gold 31,101)
+[PORT] d445 泉州(55) gold=30,983 sail=84 fat=0 step=海上探索東亞霸者之證 #153 eaInf=598 war17=False ships=4 dip=3
+[SEARCH] d452 (32345,7762) #153 dist 28 radius 32
+[PROOF] d452 #153 (1/7)
+[ROUTE] d452 done: 海上探索東亞霸者之證 #153 (gold 30,933)
+[導航] 第 6881 步 (32325,7764) 往航點 (32328,7768) 80 tick 沒接近，脫困重算（第 3 次；避開格 27）
+[END] d455 max days 455 gold=31,169 ships=4 cargo=20

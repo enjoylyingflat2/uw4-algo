@@ -93,7 +93,17 @@ public sealed partial class HuameiRunner : IYesNoPolicy
             if (p.Kind == PendingKind.GameOver) { stop = $"GameOver day {_bs.ElapsedDays}"; break; }
             if (_inTitle)
             {
-                if (p.Screen == ScreenId.TownSceneView && W.Fleets.Length > 0 && _bs.CurrentTown != Uw4Constants.NO_TOWN) _inTitle = false;
+                if (p.Screen == ScreenId.TownSceneView && W.Fleets.Length > 0 && _bs.CurrentTown != Uw4Constants.NO_TOWN)
+                {
+                    _inTitle = false;
+                    if (_cfg.Stage == "quest") { stop = RunQuest(deadline); break; }
+                    if (_cfg.Stage == "route")
+                    {
+                        _route = BuildRoute();
+                        _nav.WantVillageDock = WantVillage;
+                        Note($"[ROUTE] start {_bs.TownName(_bs.CurrentTown)} gold {_bs.Gold:N0}; {_route.Count} steps");
+                    }
+                }
                 else { StepTitleOrOpening(p); continue; }
             }
             else if (p.Screen == ScreenId.TitleView) { stop = $"returned to title day {_bs.ElapsedDays}"; break; }
@@ -182,6 +192,7 @@ public sealed partial class HuameiRunner : IYesNoPolicy
                 if (p.Screen == ScreenId.VillageMenu)
                 {
                     _nav.OnVillageMenu();
+                    if (_cfg.Stage == "route" && RouteVillageMenu(p)) return;
                     if (_bs.PlayerFleet.Fatigue >= 60 && _ui.ChooseByText(p, "住宿")) return;
                     if (_ui.ChooseByText(p, "補給")) return;
                     if (_nav.MinHullRatio() < 0.9 && _ui.ChooseByText(p, "修理船")) return;
@@ -237,7 +248,7 @@ public sealed partial class HuameiRunner : IYesNoPolicy
     }
 
     /// <summary>Story questions: first option unless a route stage says otherwise (kept small on purpose).</summary>
-    private bool ChooseEventOption(PendingInput p) => _ui.ChooseFirst(p);
+    private bool ChooseEventOption(PendingInput p) => _cfg.Stage == "route" ? ChooseRouteOption(p) : _ui.ChooseFirst(p);
 
     public bool? Decide(YesNoAsk ask)
     {
@@ -245,6 +256,8 @@ public sealed partial class HuameiRunner : IYesNoPolicy
         // never start a siege or declare war unless a stage asks for it
         if (ask.BaseScreen == ScreenId.OceanSceneView && (ask.MsgId is >= 2028 and <= 2035 || ask.Has("攻打") || ask.Has("進攻") || ask.Has("砲擊城市")))
             return false;
+        if (ask.BaseScreen == ScreenId.OceanSceneView && (ask.MsgId is >= 70 and <= 76 || ask.Has("停靠")) && MatchTown(ask.Text) == null)
+            return _nav.ShouldDock(null, true);
         if (ask.BaseScreen == ScreenId.OceanSceneView && ask.Has("入港"))
         {
             if (_nav.Destination?.TownId is int dt && dt >= 0 && dt < W.TownStatics.Length && ask.Text.Contains(_bs.TownName(dt), StringComparison.Ordinal))
@@ -258,6 +271,7 @@ public sealed partial class HuameiRunner : IYesNoPolicy
 
     private void StepOcean()
     {
+        if (_cfg.Stage == "route") { StepRouteOcean(); return; }
         _ui.Do(_nav.NextAction(), "sail");
     }
 

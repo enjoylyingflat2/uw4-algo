@@ -18,6 +18,13 @@ public sealed partial class HuameiRunner
 
     private void PlanPort(int town, List<PortOrder> orders)
     {
+        if (_cfg.Stage == "route") { PlanRoutePort(town, orders); return; }
+        PlanEconPort(town, orders);
+    }
+
+    /// <summary>The econ stage's port plan: cargo junks, up to five ships, open East Asia markets, greedy trade leg.</summary>
+    private void PlanEconPort(int town, List<PortOrder> orders)
+    {
         _visits.Add($"d{_bs.ElapsedDays} {_bs.TownName(town)} gold={_bs.Gold} cap={_planner.CargoCapacity()} eaInf={Influence(5)}");
 
         if (_docks == 1) Probe();
@@ -52,7 +59,7 @@ public sealed partial class HuameiRunner
 
         // Open trade in every East Asia port once, so the market list (and buy quotas) grows.
         bool contracting = false;
-        if (EaTowns.Contains(town) && _planner.Contractable(town) && _bs.Gold >= 10_000)
+        if (EaTowns.Contains(town) && _planner.Contractable(town) && _bs.Gold >= 10_000 && !HoldContract(town))
         {
             contracting = true;
             orders.Add(NewOrder(town, OrderKind.ContractTown, $"open {_bs.TownName(town)}", maxBags: ContractBags, reserveGold: 8_000));
@@ -63,7 +70,7 @@ public sealed partial class HuameiRunner
         // While few markets are open, go open the nearest unopened active port (cheap detour, more quota).
         if (markets.Count < OpenTarget)
         {
-            int open = EaTowns.Where(t => t != town && TownQueries.IsActive(W, t) && _planner.Contractable(t))
+            int open = EaTowns.Where(t => t != town && TownQueries.IsActive(W, t) && _planner.Contractable(t) && !HoldContract(t))
                 .OrderBy(t => _planner.Days(town, t)).DefaultIfEmpty(-1).First();
             if (open >= 0) dest = open;
         }

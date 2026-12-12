@@ -971,6 +971,9 @@ public sealed partial class QuestPlayer : ITacticalGoal
     private bool FocusActive => (_bs.Gold >= 300000 || (ForcedFocusRegion != null && _bs.ShipCount >= 5 && _bs.Gold >= 150000)) && !NoFocus;
 
     private static readonly bool NoFocus = Environment.GetEnvironmentVariable("UW4BOT_NOFOCUS") == "1";
+    /// <summary>duet: go for every quest leaf as soon as gold covers supplies (HM_EAGER=1, HM_EAGER_GOLD).</summary>
+    private static readonly bool Eager = Environment.GetEnvironmentVariable("HM_EAGER") == "1";
+    private static readonly long EagerGold = long.TryParse(Environment.GetEnvironmentVariable("HM_EAGER_GOLD"), out long eg) ? eg : 20000;
 
     // ───────────────────────── ITacticalGoal：港內決定下一段 ─────────────────────────
 
@@ -1147,6 +1150,7 @@ public sealed partial class QuestPlayer : ITacticalGoal
     private bool Ready(Target t)
     {
         if (t.Days <= 8) return true;
+        if (Eager) return _bs.Gold >= EagerGold;
         if (EndgameRush) return _bs.Gold >= 10000;
         // Phase 3.7：霸者之證的情報位元已設＝最後一步，有補給錢就出發撿證。
         if (ProofSearchRegion(t.Leaf) >= 0) return _bs.Gold >= 20000;

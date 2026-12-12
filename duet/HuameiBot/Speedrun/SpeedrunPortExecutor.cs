@@ -268,7 +268,8 @@ public sealed class SpeedrunPortExecutor
         OrderKind.TradeSingleVisit or OrderKind.InvestEco => 1,
         OrderKind.RecruitSailors => 4,
         OrderKind.ContractTown or OrderKind.InvestMil => FacilityOpen(Town, 6) ? 6 : 7,
-        OrderKind.GuildBuyItem or OrderKind.SendDeclareWar or OrderKind.SendTruce => 5,
+        OrderKind.GuildBuyItem or OrderKind.SendDeclareWar or OrderKind.SendTruce or OrderKind.SendGoodwill => 5,
+        OrderKind.Drink => 4,
         OrderKind.RestAtInn => 8,
         OrderKind.EnterFacility => o.FacilityId,
         OrderKind.Depart => 3,
@@ -332,6 +333,9 @@ public sealed class SpeedrunPortExecutor
                 return false;
             case OrderKind.AppointCaptain:
                 return _facilityDone || HasOfficerCaptain(o.TargetShipId);
+            case OrderKind.Drink:
+            case OrderKind.SendGoodwill:
+                return _facilityDone || _guildBought;
             default:
                 return _entered;
         }
@@ -495,7 +499,12 @@ public sealed class SpeedrunPortExecutor
                         if (_ui.ChooseByText(p, "募集水手")) return true;
                     }
                 }
-                if (o.Kind == OrderKind.EnterFacility) _facilityDone = true;
+                if (o.Kind == OrderKind.Drink && _menuPicks == 0)
+                {
+                    _menuPicks++;
+                    if (_ui.ChooseByText(p, "喝一杯")) return true;
+                }
+                if (o.Kind is OrderKind.EnterFacility or OrderKind.Drink) _facilityDone = true;
                 return _ui.ChooseByText(p, "離開") || _ui.LeaveMenu(p);
 
             case ScreenId.GuildMenu:
@@ -504,7 +513,7 @@ public sealed class SpeedrunPortExecutor
                     _menuPicks++;
                     if (_ui.ChooseByText(p, "買", "購買") || _ui.Do(UiDriver.MenuAction(p.Screen, 0), "公會買物")) return true;
                 }
-                if (o.Kind is OrderKind.SendDeclareWar or OrderKind.SendTruce && !_guildBought && _menuPicks == 0)
+                if (o.Kind is OrderKind.SendDeclareWar or OrderKind.SendTruce or OrderKind.SendGoodwill && !_guildBought && _menuPicks == 0)
                 {
                     _menuPicks++;
                     if (_ui.ChooseByText(p, "發送交涉文書")) return true;
@@ -515,11 +524,12 @@ public sealed class SpeedrunPortExecutor
             case ScreenId.LetterMenu:
                 if (o.Kind == OrderKind.SendDeclareWar && !_guildBought && _ui.ChooseByText(p, "宣戰布告")) return true;
                 if (o.Kind == OrderKind.SendTruce && !_guildBought && _ui.ChooseByText(p, "停戰協定", "停戰")) return true;
+                if (o.Kind == OrderKind.SendGoodwill && !_guildBought && _ui.ChooseByText(p, "親善")) return true;
                 _guildBought = true;
                 return _ui.ChooseByText(p, "取消", "離開") || _ui.LeaveMenu(p);
 
             case ScreenId.SelectForceView:
-                if (o.Kind is OrderKind.SendDeclareWar or OrderKind.SendTruce && !_guildBought)
+                if (o.Kind is OrderKind.SendDeclareWar or OrderKind.SendTruce or OrderKind.SendGoodwill && !_guildBought)
                 {
                     int idx = -1;
                     if (p.Panel is SelectListPanel sl)
@@ -530,7 +540,7 @@ public sealed class SpeedrunPortExecutor
                     if (idx >= 0 && p.MenuOptions?.FirstOrDefault(m => m.Index == idx && m.Enabled) is MenuChoice mc)
                     {
                         _guildBought = true;
-                        string actTag = o.Kind == OrderKind.SendTruce ? "停戰協定" : "宣戰";
+                        string actTag = o.Kind == OrderKind.SendTruce ? "停戰協定" : o.Kind == OrderKind.SendGoodwill ? "親善" : "宣戰";
                         return _ui.Do(new ChooseMenuItem(mc.Index), $"公會{actTag}勢力 #{o.TargetItemId}");
                     }
                 }
@@ -644,7 +654,7 @@ public sealed class SpeedrunPortExecutor
         return hi < W.Forces[lo].DiplomaticStates.Length && W.Forces[lo].DiplomaticStates[hi] == 2;
     }
 
-    private int AvailableShareRoom(int town)
+    public int AvailableShareRoom(int town)
     {
         int occ = 0;
         foreach (TownForceShare s in W.Towns[town].ForceShares)
@@ -1060,6 +1070,9 @@ public sealed class SpeedrunPortExecutor
 
     // ───────────────────────── 甲板模板（真實 UI！） ─────────────────────────
 
+    /// <summary>Room type the protagonist should sit in (e.g. 6, the aide's cabin, so she writes the letters); -1 leaves her where she is.</summary>
+    public int HeroRoomType { get; set; } = -1;
+
     private void BuildDeckTarget(DeckTemplate mode)
     {
         _deckTarget.Clear();
@@ -1067,6 +1080,11 @@ public sealed class SpeedrunPortExecutor
         if (flagId == Uw4Constants.NO_SHIP || flagId >= W.Ships.Length) return;
         byte[] rooms = W.Ships[flagId].RoomTypes;
         var assigned = new HashSet<int> { (int)W.ProtagonistId };
+        if (HeroRoomType >= 0)
+        {
+            int hs = Array.IndexOf(rooms, (byte)HeroRoomType);
+            if (hs >= 0) _deckTarget[hs] = (int)W.ProtagonistId;
+        }
 
         // 依模板優先排位：測量室 (3，合格即進！) → 舵輪 (4) → 主計室 (20) → 廚房 (15) → 副官 (6) → 桅杆 (0)
         // 哈希姆 #35 開局雙衝策略：海經 < 3630（海 11 級）坐舵輪 (4)；商經 < 6750（商 15 級）坐主計室 (20)；
@@ -1087,7 +1105,7 @@ public sealed class SpeedrunPortExecutor
         {
             for (int slot = 0; slot < rooms.Length; slot++)
             {
-                if (rooms[slot] != rt) continue;
+                if (rooms[slot] != rt || _deckTarget.ContainsKey(slot)) continue;
                 var cands = R.Deck.RankCandidates(rt)
                     .Where(pid => !assigned.Contains(pid))
                     .ToList();
@@ -1199,7 +1217,9 @@ public sealed class SpeedrunPortExecutor
         if (a.Has("募集水手")) return _recruitRounds > 0;
         if (_current?.Kind == OrderKind.RestAtInn && (a.BaseScreen == ScreenId.InnMenu || a.Has("住宿") || a.Has("休息")))
             return true;
-        if (_current?.Kind is OrderKind.SendDeclareWar or OrderKind.SendTruce && (a.Has("宣戰") || a.Has("停戰") || a.Has("文書") || a.MsgId is >= 1730 and <= 1744))
+        if (_current?.Kind == OrderKind.Drink && a.MsgId == 64) return true;
+        if (_current?.Kind == OrderKind.Drink && a.MsgId == 991) return _current.TargetItemId >= 0;
+        if (_current?.Kind is OrderKind.SendDeclareWar or OrderKind.SendTruce or OrderKind.SendGoodwill && (a.Has("親善") || a.Has("宣戰") || a.Has("停戰") || a.Has("文書") || a.MsgId is >= 1730 and <= 1744))
             return true;
         if (a.BaseScreen == ScreenId.TradingView) return true;
         if (a.BaseScreen == ScreenId.DeckRemodelView) return true;

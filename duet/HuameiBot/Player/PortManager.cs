@@ -619,7 +619,7 @@ public sealed partial class PortManager : IYesNoPolicy
                 // 任務都做完卻還在城裡（例如出港檢查失敗、碼頭沒開）：重排一輪，碼頭沒開就只能靠酒館／旅館讓時間走（極少見）。
                 if (!FacilityOpen(Town, FacilityPier))
                 {
-                    _bs.Session.DismissAllDialogs();
+                    _bs.FlushDialogs();
                     if (_log.Count < 20000) _log.Add($"[港] {_bs.TownName(Town)} 沒有開碼頭，無法出港");
                 }
                 _pierBounces++;

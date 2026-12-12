@@ -22,6 +22,10 @@ public enum OrderKind
     Depart,
     /// <summary>Shipyard dock: give escort TargetShipId an officer captain (picked at the person list, see SpeedrunPortExecutor.PickCaptain).</summary>
     AppointCaptain,
+    /// <summary>duet: tavern "喝一杯" once, say yes to the barmaid's second cup (TalkMark 0→1; gift TargetItemId when ≥0).</summary>
+    Drink,
+    /// <summary>duet: guild letter of goodwill (親善) to force TargetItemId.</summary>
+    SendGoodwill,
 }
 
 public enum DeckTemplate

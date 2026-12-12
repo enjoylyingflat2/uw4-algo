@@ -209,7 +209,7 @@ public sealed class BasePlayer : IYesNoPolicy
             StopReason = $"{kind}（{ex.GetType().Name}）";
             return false;
         }
-        _bs.Session.DismissAllDialogs();
+        _bs.FlushDialogs();
 
         if (_ui.ConsecutiveFailures > 60)
         {
