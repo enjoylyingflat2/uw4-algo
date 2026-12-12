@@ -1,0 +1,34 @@
+--- a/checks/core-wooding-live-journey/Program.cs
++++ b/checks/core-wooding-live-journey/Program.cs
+@@ -236,7 +236,21 @@
+     if(s.Pending.Screen==ScreenId.TradeMenu)Do(new SelectTradeMenu(3));
+     Need(s.PlayedEvents.Contains(239)&&w.Persons[21].ForceId==w.PlayerForceId,"first Gia Dinh Charlie");
+     Do(new OpenDeck());Put(7,21);Do(new DeckOp(DeckOpKind.Leave));
+-    Log("First Gia Dinh: Charlie at survey desk");if(args.Contains("--early-charlie")){Console.WriteLine($"CHARLIE {w.FlagshipCabinPersonIds[7]} E239={s.PlayedEvents.Contains(239)} E154={s.PlayedEvents.Contains(154)} proof={Have(196)}");return;}freight?.Invoke(51,false);
++    Log("First Gia Dinh: Charlie at survey desk");if(args.Contains("--early-charlie")){Console.WriteLine($"CHARLIE {w.FlagshipCabinPersonIds[7]} E239={s.PlayedEvents.Contains(239)} E154={s.PlayedEvents.Contains(154)} proof={Have(196)}");
++    Need(w.FlagshipCabinPersonIds[7]==21&&!s.PlayedEvents.Contains(154),"actual Charlie assignment");
++    Hop(56,"澳門",new[]{(32120,8840),(32680,7544)},maneuver:true,maxTicks:3200);
++    Log("Charlie Macau arrival");
++    var mac=w.Towns[56];
++    Console.WriteLine($"MACAO state weather={w.WeatherType} stores={ships[0].RoomTypes.Count(k=>k==9)} free={100-mac.ForceShares.Sum(f=>(int)f.SharePercent)} own={EnemyShare(56,w.PlayerForceId)} screen={s.Pending.Screen} E154={s.PlayedEvents.Contains(154)} E93={s.PlayedEvents.Contains(93)}");
++    Need(fleet.CurrentTownId==56&&(fleet.NavigationFlags&8)==0&&!s.PlayedEvents.Contains(154),"public Macau");
++    if(s.Pending.Screen==ScreenId.EventChoiceMenu) {
++      var reply=s.Pending.MenuOptions?.SingleOrDefault(x=>x.Enabled&&x.Text.Contains("兩邊都不是"));
++      Need(reply!=null,"actual E93 koan"); Do(new ChooseMenuItem(reply!.Index));
++    }
++    if(s.Pending.Screen==ScreenId.PlazaMenu)Do(new LeaveFacility());
++    if(s.Pending.Screen==ScreenId.TownSceneView&&EnemyShare(56,w.PlayerForceId)==0&&mac.ForceShares.Sum(f=>(int)f.SharePercent)<100)Invest((mac.FacilityBitmask&64)!=0?6:7,new[]{(0,1)});
++    Log("Charlie Macau after contract");
++    Console.WriteLine($"MACAO own={EnemyShare(56,w.PlayerForceId)} E154={s.PlayedEvents.Contains(154)} E93={s.PlayedEvents.Contains(93)} map={Have(170)}");return;}freight?.Invoke(51,false);
+ }
+ bool defer=args.Contains("--defer-saeki");
+ if(!defer)
+@@ -8032,7 +8046,7 @@
+         bool turning=maneuver&&Math.Abs(Signed(heading-o.Heading))>=12;
+         if(maneuver&&o.HalfSail!=turning)Do(new ToggleHalfSail(turning));
+         int trim=turning?64:Math.Clamp(Signed(o.WindAngle-heading)/2,-40,40)/4*4;
+-        bool cayenneTrim=(id==31&&fleet.CurrentTownId==32&&args.Contains("--canary-safe-wind"))||(saekiActive&&id==49&&args.Contains("--manila-safe-wind"))||earlyHavanaVacancy||earlySanJuanWindow||id==63&&(neutralSaintJohnStage||(args.Contains("--cayenne-fast-trim")&&Have(193)&&(w.WorldTick>=110912||args.Contains("--cayenne-calendar")&&fleet.CurrentTownId==71&&gold.SeaAreaInfluence[6]>=1000)&&!s.PlayedEvents.Contains(97)));
++        bool cayenneTrim=(id==31&&fleet.CurrentTownId==32&&args.Contains("--canary-safe-wind"))||((saekiActive&&id==49||args.Contains("--early-charlie")&&id==56)&&args.Contains("--manila-safe-wind"))||earlyHavanaVacancy||earlySanJuanWindow||id==63&&(neutralSaintJohnStage||(args.Contains("--cayenne-fast-trim")&&Have(193)&&(w.WorldTick>=110912||args.Contains("--cayenne-calendar")&&fleet.CurrentTownId==71&&gold.SeaAreaInfluence[6]>=1000)&&!s.PlayedEvents.Contains(97)));
+         bool closeCapeTrim=watchCape&&!karibib&&args.Contains("--true198-cape-wind-trim")&&Have(198);
+         if(!turning&&(closeCapeTrim||cayenneTrim||(fiveIndiaActive&&id is 34 or 36 or 37 or 74 or 75 or 76&&args.Contains("--india-fresh-trim"))))
+         {

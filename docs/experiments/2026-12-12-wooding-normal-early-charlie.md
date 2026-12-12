@@ -12,3 +12,9 @@
 以[正常首證來源](2026-12-12-wooding-normal-first196.md) SHA-256 `66bce7f2f49385ec12925824c8b6fde064a85a30329e6243cd224daa1f7f3a36` 套[早招查理補丁](patches/2026-12-12-normal-early-charlie.patch)。沿正常首證旗標、`GOA=10 JAK=0 PAL=2`，移除 `--cash-rich --hangzhou-finance --continue-china`，加入 `--early-charlie`。本補丁只供此分支重播，未改富錢主程式。程式 SHA-256 `7d98849429f55e37d7111a035c5ec2a1cd560185caa05d4b8d9fd11246a5f6f0`；日誌 `960c90ac853dcf6adaca246c07e8698d73f50ccbcc955ff9a403e8609f253b59`。
 
 參照另一條手寫規則 Bot 的[s78 正常資金紀錄](https://github.com/enjoylyingflat2/uw4-ppo/tree/78c5fb44136b9c68fce653f39a787b04048072df/docs/claude_line/record_runs/normal_s78_3634)：錢主要在印度洋前段三角交易累積，麻六甲勢力很低也可先去嘉定；早招查理不取代後續勢力門檻。原 Bot 在 E114 開始時停下，[Core 稽核補完了 58 次普通對話](https://github.com/enjoylyingflat2/uw4-game/blob/15cee38c58797579e83c620f93fbe5ec2d3c93c9/docs/reviews/core-audit/seed78-ending-gate.md)，同為 3,634 天且有清除紀錄。那不是本線通關。
+
+## 同局第 165.56 天取得澳門合約
+
+查理 t7507 就位後，不回麻六甲。在嘉定補給 442 金，走 (32120,8840) 往澳門。t7899（164.56 天）靠港，現金 127,278，水糧 510/507，疲勞 23。E93 的選項實得 #170；耗 1,475 金簽 1%，t7947（165.56 天）餘 125,803，東亞勢力 3；E154 仍假。尚未跑東亞交易、改裝或拿第二證。
+
+在上一補丁上加套[澳門接段](patches/2026-12-12-early-charlie-macau.patch)，沿用 `--early-charlie`，不加新旗標。程式 SHA-256 `9509d350380c05c1939d5403579bd7a01850609657c31b394abbf3ebcb29f1e0`，日誌 `d49575da2130e4ae82f21eb3fdaf951ddfa22a934e142e5efeffc1637fc8a6c4`；查理前綴與上一條路線相同。
