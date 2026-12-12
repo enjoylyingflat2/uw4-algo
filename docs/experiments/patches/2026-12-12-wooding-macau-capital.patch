@@ -1,0 +1,61 @@
+--- a/checks/core-wooding-normal-triangle/Program.cs
++++ b/checks/core-wooding-normal-triangle/Program.cs
+@@ -1045,6 +1045,58 @@
+     Console.WriteLine($"YI-END t{w.WorldTick} elapsed{w.WorldTick-22697} cash{gold.TreasuryGold} spent{ySpent} gross{yProfit} outbound{yTrip} return{yBack-yFinalDock} actualTrading{(long)gold.TreasuryGold-104911+ySpent} EA{gold.SeaAreaInfluence[5]} #188={Have(188)} #197={Have(197)} dip17={gold.DiplomaticStates[17]} dip23={gold.DiplomaticStates[23]}");
+     Need(Have(188)&&stockQty()==0&&gold.TreasuryGold>=50000&&gold.SeaAreaInfluence[5]>=1226,"landed in capital");
+     Milestones("Yizhou");NextStatus("YFINAL");
++if(args.Contains("--macau")){
++    Need(w.WorldTick==23448&&gold.TreasuryGold==95245&&gold.SeaAreaInfluence[5]==1280&&Have(188)&&stockQty()==0&&Share(56)==1,"boundary");
++    void Frame56(string k){
++        var c=w.Towns[56];
++        Console.WriteLine($"M56 {k} t{w.WorldTick} cash{gold.TreasuryGold} own{Share(56)} free{100-c.ForceShares.Sum(z=>(int)z.SharePercent)} econ{c.EconomyDev} arms{c.MilitaryDev} pool{c.EconomyInvestAccum} EA{gold.SeaAreaInfluence[5]} F17={w.Forces[17].SeaAreaInfluence[5]} talk52={w.Persons[52].TalkMark} dip17={gold.DiplomaticStates[17]} #188={Have(188)} #197={Have(197)}");
++    }
++    Frame56("start");
++    if(w.Persons[52].TalkMark==0){
++        Do(new EnterFacility(4));if(s.Pending.Screen==ScreenId.TavernMenu){
++            Do(new SelectTavernMenu(1));if(s.Pending.Kind==PendingKind.YesNo)Yes();
++            Console.WriteLine("CONTACT "+string.Join("|",s.DialogLog.TakeLast(6).Select(z=>z.Text)));
++            Do(new SelectTavernMenu(4));
++        }
++    }
++    Frame56("tavern");
++    long money56=gold.TreasuryGold;
++    Need(s.Pending.Screen==ScreenId.TownSceneView&&gold.DiplomaticStates[17]==0,"neutral");
++    Freight(56,true);long out56=stockBasis(), wallet56=gold.TreasuryGold;
++    Need(stockQty()==10&&wallet56>50000,"cargo first");
++    AutoHop(56,"澳門");Frame56("arrival");
++    long moored56=gold.TreasuryGold;
++    Freight(56,false);long sold56=gold.TreasuryGold-moored56;
++    Need(sold56>out56&&stockQty()==0,"profitable clearance");
++    Frame56("clear");
++    int spent56=0;
++    for(int j=0;j<2;j++){
++        int held56=Share(56),vac56=100-w.Towns[56].ForceShares.Sum(z=>(int)z.SharePercent);
++        if(vac56==0)break;
++        Do(new EnterFacility(1));Do(new SelectTradeMenu(1));
++        int quote56=s.Pending.Step;
++        Need(s.Pending.Kind==PendingKind.Amount&&quote56>0&&quote56<=1500,"measured stake");
++        int lot56=Math.Min(Math.Min(vac56,20),Math.Min(s.Pending.MaxAmount/quote56,(int)Math.Max(0,(long)gold.TreasuryGold-55500)/quote56));
++        int due56=lot56*quote56;
++        Console.WriteLine($"ENTRY56 t{w.WorldTick} step{quote56} qty{lot56} pay{due56} wallet{gold.TreasuryGold}");
++        Do(new CommercialInvest(due56));if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
++        Do(new SelectTradeMenu(3));spent56+=due56;
++        Need(gold.TreasuryGold>=55500&&Share(56)==held56+lot56,"stake and reserve");
++        Frame56("paid");
++    }
++    int eligible=cart.GetBuyQuota(56,2);
++    Console.WriteLine($"TEA56 q{eligible} paid{spent56} outwardGross{sold56-out56}");
++    Need(eligible>=8&&gold.SeaAreaInfluence[5]>=1380,"successful gate");
++    Freight(54,true);long out54b=stockBasis(),wallet54b=gold.TreasuryGold;
++    Need(stockQty()>=8&&wallet54b>=50000,"replenishment reserve");
++    Frame56("return");
++    AutoHop(54,"杭州");long moored54b=gold.TreasuryGold;
++    Freight(54,false);long sold54b=gold.TreasuryGold-moored54b;
++    Frame56("end");
++    Console.WriteLine($"END56 t{w.WorldTick} elapsed{w.WorldTick-23448} cash{gold.TreasuryGold} spent{spent56} gross{sold56-out56+sold54b-out54b} basis{out56}/{out54b} sales{sold56}/{sold54b} out{wallet56-moored56} back{wallet54b-moored54b} info{95245-money56} netTrade{gold.TreasuryGold-money56+spent56} EA{gold.SeaAreaInfluence[5]}");
++    Need(stockQty()==0&&Have(188)&&gold.TreasuryGold>=50000,"full cargo sold");
++    Milestones("macao");NextStatus("MFINAL");
++}
+ }
+ }
+ }
