@@ -67,7 +67,7 @@ dotnet test src/Uw4.Core.Tests/Uw4.Core.Tests.csproj -c Release
 
 ## 三、主要遊戲資料檔索引（`uw4-game/data/`）
 
-所有演算法都能合法讀取下列底層資料（見 `README.md` 紅線說明，僅禁止預看未來亂數）：
+所有演算法都能合法讀取下列底層資料（12/12 起紅線改為 TAS 等級，可預看亂數，見 `README.md`）：
 
 ### 經濟、商品與商路
 | 檔案 | 筆數／內容 | 用途 |
