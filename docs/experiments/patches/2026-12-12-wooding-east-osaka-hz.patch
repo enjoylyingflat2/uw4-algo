@@ -1,0 +1,123 @@
+--- a/checks/core-wooding-normal-triangle/Program.cs
++++ b/checks/core-wooding-normal-triangle/Program.cs
+@@ -9,7 +9,7 @@
+ 
+ var data=BotSession.GameData.Load(args[0]);
+ var s=GameSession.StartAtTitle(data.Texts,GameOptions.Original,new MemorySaveSlotStore(),new FileWorldSource(data.SavesDir),data.Library);
+-Do(new ChooseMenuItem(1));Do(new ChooseMenuItem(5));Do(new ChooseMenuItem(0));
++StartDo(new ChooseMenuItem(1));StartDo(new ChooseMenuItem(5));StartDo(new ChooseMenuItem(0));
+ var w=s.World;
+ var fleet=w.Fleets[w.PlayerFleetId];
+ var gold=w.Forces[w.PlayerForceId];
+@@ -251,6 +251,82 @@
+ Need(!s.PlayedEvents.Contains(154)&&ships.All(q=>q.CargoSlots.All(z=>z.CommodityId==106)),"closed");
+ Console.WriteLine($"LEG{leg} p{from}→{dest} {tick}→{w.WorldTick} spend{a-b} buy{b-c} costs{c-d} sale{e-d} net{e-a} end{e} EA{oa}->{gold.SeaAreaInfluence[5]}");Audit();
+ }
++Need(w.WorldTick==10849&&fleet.CurrentTownId==55&&gold.TreasuryGold==275832&&gold.SeaAreaInfluence[5]==271,"stock origin");
++void Stake(int p,int cap,bool mil) {
++ int beforeShare=Share(p),free=100-w.Towns[p].ForceShares.Sum(q=>(int)q.SharePercent);
++ int amt=Math.Min(cap,free);
++ if (amt==0)return;
++ int ea=gold.SeaAreaInfluence[5];long cash=gold.TreasuryGold;
++ if(mil){Do(new EnterFacility(s.Screen.TownInfo!.FacilityOpen[7]?7:6)); Do(new ChooseMenuItem(1));}
++ else {Do(new EnterFacility(1));Do(new SelectTradeMenu(1));}
++ int bill2=s.Pending.Step*amt;
++ Need(s.Pending.Kind==PendingKind.Amount&&bill2>0&&bill2<=s.Pending.MaxAmount&&gold.TreasuryGold>=100000+bill2,"buffer");
++ Do(new CommercialInvest(bill2));if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
++ if(s.Pending.Screen==ScreenId.PalaceMenu)Do(new ChooseMenuItem(7));
++ if(s.Pending.Screen==ScreenId.TradeMenu)Do(new SelectTradeMenu(3));
++ Console.WriteLine($"STAKE p{p} t{w.WorldTick} own{beforeShare}->{Share(p)} free{free} paid{bill2} treasury{cash}->{gold.TreasuryGold} EA{ea}->{gold.SeaAreaInfluence[5]}");
++}
++Stake(55,20,true);Audit();
++Freight(56,true);AutoHop(56,"澳門");Freight(56,false);
++Log("MACAU");Audit();
++for(int kk=0;kk<3;kk++)Stake(56,20,false);
++Log("Ready Macau");Audit();
++Need(!s.PlayedEvents.Contains(154)&&ships.All(q=>q.CargoSlots.All(z=>z.CommodityId==106)),"cargo gate");
++Console.WriteLine($"CLOSE t{w.WorldTick} cash{gold.TreasuryGold} EA{gold.SeaAreaInfluence[5]} #186={Have(186)} E154={s.PlayedEvents.Contains(154)}");
++Need(w.WorldTick==11335 && gold.TreasuryGold==174676 && Share(56)==61,"working capital");
++var spec=new Uw4.Core.Rules.SpecialtyRules(rc0);
++void NewPort(int p,int count){
++ var c=w.Towns[p];
++ int left=100-c.ForceShares.Where(z=>z.ForceId!=26).Sum(z=>(int)z.SharePercent);
++ Need(fleet.CurrentTownId==p && left>=count && Share(p)==0 && c.ForceShares.Any(z=>z.ForceId==26),"slot");
++ Do(new EnterFacility((c.FacilityBitmask&128)!=0?7:6));Do(new ChooseMenuItem(0));
++ int offer=s.Pending.Step*count;
++ Console.WriteLine($"OPEN t{w.WorldTick} p{p} step{s.Pending.Step} count{count} total{offer} left{left} EA{gold.SeaAreaInfluence[5]}");
++ Need(s.Pending.Kind==PendingKind.Amount && offer>0 && offer<=s.Pending.MaxAmount && gold.TreasuryGold>105000+offer,"paid reserve");
++ Do(new CommercialInvest(offer));if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
++ if(s.Pending.Screen==ScreenId.PalaceMenu)Do(new ChooseMenuItem(7));
++ Need(Share(p)==count,"share after");Log($"OWN {p} {Share(p)}% EA{gold.SeaAreaInfluence[5]}");
++}
++void CargoCheck(int p,int dest,int stake){
++ var c=w.Towns[p];int quota=0;int margin=0;
++ for(int i=0;i<5;i++){
++ if(!spec.IsSpecialtySlotOpen(p,i))continue;
++ int g=spec.GetSpecialtyGrade(p,i);if(g<1)continue;
++ int k=spec.GetSpecialtyCommodity(p,i,true);if(k>=106)continue;
++ var slot=c.SpecialtySlots[i];int full=w.TownStatics[p].SpecialtySlots[i].BaseSupply*(c.EconomyDev/50+100)/100;
++ int net=(int)price0.GetSellPrice(dest,k,g)-(int)price0.GetBuyPrice(p,k,g);
++ int avail=Math.Max(0,Math.Min((int)slot.Stock,full*stake/100-slot.MonthlyBought));
++ Console.WriteLine($"REQUOTE p{p} #{k} full{full} stock{slot.Stock} q{avail} marginTo{dest} {net}");
++ if(net>0&&(p!=60||k==11)){quota+=avail;margin+=avail*net;}
++ }
++ Need(quota>=10&&margin>=9000,"ten useful holds");
++}
++Freight(60,true);
++Hop(60,"那霸",new[]{(33448,7624),(34040,7384),(34136,7032),(34200,7048)},maneuver:true,radius:6);
++Log($"Naha arrive EA{gold.SeaAreaInfluence[5]}");
++CargoCheck(60,59,39);
++NewPort(60,19);
++Freight(60,false);
++Stake(60,20,true);
++Need(Share(60)==39,"Naha39");
++Freight(59,true);
++Hop(59,"大阪",new[]{(34136,7032),(34216,6810),(34720,6552),(34984,6278),(34984,6184),(35032,6168)},maneuver:true,radius:5);
++Log($"Osaka arrive EA{gold.SeaAreaInfluence[5]}");
++CargoCheck(59,54,14);
++NewPort(59,14);
++Freight(59,false);
++Need(!s.PlayedEvents.Contains(154) && ships.All(q=>q.CargoSlots.All(z=>z.CommodityId==106)),"unloaded no E154");
++Console.WriteLine($"PORTFOLIO CLOSE t{w.WorldTick} cash{gold.TreasuryGold} EA{gold.SeaAreaInfluence[5]} #186={Have(186)} E154={s.PlayedEvents.Contains(154)}");
++Need(fleet.CurrentTownId==59&&Share(59)==14&&gold.TreasuryGold>150000,"handoff");
++CargoCheck(59,54,Share(59));
++Freight(54,true);
++Need(ships.Sum(h=>h.CargoSlots.Count(x=>x.CommodityId<106))==10,"ten");
++Hop(54,"杭州",new[]{(34984,6184),(34984,6344),(34568,6728),(33760,6744),(33624,6552),(33480,6632)},maneuver:true,radius:6);
++Log($"Hangzhou arrive EA{gold.SeaAreaInfluence[5]}");
++Freight(54,false);
++Need(!s.PlayedEvents.Contains(154) && ships.All(q=>q.CargoSlots.All(z=>z.CommodityId==106)),"unloaded no E154");
++Console.WriteLine($"RETURN CLOSE t{w.WorldTick} cash{gold.TreasuryGold} EA{gold.SeaAreaInfluence[5]} #186={Have(186)} E154={s.PlayedEvents.Contains(154)} Osaka{Share(59)} Naha{Share(60)}");
++Audit();
+ return;
+ void AutoHop(int id,string name)
+ {
+@@ -288,15 +364,18 @@
+ {if(!condition)throw new InvalidOperationException($"{tag}: t{s.World.WorldTick}, {s.Pending.Screen}/{s.Pending.Kind}/{s.Pending.MsgId} {s.Pending.Text}");}
+ void Do(PlayerAction a)
+ {
+-    var result=s.Submit(a);Need(result.Accepted,$"{a} {result.Reason}");
++    var prev=gold.TreasuryGold;var prevInf=gold.SeaAreaInfluence[5];var result=s.Submit(a);Need(result.Accepted,$"{a} {result.Reason}");
+     for(int n=0;s.Pending.Kind==PendingKind.EventDialog;n++)
+         Need(n<300&&s.Submit(new AdvanceDialog()).Accepted,"advance dialogue");
++    if(w.WorldTick>11335){Need(gold.TreasuryGold>100000,"capital");if(gold.TreasuryGold!=prev||gold.SeaAreaInfluence[5]!=prevInf)Console.WriteLine($"LEDGER t{w.WorldTick} treasury{gold.TreasuryGold} delta{(long)gold.TreasuryGold-prev} EA{prevInf}->{gold.SeaAreaInfluence[5]}");}
+ }
+ void Answer(bool yes)
+ {
++    var prev=gold.TreasuryGold;var prevInf=gold.SeaAreaInfluence[5];
+     Need(s.Pending.Kind==PendingKind.YesNo&&s.AnswerYesNo(yes).Accepted,"answer");
+     for(int n=0;s.Pending.Kind==PendingKind.EventDialog;n++)
+         Need(n<300&&s.Submit(new AdvanceDialog()).Accepted,"advance dialogue");
++    if(w.WorldTick>11335){Need(gold.TreasuryGold>100000,"capital");if(gold.TreasuryGold!=prev||gold.SeaAreaInfluence[5]!=prevInf)Console.WriteLine($"LEDGER t{w.WorldTick} treasury{gold.TreasuryGold} delta{(long)gold.TreasuryGold-prev} EA{prevInf}->{gold.SeaAreaInfluence[5]}");}
+ }
+ void Yes()=>Answer(true);
+ void Log(string label)=>Console.WriteLine($"{label}: t{w.WorldTick}, {gold.TreasuryGold} gold, crew {ships.Sum(x=>x.SailorCount)}, water/food {ships.Sum(x=>x.Water)}/{ships.Sum(x=>x.Food)}, fatigue {fleet.Fatigue}");
+@@ -339,3 +418,8 @@
+ if(n%150==0)Console.WriteLine($"t{w.WorldTick} pos{o.FleetX},{o.FleetY} idx{idx} gold{gold.TreasuryGold}");
+         Do(new SailStep(1,Heading:heading));
+ }Need(false,"stuck");}
++void StartDo(PlayerAction a){
++    var result=s.Submit(a);Need(result.Accepted,$"{a} {result.Reason}");
++    for(int n=0;s.Pending.Kind==PendingKind.EventDialog;n++)
++        Need(n<300&&s.Submit(new AdvanceDialog()).Accepted,"advance dialogue");
++}
