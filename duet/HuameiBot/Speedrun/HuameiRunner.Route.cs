@@ -295,8 +295,24 @@ public sealed partial class HuameiRunner
             PlanEconLeg(town, orders);
             return;
         }
+        _seaStage = -1;
         if (s.SeaPoint?.Invoke() is (int X, int Y) pt)
         {
+            // Sail port to port to the port nearest the point first; a long open-sea leg runs out of water on the way.
+            int nt = Enumerable.Range(0, Uw4Constants.TOWN_COUNT).Where(t => TownQueries.IsActive(W, t) && !Hostile(t))
+                .OrderBy(t => PassMap.PixelDistance(W.TownStatics[t].MapX, W.TownStatics[t].MapY, pt.X, pt.Y)).First();
+            double dHere = PassMap.PixelDistance(W.TownStatics[town].MapX, W.TownStatics[town].MapY, pt.X, pt.Y);
+            double dNear = PassMap.PixelDistance(W.TownStatics[nt].MapX, W.TownStatics[nt].MapY, pt.X, pt.Y);
+            if (nt != town && dHere > dNear + 400)
+            {
+                int hop = Hop(town, nt);
+                _seaStage = hop;
+                Note($"[SEA] d{_bs.ElapsedDays} {s.Name}: first to {_bs.TownName(nt)} via {_bs.TownName(hop)} (point {dNear:F0} px from it)");
+                if (_planner.Share(town) > 0)
+                    orders.Add(NewOrder(town, OrderKind.TradeSingleVisit, $"trade -> {_bs.TownName(hop)}", destinationTownId: hop, reserveGold: 8_000));
+                orders.Add(NewOrder(town, OrderKind.Depart, s.Name, destinationTownId: hop, allowAutoSail: true));
+                return;
+            }
             orders.Add(NewOrder(town, OrderKind.Depart, s.Name, destX: pt.X, destY: pt.Y, allowAutoSail: false));
             return;
         }
@@ -369,16 +385,27 @@ public sealed partial class HuameiRunner
     }
 
     /// <summary>One trade leg in the current sea area (the econ stage's choice).</summary>
+    private int _seaStage = -1;
+
     private void PlanEconLeg(int town, List<PortOrder> orders)
     {
         bool contracting = false;
-        if (EaTowns.Contains(town) && _planner.Contractable(town) && _bs.Gold >= 10_000)
+        if ((EaTowns.Contains(town) || _planner.Share(town) <= 0) && _planner.Contractable(town) && _bs.Gold >= 10_000)
         {
             contracting = true;
             orders.Add(NewOrder(town, OrderKind.ContractTown, $"open {_bs.TownName(town)}", maxBags: ContractBags, reserveGold: 8_000));
         }
         var markets = EaTowns.Where(t => TownQueries.IsActive(W, t) && (_planner.Share(t) > 0 || t == town && contracting)).ToList();
-        int d = TradePort(town, markets) ?? (town == 54 ? 55 : 54);
+        // Away from East Asia, trade among our ports nearby: the old fallback sailed for Hangzhou across the Arctic.
+        if (!EaTowns.Contains(town))
+        {
+            var near = Enumerable.Range(0, Uw4Constants.TOWN_COUNT)
+                .Where(t => TownQueries.IsActive(W, t) && (_planner.Share(t) > 0 || t == town || _planner.Contractable(t)) && !Hostile(t) && (t == town || _planner.Days(town, t) <= 25)).ToList();
+            if (near.Count(t => t != town) > 0) markets = near;
+        }
+        int d = TradePort(town, markets) ?? (EaTowns.Contains(town) || markets.All(t => t == town) ? (town == 54 ? 55 : 54)
+            : markets.Where(t => t != town).OrderBy(t => _planner.Days(town, t)).First());
+        Note($"[ECON] d{_bs.ElapsedDays} {_bs.TownName(town)} trade leg -> {_bs.TownName(d)} ({markets.Count} markets)");
         orders.Add(NewOrder(town, OrderKind.TradeSingleVisit, $"trade -> {_bs.TownName(d)}", destinationTownId: d, reserveGold: 8_000));
         orders.Add(NewOrder(town, OrderKind.Depart, $"trade leg to {_bs.TownName(d)}", destinationTownId: d, allowAutoSail: true));
     }
@@ -405,7 +432,13 @@ public sealed partial class HuameiRunner
         // keep the navigator pointed at the current step's goal (a finished sea goal hands over to the next step's port)
         if (s != null)
         {
-            if (s.SeaPoint?.Invoke() is (int X, int Y) pt)
+            if (_seaStage >= 0)
+            {
+                if (_nav.Destination == null || _nav.Destination.TownId != _seaStage)
+                    if (!(_nav.Destination?.Why.StartsWith("緊急") ?? false) && !_nav.VillageDetourActive)
+                        _nav.SetDestination(SeaDestination.Town(W, _seaStage, s.Name));
+            }
+            else if (s.SeaPoint?.Invoke() is (int X, int Y) pt)
             {
                 if (_nav.Destination == null || _nav.Destination.TownId != null || _nav.Destination.X != pt.X || _nav.Destination.Y != pt.Y)
                     if (!(_nav.Destination?.Why.StartsWith("緊急") ?? false) && !_nav.VillageDetourActive)

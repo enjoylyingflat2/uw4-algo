@@ -208,12 +208,12 @@ public sealed partial class HuameiRunner
                 if (AfricaBook)
                 {
                     int sev = W.Items[111].HomeTownId;
-                    af.Add(new($"{_bs.TownName(sev)}公會買漢尼拔戰記 #111", () => OwnsItem(111), _ => sev,
+                    af.Add(new($"{_bs.TownName(sev)}公會買漢尼拔戰記 #111", () => OwnsItem(111) || (AfricaFirst && HouseGone(12)), _ => sev,
                         (here, o) => { if (here == sev) o.Add(NewOrder(here, OrderKind.GuildBuyItem, "buy Hannibal #111", targetItemId: 111, maxGold: 15_000, reserveGold: 2_000)); },
                         NeedGold: () => 15_000));
-                    af.Add(new("華梅裝上漢尼拔戰記", () => _port.Wears((int)W.ProtagonistId, 111), here => here,
+                    af.Add(new("華梅裝上漢尼拔戰記", () => _port.Wears((int)W.ProtagonistId, 111) || (AfricaFirst && HouseGone(12)), here => here,
                         (here, o) => { Note($"[BOOK] d{_bs.ElapsedDays} hero items {string.Join(",", W.Persons[(int)W.ProtagonistId].EquippedItems)} owner flags {W.Items[111].Flags} wearer {R.Deck.WearerOf(111)} slots {string.Join("|", Enumerable.Range(0, 5).Select(sl => string.Join(",", R.Deck.EquippableItems(sl, (int)W.ProtagonistId))))}"); o.Add(NewOrder(here, OrderKind.EquipItem, "equip Hannibal on Huamei", targetItemId: 111, facilityId: (int)W.ProtagonistId)); }));
-                    af.Add(new("旗艦改出參謀室", () => ShipIds().FirstOrDefault(-1) is int f0 && f0 >= 0 && W.Ships[f0].RoomTypes.Contains((byte)19),
+                    af.Add(new("旗艦改出參謀室", () => (AfricaFirst && HouseGone(12)) || ShipIds().FirstOrDefault(-1) is int f0 && f0 >= 0 && W.Ships[f0].RoomTypes.Contains((byte)19),
                         here => HasFacility(here, FYard) ? here : NearestYard(here),
                         (here, o) =>
                         {
@@ -226,16 +226,32 @@ public sealed partial class HuameiRunner
                             if (e >= 0) { want[e] = 19; o.Add(NewOrder(here, OrderKind.RemodelShip, "staff room 19", targetShipId: fl, desiredCabins: want)); }
                         }, NeedGold: () => 20_000));
                 }
+                // HM_AF_FIRST: E47 starts the war on the first Africa port, so remove the house right then (no book) instead of
+                // letting it run while we sail to Europe; then Sofala E49, and only then Europe for the delivery cargo.
+                // HM_AF_FIRST=2: squeeze as far as investment goes right when the war starts, then fetch the book and the cargo in
+                // Europe, then bad-mouth what is left.
+                if (AfricaSqueezeFirst) af.Insert(0, Squeeze("非洲：先擠光埃斯皮諾沙能擠的股", 12));
+                else if (AfricaFirst)
+                {
+                    var room = af.First(x => x.Name == "旗艦改出參謀室");
+                    af.Remove(room);
+                    af.Insert(0, room with { Done = () => ShipIds().FirstOrDefault(-1) is int f1 && f1 >= 0 && W.Ships[f1].RoomTypes.Contains((byte)19) });
+                    af.Insert(1, RemoveHouse("非洲：滅埃斯皮諾沙（擠股＋壞話）", 12));
+                    if (AfricaFull) af.Insert(2, new("索法拉 E49 拿石板下半部 #183", () => OwnsItem(183) || OwnsItem(157) || OwnsItem(150), _ => Sofala));
+                }
                 if (AfricaFull)
                 {
                     int sev = W.Items[111].HomeTownId;
                     af.Add(new("買聖喬治交件貨：甲冑 5、洋槍 5（塞維亞）、大砲 2（倫敦）", () => { if (Played(293)) return true; HoldForSaoJorge(); return HoldMissing() == 0; },
                         HoldTown, BrugesGuns, NeedGold: () => 40_000));
                 }
-                af.Add(AfricaBook ? RemoveHouse("非洲：滅埃斯皮諾沙（擠股＋壞話）", 12) : Squeeze("非洲：擠光埃斯皮諾沙的港", 12));
-                if (AfricaFull)
+                if (!AfricaFirst || AfricaSqueezeFirst) af.Add(AfricaBook ? RemoveHouse("非洲：滅埃斯皮諾沙（擠股＋壞話）", 12) : Squeeze("非洲：擠光埃斯皮諾沙的港", 12));
+                if (AfricaFull && (!AfricaFirst || AfricaSqueezeFirst))
                 {
                     af.Add(new("索法拉 E49 拿石板下半部 #183", () => OwnsItem(183) || OwnsItem(157) || OwnsItem(150), _ => Sofala));
+                }
+                if (AfricaFull)
+                {
                     af.Add(new("聖喬治公會交件 E290–E293", () => Played(293), _ => SaoJorge, Enter(SaoJorge, FGuild, FGuild, FGuild, FGuild),
                         Ready: () => Influence(2) >= 1000));
                     int mapTown = W.Items[165].HomeTownId;
@@ -265,6 +281,8 @@ public sealed partial class HuameiRunner
     private static readonly bool Africa = EnvInt("HM_AFRICA", 0) >= 1;
     private static readonly bool AfricaBook = EnvInt("HM_AFRICA", 0) >= 2;
     private static readonly bool AfricaFull = EnvInt("HM_AFRICA", 0) >= 3;
+    private static readonly bool AfricaFirst = EnvInt("HM_AF_FIRST", 0) >= 1;
+    private static readonly bool AfricaSqueezeFirst = EnvInt("HM_AF_FIRST", 0) == 2;
     private const int London = 0, SaoJorge = 29, Sofala = 34;
     private int Held(int cid) => _planner.HeldCargo().Count(c => c.Cid == cid);
     private void HoldForSaoJorge() { if (_port.HoldCargo.Count == 0 && !Played(293)) { _port.HoldCargo[93] = 5; _port.HoldCargo[90] = 5; _port.HoldCargo[91] = 2; } }

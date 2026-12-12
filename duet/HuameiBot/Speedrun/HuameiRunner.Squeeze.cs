@@ -38,7 +38,7 @@ public sealed partial class HuameiRunner
     private IEnumerable<int> HouseTowns(int force)
         => Enumerable.Range(0, Uw4Constants.TOWN_COUNT).Where(t => TownQueries.IsActive(W, t) && ShareOfForce(t, force) > 0);
 
-    private bool SqueezeDone(int force) => HouseGone(force) || (AtWar(force) && HouseTowns(force).All(t => Squeezable(t, force) <= 0));
+    private bool SqueezeDone(int force) => HouseGone(force) || (AtWar(force) && HouseTowns(force).All(t => Squeezable(t, force) <= 0 || !Enterable(t)));
 
     private RouteStep Squeeze(string name, int force) => new(name,
         () => SqueezeDone(force),
@@ -48,6 +48,7 @@ public sealed partial class HuameiRunner
             _sqzTried.Add(here);
             int cap = W.Forces[force].CapitalTownId;
             var left = HouseTowns(force).Where(t => Squeezable(t, force) > 0 && Enterable(t) && !_sqzTried.Contains(t)).ToList();
+            if (left.Count == 0) { _sqzTried.Clear(); _sqzTried.Add(here); left = HouseTowns(force).Where(t => Squeezable(t, force) > 0 && Enterable(t) && t != here).ToList(); }
             // The capital last: losing other ports first keeps it from moving.
             var pick = left.Where(t => t != cap).OrderBy(t => _planner.Days(here, t)).Concat(left.Where(t => t == cap)).ToList();
             if (pick.Count == 0) { Note($"[SQZ] d{_bs.ElapsedDays} #{force}: no port left; towns {string.Join(",", HouseTowns(force).Select(t => $"{_bs.TownName(t)}:{ShareOfForce(t, force)}"))}"); return -1; }
@@ -204,7 +205,7 @@ public sealed partial class HuameiRunner
     /// </summary>
     private int PlanOpenDays(int town, int ahead)
     {
-        int sch = R.Ability.GetRoleStat(2, 8, 0); if (sch < 150) sch = 160;
+        int sch = Math.Max(R.Ability.GetRoleStat(2, 8, 0), R.Ability.GetPersonStat((int)W.ProtagonistId, 8, 19, 0)); // the hero moves to the staff cabin on arrival
         var t = W.Towns[town];
         int n = 0;
         for (int k = ahead; k < ahead + 8; k++)
