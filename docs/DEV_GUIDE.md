@@ -60,6 +60,25 @@ cd "$algo"
 - 資料指紋不同時，先核對換行和多出來的檔案。**不要手改帶頭。**
 - 正式產帶和驗收都用乾淨目錄，不要把輸出寫進 `data/`。
 
+## 一之二、不能連 GitHub 的環境（離線開工包）
+
+如果雲端沙盒擋住對外連線（例如 `403 Calls to this URL are not allowed`），向主人要開工包 `UW4_START_dot.zip`（約 20 MB）。
+
+**包裡有什麼**：解開後兩個資料夾並排，都帶 `.git`：
+- `uw4-algo`：本倉庫 main；
+- `uw4-game`：本輪指定版本，只含必要的資料夾。
+
+**怎麼用**：
+1. 照第一節的指令，略過 `git init`、`git remote`、`git fetch`、`git sparse-checkout`、`git checkout` 這幾行，其餘照跑。
+2. 先在 `uw4-game` 確認 `git rev-parse HEAD` 是指定版本。
+
+編譯不需要下載任何 NuGet 套件，只要 .NET 10 SDK。主人已從解開的包實跑：編譯、自測、範例 6,651 筆重播全對，資料指紋相符。
+
+**沒有網路就不能推分支**：
+- 照常在本地分支 commit。
+- 回報時用 `git bundle create bot01.bundle origin/main..bot01/huamei-a`（換成自己的分支），把 bundle 交給主人，由主人推上。
+- 沒辦法產 bundle 的話，就打包整個 `uw4-algo` 資料夾。
+
 ## 二、程式入口（都在遊戲倉庫，直接呼叫，不用改）
 
 | 要做的事 | 入口 |
