@@ -155,8 +155,12 @@ public sealed partial class HuameiRunner
                 (here, o) => { if (nsDock(here) == here) o.Add(NewOrder(here, OrderKind.EnterFacility, "E256 NS dock", facilityId: FDock)); },
                 Ready: () => TalkMark(Mary) >= 2 && Influence(NsSea) >= 700),
             new("倫敦公會 E257 借萊姆的滴汁", () => Played(257) || Got174(), _ => London, Enter(London, FGuild), Ready: () => Played(256) && !Hostile(London)),
-            new("倫敦公會 E261（借出滿 30 天）", () => Played(261) || Got174(), _ => London, Enter(London, FGuild),
-                Ready: () => Played(257) && _bs.ElapsedDays >= EvDay(257) + 30 && !Hostile(London)),
+            // E257 without #21 only opens its search; E258 (London guild, holding #21) records the day E261 counts 30 days from.
+            new("海上探索萊姆的滴汁 #21", () => OwnsItem(21) || Played(258) || Got174(), _ => -1, SeaPoint: () => (W.Items[21].PosX, W.Items[21].PosY), SearchItem: 21,
+                Ready: () => Played(257)),
+            new("倫敦公會 E258 交萊姆的滴汁", () => Played(258) || Got174(), _ => London, Enter(London, FGuild), Ready: () => OwnsItem(21) && !Hostile(London)),
+            new("倫敦公會 E261（交藥滿 30 天）", () => Played(261) || Got174(), _ => London, Enter(London, FGuild),
+                Ready: () => Played(258) && _bs.ElapsedDays >= EvDay(258) + 30 && !Hostile(London)),
             new("倫敦城門 E255→E90 #174", Got174, _ => London, Enter(London, FGate), Ready: () => Played(261) && OwnsItem(162) && !Hostile(London)),
             Campaign("北海第一", NsSea, 700, London) with { Ready = () => !Got181() },
             new("倫敦碼頭 E124", () => Played(124) || Got181(), _ => London, Enter(London, FDock), Ready: () => HouseGone(Clifford) && IsFirst(NsSea)),
@@ -164,7 +168,8 @@ public sealed partial class HuameiRunner
             new("北海碼頭 E126 合成 #155", () => OwnsItem(155) || OwnsItem(148), nsDock,
                 (here, o) => { if (nsDock(here) == here) o.Add(NewOrder(here, OrderKind.EnterFacility, "E126 NS dock", facilityId: FDock)); },
                 Ready: () => OwnsItem(174) && OwnsItem(181)),
-            new("海上探索北海霸者之證 #148", () => OwnsItem(148), _ => -1, SeaPoint: () => (W.Items[148].PosX, W.Items[148].PosY), SearchItem: 148),
+            new("海上探索北海霸者之證 #148", () => OwnsItem(148), _ => -1, SeaPoint: () => (W.Items[148].PosX, W.Items[148].PosY), SearchItem: 148,
+                Ready: () => OwnsItem(155)),
         };
     }
 

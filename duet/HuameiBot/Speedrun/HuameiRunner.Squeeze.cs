@@ -60,7 +60,7 @@ public sealed partial class HuameiRunner
             if (enemy <= 0 || _sqzTried.Contains(here)) return;
             if (!AtWar(force))
             {
-                if (HasFacility(here, FGuild) && _bs.Gold >= 12_000)
+                if (HasFacility(here, FGuild) && (!RmPeace || here == DeclTown(force, here)) && _bs.Gold >= 12_000)
                 {
                     if (R.Crew.FindFlagshipRolePerson(1) != (int)W.ProtagonistId) { _port.HeroRoomType = 6; o.Add(NewOrder(here, OrderKind.ApplyDeck, "Huamei to the aide's cabin (letters)")); }
                     o.Add(NewOrder(here, OrderKind.SendDeclareWar, $"declare war on #{force}", targetItemId: force));
@@ -115,16 +115,17 @@ public sealed partial class HuameiRunner
             int cap = W.Forces[force].CapitalTownId;
             int region = TownQueries.RegionOf(W, cap);
             bool justSqueezed = _sqzSerial == _bs.ArrivalSerial;
+            if (!AtWar(force) && _declDay >= 0 && _bs.ElapsedDays - _declDay > 16) { _declDay = -1; _warWait = -1; }
             if (!AtWar(force) && RmPeace && _declDay < 0 && !HouseTowns(force).Any(t => _planner.Share(t) <= 0))
             {
                 // Footholds everywhere: declare where the most can be squeezed (its capital, down to the fleet floor).
-                var best = HouseTowns(force).Where(t => HasFacility(t, FGuild)).OrderByDescending(t => Squeezable(t, force)).FirstOrDefault(-1);
-                if (best < 0) best = W.Forces[force].CapitalTownId;
+                int best = DeclTown(force, here);
                 if (best != here || _declSerial != _bs.ArrivalSerial) return best;
             }
             if (!AtWar(force) && RmPeace && _declDay >= 0 && _bs.ElapsedDays - _declDay <= 16)
             {
-                // The declaration arrives in 8..12 days: wait between our footholds and squeeze where we are when it lands.
+                // The declaration arrives in 8..12 days: wait in the first port to squeeze (it no longer has a fleet floor there).
+                if (_warWait >= 0 && _warWait != here) { Note($"[RM] d{_bs.ElapsedDays} war letter in the post; go wait at {_bs.TownName(_warWait)}"); return _warWait; }
                 var hold = HouseTowns(force).Where(t => _planner.Share(t) > 0 && t != here).OrderBy(t => _planner.Days(here, t)).ToList();
                 if (hold.Count > 0) { Note($"[RM] d{_bs.ElapsedDays} war letter in the post; shuttle to {_bs.TownName(hold[0])}"); return hold[0]; }
             }
@@ -206,7 +207,7 @@ public sealed partial class HuameiRunner
                 }
             }
             if (!AtWar(force) && RmPeace && _declDay >= 0 && _bs.ElapsedDays - _declDay <= 16 && HouseTowns(force).Contains(here) && _planner.Share(here) > 0
-                && _declSerial == _bs.ArrivalSerial && HasFacility(here, FInn))
+                && (_declSerial == _bs.ArrivalSerial || here == _warWait) && HasFacility(here, FInn))
             {
                 _waitHere = true;
                 Note($"[RM] d{_bs.ElapsedDays} wait at {_bs.TownName(here)} for the war letter (sent d{_declDay})");
@@ -217,12 +218,13 @@ public sealed partial class HuameiRunner
             {
                 // With a peace foothold, declare in one of its ports and squeeze there on the same visit: at war its monthly
                 // investment pushes a small share of ours out again.
-                bool foothold = RmPeace && HouseTowns(force).Contains(here) && _planner.Share(here) > 0;
-                if (HasFacility(here, FGuild) && _bs.Gold >= 12_000 && _sqzSerial != _bs.ArrivalSerial && _declSerial != _bs.ArrivalSerial && (!RmPeace || foothold))
+                bool foothold = RmPeace && (HouseTowns(force).Contains(here) && _planner.Share(here) > 0 || HasFacility(here, FGuild) && !HouseTowns(force).Any(t => _planner.Share(t) <= 0));
+                if (HasFacility(here, FGuild) && (!RmPeace || here == DeclTown(force, here)) && _bs.Gold >= 12_000 && _sqzSerial != _bs.ArrivalSerial && _declSerial != _bs.ArrivalSerial && (!RmPeace || foothold))
                 {
                     // With a peace foothold the squeeze runs on the re-plan after the letter, in the same visit.
                     if (foothold) _declSerial = _bs.ArrivalSerial; else _sqzSerial = _bs.ArrivalSerial;
                     _declDay = (int)_bs.ElapsedDays;
+                    _warWait = RmPeace ? WarFirst(force) : -1;
                     if (R.Crew.FindFlagshipRolePerson(1) != (int)W.ProtagonistId) { _port.HeroRoomType = 6; o.Add(NewOrder(here, OrderKind.ApplyDeck, "Huamei to the aide's cabin (letters)")); }
                     o.Add(NewOrder(here, OrderKind.SendDeclareWar, $"declare war on #{force}", targetItemId: force));
                     Note($"[SQZ] d{_bs.ElapsedDays} declare war on #{force} at {_bs.TownName(here)}");
@@ -230,7 +232,7 @@ public sealed partial class HuameiRunner
                 return;
             }
             int enemy = ShareOfForce(here, force);
-            if (!peaceFirst && enemy > 0 && Squeezable(here, force) > 0 && _sqzSerial != _bs.ArrivalSerial)
+            if (!peaceFirst && enemy > 0 && Squeezable(here, force) > 0 && (_sqzSerial != _bs.ArrivalSerial || RmStay && _sqzDay < (int)_bs.ElapsedDays))
             {
                 if (_planner.Share(here) <= 0)
                 {
@@ -240,6 +242,7 @@ public sealed partial class HuameiRunner
                     return;
                 }
                 _sqzSerial = _bs.ArrivalSerial;
+                _sqzDay = (int)_bs.ElapsedDays;
                 var town = W.Towns[here];
                 int occ = town.ForceShares.Where(x => x.ForceId != Uw4Constants.NO_FORCE).Sum(x => (int)x.SharePercent);
                 int need = Math.Max(0, 100 - occ) + Squeezable(here, force);
@@ -249,13 +252,22 @@ public sealed partial class HuameiRunner
                 if (eco > 0) o.Add(NewOrder(here, OrderKind.InvestEco, $"海域投資 squeeze #{force}", maxBags: eco, reserveGold: SqzKeep));
                 if (mil > 0) o.Add(NewOrder(here, OrderKind.InvestMil, $"海域投資 squeeze #{force}", maxBags: mil, reserveGold: SqzKeep));
             }
+            if (RmStay && AtWar(force) && Squeezable(here, force) > 0 && _sqzDay == (int)_bs.ElapsedDays && o.Count == 0 && HasFacility(here, FInn)
+                && _bs.Gold >= SqzKeep + 20_000)
+            {
+                // Still squeezable after today's investment: stay in port (sailing at war meets its fleets) and invest again tomorrow.
+                _waitHere = true;
+                Note($"[SQZ] d{_bs.ElapsedDays} stay at {_bs.TownName(here)} to squeeze again (#{force} {ShareOfForce(here, force)}%)");
+                o.Add(NewOrder(here, OrderKind.RestAtInn, "wait to squeeze again"));
+                return;
+            }
             // Few remnants left: bad-mouth them now (a success ignores the fleet floor), while the squeeze keeps regrowth down.
             var rem = HouseTowns(force).Where(t => !peaceFirst || (_planner.Share(t) <= 0 && !_planner.Contractable(t))).ToList();
             if (rem.Count == 0) return;
             int total = rem.Sum(t => ShareOfForce(t, force));
             // Bad-mouth once the remnants are few and small, or once nothing we can enter is left to squeeze (a port it owns outright).
             bool stuck = peaceFirst || !rem.Any(t => Squeezable(t, force) > 0 && Enterable(t));
-            if (peaceFirst && RmSelfTav && rem.Contains(here) && PendingPlans(8, force) > 0 && (_planPortSerial == _bs.ArrivalSerial || PlanOpenDays(here, 0) == 0 || PendingPlans(8, force) >= BadMouthPerVisit) && HasFacility(here, FInn) && _bs.Gold >= 3_000)
+            if ((peaceFirst || RmStay && AtWar(force) && !rem.Any(t => t != here && Squeezable(t, force) > 0 && Enterable(t))) && RmSelfTav && rem.Contains(here) && PendingPlans(8, force) > 0 && (_planPortSerial == _bs.ArrivalSerial || PlanOpenDays(here, 0) == 0 || PendingPlans(8, force) >= BadMouthPerVisit) && HasFacility(here, FInn) && _bs.Gold >= 3_000)
             {
                 _waitHere = true;
                 Note($"[RM] d{_bs.ElapsedDays} wait at {_bs.TownName(here)} for {PendingPlans(8, force)} plans to land");
@@ -280,7 +292,7 @@ public sealed partial class HuameiRunner
             var left = rem.ToDictionary(t => t, t => ShareOfForce(t, force));
             for (int k = 0; k < n; k++)
             {
-                int t = left.OrderByDescending(kv => kv.Value).First().Key;
+                int t = left.OrderBy(kv => Squeezable(kv.Key, force) > 0 && Enterable(kv.Key) ? 1 : 0).ThenByDescending(kv => kv.Value).First().Key;
                 left[t] -= 4;
                 o.Add(NewOrder(here, OrderKind.TavernPlan, $"bad mouth #{force} at {_bs.TownName(t)}", targetItemId: force, destinationTownId: t, facilityId: 8));
             }
@@ -288,7 +300,25 @@ public sealed partial class HuameiRunner
         },
         NeedGold: () => RmPeace && !AtWar(force) && !HouseTowns(force).Any(t => _planner.Share(t) <= 0) ? RmWarGold : SqzKeep + 5_000);
 
-    private int _planPortSerial = -1, _declSerial = -1, _pivSerial = -1, _declDay = -1;
+    private int _planPortSerial = -1, _declSerial = -1, _pivSerial = -1, _declDay = -1, _warWait = -1, _sqzDay = -1;
+    private static readonly bool RmStay = EnvInt("HM_RM_STAY", 1) == 1;
+
+    /// <summary>Where to send the war letter: the guild town nearest the first port to squeeze.</summary>
+    private int DeclTown(int force, int here)
+    {
+        int tgt = WarFirst(force);
+        int region = TownQueries.RegionOf(W, W.Forces[force].CapitalTownId);
+        var best = RegionTowns(region).Where(t => HasFacility(t, FGuild) && !Hostile(t)).OrderBy(t => _planner.Days(t, tgt)).ThenBy(t => t == here ? 0 : _planner.Days(here, t)).FirstOrDefault(-1);
+        return best < 0 ? W.Forces[force].CapitalTownId : best;
+    }
+
+    /// <summary>The port to squeeze first once at war: a non-capital port with our foothold (no fleet floor there), else the capital.</summary>
+    private int WarFirst(int force)
+    {
+        int cap = W.Forces[force].CapitalTownId;
+        var o = HouseTowns(force).Where(t => t != cap && _planner.Share(t) > 0 && HasFacility(t, FInn)).OrderByDescending(t => ShareOfForce(t, force)).ToList();
+        return EnvInt("HM_RM_FIRSTCAP", 0) == 0 && o.Count > 0 ? o[0] : cap;
+    }
 
     /// <summary>A port we can squeeze from: we hold a share or can sign one. A port an enemy owns outright starts a siege on entry.</summary>
     private bool Enterable(int t) => _planner.Share(t) > 0 || _planner.Contractable(t);

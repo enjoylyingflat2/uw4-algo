@@ -151,7 +151,7 @@ public sealed partial class HuameiRunner
 
     private int _evSeen;
     private int _truceSent;
-    private bool _waitHere;
+    private bool _waitHere, _itemProbeDone;
     private long _lastTruceDay = -99;
     private static readonly bool TruceLate = EnvInt("HM_TRUCE_LATE", 0) == 1;
     private int _goodwillSent;
@@ -284,6 +284,16 @@ public sealed partial class HuameiRunner
                 if (EnvInt("HM_GUNLOG", 0) == 1)
                     foreach (int gt in new[] { 3, 11 })
                         Note($"[GUN] d{_bs.ElapsedDays} {_bs.TownName(gt)} contractable {_planner.Contractable(gt)} eco {W.Towns[gt].EconomyDev} open {R.Specialty.FindSpecialtySlot(gt, 90)} shares {string.Join(",", W.Towns[gt].ForceShares.Select(x => $"{x.ForceId}:{x.SharePercent}"))}");
+            }
+            if (!_itemProbeDone && Environment.GetEnvironmentVariable("HM_ITEMPROBE") is string ip)
+            {
+                _itemProbeDone = true;
+                foreach (var id in ip.Split(',').Select(int.Parse))
+                {
+                    var it = W.Items[id];
+                    int nt = Enumerable.Range(0, Uw4Constants.TOWN_COUNT).Where(t => TownQueries.IsActive(W, t)).OrderBy(t => PassMap.PixelDistance(W.TownStatics[t].MapX, W.TownStatics[t].MapY, it.PosX, it.PosY)).First();
+                    Note($"[ITEM] #{id} pos ({it.PosX},{it.PosY}) nearest {_bs.TownName(nt)} {PassMap.PixelDistance(W.TownStatics[nt].MapX, W.TownStatics[nt].MapY, it.PosX, it.PosY):F0}px");
+                }
             }
             if (_fleetProbeDone == false && EnvInt("HM_FLEETPROBE", -1) is int pd && pd >= 0 && _bs.ElapsedDays >= pd) { _fleetProbeDone = true; FleetProbe(); }
         }
