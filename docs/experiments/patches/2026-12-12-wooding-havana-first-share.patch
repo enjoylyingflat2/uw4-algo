@@ -1,0 +1,233 @@
+--- a/checks/core-wooding-normal-triangle/Program.cs
++++ b/checks/core-wooding-normal-triangle/Program.cs
+@@ -2946,6 +2946,45 @@
+                     Console.WriteLine($"NW TWO actual t{w.WorldTick} open{openPoints(63)} active={w.SchemeSlots.Any(x=>x.ForceA==w.PlayerForceId&&x.Kind==8&&x.ForceB==18)} result="+string.Join("|",s.DialogLog.TakeLast(100).Select(x=>x.Text).Where(y=>y.Contains("壞話")||y.Contains("聖約翰")||y.Contains("佔有率")||y.Contains("瑪爾德納德")||y.Contains("相信"))));
+                     if(openPoints(63)>0&&Share(63)==0)Contract(63);
+                     AtlanticSurvey();
++                    if(args.Contains("--scout18")){
++                        Hop(64,Harbor(64),new[]{(12648,7912),(12488,7928),(12376,8008),(11992,8072),(11496,8040),(11480,8024)},maneuver:true,radius:6);
++                        ActiveFleetsNW();HullLine("scout");Log("Jamaica");
++                        if(fleet.CurrentTownId==64&&s.Pending.Screen==ScreenId.TownSceneView){
++                            Hop(66,Harbor(66),new[]{(11432,8056),(10456,7688),(10328,7576),(10168,7560),(10088,7592),(10072,7608)},maneuver:true,radius:6);
++                            ActiveFleetsNW();HullLine("open market");Log("After select");
++                            if(args.Contains("--buy18")){
++                                Need(gold.DiplomaticStates[18]==2&&gold.DiplomaticStates[19]==0&&s.Pending.Screen==ScreenId.OceanSceneView,"one public win");
++                                int other(int z,int f)=>w.Towns[z].ForceShares.Where(y=>y.ForceId==f).Sum(y=>(int)y.SharePercent);
++                                void MarketPress(int z){
++                                    int MinHold()=>w.Forces[18].CapitalTownId!=z?0:w.Fleets.Count(b=>b.CommanderPersonId<235&&w.Persons[b.CommanderPersonId].ForceId==18&&(b.NavigationFlags&1)==0);
++                                    int reserve=120000;
++                                    Need(fleet.CurrentTownId==z&&s.Pending.Screen==ScreenId.TownSceneView&&gold.DiplomaticStates[19]==0&&gold.DiplomaticStates[18]==2,"actual single front");
++                                    int Third=other(z,19);
++                                    Console.WriteLine($"PRESS enter t{w.WorldTick} p{z} cash{gold.TreasuryGold} mine{Share(z)} hostile{other(z,18)} floor{MinHold()} third{Third} free{openPoints(z)}");
++                                    Need(Share(z)>0||openPoints(z)>0,"real vacancy");
++                                    Do(new EnterFacility((w.Towns[z].FacilityBitmask&128)!=0?7:6));
++                                    for(int i=0;i<5&&other(z,18)>MinHold();i++){
++                                        int old=Share(z),count=Math.Min(20,other(z,18)-MinHold()+openPoints(z));
++                                        Do(new ChooseMenuItem(old==0?0:1));
++                                        int price=s.Pending.Step;
++                                        Need(s.Pending.Kind==PendingKind.Amount&&count>0&&price>0&&price<=1650&&gold.TreasuryGold>reserve+count*price,"market real price");
++                                        Do(new CommercialInvest(count*price));
++                                        if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
++                                        Console.WriteLine($"PRESS t{w.WorldTick} p{z} dose{count} price{price} cash{gold.TreasuryGold} mine{old}->{Share(z)} hostile{other(z,18)} floor{MinHold()} third{other(z,19)} free{openPoints(z)}");
++                                        Need(other(z,19)==Third&&gold.DiplomaticStates[19]==0,"retain F19");
++                                        if(Share(z)<=old)break;
++                                    }
++                                    if(s.Pending.Screen==ScreenId.PalaceMenu)Do(new ChooseMenuItem(7));AtlanticSurvey();
++                                }
++                                Hop(61,Harbor(61),new[]{(10584,7592),(10568,7576),(10568,7544),(10680,7448),(10840,7400),(10856,7416)},maneuver:true,radius:5,continuing:true);
++                                MarketPress(61);
++                                if(openPoints(64)>0&&gold.TreasuryGold>280000){
++                                    Hop(64,Harbor(64),new[]{(10872,7400),(11384,7416),(11784,7736),(11768,7784),(11528,8040),(11496,8040),(11480,8024)},maneuver:true,radius:6);
++                                    MarketPress(64);
++                                }
++                            }
++                        }
++                    }
+                 }
+             }
+         }
+@@ -3195,6 +3234,73 @@
+ void Yes()=>Answer(true);
+ void Log(string label)=>Console.WriteLine($"{label}: t{w.WorldTick}, {gold.TreasuryGold} gold, crew {ships.Sum(x=>x.SailorCount)}, water/food {ships.Sum(x=>x.Water)}/{ships.Sum(x=>x.Food)}, fatigue {fleet.Fatigue}");
+ int Signed(int a)=>((a+128)&255)-128;
++void Meet41(){
++    int ix=s.EventScans.Count;
++    var opts=s.Screen.BattleTargets??[];
++    var pick=opts.Single(x=>x.TargetKind=="npc_fleet"&&x.FleetId==41);
++    var e=BattleFleetEstimator.EstimateActualBattleFleet(w,data.Texts,new Uw4.Core.Rules.ShipRules(rc0),41)!;
++    Console.WriteLine($"LIVE41 t{w.WorldTick} hp{e.Hull} men{e.Crew} live{e.IsLive} count{e.Count}");
++    Need(e.IsLive&&e.Count==2&&e.Hull<=140&&e.Crew<=680&&gold.DiplomaticStates[19]==0,"honest live roster");
++    Do(new SelectBattleTarget(pick.TargetKind,pick.TargetId));
++    Need(s.Pending.Kind==PendingKind.YesNo&&w.GetPerson(w.Fleets[41].CommanderPersonId).ForceId==18,"real 18 confirmation");
++    Console.WriteLine($"LIVE41 SELECT t{w.WorldTick} {s.Pending.Text}");
++    Yes();
++    Need(gold.DiplomaticStates[18]==2&&gold.DiplomaticStates[19]==0&&s.Pending.Screen==ScreenId.NavalBattleView,"single actual F18");
++    bool retreat=false;
++    int oldHP=999,progress=0,last=0;
++    uint start=w.WorldTick;
++    for(int i=0;i<3400;i++){
++        if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99){Answer(false);continue;}
++        if(s.Pending.Screen==ScreenId.BootyCargoView){Do(new CancelBootyCargo());continue;}
++        if(s.Pending.Screen==ScreenId.DeckPersonnelView&&s.Screen.Panel is DeckPanel{VictoryFlash:true}){Do(new DeckOp(DeckOpKind.EventAdvance));continue;}
++        if(s.Pending.Screen!=ScreenId.NavalBattleView)break;
++        var v=s.Screen.NavalBattle!;
++        var friends=v.Ships.Where(a=>a.FleetId==w.PlayerFleetId).ToArray();
++        var me=friends.First(a=>a.MobileSlot==0);
++        var threats=v.Ships.Where(a=>a.Side is 2 or 3&&a.BattleState is not(4 or 5 or 6)&&a.Durability>0).ToArray();
++        if(threats.Any(a=>a.FleetId!=41)||w.UnderFireTownId!=98||gold.DiplomaticStates[19]!=0){Console.WriteLine("LIVE41 non-isolated stop");break;}
++        if(threats.Length==0){Do(new SailStep(1,BattleFrames:1));continue;}
++        var foe=threats.OrderBy(a=>a.MobileSlot).First();
++        var o=s.Screen.Ocean!;
++        double Dist(double dx,double dy)=>Math.Sqrt(dx*dx+dy*dy);
++        int Bearing(double x,double y)=>(int)Math.Round(Math.Atan2(x,-y)*128/Math.PI)&255;
++        double r=Dist(foe.FineX-me.FineX,foe.FineY-me.FineY);
++        int b=Bearing(foe.FineX-me.FineX,foe.FineY-me.FineY);
++        double gap=friends.Min(friend=>threats.Min(x=>Dist(x.FineX-friend.FineX,x.FineY-friend.FineY)));
++        int least=ships.Min(h=>Math.Min((int)h.Water,(int)h.Food));
++        int hp=threats.Sum(x=>(int)x.Durability);
++        if(hp<oldHP){progress=i;oldHP=hp;}
++        if(i==0||i%150==0||last!=hp)Console.WriteLine($"LIVE41 f{i} t{w.WorldTick} xy{me.FineX:0}/{me.FineY:0} r{r:0} angle{Signed(b-me.Heading)} gap{gap:0} stores{least} hp="+string.Join("|",v.Ships.Select(q=>$"{q.MobileSlot}:{q.Durability}/{q.SailorCount}/{q.BattleState}")));
++        last=hp;
++        if(!retreat&&(least<68||friends.Any(a=>a.Durability<29||a.SailorCount<30)||i-progress>780||gap<23||i>2700)){
++            Console.WriteLine($"LIVE41 EXIT t{w.WorldTick} reserve{least} gap{gap} quiet{i-progress}");retreat=true;
++        }
++        if(least<26||friends.Any(a=>a.Durability<18||a.SailorCount<18))break;
++        bool Safe(int h){
++           var theta=h*Math.PI/128;
++           for(int d=2;d<=30;d+=2){
++                int x=(int)(me.FineX+Math.Sin(theta)*d),y=(int)(me.FineY-Math.Cos(theta)*d);
++                if(o.Chart?.CellClass(x/16,y/16)==2)return false;
++           }
++           return true;
++        }
++        double Score(int h){
++            var theta=h*Math.PI/128;double x=me.FineX+Math.Sin(theta)*20,y=me.FineY-Math.Cos(theta)*20;
++            double close=threats.Min(n=>Dist(n.FineX-x,n.FineY-y)),distance=Dist(foe.FineX-x,foe.FineY-y);
++            int bearing=Math.Abs(Signed(Bearing(foe.FineX-x,foe.FineY-y)-h)),turn=Math.Abs(Signed(h-me.Heading));
++            if(retreat||gap<58)return -close*6+turn*.32;
++            return Math.Abs(82-distance)*5+Math.Max(0,76-close)*14+turn*.26+(distance<=91&&(bearing<34||bearing>94)?28:0);
++        }
++        int steer=Enumerable.Range(0,64).Select(n=>n*4).Where(Safe).OrderBy(Score).FirstOrDefault(-1);
++        if(steer<0)break;
++        if(o.Anchored)Do(new ToggleAnchor(false));
++        if(o.HalfSail)Do(new ToggleHalfSail(false));
++        int trim=Math.Clamp(Signed(o.WindAngle-me.Heading)/2,-48,48)/4*4;
++        int sail=Signed(o.SailAngle);if(trim!=sail)Do(new TurnSail(sail>trim?-4:4));
++        Do(new SailStep(1,Heading:steer,BattleFrames:1));
++    }
++    Console.WriteLine($"LIVE41 OUT t{start}->{w.WorldTick} p{fleet.PosX}/{fleet.PosY} view{s.Pending.Screen} active{w.UnderFireTownId} #{gold.DiplomaticStates[18]}/{gold.DiplomaticStates[19]} scans="+string.Join("|",s.EventScans.Skip(ix).Where(j=>j.Kind==2).Select(j=>$"r{j.W2}:{j.W3}"))+" shares="+string.Join(";",new[]{61,62,63,64}.Select(k=>k+":"+string.Join("|",w.Towns[k].ForceShares.Where(x=>x.ForceId<26).Select(x=>$"{x.ForceId}/{x.SharePercent}")))));
++}
+ void Hop(int id,string name,(int X,int Y)[] path,bool maneuver=false,int radius=8,bool atSea=false,bool continuing=false){if(!atSea&&!continuing){
+  Do(new EnterFacility(3));if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==54)Yes();
+ if(s.Pending.Screen==ScreenId.TownSceneView){Do(new EnterFacility(3));if(s.Pending.MsgId==54)Yes();}
+@@ -3252,6 +3358,28 @@
+                 return;
+             }
+         }
++        if((id==64||id==66)&&w.WorldTick>=112955&&gold.DiplomaticStates[18]==0&&args.Contains("--scout18")){
++            int Near18(int id0){var b=w.Fleets[id0];return (int)Math.Sqrt(Math.Pow(b.PosX-fleet.PosX,2)+Math.Pow(b.PosY-fleet.PosY,2));}
++            int separation=(int)Math.Sqrt(Math.Pow(w.Fleets[41].PosX-w.Fleets[22].PosX,2)+Math.Pow(w.Fleets[41].PosY-w.Fleets[22].PosY,2));
++            if(n%60==0||n<1){
++                foreach(int id0 in new[]{41,22}){
++                    var b=w.Fleets[id0];
++                    var e18=BattleFleetEstimator.EstimateActualBattleFleet(w,data.Texts,new Uw4.Core.Rules.ShipRules(rc0),id0)!;
++                    Console.WriteLine($"HUNT18 t{w.WorldTick} own{fleet.PosX}/{fleet.PosY} d{Near18(id0)} sep{separation} F{id0} xy{b.PosX}/{b.PosY} flags{b.NavigationFlags} live{e18.IsLive} count{e18.Count} hp{e18.Hull} men{e18.Crew} roster="+string.Join("|",e18.Ships.Select(x=>$"{x.ShipId}:{x.Hull}/{x.Crew}")));
++                }
++            }
++            if(Near18(41)<205&&Near18(41)>=100&&separation>=380&&(w.Fleets[41].NavigationFlags&9)==8){
++                Do(new OpenBattleTargetSelect());
++                var opts=s.Screen.BattleTargets??[];
++                if(opts.Any(q=>q.TargetKind=="npc_fleet"&&q.FleetId==41)&&opts.All(q=>q.TargetKind!="npc_fleet"||q.FleetId==41)){
++                    Console.WriteLine($"HUNT18 valid t{w.WorldTick} p{fleet.PosX}/{fleet.PosY} heading{o.Heading} range{Near18(41)} sep{separation}");
++                    if(args.Contains("--fleet41"))Meet41();else Do(new CancelBattleTargetSelect());
++                    return;
++                }
++                if(s.Pending.Screen==ScreenId.IntoBattleView)Do(new CancelBattleTargetSelect());
++                Need(s.Pending.Screen==ScreenId.OceanSceneView,"public target preview");
++            }
++        }
+         if(idx<path.Length-1&&Math.Abs(p.X-o.FleetX)<=radius&&Math.Abs(p.Y-o.FleetY)<=radius)p=path[++idx];
+         int heading=(int)Math.Round(Math.Atan2(p.X-o.FleetX,-(p.Y-o.FleetY))*128/Math.PI)&255;
+         if(id==-109&&o.FleetX<=33470&&o.FleetY<6615)heading=128;
+@@ -3290,8 +3418,12 @@
+             int vacant=100-w.Towns[id==62?62:63].ForceShares.Where(z=>z.ForceId!=26).Sum(z=>(int)z.SharePercent);
+             if(vacant>0||n%48==0)Console.WriteLine($"NW TRACE t{w.WorldTick} open{vacant} active={w.SchemeSlots.Any(x=>x.ForceA==w.PlayerForceId&&x.Kind==8&&x.ForceB==18)}");
+         }
++        if(w.WorldTick>113951&&args.Contains("--buy18")&&s.Pending.Screen==ScreenId.NavalBattleView){
++            Console.WriteLine($"PRESS interdict t{w.WorldTick} under{w.UnderFireTownId} near{fleet.PosX}/{fleet.PosY} hosts="+string.Join("|",s.Screen.NavalBattle!.Ships.Where(x=>x.FleetId!=w.PlayerFleetId).Select(x=>x.FleetId)));
++            Need(false,"additional fleet engaged");
++        }
+         if(w.WorldTick>100000&&s.Pending.Screen==ScreenId.NavalBattleView&&s.Screen.NavalBattle!=null){
+-            var others=s.Screen.NavalBattle!.Ships.Where(x=>x.FleetId!=w.PlayerFleetId).Select(x=>(int)x.FleetId).Distinct().Where(j=>j<w.Fleets.Length).Select(j=>$"ship{j}/C{w.Fleets[j].CommanderPersonId}/flags{w.Fleets[j].NavigationFlags}");
++            var others=s.Screen.NavalBattle!.Ships.Where(x=>x.FleetId!=w.PlayerFleetId).Select(x=>(int)x.FleetId).Distinct().Where(j=>j<w.Fleets.Length).Select(j=>$"ship{j}/C{w.Fleets[j].CommanderPersonId}/flags{w.Fleets[j].NavigationFlags}/model{w.Fleets[j].ShipInstanceIds[0]}");
+             if(n%30==0||n<4)Console.WriteLine($"NW ENCOUNTER t{w.WorldTick} xy{fleet.PosX}/{fleet.PosY} phase{s.Pending.Screen} "+string.Join("|",others));
+             Need(ships.All(h=>h.Durability>30&&h.SailorCount>18),"actual regional blockade");
+         }
+@@ -3320,3 +3452,67 @@
+         }
+ 
+ }Need(false,"stuck");}
++
++
++
++public sealed record BattleShipEstimate(int ShipId, int? Hull, int? Crew, bool IsLive);
++public sealed record BattleFleetEstimate(IReadOnlyList<BattleShipEstimate> Ships, bool IsLive)
++{
++    public int Count => Ships.Count;
++    public int? Hull => Ships.All(x => x.Hull.HasValue) ? Ships.Sum(x => x.Hull!.Value) : null;
++    public int? Crew => Ships.All(x => x.Crew.HasValue) ? Ships.Sum(x => x.Crew!.Value) : null;
++}
++
++public static class BattleFleetEstimator
++{
++    private const int Empty = 208, Slots = 5;
++
++    // Read only. Valid for a fleet, not port-defense lottery / story replacements.
++    public static BattleFleetEstimate? EstimateActualBattleFleet(Uw4.Data.World world, Uw4.Core.Text.GameTexts texts,
++        Uw4.Core.Rules.ShipRules shipRules, int fleetId)
++    {
++        if ((uint)fleetId >= world.Fleets.Length) return null;
++        var fleet = world.Fleets[fleetId];
++        var roster = fleet.ShipInstanceIds.Take(Slots).Where(id => id != Empty).ToArray();
++        for (int p = 0; p < world.BattleParticipantSlots.Length; p++)
++        {
++            if (world.BattleParticipantSlots[p].FleetId != fleetId) continue;
++            var snapshot = world.MobileShips.Skip(p*Slots).Take(Slots).ToArray();
++            var live = new List<BattleShipEstimate>();
++            // Slot assignment and fleet back-references both must match; empty slots
++            // can retain stale MobileShip data, and template IDs can repeat.
++            bool match = snapshot.Length == Slots;
++            for (int k = 0; k < Slots && match; k++)
++            {
++                int id = fleet.ShipInstanceIds[k];
++                if (id == Empty) continue;
++                var m = snapshot[k];
++                if (fleet.MobileShipIds[k] != p*Slots+k || m.ShipSlot != id) {match=false; break;}
++                if (m.BattleState is not (4 or 5 or 6))
++                    live.Add(new(id, m.Durability, m.SailorCount, true));
++            }
++            if (match && roster.Length > 0) return new(live, true);
++        }
++
++        return new(roster.Select(id =>
++        {
++            if (id < 100 && id < world.Ships.Length)
++            {
++                var ship = world.Ships[id];
++                return new BattleShipEstimate(id, ship.Durability, ship.SailorCount, false);
++            }
++            int index = id - 100;
++            if (index < 0 || index >= texts.Battle.NpcShips.Count)
++                return new BattleShipEstimate(id, null, null, false);
++            var t = texts.Battle.NpcShips[index];
++            if (t.ShipTypeId >= 39 || !texts.ShipTypeStats.ContainsKey(t.ShipTypeId))
++                return new BattleShipEstimate(id, null, null, false);
++            var shipConfig = new Uw4.Data.Ship { ShipTypeId = t.ShipTypeId, EquipmentFlags = t.EquipmentFlags,
++                SpecialFlags = 13, RoomTypes = t.RoomTypes,
++                SailConfig = t.SailConfig is {Length:3} ? t.SailConfig
++                    : (texts.Battle.ShipTypeSailConfigs.TryGetValue(t.ShipTypeId, out var cfg) ? cfg : new byte[3]) };
++            return new BattleShipEstimate(id, shipRules.MaxDurability(shipConfig),
++                shipRules.MaxCrewCapacity(shipConfig), false);
++        }).ToArray(), false);
++    }
++}
