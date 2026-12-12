@@ -142,6 +142,9 @@ public sealed partial class HuameiRunner
                 goto plans;
             }
             var open = HouseTowns(force).Where(t => Squeezable(t, force) > 0 && Enterable(t) && !(justSqueezed && t == here)).ToList();
+            // HM_RM_CAPFIRST: at war our small foothold in a capital it owns almost outright is bought out by its monthly
+            // investment within weeks, and then the port is closed (a siege). Squeeze the capital first while it is still open.
+            if (RmCapFirst && AtWar(force) && open.Contains(cap) && _planner.Share(cap) > 0 && Squeezable(cap, force) > RmCapFirstAt) return cap;
             var others = open.Where(t => t != cap).OrderBy(t => t == here ? 0 : _planner.Days(here, t)).ToList();
             if (others.Count > 0) return others[0];
             if (open.Contains(cap)) return cap;
@@ -304,6 +307,8 @@ public sealed partial class HuameiRunner
 
     private int _planPortSerial = -1, _declSerial = -1, _pivSerial = -1, _declDay = -1, _warWait = -1, _sqzDay = -1;
     private static readonly bool RmStay = EnvInt("HM_RM_STAY", 1) == 1;
+    private static readonly bool RmCapFirst = EnvInt("HM_RM_CAPFIRST", 0) == 1;
+    private static int RmCapFirstAt => EnvInt("HM_RM_CAPFIRST_AT", 20);
 
     /// <summary>Where to send the war letter: the guild town nearest the first port to squeeze.</summary>
     private int DeclTown(int force, int here)

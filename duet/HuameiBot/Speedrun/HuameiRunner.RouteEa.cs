@@ -149,7 +149,7 @@ public sealed partial class HuameiRunner
                 (here, o) => { if (here == London) o.Add(NewOrder(here, OrderKind.Drink, "drink, meet Mary", targetItemId: -1)); }, Ready: () => !Hostile(London)),
             new("倫敦酒館送瑪麗 #128", () => TalkMark(Mary) >= 2 || Got174(), _ => London,
                 (here, o) => { if (here == London) o.Add(NewOrder(here, OrderKind.Drink, "gift #128 to Mary", targetItemId: 128)); }, Ready: () => !Hostile(London) && OwnsItem(128)),
-            RemoveHouse("北海：滅克利福德（擠股＋壞話）", Clifford) with { Ready = () => TalkMark(Mary) >= 2 },
+            BribeOrRemove("北海：滅克利福德（擠股＋壞話）", Clifford) with { Ready = () => TalkMark(Mary) >= 2 },
             NsInfluence(700),
             new("北海碼頭 E256", () => Played(256) || Got174(), nsDock,
                 (here, o) => { if (nsDock(here) == here) o.Add(NewOrder(here, OrderKind.EnterFacility, "E256 NS dock", facilityId: FDock)); },

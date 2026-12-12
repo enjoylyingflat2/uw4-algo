@@ -57,6 +57,7 @@ public sealed partial class HuameiRunner : IYesNoPolicy
     }
 
     public IReadOnlyList<string> Log => _log;
+    private bool _routeOut;
     private World W => _bs.World;
     private RuleBook R => _bs.Queries.For(W);
     private int PF => W.PlayerForceId;
@@ -88,6 +89,7 @@ public sealed partial class HuameiRunner : IYesNoPolicy
             if (DateTime.UtcNow > deadline) { stop = "wall timeout"; break; }
             UpdateProofs();
             if (EndingReached()) { stop = $"ending on day {_bs.ElapsedDays}"; break; }
+            if (_routeOut) { stop = $"未完賽: route has no step for the remaining proofs (day {_bs.ElapsedDays})"; break; }
 
             PendingInput p = _bs.Pending;
             if (p.Kind == PendingKind.GameOver) { stop = $"GameOver day {_bs.ElapsedDays}"; break; }

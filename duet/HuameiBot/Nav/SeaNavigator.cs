@@ -871,6 +871,9 @@ public sealed partial class SeaNavigator
                 : PassMap.PixelDistance(x, y, Destination.X, Destination.Y) * 1.35 / Math.Max(20, Math.Max(PixelsPerDay, LongPixelsPerDay * 0.9));
             // Phase 4.3（常駐安全）：TownId == null（如順路補給村卡里比布 #9、海上探索、攻港）原本完全跳過疲勞看門狗，導致麗璐 S4／蒂雅 S3 剩 40 天水糧卻疲勞 100 陣亡。
             bool fatTrigger = fd != null ? fatNow + remain * fatRate >= 98 : (fatNow >= 65 && (fatNow + remain * fatRate >= 95 || fatNow >= 80));
+            // Already heading to the nearest inn for fatigue: keep that port. Re-estimating from each new position flipped between
+            // two ports (華梅 seed 29 day 4240: Osaka ↔ Nagasaki every few hours until the crew broke and the game ended).
+            if (fatTrigger && Destination.Why == "緊急：疲勞過高") fatTrigger = false;
             if (fatTrigger)
             {
                 int alt = -1;

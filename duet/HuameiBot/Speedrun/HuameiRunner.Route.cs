@@ -394,7 +394,19 @@ public sealed partial class HuameiRunner
             else orders.Add(NewOrder(town, OrderKind.Depart, "econ leg", destinationTownId: town == 54 ? 55 : 54));
             return;
         }
-        if (s == null) { orders.Add(NewOrder(town, OrderKind.Depart, "route finished", destinationTownId: town == 54 ? 55 : 54)); return; }
+        if (s == null)
+        {
+            // Steps left but none ready yet (a 30-day wait): trade near here. Sailing "home" to Hangzhou from the North Sea went
+            // over the Arctic and broke the crew (seed 29 day 4148).
+            if (_route.Where((st, i) => !_sticky.Contains(i)).Any(st => !st.Done()))
+            {
+                if (_replans == 1) { PlanEconLeg(town, orders); return; }
+                int nb = Enumerable.Range(0, Uw4Constants.TOWN_COUNT).Where(t => t != town && TownQueries.IsActive(W, t) && !Hostile(t)).OrderBy(t => _planner.Days(town, t)).First();
+                orders.Add(NewOrder(town, OrderKind.Depart, "wait for a step: next port", destinationTownId: nb)); return;
+            }
+            if (_proofDays.Count(dd => dd >= 0) < 7) { _routeOut = true; return; }
+            orders.Add(NewOrder(town, OrderKind.Depart, "route finished", destinationTownId: town == 54 ? 55 : 54)); return;
+        }
 
         long need = s.NeedGold?.Invoke() ?? 0;
         if (s.AtPort != null && (_replans <= 4 || _replans <= 40 && waited) && _bs.Gold >= need)
@@ -558,6 +570,13 @@ public sealed partial class HuameiRunner
                 _ui.Do(new OpenExplore(), $"search #{s.SearchItem}");
                 return;
             }
+        }
+        // a finished sea goal with nothing after it: stop circling the search point, head for the nearest friendly port
+        if (s == null && _nav.Destination is { TownId: null } dz && !dz.Why.StartsWith("緊急") && !_nav.VillageDetourActive)
+        {
+            int nb = Enumerable.Range(0, Uw4Constants.TOWN_COUNT).Where(t => TownQueries.IsActive(W, t) && !Hostile(t))
+                .OrderBy(t => PassMap.PixelDistance(W.TownStatics[t].MapX, W.TownStatics[t].MapY, fx, fy)).First();
+            _nav.SetDestination(SeaDestination.Town(W, nb, "route idle: nearest port"));
         }
         // keep the navigator pointed at the current step's goal (a finished sea goal hands over to the next step's port)
         if (s != null)

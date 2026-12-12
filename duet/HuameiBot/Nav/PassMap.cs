@@ -20,6 +20,7 @@ public sealed class PassMap
     private static PassMap? _shared;
 
     private readonly byte[] _level = new byte[W * H];
+    private static readonly int ArcticCost = int.TryParse(Environment.GetEnvironmentVariable("HM_ARCTIC_COST"), out int ac) ? ac : 1;
 
     // A* 工作陣列（每條執行緒一份、重用；以世代戳記代替每次清空 3 百萬格）。七位主角平行跑時各執行緒互不干擾。
     [ThreadStatic] private static int[]? _g;
@@ -178,6 +179,9 @@ public sealed class PassMap
                     if (lv == 1) step *= 3;
                     int ni = ny * W + nx;
                     if (!NoCramped && _cramped[ni]) step *= 3;
+                    // High latitude (Core FleetDailyRules: y ≤ 2777 or ≥ 17222 px adds +1 fatigue a day) with no inns on the way: the
+                    // Arctic passage London→Hangzhou broke the crew (華梅 seed 29 day 4251). Cost ×ArcticCost keeps it as a last resort.
+                    if (ArcticCost > 1 && (ny * Tile <= 2777 || ny * Tile >= 17222)) step *= ArcticCost;
                     // 實跑卡住過的格（Core 的碰撞比這張圖細，某些岬角、海峽口實際過不去）：成本 ×12，盡量繞開但不封死。
                     if (avoid != null && avoid.Contains(ni)) step *= 12;
                     // 敵對 100% 獨佔港的 128px 砲擊警戒區：成本 ×250，強制繞行不擦邊觸發攻城死循環。
