@@ -1,0 +1,8 @@
+tape=run.tape.jsonl
+total=49729
+matched=49729
+end_ok=True
+end_rule=722eca35d173d095
+end_flow=e1|pYesNo/YesNoDialog|q54|tYesNoDialog/EventBackView|dq0|aw0|ev33|bp1
+first_diff=none
+seconds=477.8
