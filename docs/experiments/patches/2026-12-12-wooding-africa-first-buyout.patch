@@ -1,0 +1,119 @@
+--- a/checks/core-wooding-normal-triangle/Program.cs
++++ b/checks/core-wooding-normal-triangle/Program.cs
+@@ -1998,6 +1998,116 @@
+                 Hop(73,"聖多美",new[]{(20744,9976)},maneuver:true,radius:6);
+                 AfricaBook("Tome");CoastShare(73,180,60000);
+                 Freight(73,false);W("cash73");CoastQuote(73);AFClues("Tome");
++                Need(w.WorldTick==53321&&Share(73)==43,"tome");
++                Console.WriteLine($"INVENT #1 facilities{w.Towns[1].FacilityBitmask} E{w.Towns[1].EconomyDev} M{w.Towns[1].MilitaryDev}");
++                Freight(29,true);Hop(29,"聖喬治",new[]{(20440,9304)},maneuver:true,radius:6);
++                AfricaBook("Jorge");CoastShare(29,1120,58000);AFClues("Jorge");CoastQuote(29);
++                if(Share(29)>0){
++                    SeaSwap(29,72,56000); W("JorgeSwap"); 
++                    Hop(72,"希拉雷奧",new[]{(19864,9560),(19016,9560),(18488,9160),(18488,8968)},maneuver:true,radius:6);
++                    AfricaBook("Sierra");CoastShare(72,320,40000);Freight(72,false);CoastQuote(72);AFClues("Sierra");W("SierraCash");
++                    Need(w.WorldTick==54717&&Share(72)==48,"p72");
++                    void WestStatus(string k){
++                        var ww=w.Forces[11];var fls=w.Fleets.Where(f=>(f.NavigationFlags&1)==0&&f.CommanderPersonId<236&&w.Persons[f.CommanderPersonId].ForceId==11);
++                        Console.WriteLine($"COASTINFO {k} t{w.WorldTick} leader{ww.LeaderPersonId} capital{ww.CapitalTownId} relation{Uw4.Core.Rules.SchemeRules.State(w,w.PlayerForceId,11)} contact{w.Persons[ww.LeaderPersonId].TalkMark} AF{ww.SeaAreaInfluence[2]} funds{ww.TreasuryGold} "+string.Join(";",fls.Select(f=>$"{f.CurrentTownId}:{f.PosX}/{f.PosY}")));
++                    }
++                    WestStatus("72");
++                    if(w.Persons[w.Forces[11].LeaderPersonId].TalkMark==0){
++                        Do(new EnterFacility(4));if(s.Pending.Screen==ScreenId.TavernMenu)Do(new SelectTavernMenu(0));if(s.Pending.Screen==ScreenId.TavernMenu)Do(new SelectTavernMenu(4));
++                        WestStatus("72drink");
++                    }
++                    void WestLot(int p,bool arm,int lots,int top){
++                        if(arm){Do(new EnterFacility(s.Screen.TownInfo!.FacilityOpen[7]?7:6));Do(new ChooseMenuItem(1));}else{Do(new EnterFacility(1)); Do(new SelectTradeMenu(1));}
++                        int fee=s.Pending.Step*lots; Need(s.Pending.Kind==PendingKind.Amount&&lots>0&&lots<=20&&s.Pending.Step<=top&&fee>0&&s.Pending.MaxAmount>=fee&&gold.TreasuryGold>40000+fee,"small stake");
++                        Do(new CommercialInvest(fee));if(s.Pending.Kind==PendingKind.YesNo&&s.Pending.MsgId==99)Answer(false);
++                        if(s.Pending.Screen==ScreenId.PalaceMenu)Do(new ChooseMenuItem(7));if(s.Pending.Screen==ScreenId.TradeMenu)Do(new SelectTradeMenu(3));
++                        Console.WriteLine($"SAMPLE {p} arm{arm} lots{lots} cost{fee} cash{gold.TreasuryGold} pools{w.Towns[p].EconomyInvestAccum}/{w.Towns[p].MilitaryInvestAccum}");
++                    }
++                    WestLot(72,false,10,382);WestLot(72,true,20,175);
++                    Freight(32,true);Hop(32,"綠角",new[]{(18136,8856),(18056,8376)},maneuver:true,radius:6);
++                    AfricaBook("Cape");Foothold(32,180,16);Freight(32,false);W("PreUnlockSaltSale");TakeOpen(32,210,42000);AfricaBook("after32");W("CapeCash");CoastQuote(32);WestStatus("32");AFClues("Cape");foreach(int dp in new[]{31,13,11,12,61,63,64,72,29})Console.WriteLine($"FUND p32 to{dp} {Forecast(32,dp)} back{Forecast(dp,32)}");
++                    Need(w.WorldTick==55408&&gold.TreasuryGold==87811&&Share(32)==76&&Share(29)>0,"salt shifted");
++                    Freight(29,true);
++                    Hop(29,"聖喬治",new[]{(18136,8856),(18488,8968),(18488,9160),(19016,9560),(19864,9560),(20440,9304)},maneuver:true,radius:6);
++                    WestStatus("berth29");AfricaBook("Control"); Need(Share(29)>0,"29 held");Freight(29,false);W("SelfFund29");CoastQuote(29);
++                    Do(new EnterFacility(1));Do(new SelectTradeMenu(0));foreach(var z in s.Screen.Trading!.Offers)Console.WriteLine($"AF11 {z.Name} q{z.Remaining} price{z.Price} 32={margin(32,z)} 72={margin(72,z)} 73={margin(73,z)}");
++                    Do(new CancelTrade());Do(new SelectTradeMenu(3));
++                    var snapshotCash=gold.TreasuryGold;var snapshotTime=w.WorldTick;
++                    Do(new EnterFacility(7));Do(new ChooseMenuItem(1));
++                    Console.WriteLine($"AF11 invest fee{s.Pending.Step} max{s.Pending.MaxAmount} screen{s.Pending.Screen} kind{s.Pending.Kind}");if(s.Pending.Kind==PendingKind.Amount)Do(new CommercialInvest(0));if(s.Pending.Screen==ScreenId.PalaceMenu)Do(new ChooseMenuItem(7));
++                    Need(w.FlagshipCabinPersonIds[8]==24&&w.FlagshipCabinPersonIds[7]==21,"nav west");
++                    Do(new OpenDeck());Put(15,24);Do(new DeckOp(DeckOpKind.Leave));
++                    Do(new EnterFacility(5));GuildOut("guild29");
++                    if(s.Pending.Screen==ScreenId.GuildMenu&&s.Pending.MenuOptions!.Any(a=>a.Index==2&&a.Enabled)){
++                        Do(new SelectGuildMenu(2));GuildOut("letter29");
++                        if(s.Pending.Screen==ScreenId.LetterMenu&&s.Pending.MenuOptions!.Any(a=>a.Index==4&&a.Enabled)){
++                            Do(new ChooseMenuItem(4));GuildOut("forces29");
++                            if(s.Pending.Screen==ScreenId.SelectForceView&&s.Screen.Panel is SelectListPanel a11list){
++                                Console.WriteLine("AF11 public menu "+string.Join(",",a11list.Ids));Do(new ChooseMenuItem(-1));
++                            }
++                        }
++                        if(s.Pending.Screen==ScreenId.LetterMenu)Do(new ChooseMenuItem(6));
++                    }
++                    if(s.Pending.Screen==ScreenId.GuildMenu)Do(new SelectGuildMenu(5));
++                    Do(new OpenDeck());Put(8,24);Do(new DeckOp(DeckOpKind.Leave));
++                    Need(w.WorldTick==snapshotTime&&gold.TreasuryGold==snapshotCash&&Uw4.Core.Rules.SchemeRules.State(w,w.PlayerForceId,11)==0,"passed public read-only");
++                    foreach(var ft11 in w.Fleets.Where(f=>(f.NavigationFlags&1)==0&&f.CommanderPersonId<236&&w.Persons[f.CommanderPersonId].ForceId==11))Console.WriteLine($"AF11 F11 sea cmd{ft11.CommanderPersonId} town{ft11.CurrentTownId} pos{ft11.PosX}/{ft11.PosY} flags{ft11.NavigationFlags} mode{ft11.ActionOrderMode} target{ft11.ActionTargetTownId} ships "+string.Join("|",ft11.ShipInstanceIds.Where(a=>a!=208)));
++                    WestStatus("ready29");W("ready29");
++                    Need(w.WorldTick==56063&&Share(29)==13&&Uw4.Core.Rules.SchemeRules.State(w,w.PlayerForceId,11)==0&&Share(33)>0,"29 to 33");
++                    Console.WriteLine("AF11 spare "+string.Join(",",Enumerable.Range(0,w.Items.Length).Where(Have)));
++                    void FundBook(int dest){foreach(int op in new[]{29,32,33,72,73})if(op!=dest)Console.WriteLine($"FUND p{dest} to{op} out{Forecast(dest,op)} back{Forecast(op,dest)}");}
++                    FundBook(29);
++                    Freight(33,true);
++                    Hop(33,"盧安達",new[]{(20536,10072),(21080,10536),(21448,11064)},maneuver:true,radius:6);
++                    W("Refuel33");FundBook(33);WestStatus("Luanda");
++                    if(Share(33)>0&&Forecast(33,29).gross>=4500){
++                        SeaSwap(33,29,52000);W("Refill33");
++                        Hop(29,"聖喬治",new[]{(21080,10536),(20536,10072),(20440,9304)},maneuver:true,radius:6);
++                        Need(Share(29)>0,"retained foothold");
++                        Freight(29,false);AfricaBook("Wealth");FundBook(29);WestStatus("wealth");W("wealth");
++                        Need(w.WorldTick==57376&&Share(29)==13&&Uw4.Core.Rules.SchemeRules.State(w,w.PlayerForceId,11)==0&&Share(33)>0,"unfunded");
++                        void Rival11(string lab){
++                            WestStatus(lab);
++                            foreach(var ft11 in w.Fleets.Where(f=>(f.NavigationFlags&1)==0&&f.CommanderPersonId<236&&w.Persons[f.CommanderPersonId].ForceId==11))Console.WriteLine($"AF11 rival {lab} sea cmd{ft11.CommanderPersonId} town{ft11.CurrentTownId} pos{ft11.PosX}/{ft11.PosY} flags{ft11.NavigationFlags} mode{ft11.ActionOrderMode} target{ft11.ActionTargetTownId} ships "+string.Join("|",ft11.ShipInstanceIds.Where(a=>a!=208)));
++                            Console.WriteLine($"AF11 {lab} pools "+string.Join("|",new[]{29,32,33,72,73}.Select(p=>$"{p}:{w.Towns[p].EconomyInvestAccum}/{w.Towns[p].MilitaryInvestAccum}")));
++                        }
++                        Rival11("cashline");Freight(33,true);
++                        Hop(33,"盧安達",new[]{(20536,10072),(21080,10536),(21448,11064)},maneuver:true,radius:6);
++                        W("cash33");FundBook(33);Rival11("source");
++                        if(Share(33)>0&&Forecast(33,29).gross>3500){
++                            SeaSwap(33,29,69000);
++                            Hop(29,"聖喬治",new[]{(21080,10536),(20536,10072),(20440,9304)},maneuver:true,radius:6);
++                            Need(Share(29)>0,"retained");Freight(29,false);AfricaBook("Funded");FundBook(29);Rival11("Funded");W("Funded29");
++                            Need(w.WorldTick==58713&&gold.TreasuryGold==149216&&Share(29)==13&&Share(72)==48&&Uw4.Core.Rules.SchemeRules.State(w,w.PlayerForceId,11)==0&&w.Persons[46].TalkMark>0,"public #29");
++                            Do(new OpenDeck());Put(15,24);Do(new DeckOp(DeckOpKind.Leave));Do(new EnterFacility(5));
++                            Do(new SelectGuildMenu(2));Do(new ChooseMenuItem(4));Need(s.Pending.Screen==ScreenId.SelectForceView&&s.Screen.Panel is SelectListPanel,"political scene 11");
++                            var options11=(SelectListPanel)s.Screen.Panel!;
++                            int k11=options11.Ids.ToList().IndexOf(11);Need(k11>=0&&options11.Ids[k11]==11,"only 11");
++                            Do(new ChooseMenuItem(k11));
++                            Console.WriteLine($"AF11 REQUEST t{w.WorldTick} target{k11} id{options11.Ids[k11]} confirm={s.Pending.Text}");
++                            Need(s.Pending.Kind==PendingKind.YesNo&&s.Pending.Text?.Contains("西魯韋拉")==true,"F11 public confirmation");
++                            Yes();
++                            if(s.Pending.Screen==ScreenId.LetterMenu)Do(new ChooseMenuItem(6));
++                            if(s.Pending.Screen==ScreenId.GuildMenu)Do(new SelectGuildMenu(5));
++                            Do(new OpenDeck());Put(8,24);Do(new DeckOp(DeckOpKind.Leave));
++                            Need(gold.TreasuryGold==148216&&w.FlagshipCabinPersonIds[8]==24&&Share(29)==13,"sent 11");Rival11("sent11");
++                            Freight(72,true);Hop(72,"希拉雷奧",new[]{(19864,9560),(19016,9560),(18488,9160),(18488,8968)},maneuver:true,radius:6);
++                            Rival11("First");AfricaBook("First");FundBook(72);
++                            void Buy11(int p,bool army,int n,int cap,int floorCash){
++                                var tc=w.Towns[p];int held=Share(p); int opposition=tc.ForceShares.Where(t=>t.ForceId==11).Sum(t=>(int)t.SharePercent);
++                                Need(Uw4.Core.Rules.SchemeRules.State(w,w.PlayerForceId,11)==2&&held>0&&opposition>=n&&gold.TreasuryGold>=floorCash+n*cap,"observed buyout budget");
++                                WestLot(p,army,n,cap);
++                                int left=tc.ForceShares.Where(t=>t.ForceId==11).Sum(t=>(int)t.SharePercent);
++                                Console.WriteLine($"AF11 TAKEN t{w.WorldTick} p{p} dip{Uw4.Core.Rules.SchemeRules.State(w,w.PlayerForceId,11)} own{held}->{Share(p)} opp{opposition}->{left} cash{gold.TreasuryGold} Africa{gold.SeaAreaInfluence[2]}");
++                                Need(Share(p)>=held+n&&left<=opposition-n,"true transfer");
++                            }
++                            if(Uw4.Core.Rules.SchemeRules.State(w,w.PlayerForceId,11)==2&&Share(29)>0&&Share(72)==48){
++                                Buy11(72,true,20,465,116000);Buy11(72,true,20,465,116000);Buy11(72,true,4,465,116000);Buy11(72,false,8,503,116000);
++                                Freight(72,false);W("first72");Rival11("Taken");AfricaBook("Taken");FundBook(72);AFClues("Taken");
++                            }
++                        }else{Freight(33,false);W("held33");}
++                    }else{Freight(33,false);W("liquid33");}
++                }
+             }
+         }
+     }
