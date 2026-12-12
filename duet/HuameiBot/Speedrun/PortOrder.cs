@@ -28,6 +28,8 @@ public enum OrderKind
     SendGoodwill,
     /// <summary>duet: deck → person info roster → equip item TargetItemId on person FacilityId.</summary>
     EquipItem,
+    /// <summary>duet: tavern 確定計劃 kind FacilityId (6..9) against force TargetItemId at town DestinationTownId.</summary>
+    TavernPlan,
 }
 
 public enum DeckTemplate

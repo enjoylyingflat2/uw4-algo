@@ -276,7 +276,7 @@ public sealed class SpeedrunPortExecutor
         OrderKind.RecruitSailors => 4,
         OrderKind.ContractTown or OrderKind.InvestMil => FacilityOpen(Town, 6) ? 6 : 7,
         OrderKind.GuildBuyItem or OrderKind.SendDeclareWar or OrderKind.SendTruce or OrderKind.SendGoodwill => 5,
-        OrderKind.Drink => 4,
+        OrderKind.Drink or OrderKind.TavernPlan => 4,
         OrderKind.RestAtInn => 8,
         OrderKind.EnterFacility => o.FacilityId,
         OrderKind.Depart => 3,
@@ -344,6 +344,7 @@ public sealed class SpeedrunPortExecutor
                 return _facilityDone || HasOfficerCaptain(o.TargetShipId);
             case OrderKind.Drink:
             case OrderKind.SendGoodwill:
+            case OrderKind.TavernPlan:
                 return _facilityDone || _guildBought;
             default:
                 return _entered;
@@ -513,8 +514,37 @@ public sealed class SpeedrunPortExecutor
                     _menuPicks++;
                     if (_ui.ChooseByText(p, "喝一杯")) return true;
                 }
-                if (o.Kind is OrderKind.EnterFacility or OrderKind.Drink) _facilityDone = true;
+                if (o.Kind == OrderKind.TavernPlan && !_guildBought && _menuPicks == 0)
+                {
+                    _menuPicks++;
+                    if (_ui.ChooseByText(p, "確定計劃")) return true;
+                    _log.Add($"[PLAN] d{_bs.ElapsedDays} no 確定計劃 at {_bs.TownName(Town)} (staff sch {R.Schemes.Scheming()})");
+                }
+                if (o.Kind is OrderKind.EnterFacility or OrderKind.Drink or OrderKind.TavernPlan) _facilityDone = true;
                 return _ui.ChooseByText(p, "離開") || _ui.LeaveMenu(p);
+
+            case ScreenId.PlanMenu:
+                if (o.Kind == OrderKind.TavernPlan && !_guildBought && o.FacilityId is >= 6 and <= 9
+                    && _ui.ChooseByText(p, Uw4.Core.Rules.SchemeRules.PlanNames[o.FacilityId - 6])) return true;
+                if (o.Kind == OrderKind.TavernPlan && !_guildBought) _log.Add($"[PLAN] d{_bs.ElapsedDays} plan {o.FacilityId} not offered (staff sch {R.Schemes.Scheming()})");
+                _guildBought = true;
+                return _ui.ChooseByText(p, "取消", "離開") || _ui.LeaveMenu(p);
+
+            case ScreenId.SelectTownView:
+                if (o.Kind == OrderKind.TavernPlan && !_guildBought && p.Panel is SelectListPanel tl)
+                {
+                    int ti = -1;
+                    for (int k = 0; k < tl.Ids.Count; k++)
+                        if (tl.Ids[k] == o.DestinationTownId) { ti = k; break; }
+                    _guildBought = true;
+                    if (ti >= 0 && p.MenuOptions?.FirstOrDefault(m => m.Index == ti && m.Enabled) is MenuChoice tc)
+                    {
+                        _log.Add($"[PLAN] d{_bs.ElapsedDays} plan {o.FacilityId} vs #{o.TargetItemId} at {_bs.TownName(o.DestinationTownId)} (sch {R.Schemes.Scheming()}, est {R.Schemes.PlanEstimate(R.Crew.FindFlagshipRolePerson(2), o.TargetItemId)})");
+                        return _ui.Do(new ChooseMenuItem(tc.Index), $"計劃城 {_bs.TownName(o.DestinationTownId)}");
+                    }
+                    _log.Add($"[PLAN] d{_bs.ElapsedDays} town {o.DestinationTownId} not in list");
+                }
+                return _ui.LeaveMenu(p);
 
             case ScreenId.GuildMenu:
                 if (o.Kind == OrderKind.GuildBuyItem && !_guildBought && _menuPicks == 0)
@@ -538,6 +568,17 @@ public sealed class SpeedrunPortExecutor
                 return _ui.ChooseByText(p, "取消", "離開") || _ui.LeaveMenu(p);
 
             case ScreenId.SelectForceView:
+                if (o.Kind == OrderKind.TavernPlan && !_guildBought && p.Panel is SelectListPanel fl)
+                {
+                    int fi = -1;
+                    for (int k = 0; k < fl.Ids.Count; k++)
+                        if (fl.Ids[k] == o.TargetItemId) { fi = k; break; }
+                    if (fi >= 0 && p.MenuOptions?.FirstOrDefault(m => m.Index == fi && m.Enabled) is MenuChoice fc)
+                        return _ui.Do(new ChooseMenuItem(fc.Index), $"計劃勢力 #{o.TargetItemId}");
+                    _log.Add($"[PLAN] d{_bs.ElapsedDays} force #{o.TargetItemId} not in list");
+                    _guildBought = true;
+                    return _ui.LeaveMenu(p);
+                }
                 if (o.Kind is OrderKind.SendDeclareWar or OrderKind.SendTruce or OrderKind.SendGoodwill && !_guildBought)
                 {
                     int idx = -1;
@@ -1146,7 +1187,7 @@ public sealed class SpeedrunPortExecutor
 
     private int _equipTries;
 
-    public bool Wears(int person, int item) => person >= 0 && person < W.Persons.Length && W.Persons[person].EquippedItems.Contains((byte)item);
+    public bool Wears(int person, int item) => person >= 0 && person < W.Persons.Length && W.GetPerson(person).EquippedItems.Contains((byte)item);
 
     /// <summary>duet EquipItem: deck → info mode → roster → pick the person → free equip slot → pick the item → close → yes.</summary>
     private bool HandleEquip(PendingInput p, PortOrder o)
@@ -1264,6 +1305,7 @@ public sealed class SpeedrunPortExecutor
         if (a.Has("募集水手")) return _recruitRounds > 0;
         if (_current?.Kind == OrderKind.RestAtInn && (a.BaseScreen == ScreenId.InnMenu || a.Has("住宿") || a.Has("休息")))
             return true;
+        if (_current?.Kind == OrderKind.TavernPlan) return true;
         if (_current?.Kind == OrderKind.Drink && a.MsgId == 64) return true;
         if (_current?.Kind == OrderKind.Drink && a.MsgId == 991) return _current.TargetItemId >= 0;
         if (_current?.Kind is OrderKind.SendDeclareWar or OrderKind.SendTruce or OrderKind.SendGoodwill && (a.Has("親善") || a.Has("宣戰") || a.Has("停戰") || a.Has("文書") || a.MsgId is >= 1730 and <= 1744))

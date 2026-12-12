@@ -201,6 +201,34 @@ public sealed partial class HuameiRunner
                 new("卡利亥特酒館拿不枯萎的蓮葉 #177", LotusDone, _ => Calicut, Enter(Calicut, FTavern),
                     Ready: () => TalkMark(226) >= 2 && IsFirst(3)),
             });
+            if (Africa)
+            {
+                int lotus = r.FindIndex(x => x.Name.StartsWith("卡利亥特酒館拿不枯萎的蓮葉"));
+                var af = new List<RouteStep>();
+                if (AfricaBook)
+                {
+                    int sev = W.Items[111].HomeTownId;
+                    af.Add(new($"{_bs.TownName(sev)}公會買漢尼拔戰記 #111", () => OwnsItem(111), _ => sev,
+                        (here, o) => { if (here == sev) o.Add(NewOrder(here, OrderKind.GuildBuyItem, "buy Hannibal #111", targetItemId: 111, maxGold: 15_000, reserveGold: 2_000)); },
+                        NeedGold: () => 15_000));
+                    af.Add(new("華梅裝上漢尼拔戰記", () => _port.Wears((int)W.ProtagonistId, 111), here => here,
+                        (here, o) => { Note($"[BOOK] d{_bs.ElapsedDays} hero items {string.Join(",", W.Persons[(int)W.ProtagonistId].EquippedItems)} owner flags {W.Items[111].Flags} wearer {R.Deck.WearerOf(111)} slots {string.Join("|", Enumerable.Range(0, 5).Select(sl => string.Join(",", R.Deck.EquippableItems(sl, (int)W.ProtagonistId))))}"); o.Add(NewOrder(here, OrderKind.EquipItem, "equip Hannibal on Huamei", targetItemId: 111, facilityId: (int)W.ProtagonistId)); }));
+                    af.Add(new("旗艦改出參謀室", () => ShipIds().FirstOrDefault(-1) is int f0 && f0 >= 0 && W.Ships[f0].RoomTypes.Contains((byte)19),
+                        here => HasFacility(here, FYard) ? here : NearestYard(here),
+                        (here, o) =>
+                        {
+                            if (!HasFacility(here, FYard)) return;
+                            int fl = ShipIds().First();
+                            byte[] want = W.Ships[fl].RoomTypes.ToArray();
+                            int e = -1;
+                            foreach (byte u in new byte[] { 12, 16, 17, 18, 13, 15, 14 })
+                                if ((e = Array.IndexOf(want, u)) >= 0) break;
+                            if (e >= 0) { want[e] = 19; o.Add(NewOrder(here, OrderKind.RemodelShip, "staff room 19", targetShipId: fl, desiredCabins: want)); }
+                        }, NeedGold: () => 20_000));
+                }
+                af.Add(AfricaBook ? RemoveHouse("非洲：滅埃斯皮諾沙（擠股＋壞話）", 12) : Squeeze("非洲：擠光埃斯皮諾沙的港", 12));
+                r.InsertRange(lotus + 1, af);
+            }
         }
         if (InvestLast)
         {
@@ -214,6 +242,8 @@ public sealed partial class HuameiRunner
     }
 
     private static readonly bool Lotus = EnvInt("HM_LOTUS", 0) == 1;
+    private static readonly bool Africa = EnvInt("HM_AFRICA", 0) >= 1;
+    private static readonly bool AfricaBook = EnvInt("HM_AFRICA", 0) >= 2;
     private static readonly int LotusFloor = EnvInt("HM_LOTUS_FLOOR", 0);
     private static readonly int AbacusGold = EnvInt("HM_ABACUS_GOLD", 60_000);
     private static readonly bool SmartInvest = EnvInt("HM_SMART_INVEST", 1) == 1;

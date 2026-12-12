@@ -206,12 +206,40 @@ public sealed partial class HuameiRunner
                 Note($"[ROUTE] d{_bs.ElapsedDays} now: {n.Name} (gold {_bs.Gold:N0})");
                 if (EnvInt("HM_INFLOG", 0) == 1)
                     Note("[INF] " + string.Join(" ", Enumerable.Range(0, 7).Select(sea => { int r = BestRival(sea, out int rf); return $"s{sea}:me{Influence(sea)}/#{rf}:{r}"; })));
+                    if (Africa) HouseLog(12);
                 if (_rec != null) _rec.Goal = n.Name;
             }
         }
     }
 
     private readonly HashSet<int> _sticky = new();
+    private bool _fleetProbeDone;
+    private int _houseLogNext;
+
+    private void FleetProbe()
+    {
+        var wp = _nav.War;
+        Note($"[FPROBE] d{_bs.ElapsedDays} my power {wp.MyPower():F0} ships {_bs.ShipCount} " + string.Join(" ", _bs.PlayerShips.Select(s => $"t{s.ShipTypeId}/c{s.CannonId}/g{s.RoomTypes.Count(r => r == 8)}/sail{s.SailorCount}/dur{s.Durability}")));
+        Note($"[FPROBE] staff room19 ranking: " + string.Join(", ", R.Deck.RankCandidates(19).Take(8).Select(pid => $"#{pid} sch={R.Ability.GetPersonStat(pid, 8, 19, 0)}")) + $"; role sch={R.Schemes.Scheming()}");
+        { var h = W.GetPerson((int)W.ProtagonistId); Note($"[FPROBE] hero sea {h.SeaExp} trade {h.TradeExp} lvl {Uw4.Core.Rules.AbilityRules.CompositeLevel(h)} sch {R.Ability.BasePersonStat((int)W.ProtagonistId, 8)} eloq {R.Ability.BasePersonStat((int)W.ProtagonistId, 7)}"); }
+        Note($"[FPROBE] cabin: " + string.Join(" ", W.FlagshipCabinPersonIds.Where(x => x != Uw4Constants.NO_PERSON).Select(x => $"#{x}:sch{R.Ability.GetPersonStat(x, 8, 19, 0)}")));
+        Note($"[FPROBE] item111 home {W.Items[111].HomeTownId} {_bs.TownName(W.Items[111].HomeTownId)} flags {W.Items[111].Flags}; item109 home {W.Items[109].HomeTownId} flags {W.Items[109].Flags}; hero room idx {Array.IndexOf(W.FlagshipCabinPersonIds, (byte)W.ProtagonistId)}");
+        for (int r = 0; r < 7; r++) Note($"[FPROBE] region {r} top: " + string.Join(" ", Enumerable.Range(0, Math.Min(24, W.Forces.Length)).Where(i => W.Forces[i].CapitalTownId != 98 && W.Forces[i].SeaAreaInfluence[r] > 0).OrderByDescending(i => W.Forces[i].SeaAreaInfluence[r]).Take(4).Select(i => $"#{i}:{W.Forces[i].SeaAreaInfluence[r]}")));
+        foreach (int force in new[] { 4, 12, 16, 19, 17 })
+        {
+            var f = W.Forces[force];
+            int ld = R.Schemes.Leader(force);
+            Note($"[FPROBE] force #{force} leader #{ld} sch {(ld is >= 0 and < 235 ? R.Ability.GetPersonStat(ld, 8, 19, 0) : -1)} talk {(ld is >= 0 and < 235 ? W.GetPerson(ld).TalkMark : -1)} war {Uw4.Core.Rules.SchemeRules.State(W, PF, force)} cap {f.CapitalTownId} treasury {f.TreasuryGold} inf [{string.Join(",", f.SeaAreaInfluence)}]");
+            for (int i = 0; i < W.Fleets.Length; i++)
+            {
+                var fl = W.Fleets[i];
+                if (wp.FleetForceOf(fl) != force || (fl.NavigationFlags & 1) != 0) continue;
+                int n = fl.ShipInstanceIds.Count(x => x != Uw4Constants.NO_SHIP);
+                if (n == 0) continue;
+                Note($"[FPROBE]   fleet {i} cmd {fl.CommanderPersonId} ships {n} power {wp.FleetPower(fl):F0} pos ({fl.PosX},{fl.PosY}) town {fl.CurrentTownId} flags {fl.NavigationFlags}");
+            }
+        }
+    }
 
     // ───────────────────────── port planning ─────────────────────────
 
@@ -227,6 +255,8 @@ public sealed partial class HuameiRunner
         {
             Note($"[PORT] d{_bs.ElapsedDays} {_bs.TownName(town)}({town}) gold={_bs.Gold:N0} sail={_nav.SailableDays()} fat={_bs.PlayerFleet.Fatigue} step={s?.Name} eaInf={Influence(5)} war17={AtWar(17)} ships={_bs.ShipCount} dip={R.Crew.FindFlagshipRolePerson(1)}");
             Housekeeping(town, orders);
+            if (Africa && _bs.ElapsedDays >= _houseLogNext) { _houseLogNext = (int)_bs.ElapsedDays + 30; HouseLog(12); }
+            if (_fleetProbeDone == false && EnvInt("HM_FLEETPROBE", -1) is int pd && pd >= 0 && _bs.ElapsedDays >= pd) { _fleetProbeDone = true; FleetProbe(); }
         }
         if (s is { Econ: true })
         {
