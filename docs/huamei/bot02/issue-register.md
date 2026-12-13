@@ -23,7 +23,7 @@
 | B02-013 | **已驗公開盤；純現金路否決** ／ F12 | 索法拉 D131+44、42,658，F12已交戰、首都75%、我1%。即使凍結按商投每點1,147，也只能買37點、先填空24，敵仍≥62，未算其他港。0支出。 [出價與算式](measurements/early-f12-capital-preflight.md) | 只有直接扣股或整段實際新增資金的替代成立，才重做清家，不再多跑報價港。 |
 | B02-014 | **已驗，機制主線已收；補 A 實價** ／ 萊姆中止 | 同局 t12096 真接受萊姆後普通中止，實付5,800、不過刻，#191與#21線索仍在；官方12,422筆一致。續帶第269天海上真得 #21，不交件／不買回；官方 13,414 筆一致，比舊首次取得晚500刻，整段省幾天仍未量。 [對帳](measurements/lime-cancel.md) | 真搜索成功後，和原交件／買回路線對齊同終點比天數和錢；先確認−12,800金收入差不餓死後段。 |
 | B02-015 | **已驗真發兩封；未結算** ／ F4 作業順序 | 從 D555 原倫敦到港帶另分，7/16抵布利斯特，在其正常酒館先對 T1、次日對 T0 真各發一封，D563就兩封都送出，比舊串行的兩封端點早15天24刻。無宣戰、沒買股、沒證兩次降或E124。 [實際動作與可比條件](measurements/f4-synchronized.md) | 已回倫敦疊結算：D574倫敦99%、布利斯特100%，T1 明確沒有被採信，只有一港開。同期唯一補試已實付1,000重寄T1、2,482真簽倫敦1%，D576+6停；此實港端點僅比串行早25刻。D577+6已正常寄一次宣戰（1,000／1日），信已寄、F4仍中立；D584第二封T1再未採信，布利斯特100%，尚未實際開戰。早同步線止損，不補第三次或延D615；等待不同方法的證據。 |
-| B02-016 | **待重播相容性驗證** ／ `Uw4.Replay` | [新版遊戲 master](https://github.com/enjoylyingflat2/uw4-game/blob/0a547b61b44fb14bc968a7dfccd7db86d995e655/README.md#錄帶重播驗證) 將原 bot 框架移出，正常影片帶用 `src/Uw4.Replay`。本輪開發／舊成績仍用原 e63c7e7 pin；不把正在運作的舊引用改成新版。 | 在隔離 Linux 用使用者版本測既有已簽帶，需核 pin、指紋、規則／流程和終點。記相容性，不編成另一輪成績；若日後正式移植才改自己分支引用。 |
+| B02-016 | **已驗一條舊帶相容** ／ `Uw4.Replay` | [新版遊戲 master](https://github.com/enjoylyingflat2/uw4-game/blob/0a547b61b44fb14bc968a7dfccd7db86d995e655/README.md#錄帶重播驗證) 將原 bot 框架移出，正常影片帶用 `src/Uw4.Replay`。本輪開發／舊成績仍用原 e63c7e7 pin；不把正在運作的舊引用改成新版。 | 使用者 ZIP 的隔離 Linux 編譯成功，主角3指紋相同，Bot02舊 F16帶 **2,562／2,562**、終點一致。[本線實驗](measurements/replay-master-0a547b6.md) 沒改舊帶/釘版或聲稱其他舊帶全過；只在正式遷移時改引用。 |
   
 ## 最新覆核（18:25，`main@b50228d3cdde1b56c1a0f8cff5b04d408b13e21f`）
 
@@ -56,4 +56,4 @@
 
 ## 覆核 `main@4704abacbf922d2917df102d5253290609ef8ec8`（20:00）
 
-共用 [KB README](https://github.com/enjoylyingflat2/uw4-algo/blob/4704abacbf922d2917df102d5253290609ef8ec8/kb/README.md#L22-L27) 已切換**最新版遊戲程式與正式驗帶入口**為 0a547b6 的 Uw4.Replay；根 [README §4](https://github.com/enjoylyingflat2/uw4-algo/blob/4704abacbf922d2917df102d5253290609ef8ec8/README.md) 仍明寫此輪開發用 e63c7e7。分開行事：保留原世界／指紋產帶，新 master 作相容驗證。新版收到不合的指紋會明示；不消掉警告或把不合的簽章寫成一致。至本行時間無本線新 master 實測結果。
+共用 [KB README](https://github.com/enjoylyingflat2/uw4-algo/blob/4704abacbf922d2917df102d5253290609ef8ec8/kb/README.md#L22-L27) 已切換**最新版遊戲程式與正式驗帶入口**為 0a547b6 的 Uw4.Replay；根 [README §4](https://github.com/enjoylyingflat2/uw4-algo/blob/4704abacbf922d2917df102d5253290609ef8ec8/README.md) 仍明寫此輪開發用 e63c7e7。分開行事：保留原世界／指紋產帶，新 master 作相容驗證。新版收到不合的指紋會明示；不消掉警告或把不合的簽章寫成一致。到 20:00 初查未有本線實測；後續已用隔離 Linux 取得 B02-016 的實際複驗結果。
