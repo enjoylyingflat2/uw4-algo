@@ -21,6 +21,22 @@ using (var git = System.Diagnostics.Process.Start(new System.Diagnostics.Process
     if (git.ExitCode != 0 || actual != commit) throw new InvalidOperationException("Wrong Core commit");
 }
 GameSession session = HeadlessVideo.StartAtTitle(data, seed);
+if (args.Length==4 && args[3]=="inspect")
+{
+    var prefix=TapeFile.Load(args[1]);
+    if(prefix.Head.Seed!=seed || prefix.Head.DataFingerprint!=fingerprint) throw new InvalidOperationException("前綴不同");
+    var check=new TrialDriver(session,new SessionExecutor(session),false);
+    foreach(var op in prefix.Ops)
+    {
+        var got=check.Replay(op,false);
+        if(got.K!=op.K || got.Ok!=op.Ok) throw new InvalidOperationException($"重播分岔 {op.N}");
+    }
+    if(VideoTape.RuleSig(session)!=prefix.End?.RuleSig || VideoTape.FlowSig(session)!=prefix.End.FlowSig) throw new InvalidOperationException("終點不同");
+    Console.WriteLine($"事件: {string.Join(",",session.PlayedEvents)}");
+    foreach(var line in session.DialogLog.TakeLast(14)) Console.WriteLine(line.Text);
+    foreach(var row in session.Pending.MenuOptions ?? []) Console.WriteLine($"{row.Index}/{row.Enabled}:{row.Text}");
+    return;
+}
 var bot = BotSession.Attach(session, data, "bot02-huamei-a");
 var policy = new TrialPolicy(bot, hero, new List<string>());
 var driver = new TrialDriver(session, new SessionExecutor(session));
@@ -43,8 +59,9 @@ while (!InHangzhou()) {
     record.Day = bot.World.WorldTick / 48;
     tape.Write(record);
 }
+bool post = false;
 string mode = args.Length == 4 ? args[3] : "opening";
-if (mode is not ("opening" or "direct" or "trade" or "oneway" or "direct-story" or "west" or "west-direct" or "india" or "india-via" or "supply")) throw new ArgumentException("Unknown route");
+if (mode is not ("opening" or "direct" or "trade" or "oneway" or "direct-story" or "west" or "west-direct" or "india" or "india-via" or "supply" or "africa" or "africa-safe" or "africa-aden")) throw new ArgumentException("Unknown route");
 int AngleDistance(int a, int b) => Math.Abs(((a - b + 128) & 255) - 128);
 int trims = 0;
 var sailing = bot.Queries.For(bot.World).Sailing;
@@ -125,6 +142,57 @@ void Trade(int destination, bool buy)
         throw new InvalidOperationException($"未處理交易訊息 {p.Kind} / {p.Screen} / {p.Text}");
     }
     throw new InvalidOperationException("交易超出上限");
+}
+void Rest()
+{
+    if (bot.PlayerFleet.Fatigue<=12) return;
+    uint start=bot.World.WorldTick;
+    Act(new EnterFacility(8),"進旅館消疲勞");
+    int nights=0;
+    for(int i=0;i<120;i++)
+    {
+        if (Resolve()) continue;
+        var p=session.Pending;
+        if(p.Screen==ScreenId.InnMenu)
+        {
+            if(bot.PlayerFleet.Fatigue<=12 || nights>=7) { Pick(2,"離開旅館"); break; }
+            Pick(0,"住宿一日"); nights++; continue;
+        }
+        if(p.Kind==PendingKind.YesNo && (p.MsgId is 1387 or 1390))
+        { Execute(TrialOpKind.YesNo,null,"確認住宿",true); continue; }
+        throw new InvalidOperationException($"未處理住宿 {p.Kind}/{p.Screen}/{p.Text}");
+    }
+    while(Resolve()) {}
+    Console.WriteLine($"旅館 {nights} 次，耗 {bot.World.WorldTick-start} 刻，疲勞 {bot.PlayerFleet.Fatigue}");
+}
+void ContractOne(int target)
+{
+    var r = bot.Queries.For(bot.World);
+    var before = bot.Gold;
+    var town=bot.World.Towns[target];
+    var room=(town.FacilityBitmask & (1u<<7)) != 0 ? 7 : (town.FacilityBitmask & (1u<<6)) != 0 ? 6 : -1;
+    if (room<0) { Console.WriteLine($"港 {target} 無合約設施"); return; }
+    if (r.Town.GetPlayerShare(target)>0) return;
+    Act(new EnterFacility(room),"進總督府／王宮測據點");
+    bool attempted=false;
+    for (int i=0; i<80; i++)
+    {
+        if (Resolve()) continue;
+        var p=session.Pending;
+        if (p.Screen==ScreenId.TownSceneView) break;
+        if (p.Screen==ScreenId.PalaceMenu)
+        {
+            if (!attempted && p.MenuOptions?.Any(c=>c.Index==0 && c.Enabled)==true)
+            { Pick(0,"簽一袋合約"); attempted=true; continue; }
+            Pick(7,"離開總督府／王宮");
+            break;
+        }
+        if (p.Kind==PendingKind.Amount && p.MinAmount is >0 and <=5000)
+        { Act(new CommercialInvest(p.MinAmount),$"付一袋合約金 {p.MinAmount}"); continue; }
+        throw new InvalidOperationException($"未處理合約畫面 {p.Kind}/{p.Screen}/{p.Text}");
+    }
+    Console.WriteLine($"港 {target} 實付 {before-bot.Gold}，我方 {r.Town.GetPlayerShare(target)}%，#12 {r.Town.GetForceShare(target,12)}%，tick={bot.World.WorldTick}");
+    while(Resolve()) {}
 }
 void BuyMap()
 {
@@ -233,6 +301,9 @@ void Sail(int target, int retries = 0)
             }
             return;
         }
+        if (p.Screen==ScreenId.EventChoiceMenu && session.PlayedEvents.LastOrDefault()==40
+            && p.MenuOptions?.FirstOrDefault(c=>c.Index==0 && c.Enabled)?.Text.Trim() is "好啊！")
+        { Pick(0,"E40 同意伍丁的共同戰線，不另開印度洋戰爭"); continue; }
         if (p.Kind == PendingKind.SupplyRatio) { Act(new AdjustSupplyRatio(50),"水糧各半"); continue; }
         if (p.Kind == PendingKind.YesNo && !departed && (p.Text ?? "").Contains("補充"))
         { Execute(TrialOpKind.YesNo, null, "付費補滿水糧", true); continue; }
@@ -268,7 +339,10 @@ void Sail(int target, int retries = 0)
                 sailReleaseTick = -1;
             }
             var a = nav.NextAction();
-            if (mode!="supply" && a is TurnSail held && (target is 80 or 44 or 46 or 42) && holds < 14)
+            if(post && a is TurnSail && (holds >= 50 || bot.World.WorldTick%12!=0)) {
+                for(int j=0;j<13 && a is TurnSail;j++) a=nav.NextAction();
+            }
+            if (mode!="supply" && a is TurnSail held && (target is 80 or 44 or 46 or 42 or 76 or 37 or 75 or 34 or 40 or 39 or 74 or 36) && holds < (post?50:14))
             {
                 Act(new HoldControls(null,held.Delta),held.Delta>0 ? "按住右帆角鍵" : "按住左帆角鍵");
                 sailReleaseTick = checked((int)bot.World.WorldTick + 3);
@@ -277,7 +351,7 @@ void Sail(int target, int retries = 0)
                 continue;
             }
             // Click only real positions within the Godot wheel, then let the normal timer run.
-            // Use ordinary user-facing sail controls and keep the opening trim budget.
+            // Keep the original sail trim in this comparison; no repeated zero-tick trim.
             if (a is TurnSail trim && trims < 20)
             {
                 Act(trim, trim.Delta>0 ? "帆角右轉一格" : "帆角左轉一格");
@@ -307,7 +381,7 @@ void Sail(int target, int retries = 0)
     }
     throw new InvalidOperationException($"航行超出上限：{target} tick={bot.World.WorldTick}");
 }
-if (mode is "oneway" or "west" or "west-direct" or "india" or "india-via" or "supply")
+if (mode is "oneway" or "west" or "west-direct" or "india" or "india-via" or "supply" or "africa" or "africa-safe" or "africa-aden")
 {
     Trade(55, true);
     Sail(55);
@@ -331,7 +405,7 @@ if (mode != "opening")
         Console.WriteLine($"此路未抵達：{e.Message} (tick={bot.World.WorldTick})");
     }
 }
-if ((mode is "direct-story" or "oneway" or "west" or "west-direct" or "india" or "india-via" or "supply") && Here() == 49)
+if ((mode is "direct-story" or "oneway" or "west" or "west-direct" or "india" or "india-via" or "supply" or "africa" or "africa-safe" or "africa-aden") && Here() == 49)
 {
     // The first visit can play E110 and return to the street; the next can play E141.
     var state = new LiveEventState(session);
@@ -342,7 +416,7 @@ if ((mode is "direct-story" or "oneway" or "west" or "west-direct" or "india" or
     }
     Console.WriteLine($"馬尼拉廣場 E110={state.Completed(109)} E141={state.Completed(140)} flag4={state.Flag(4)} tick={bot.World.WorldTick}");
 }
-if ((mode is "west" or "west-direct" or "india" or "india-via" or "supply") && Here() == 49)
+if ((mode is "west" or "west-direct" or "india" or "india-via" or "supply" or "africa" or "africa-safe" or "africa-aden") && Here() == 49)
 {
     if (session.Pending.Screen == ScreenId.PlazaMenu) Pick(7, "離開廣場");
     while (Resolve()) {}
@@ -350,6 +424,8 @@ if ((mode is "west" or "west-direct" or "india" or "india-via" or "supply") && H
     {
         "west" => [81,47],
         "india" => [47,80,44,42],
+        "africa" or "africa-safe" => [47,80,44,42,37],
+        "africa-aden" => [47,80,44,42,40,39,37,75,34],
         "india-via" or "supply" => [47,80,46,44,42],
         _ => [47]
     };
@@ -362,7 +438,31 @@ if ((mode is "west" or "west-direct" or "india" or "india-via" or "supply") && H
             var rules = bot.Queries.For(bot.World);
             Console.WriteLine($"西行港 {target} 補給餘 {rules.Pier.SailableDays()} 天，我方份額 {rules.Town.GetPlayerShare(target)}%");
             if (mode=="supply" && target==47) RefitSupply();
-            if (target==42) BuyMap();
+            if (post) Rest();
+            if ((mode is "africa" or "africa-safe" or "africa-aden") && target is 37 or 75 or 34) ContractOne(target);
+            if (target==42)
+            {
+                BuyMap();
+                if (mode is "africa" or "africa-safe" or "africa-aden")
+                {
+                    while (Resolve()) {}
+                    var state = new LiveEventState(session);
+                    if (session.Screen.TopScreen==ScreenId.TownSceneView && !state.Completed(133))
+                    {
+                        Act(new EnterFacility(0),"卡利亥特進廣場，找塞維");
+                        for(int k=0; k<128 && Resolve(); k++) {}
+                        if(session.Pending.Screen==ScreenId.PlazaMenu) Pick(7, "離開廣場");
+                        while (Resolve()) {}
+                    }
+                    Console.WriteLine($"塞維招募劇情 E134={state.Completed(133)}");
+                    if (mode is "africa-safe" or "africa-aden")
+                    {
+                        post=true; RefitSupply();
+                        while(Resolve()) {}
+                        Rest();
+                    }
+                }
+            }
         }
         catch (InvalidOperationException e)
         {
