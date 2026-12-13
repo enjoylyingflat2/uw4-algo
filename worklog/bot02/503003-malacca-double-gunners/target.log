@@ -1,0 +1,17 @@
+2430  t2136 56316 OceanSceneView  
+PORT 31956 10673 367 363 21 1
+VISIBLE SeaHoverShipView { MobileIndex = 0, Tx = 128, Ty = 192, Tooltip = 李家／春申, Left = 219.0903426791278, Top = 205.05470404984425, Size = 57.819314641744555 }
+VISIBLE SeaHoverShipView { MobileIndex = 1, Tx = 119, Ty = 172, Tooltip = 李家／華昌, Left = 201.19512299792157, Top = 161.70459952097696, Size = 49.68562632362164 }
+VISIBLE SeaHoverShipView { MobileIndex = 2, Tx = 111, Ty = 153, Tooltip = 李家／中型雙桅三角帆船, Left = 184.92002555164387, Top = 124.90911829351876, Size = 42.339621197296026 }
+2431 OpenBattleTargetSelect { } t2136 56316 IntoBattleView  
+2432  t2136 56316 IntoBattleView  
+CHOICE BattleHotspotView { TargetKind = own_fleet, TargetId = 3, X = 219, Y = 205, W = 58, H = 58, Balloon = 李家
+中國帆船 }
+CHOICE BattleHotspotView { TargetKind = own_fleet, TargetId = 3, X = 201, Y = 162, W = 50, H = 50, Balloon = 李家
+中國帆船 }
+CHOICE BattleHotspotView { TargetKind = own_fleet, TargetId = 3, X = 185, Y = 125, W = 42, H = 42, Balloon = 李家
+中型雙桅三角帆船 }
+CHOICE BattleHotspotView { TargetKind = town, TargetId = 50, X = 163, Y = 260, W = 48, H = 48, Balloon = 雅加達
+０﹪ }
+2433 CancelBattleTargetSelect { } t2136 56316 OceanSceneView  
+END False n2433 t2136 56316 OceanSceneView 7152afdc4a7048bd

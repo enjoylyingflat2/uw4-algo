@@ -6,3 +6,12 @@
 
 - [depart.jsonl.gz](depart.jsonl.gz) 完整從標題單一操作帶，39,747 bytes，gzip SHA-256 `8cbe5dbbf1239ef7d89b74edfd15f0d0633b4089c22a49eb9ed66c36fbedcb64`，解壓 647,739 bytes SHA-256 `72cfbf608872e1486aec470f6009c266b56d33a255062720d4360a311e785f9c`。
 - 官方法 **1,953／1,953** 一致（16.3秒），規則簽 `27fc2c37ec6204dd`，流程簽 `e1|pAction/OceanSceneView|tOceanSceneView/OceanSceneView|dq0|aw0|r158|h158|sa0|ev6|bp1`。
+
+## 第44天雅加達外海：這次沒出現庫恩艦隊，未交戰
+
+同一三船出航帶 t1761→2136，正常手航375刻（7日39刻），包含近岸曾32刻受阻後正常轉舵。第44天24刻船位(31956,10673)，水367／糧363，顯示餘21日、疲勞1、金56,316。正常先拒進雅加達港，再開海上選敵，畫面只有我方3個熱區和雅加達 T50，**沒有任何 NPC 艦隊可點**，取消。沒有追其他隊、沒等待或開戰。這是目標未及位置，不能推論艦隊已打輸。
+
+[公開 UI 紀錄](target.log)以外，另作同局 t1761–2136 的唯讀規劃對帳：#20 持續由 T51 往 T84，模式1，海戰槽全空、這376個時點未進玩家的±191檢查範圍；最近軸差546。t2136 #20 位(32688,10815)，距我732／142。**這是當時同局資料，不承諾下個時點到場、接戰或仍停港。** Astra 只批准一個正常泗水會合點；到港沒目標或到時限、補給剩4日、非目標纏上即停。
+
+- [target.jsonl.gz](target.jsonl.gz) 完整標題帶，gzip 48,954 bytes／SHA-256 `576bfe18f3b2a05b72076a10f7b77151aad0fc9b10a3f1f5807e2098343d1e72`；完整解壓 824,318 bytes／`1848e497ccc51c6c9e6a3787938934c7c128e78c0accdfde8f2aa7ca900136b8`。
+- 釘版官方 **2,433／2,433** 一致（25.1秒），規則 `7152afdc4a7048bd`，流程 `e1|pAction/OceanSceneView|tOceanSceneView/OceanSceneView|dq0|aw0|r111|h111|sa220|ev6|bp1`。
