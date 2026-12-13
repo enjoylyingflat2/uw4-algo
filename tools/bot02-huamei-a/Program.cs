@@ -9,7 +9,7 @@ const int hero = 3;
 const string commit = "e63c7e7437531c3182a439eb2e4a905b3454ca9c";
 const string phase = "東亞開局";
 const string goal = "從標題開始，完成杭州開場；未完賽";
-if (args.Length is < 3 or > 4) throw new ArgumentException("usage: Opening <core-root> <tape> <uint-seed> [direct|trade|oneway|direct-story]");
+if (args.Length is < 3 or > 4) throw new ArgumentException("usage: Opening <core-root> <tape> <uint-seed> [direct|trade|oneway|direct-story|west|west-direct]");
 var data = BotSession.GameData.Load(args[0]);
 uint seed = uint.Parse(args[2]);
 string fingerprint = VideoTape.DataFingerprint(data.Root, hero);
@@ -44,7 +44,7 @@ while (!InHangzhou()) {
     tape.Write(record);
 }
 string mode = args.Length == 4 ? args[3] : "opening";
-if (mode is not ("opening" or "direct" or "trade" or "oneway" or "direct-story")) throw new ArgumentException("Unknown route");
+if (mode is not ("opening" or "direct" or "trade" or "oneway" or "direct-story" or "west" or "west-direct")) throw new ArgumentException("Unknown route");
 int AngleDistance(int a, int b) => Math.Abs(((a - b + 128) & 255) - 128);
 int trims = 0;
 var sailing = bot.Queries.For(bot.World).Sailing;
@@ -190,7 +190,7 @@ void Sail(int target)
     }
     throw new InvalidOperationException($"航行超出上限：{target} tick={bot.World.WorldTick}");
 }
-if (mode == "oneway")
+if (mode is "oneway" or "west" or "west-direct")
 {
     Trade(55, true);
     Sail(55);
@@ -214,7 +214,7 @@ if (mode != "opening")
         Console.WriteLine($"此路未抵達：{e.Message} (tick={bot.World.WorldTick})");
     }
 }
-if ((mode is "direct-story" or "oneway") && Here() == 49)
+if ((mode is "direct-story" or "oneway" or "west" or "west-direct") && Here() == 49)
 {
     // The first visit can play E110 and return to the street; the next can play E141.
     var state = new LiveEventState(session);
@@ -224,6 +224,26 @@ if ((mode is "direct-story" or "oneway") && Here() == 49)
         for (int i=0; i<128 && Resolve(); i++) {}
     }
     Console.WriteLine($"馬尼拉廣場 E110={state.Completed(109)} E141={state.Completed(140)} flag4={state.Flag(4)} tick={bot.World.WorldTick}");
+}
+if ((mode is "west" or "west-direct") && Here() == 49)
+{
+    if (session.Pending.Screen == ScreenId.PlazaMenu) Pick(7, "離開廣場");
+    while (Resolve()) {}
+    foreach (int target in mode == "west" ? new[]{81,47} : new[]{47})
+    {
+        try
+        {
+            Sail(target);
+            var town = bot.World.Towns[target];
+            var rules = bot.Queries.For(bot.World);
+            Console.WriteLine($"西行港 {target} 補給餘 {rules.Pier.SailableDays()} 天，我方份額 {rules.Town.GetPlayerShare(target)}%");
+        }
+        catch (InvalidOperationException e)
+        {
+            Console.WriteLine($"西行未達 {target}：{e.Message} (tick={bot.World.WorldTick})");
+            break;
+        }
+    }
 }
 tape.End(new TapeEnd { Stop = $"未完賽：港 {Here()}，尚未拿證", Ops = driver.Ops,
     Days = bot.World.WorldTick / 48, RuleSig = VideoTape.RuleSig(session), FlowSig = VideoTape.FlowSig(session) });
