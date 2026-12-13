@@ -1,0 +1,117 @@
+17013 EnterFacility { FacilityId = 5 } t15637 180022 GuildMenu  
+17014  t15637 180022 GuildMenu  
+17015 SelectGuildMenu { Index = 0 } t15637 180022 ItemSelectView  
+17016  t15637 180022 ItemSelectView  
+17017 SelectItemSlot { ItemId = 111 } t15637 180022 ItemInfoView  
+17018 ConfirmItemInfo { } t15637 180022 YesNoDialog 1260 那個要１００００枚金幣，要買嗎？
+17019  t15637 170022 ItemSelectView  
+17020  t15637 170022 ItemSelectView  
+17021  t15637 170022 ItemSelectView  
+17022 CancelItemSelect { } t15637 170022 GuildMenu  
+17023 SelectGuildMenu { Index = 5 } t15637 170022 TownSceneView  
+17024 EnterFacility { FacilityId = 2 } t15637 170022 YesNoDialog 947 花８０枚金幣就可以完全修理。要修理嗎？
+17025  t15637 169942 TownSceneView  
+17026 AdvanceDialog { } t15685 169942 ShipyardMenu  
+17027 SelectShipyardMenu { Index = 3 } t15685 169942 ShipSelectView  
+17028  t15685 169942 ShipSelectView  
+17029 SelectShipSlot { SelectedIndex = 0 } t15685 169942 DeckRemodelView  
+17030 RemodelAction { ControlId = 12 } t15685 169942 DeckRemodelView  
+17031 RemodelAction { ControlId = 12 } t15685 169942 DeckRemodelView  
+17032 RemodelAction { ControlId = 12 } t15685 169942 DeckRemodelView  
+17033 RemodelAction { ControlId = 12 } t15685 169942 DeckRemodelView  
+17034 ConfirmRemodel { } t15685 169942 DeckRemodelView  
+17035 AdvanceDialog { } t15781 169942 ShipSelectView  
+17036  t15781 169942 ShipSelectView  
+17037 SelectShipSlot { SelectedIndex = -1 } t15781 169942 ShipyardMenu  
+17038 SelectShipyardMenu { Index = 5 } t15781 169942 TownSceneView  
+17039 OpenDeck { } t15781 169942 DeckPersonnelView  
+17040 DeckOp { Kind = Slot, Arg = 14 } t15781 169942 DeckPersonnelView  
+17041 DeckOp { Kind = Slot, Arg = 12 } t15781 169942 DeckPersonnelView  
+17042 DeckOp { Kind = ToggleMode, Arg = 0 } t15781 169942 DeckView  
+17043 DeckOp { Kind = Slot, Arg = 12 } t15781 169942 PersonStatusView  
+17044 PanelOp { Kind = EquipSlot, Arg = 2 } t15781 169942 EquipItemListView  
+17045 PanelOp { Kind = Pick, Arg = 111 } t15781 169942 EquipItemDetailView  
+17046 PanelOp { Kind = Close, Arg = 0 } t15781 169942 YesNoDialog 351 要裝備嗎？
+17047  t15781 169942 PersonStatusView  
+STA 3 華梅‧瑪莉亞‧李 參謀 strategy=168 ,,漢尼拔戰記,,
+17048 PanelOp { Kind = Close, Arg = 0 } t15781 169942 DeckView  
+17049 DeckOp { Kind = Leave, Arg = 0 } t15781 169942 TownSceneView  
+17050 EnterFacility { FacilityId = 4 } t15781 169942 TavernMenu  
+17051  t15781 169942 TavernMenu  
+17052 SelectTavernMenu { Index = 2 } t15781 169942 YesNoDialog 1053 要花１６３９金幣來募集水手。
+17053  t15781 168303 TavernMenu  
+17054 AdvanceDialog { } t15781 168303 TavernMenu  
+17055 AdvanceDialog { } t15781 168303 TavernMenu  
+17056 AdvanceDialog { } t15829 168303 YesNoDialog 1214 還剩餘１３５人的房間。再募集嗎？
+17057  t15829 166664 TavernMenu  
+17058 AdvanceDialog { } t15829 166664 TavernMenu  
+17059 AdvanceDialog { } t15829 166664 TavernMenu  
+17060 AdvanceDialog { } t15877 166664 YesNoDialog 1214 還剩餘９９人的房間。再募集嗎？
+17061  t15877 166664 CrewAllocView  
+crew 113->113
+17062 AdjustCrewAlloc { ShipSlot = 0, Count = 57 } t15877 166664 CrewAllocView  
+17063 AdjustCrewAlloc { ShipSlot = 1, Count = 56 } t15877 166664 CrewAllocView  
+17064 ConfirmCrewAlloc { } t15877 166664 TavernMenu  
+17065 SelectTavernMenu { Index = 4 } t15877 166664 TownSceneView  
+17066 EnterFacility { FacilityId = 3 } t15877 166664 YesNoDialog 54 用４０枚金幣來補充嗎？
+17067  t15877 166664 YesNoDialog 962 改變供水和供食物的比例嗎？
+17068  t15877 166664 PierMenu  
+fatigue 16
+17069 SelectPierMenu { Index = 3 } t15877 166664 TownSceneView  
+17070 EnterFacility { FacilityId = 8 } t15877 166664 InnMenu  
+17071  t15877 166664 InnMenu  
+17072 SelectInnMenu { Index = 0 } t15877 166664 YesNoDialog 1387 要１枚金幣。
+17073  t15877 166664 InnMenu  
+17074 AdvanceDialog { } t15925 166663 InnMenu  
+17075 AdvanceDialog { } t15925 166663 InnMenu  
+17076 SelectInnMenu { Index = 2 } t15925 166663 TownSceneView  
+17077 OpenRouteMap { } t15925 166663 RouteMapView  
+DATE   １１月２８日
+17078 OpenRouteMapTownInfo { TownId = 13 } t15925 166663 RouteMapView  
+17079 PickRouteMapOverlap { Index = 0 } t15925 166663 RouteMapView  
+PORT 13 塞爾維亞 C5699 M5700 普通 own=0 open=0 巴魯迪斯軍:100:flagTrue:fleets4
+17080 CloseRouteMapTownInfo { } t15925 166663 RouteMapView  
+17081 OpenRouteMapTownInfo { TownId = 11 } t15925 166663 RouteMapView  
+PORT 11 里斯本 C6445 M4200 普通 own=0 open=8 阿博科魯克軍:72:flagTrue:fleets2/卡斯特路商會:20:flagTrue:fleets1
+17082 CloseRouteMapTownInfo { } t15925 166663 RouteMapView  
+17083 OpenRouteMapTownInfo { TownId = 31 } t15925 166663 RouteMapView  
+PORT 31 拉斯帕馬斯 C674 M600 普通 own=0 open=83 巴魯迪斯軍:17:flagFalse:fleets0
+17084 CloseRouteMapTownInfo { } t15925 166663 RouteMapView  
+17085 SelectRouteMapForce { ForceId = 7 } t15925 166663 RouteMapView  
+RANK 7 巴魯迪斯軍 地中海1873
+17086 CloseRouteMapForceInfo { } t15925 166663 RouteMapView  
+17087 SelectRouteMapForce { ForceId = 9 } t15925 166663 RouteMapView  
+RANK 9 巴夏軍 地中海1779
+17088 CloseRouteMapForceInfo { } t15925 166663 RouteMapView  
+17089 SelectRouteMapForce { ForceId = 10 } t15925 166663 RouteMapView  
+RANK 10 海雷丁家 地中海1097
+17090 CloseRouteMapForceInfo { } t15925 166663 RouteMapView  
+17091 ScrollRouteMapForces { Delta = 1 } t15925 166663 RouteMapView  
+17092 SelectRouteMapForce { ForceId = 8 } t15925 166663 RouteMapView  
+RANK 8 ？ unknown
+17093 CloseRouteMapForceInfo { } t15925 166663 RouteMapView  
+17094 ScrollRouteMapForces { Delta = 1 } t15925 166663 RouteMapView  
+17095 SelectRouteMapForce { ForceId = 6 } t15925 166663 RouteMapView  
+RANK 6 ？ unknown
+17096 CloseRouteMapForceInfo { } t15925 166663 RouteMapView  
+17097 ScrollRouteMapForces { Delta = 1 } t15925 166663 RouteMapView  
+17098 SelectRouteMapForce { ForceId = 0 } t15925 166663 RouteMapView  
+RANK 0 卡斯特路商會 地中海161
+17099 CloseRouteMapForceInfo { } t15925 166663 RouteMapView  
+17100 CloseRouteMap { } t15925 166663 TownSceneView  
+17101 EnterFacility { FacilityId = 4 } t15925 166663 TavernMenu  
+17102  t15925 166663 TavernMenu  
+OPTIONS MenuChoice { Index = 0, Text = 喝一杯, Enabled = True };MenuChoice { Index = 1, Text = 請喝酒, Enabled = True };MenuChoice { Index = 2, Text = 募集水手, Enabled = True };MenuChoice { Index = 3, Text = 確定計劃, Enabled = True };MenuChoice { Index = 4, Text = 離開酒館, Enabled = True }
+17103 SelectTavernMenu { Index = 3 } t15925 166663 PlanMenu  
+17104  t15925 166663 PlanMenu  
+OPTIONS MenuChoice { Index = 6, Text = 引導艦隊, Enabled = True };MenuChoice { Index = 7, Text = 製作假文書, Enabled = True };MenuChoice { Index = 8, Text = 壞話, Enabled = True };MenuChoice { Index = 10, Text = 取消, Enabled = True }
+17105 ChooseMenuItem { Index = 8 } t15925 166663 SelectForceView  
+17106  t15925 166663 SelectForceView  
+OPTIONS MenuChoice { Index = 0, Text = 卡斯特路商會, Enabled = True };MenuChoice { Index = 1, Text = 巴魯迪斯軍, Enabled = True };MenuChoice { Index = 2, Text = 巴夏軍, Enabled = True };MenuChoice { Index = 3, Text = 海雷丁家, Enabled = True }
+17107 ChooseMenuItem { Index = 1 } t15925 166663 SelectTownView  
+17108  t15925 166663 SelectTownView  
+OPTIONS MenuChoice { Index = 0, Text = 塞爾維亞, Enabled = True };MenuChoice { Index = 1, Text = 拉斯帕馬斯, Enabled = True }
+17109 ChooseMenuItem { Index = 0 } t15925 166663 YesNoDialog 1124 如果在塞爾維亞散佈巴魯迪斯軍的壞話就行了吧？
+fee 1000
+17110  t15925 166663 SelectForceView  
+17111  t15925 166663 SelectForceView  

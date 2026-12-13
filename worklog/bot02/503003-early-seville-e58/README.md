@@ -19,3 +19,15 @@
 
 - [gen.delta.jsonl.gz](gen.delta.jsonl.gz) 接早線前17,013行，gzip SHA `91751ca4f4daac1505f2738a8915eb5e467d347cd1def6c9820fdf3bcac1f638`、原帶 SHA `6e5ca33bf7742ed183875f4fd0f9b544c60bec18bf41fb923abce578fc85be06`。官方 **18,263／18,263**，179.9秒，rules `6b47a8d216b6fb68`。
 - [extend.delta.jsonl.gz](extend.delta.jsonl.gz) 接22日帶前18,264行，gzip SHA `86e2cf58ecc521f8cf52c634e8077d351703bd0bc9aada1d2cbab9068a88eb76`、原帶 SHA `e9b0eb86bd1e21b2ddc68c4f4d4213a809912a2383a16e01da0a951c3b625ee4`。官方 **18,457／18,457**，152秒，rules `02618e8c9e830bf7`。兩者流程簽同 `e1|pAction/OceanSceneView|tOceanSceneView/OceanSceneView|dq0|aw0|r40|h40|sa194|ev12|bp1`。
+
+## 第331天：正常備戰後，可指定對 F7 塞維亞散佈壞話
+
+從同一早線塞維亞 t15637 另續，**不是熱那亞外海帶**。實花13,359金：公會正常 #111 10,000、全修80、0金2日把房間改參謀室；兩次正常招員3,278，兩艘現在57／56，必要住一次1金。共6天到 **t15925／D331+37／11月28日**，餘166,663。華梅裝書任參謀，公開謀略**168**。正常酒館實可選 F7→塞維亞，畫面確認「如果在塞維亞散佈巴魯迪斯軍的壞話就行了吧？」已點否，**沒有寄信、沒有開缺或買股**。T13 仍 F7 100%、首都旗×4；不把低門檻當必成功。
+
+- [prep.jsonl.gz](prep.jsonl.gz) 接早線 E58 排行前17,013行，gzip SHA `a44d7a84d0d522522876c19d758e87bae81f21c5a2e12d4f8028acceb797cc3e`；完整 SHA `a6b5308ae350be9d226f7a07ff55c4c4be933f69bfedcd2061d9b41445c58920`，正式 CLI **17,111／17,111**（196.2秒），rules `22c9de127564e51b`。 [公開畫面紀錄](prep.log)｜[重播](prep.replay.txt)。
+
+## 航線對照：提早從西側北轉沒有更快
+
+同一 t15637、原船同載另開，正常經(20488,5672)與(20536,5288)，較早向北。22日 t16693 位置(20646,5292)，估剩可航水距419.55像素；原路同刻剩298.82，反而多120.73，餘179,982、18／27、續航66日相同。無風資料，不把原因歸給天氣。未抵熱那亞、未測貨架，不再重複同方案。
+
+- [westturn.delta.jsonl.gz](westturn.delta.jsonl.gz) 接 E58 排行前17,013行，gzip SHA `f411daf89d8d8249be604de6359195b34d06910ce790fc6ed226042a918eba67`，原帶 SHA `b99906d7de98c84e2eb452b90d22dba60abdc6d42b8dd5a3ccbdf43d4c821051`。正式 **18,275／18,275**（200.1秒），rules `86c670ca40d157a7`，flow `e1|pAction/OceanSceneView|tOceanSceneView/OceanSceneView|dq0|aw0|r30|h16|sa238|ev12|bp1`。
