@@ -81,3 +81,10 @@
 | [safe.delta.jsonl.gz](safe.delta.jsonl.gz) 西拉庫薩真靠及補給 | `after` 前20,885行 | gzip `896e4d94ddf420681ce21cfc419f1cf502edbe9b499573cfccf18e53e3c81a72`、完整 `87dc729d3b243ec5f863283691d9b3be1e08d7f66aeeffae581b7a1628252d1e`；21,035／21,035，156.7秒，rules `af3ca019975a22f6` |
 
 西拉庫薩流程簽 `e1|pMenu/PierMenu|m4:0,1,2,3|tPierMenu/PierMenu|dq0|aw0|ev12|bp0`；仍未完賽。
+
+## 第406天：改拉古札，一個短航段真過 E80
+
+從同局西拉庫薩 t19290 的保船補給端點，正常經(21848,5816)→(22104,5616)→(22088,5472)→(21880,5320)，抵拉古札 T23 t19490（第406天2刻），**200刻＝4天8刻**，無再戰、零支出，159,342金、57／56人、續航30日。埃米利奧真報鍋在希臘南方，E80 完成、#102 聽聞旗8→9，沒有具名精確坐標、沒取得或出售。這條比另一 E80 端點 t28387 早185天17刻，但終港和前綴不同，不能稱同港航速或回推買賣結果。
+
+- [rag.delta.jsonl.gz](rag.delta.jsonl.gz) 接 `safe` 前21,036行；gzip SHA-256 `979b54f8f27100619cefcca1b02c24b8f6400690014f36026a030df94fc3b42e`，完整 `410f7445444760db5fbf6bd24b4122e465c77474d1bf6f9a4cc4752b0b2349d0`。
+- 官方 **21,282／21,282** 一致（144.4秒），rules `a6794607dc37b0c3`、flow `e1|pAction/TownSceneView|tTownSceneView/TownSceneView|dq0|aw0|ev13|bp1`。早局自己未拿鍋、未取得證或通關。
