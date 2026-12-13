@@ -1,0 +1,124 @@
+P25 3
+3888 EnterFacility { FacilityId = 3 } t3376 94504 YesNoDialog 54 用１７２枚金幣來補充嗎？
+PUBLIC t3376 #92 大約能夠航行４５天。
+PUBLIC t3376 #93 ３月　１２日
+NAV 3376 28438,8857 aim=(26536, 7376) fatigue=8 food=45
+NAV 3400 28329,8820 aim=(26552, 7384) fatigue=8 food=45
+NAV 3424 28243,8753 aim=(26552, 7384) fatigue=8 food=44
+NAV 3448 28157,8686 aim=(26552, 7384) fatigue=8 food=44
+NAV 3472 28069,8618 aim=(26552, 7384) fatigue=8 food=43
+NAV 3496 27980,8549 aim=(26552, 7384) fatigue=8 food=43
+NAV 3520 27889,8478 aim=(26552, 7384) fatigue=10 food=42
+NAV 3544 27797,8407 aim=(26552, 7384) fatigue=10 food=42
+NAV 3568 27707,8336 aim=(26552, 7384) fatigue=12 food=41
+NAV 3592 27617,8266 aim=(26552, 7384) fatigue=12 food=41
+NAV 3616 27525,8196 aim=(26552, 7384) fatigue=12 food=40
+NAV 3640 27433,8124 aim=(26552, 7384) fatigue=12 food=40
+NAV 3664 27343,8055 aim=(26552, 7384) fatigue=12 food=39
+NAV 3688 27255,7986 aim=(26552, 7384) fatigue=12 food=39
+NAV 3712 27167,7917 aim=(26552, 7384) fatigue=12 food=38
+NAV 3736 27077,7848 aim=(26552, 7384) fatigue=12 food=38
+NAV 3760 26988,7779 aim=(26552, 7384) fatigue=12 food=37
+NAV 3784 26909,7707 aim=(26552, 7384) fatigue=12 food=37
+NAV 3808 26830,7636 aim=(26552, 7384) fatigue=12 food=36
+NAV 3832 26753,7566 aim=(26552, 7384) fatigue=12 food=36
+NAV 3856 26676,7496 aim=(26552, 7384) fatigue=12 food=35
+NAV 3880 26597,7426 aim=(26536, 7384) fatigue=12 food=35
+PUBLIC t3891 #1518 提督，看見城市了！
+PUBLIC t3891 #312 發現了馬斯喀特。
+4433 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t3896 94332 YesNoDialog 72 停靠在馬斯喀特嗎？
+PUBLIC t3896 # 你就是最近轟動印度洋的李閣下吧。
+PUBLIC t3896 # 你是？
+PUBLIC t3896 # 我是伍丁商會的人。
+PUBLIC t3896 # 這樣說吧，這一帶從過去就是我們伊斯蘭教徒統治的海域。對不起，希望你們不要介入。
+PUBLIC t3896 # 喂……什麼意思？是叫我們從印度洋退出？
+PUBLIC t3896 # 不要那麼說。我們正忙著趕跑歐洲人，現在沒時間理你，就這樣。
+PUBLIC t3896 # 因此提出建立共同戰線的提案。
+PUBLIC t3896 # 如果不介入我們的勢力範圍，歐洲人和你發生衝突時我們會多少給予幫助。怎麼樣？
+PUBLIC t3896 # 哈哈哈。應該應該。我們應該能成為合作伙伴，那麼告辭了。
+LAND 40 馬斯喀特 t3896   ３月２３日 94332 C2378/M2400 F13:45:False:0
+ship 7 water=152 food=149 crew=45 hp=55
+ship 27 water=39 food=39 crew=10 hp=30
+PUBLIC t3896 # 提督，可以打擾一下嗎？
+PUBLIC t3896 # 怎麼了？
+PUBLIC t3896 # 剛才在那邊聽說了一種叫作犰狳的動物，身上的皮比鐵還堅硬。
+PUBLIC t3896 # 怎麼了？
+PUBLIC t3896 # 以前好像用那犰狳的皮做過盾，名叫“犰狳的鐵皮”。
+PUBLIC t3896 # 那盾怎麼了？
+PUBLIC t3896 # 你還不明白，比鐵還堅硬的盾哦？不想要嗎？有了那樣的盾，戰鬥中一定用得上。
+PUBLIC t3896 # 也許是吧，那麼在哪兒可以弄到？
+PUBLIC t3896 # 我只知道藏在非洲附近。
+PUBLIC t3896 # 是嗎……，就憑這，沒法找。
+PUBLIC t3896 # 是嗎……。
+PUBLIC t3896 # 好吧，記住了，如果運氣好話，一定能得到。
+PUBLIC t3896 # 是啊。
+4458 AdvanceDialog { } t3896 94332 YesNoDialog 54 用２４２枚金幣來補充嗎？
+PUBLIC t3896 #92 大約能夠航行４５天。
+PUBLIC t3896 #93 ３月　２３日
+NAV 3896 26542,7382 aim=(26328, 7208) fatigue=11 food=45
+NAV 3920 26543,7368 aim=(26328, 7208) fatigue=11 food=45
+NAV 3944 26495,7332 aim=(26328, 7208) fatigue=11 food=44
+NAV 3968 26406,7267 aim=(26328, 7208) fatigue=11 food=44
+NAV 3992 26327,7199 aim=(26264, 7000) fatigue=11 food=43
+NAV 4016 26304,7123 aim=(26264, 7000) fatigue=11 food=43
+NAV 4040 26280,7046 aim=(26264, 7000) fatigue=11 food=42
+PUBLIC t4048 #1518 提督，看見城市了！
+PUBLIC t4048 #312 發現了荷姆玆。
+4642 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t4053 94090 YesNoDialog 72 停靠在荷姆玆嗎？
+LAND 41 荷姆玆 t4053   ３月２６日 94090 C2102/M2500 F13:51:False:0
+ship 7 water=186 food=187 crew=45 hp=55
+ship 27 water=47 food=47 crew=10 hp=30
+4644 EnterFacility { FacilityId = 3 } t4053 94090 YesNoDialog 54 用６６枚金幣來補充嗎？
+PUBLIC t4053 #92 大約能夠航行４５天。
+PUBLIC t4053 #93 ３月　２６日
+NAV 4053 26267,7005 aim=(26200, 7096) fatigue=8 food=45
+NAV 4077 26182,7098 aim=(25816, 7112) fatigue=8 food=45
+NAV 4101 26007,7111 aim=(25816, 7112) fatigue=8 food=44
+NAV 4125 25838,7111 aim=(25816, 7112) fatigue=8 food=44
+NAV 4149 25746,7055 aim=(25368, 6712) fatigue=8 food=43
+NAV 4173 25671,6990 aim=(25368, 6712) fatigue=8 food=43
+NAV 4197 25593,6923 aim=(25368, 6712) fatigue=8 food=42
+NAV 4221 25446,6790 aim=(25368, 6712) fatigue=8 food=42
+PUBLIC t4232 #1518 提督，看見城市了！
+PUBLIC t4232 #312 發現了巴斯拉。
+4858 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t4234 94024 YesNoDialog 72 停靠在巴斯拉嗎？
+LAND 38 巴斯拉 t4234   ３月３０日 94024 C3500/M3600 F13:70:True:2
+ship 7 water=181 food=182 crew=45 hp=55
+ship 27 water=46 food=46 crew=10 hp=30
+PUBLIC t4234 # 別開玩笑了！你不是看不起我吧？！
+PUBLIC t4234 # 隨你便吧！像你這樣的人留著也沒用！
+PUBLIC t4234 # 是嗎？那麼好吧，滿足您的期望，我走了。
+PUBLIC t4234 # 哎呀！真討厭人被炒魷魚的場面。
+PUBLIC t4234 # 剛才那個男的體格，你看到了嗎？
+PUBLIC t4234 # 非常健美的肌肉。可是好像十分性急，一定常常和人發生爭執。
+PUBLIC t4234 # 你不認為知人善用是總帥的本領嗎？
+PUBLIC t4234 # 啊，說的比唱的好聽。你不會是李總帥吧？我可是醜話說在前頭，那個傢伙很麻煩呀。
+PUBLIC t4234 # 最重要的是他的本領如何呢？
+PUBLIC t4234 # 這個嘛，我還沒有看過他打輸架呢。
+PUBLIC t4234 # 是嗎。
+PUBLIC t4234 # 要是那樣的話就沒有問題了。希恩，我們就找他吧。
+PUBLIC t4234 # 他就在這裏。
+PUBLIC t4234 # 有什麼事？
+PUBLIC t4234 # 想跟你商量一下有關工作的事。
+PUBLIC t4234 # 工作？你們想雇用我嗎？你們是誰？
+PUBLIC t4234 # 私人艦隊的提督。
+PUBLIC t4234 # 難道……你就是那個李提督嗎？
+PUBLIC t4234 # 你認識我，那麼我們就直接談吧。
+PUBLIC t4234 # 以後我們將會面對強大的西洋敵手，因此我們需要有本領的人，怎麼樣？加入我們吧？
+PUBLIC t4234 # 西洋的……？你是說真的嗎？
+PUBLIC t4234 # 哎呀！你怕了嗎？還是我猜錯了？
+PUBLIC t4234 # 啐，誰怕了？好吧，我就幫助你們，可別小看我的本領呀！
+PUBLIC t4234 # 好樣的。但是我還沒有問你的名字呢。
+PUBLIC t4234 # 我叫阿爾。
+PUBLIC t4234 # 那就拜託了，不過醜話先說在前頭，我討厭光說不練的男人，別讓我失望！
+PUBLIC t4234 #367 阿爾‧菲利德‧西恩成為伙伴！
+PUBLIC t4234 #56 歡迎。想要點兒什麼？
+PUBLIC t4234 #67 啊，有什麼事？
+PUBLIC t4234 #1258 哪個？
+4896 ConfirmItemInfo { } t4234 94024 YesNoDialog 1260 那個要１０００枚金幣，要買嗎？
+PUBLIC t4234 #1261 謝謝！
+PUBLIC t4234 #1258 哪個？
+PUBLIC t4234 #1258 哪個？
+EVENT 35,36,132,115,100,134,40,204,129 held167=True bowl142=False t4234 93024
+ship 7 water=181 food=182 crew=45 hp=55
+ship 27 water=46 food=46 crew=10 hp=30

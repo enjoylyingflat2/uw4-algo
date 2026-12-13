@@ -16,3 +16,10 @@ Astra 的下一個速度門：從該端點實到卡利亥特做 E100、E134、#1
 
 - [pirate.delta.jsonl.gz](pirate.delta.jsonl.gz)：保留 `fleet` 前2,933行再接。遇海盜但未下戰術，合併 SHA-256 `c01ac7e4a02c9c1a60cab7470a06a1ac9040a15c1d4e003e33d4a85d9ba98710`，**3,531／3,531**，rules `e07db7f0fd4a96ec`；[紀錄](pirate.log)｜[CLI](pirate.replay.txt)。
 - [calicut.delta.jsonl.gz](calicut.delta.jsonl.gz)：同樣接 `fleet` 前2,933行（不是接海盜帶的末尾），合併 SHA-256 `d6ecc1215d0b71e241f7e757f385d0564a689266fac9886a750b116d0f822e77`，**3,887／3,887**，rules `03dffd8f39c39e3a`，flow `e1|pAction/TownSceneView|tTownSceneView/TownSceneView|dq0|aw0|ev6|bp1`。[紀錄](calicut.log)｜[CLI](calicut.replay.txt)。
+
+## D88+10 同局抵巴斯拉，真招阿爾、購 #167
+
+承接 t3376 的三件前置，正常海航並保留各停點：T40 馬斯喀特 t3896、T41 荷姆玆 t4053、T38 巴斯拉 t4234。用 **858刻＝17天42刻**；途中補給172／242／66。T40 正常接受 E40；此處共敵設置不是我方已向 F12 宣戰。T38 真 E129 對話「阿爾加入」，公會 #167 實購1,000。到 **D88+10** 現金93,024，兩船完好，水糧181／182與46／46。未裝#114，尚無證；其他有碗/無碗支線不併。
+
+- [basra.delta.jsonl.gz](basra.delta.jsonl.gz)：保留已正式 `calicut` 重建原帶前3,888行（去舊末）再接；合併 SHA-256 `ee26f85c4eb78f2c56d4e636955979feddd0af50d20b963ddcddf94966483147`。
+- 正式 **4,901／4,901**，rules `6072a5443ea02853`、flow `e1|pAction/TownSceneView|tTownSceneView/TownSceneView|dq0|aw0|ev9|bp1`。[公開操作紀錄](basra.log)｜[CLI](basra.replay.txt)。
