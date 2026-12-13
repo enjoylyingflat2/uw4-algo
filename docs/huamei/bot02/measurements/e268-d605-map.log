@@ -1,0 +1,33 @@
+30679 CancelItemSelect { } t29070 607108 GuildMenu  
+30680 SelectGuildMenu { Index = 5 } t29070 607108 TownSceneView  
+30681 OpenRouteMap { } t29070 607108 RouteMapView  
+DATE     ８月２９日
+30682 OpenRouteMapTownInfo { TownId = 25 } t29070 607108 RouteMapView  
+30683 PickRouteMapOverlap { Index = 0 } t29070 607108 RouteMapView  
+PORT 25 亞力山卓 C5135 M3200 普通 own=0 open=5 海雷丁家:48/巴夏軍:47
+30684 CloseRouteMapTownInfo { } t29070 607108 RouteMapView  
+PORT 24 not drawn
+30685 OpenRouteMapTownInfo { TownId = 21 } t29070 607108 RouteMapView  
+PORT 21 賽普勒斯 C1619 M1500 普通 own=0 open=52 巴夏軍:48
+30686 CloseRouteMapTownInfo { } t29070 607108 RouteMapView  
+30687 OpenRouteMapTownInfo { TownId = 20 } t29070 607108 RouteMapView  
+PORT 20 克里特 C2670 M1800 普通 own=0 open=28 巴夏軍:52/陳特利歐商會:20
+30688 CloseRouteMapTownInfo { } t29070 607108 RouteMapView  
+30689 OpenRouteMapTownInfo { TownId = 19 } t29070 607108 RouteMapView  
+PORT 19 undiscovered
+30690 CloseRouteMapTownInfo { } t29070 607108 RouteMapView  
+30691 OpenRouteMapTownInfo { TownId = 22 } t29070 607108 RouteMapView  
+PORT 22 undiscovered
+30692 CloseRouteMapTownInfo { } t29070 607108 RouteMapView  
+PORT 17 not drawn
+30693 OpenRouteMapTownInfo { TownId = 18 } t29070 607108 RouteMapView  
+PORT 18 威尼斯 C4365 M3300 普通 own=0 open=67 陳特利歐商會:33
+30694 CloseRouteMapTownInfo { } t29070 607108 RouteMapView  
+PORT 28 not drawn
+30695 OpenRouteMapTownInfo { TownId = 27 } t29070 607108 RouteMapView  
+PORT 27 阿爾及爾 C2929 M2800 普通 own=0 open=10 海雷丁家:90
+30696 CloseRouteMapTownInfo { } t29070 607108 RouteMapView  
+30697 OpenRouteMapTownInfo { TownId = 12 } t29070 607108 RouteMapView  
+PORT 12 休達 C1863 M1400 普通 own=0 open=0 阿博科魯克軍:52/卡斯特路商會:48
+30698 CloseRouteMapTownInfo { } t29070 607108 RouteMapView  
+30699 CloseRouteMap { } t29070 607108 TownSceneView  

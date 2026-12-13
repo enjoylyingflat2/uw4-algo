@@ -47,3 +47,10 @@ sha256sum tape.jsonl
 
 - [t25-hestia-sale.jsonl.gz](t25-hestia-sale.jsonl.gz)：在真知鍋位置帶保留前30,011行後附加，gzip SHA-256 `dfb4cb15cd1a4b434f6aa6e782858d69a05709c5038890736d8034a280e17c64`，完整原帶 SHA-256 `d822ec2c38e9a72086bd88332beeb29d8ac0c14ef002d0deeb11db6c9212455e`。
 - 正式 CLI **30,678／30,678**、終點一致（250.4秒），規則簽 `cb8757c79b958ce8`，流程簽 `e1|pItem/ItemSelectView|tItemSelectView/ItemSelectView|dq0|aw0|ev18|bp1`。這條新帶從標題完整可還原，不是先前已驗但缺末片的舊卷；亦不把舊卷快1天18刻當作本局結果。
+
+## 售後同港三問，沒有皇冠位置
+
+售後正常再入館會先觸 E221（金字塔指路）；回街再入館，共三次普通喝酒，答丁香、稱讚、稱讚。原刻 t29070，另支出45金，現金607,063，沒有坐標或取得皇冠，沒出港。#102 海搜拿到時46、售出後42，兩者 `flags & 3 == 2`，在釘版女侍候選過濾已被排除；不能用「她還優先鍋」解釋此三問。這個樣本不代表規則上拿不到皇冠，不回檔也不繼續刷。
+
+- [t25-crown-talk-cutoff.jsonl.gz](t25-crown-talk-cutoff.jsonl.gz)：保留售鍋帶前30,679行後連續追加；gzip SHA-256 `4a52f9ea8f530c0517a95e4fdf06878991d8662a42be52c6b6547728770d1987`；完整原帶 SHA-256 `9349e9e4c16dc6929bfd00f980b5e6999aa0b76d78f4f95c48f8e0d4755f08d6`。
+- 獨立 CLI **30,711／30,711**、終點一致（425.0秒），規則簽 `db9421c9830678a7`、流程簽 `e1|pMenu/TavernMenu|m4:0,1,2,4|tTavernMenu/TavernMenu|dq0|aw0|ev19|bp1`。原末標計數含一次未接受選單嘗試，實際記錄、重播均以30,711為準。
