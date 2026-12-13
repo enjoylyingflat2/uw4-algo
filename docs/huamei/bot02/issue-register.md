@@ -254,3 +254,9 @@ B02-017 原碼：釘版 `src/Uw4.Core/Rules/DeckRules.cs:539–566、581–606`�
 [盧安達 7,870步重播與輕船遭截對照](../../../worklog/bot02/503003-africa-west/README.md)。
 
 - **B02-038｜同風同補給，聖喬治外直航未抵，兩折260刻實抵**：T73 t7104→T29 D153+20 8,606筆正式，P26與#165實收、城門未開；同前綴直線528刻還差363px，在25型只餘4日停（8,816步正式）。[證據與兩份操作帶](../../../worklog/bot02/503003-africa-west/README.md)。
+
+- **B02-038 續：** 輕船南繞後不進T35、用同一補給村，T29第146天同樣招P26及購#165，早341刻且多46,515金；8,277步重播一致。不是兩世界等價、不可拼接。[同關卡比較](../../../worklog/bot02/503003-africa-west/README.md)。
+
+### B02-039｜流行品是已有股份後的補差，不是無股開門（釘版源碼）
+
+現行兩船共5個貨艙；按 [SettlementRules.cs:132–154、283–308](https://github.com/enjoylyingflat2/uw4-game/blob/e63c7e7437531c3182a439eb2e4a905b3454ca9c/src/Uw4.Core/Rules/SettlementRules.cs#L132-L154)，同一次同品種至少滿一半艙（5艙需≥3箱）、我股未到80%時，可嘗試增加 `floor(售出量÷6)+1` 股；每箱+1當區勢力。兩個流行品都賣，需要**各自**過半艙。 [TownShareRules.cs:267–276](https://github.com/enjoylyingflat2/uw4-game/blob/e63c7e7437531c3182a439eb2e4a905b3454ca9c/src/Uw4.Core/Rules/TownShareRules.cs#L267-L276) 的 applyDiplo=true 可擠非戰對手，但仍有本據地保底；[TradeHouseFlow.cs:366](https://github.com/enjoylyingflat2/uw4-game/blob/e63c7e7437531c3182a439eb2e4a905b3454ca9c/src/Uw4.Core/Flow/TradeHouseFlow.cs#L366) 進店本來就需有我股。**此項尚未於此帶實測**，只列順路有貨時的零星補差，不預算勢力1,000，也不拿它規避開缺。
