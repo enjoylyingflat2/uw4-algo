@@ -23,3 +23,10 @@ Astra 的下一個速度門：從該端點實到卡利亥特做 E100、E134、#1
 
 - [basra.delta.jsonl.gz](basra.delta.jsonl.gz)：保留已正式 `calicut` 重建原帶前3,888行（去舊末）再接；合併 SHA-256 `ee26f85c4eb78f2c56d4e636955979feddd0af50d20b963ddcddf94966483147`。
 - 正式 **4,901／4,901**，rules `6072a5443ea02853`、flow `e1|pAction/TownSceneView|tTownSceneView/TownSceneView|dq0|aw0|ev9|bp1`。[公開操作紀錄](basra.log)｜[CLI](basra.replay.txt)。
+
+## D98+17 同局返卡利亥特，真拿大鷲像 #114 並裝在27型
+
+從正式巴斯拉 t4234 原帶正常返航：T41 t4389、T40 t4454、T42 t4721，共 **487刻＝10天7刻**。同局 t4721 實觸 E295 點火；此盤泰姬瑪哈陵是 **+15**，不能借另一盤+40。E101／#366 公開取得大鷲像，正常造船廠在槽4實裝；診斷 #27 `FigureheadOf=114`（`SpecialFlags=0`），7型13沒有裝像。安裝零金零刻、**D98+17**，現金92,873，兩船各45／10人、耐55／30、水174／44、糧172／44。這只驗「真取得、真裝上及時間門」，實際航速收益還沒有同條件對照。沒有拿證、清家或通關。
+
+- [eagle.delta.jsonl.gz](eagle.delta.jsonl.gz) 保留完整重建的 `basra` 前4,902行再解壓接續，前綴 cmp 一致；完整 SHA-256 `1864a43a638e7117c4b1de5df097c5f26ff7e4255a4e2d872e977bff40ad29d7`。
+- 官方 **5,509／5,509** 一致，rules `2d0d3643ce6380f6`、flow `e1|pAction/TownSceneView|tTownSceneView/TownSceneView|dq0|aw0|ev11|bp1`。[正常畫面與裝備紀錄](eagle.log)｜[官方重播](eagle.replay.txt)。

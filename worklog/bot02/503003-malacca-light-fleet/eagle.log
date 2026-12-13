@@ -1,0 +1,81 @@
+P25 3
+DIP F13-12 0 F3-12 0 F3-13 1 P20 3
+4902 EnterFacility { FacilityId = 3 } t4234 93024 YesNoDialog 54 用６７枚金幣來補充嗎？
+PUBLIC t4234 #92 大約能夠航行４５天。
+PUBLIC t4234 #93 ３月　３０日
+NAV 4234 25370,6715 aim=(25816, 7104) fatigue=8 food=45
+NAV 4258 25474,6810 aim=(25816, 7112) fatigue=8 food=45
+NAV 4282 25591,6911 aim=(25816, 7112) fatigue=8 food=44
+NAV 4306 25750,7047 aim=(25816, 7112) fatigue=8 food=44
+NAV 4330 25933,7112 aim=(26200, 7096) fatigue=8 food=43
+NAV 4354 26130,7097 aim=(26200, 7096) fatigue=8 food=43
+NAV 4378 26250,7043 aim=(26264, 7000) fatigue=8 food=42
+5094 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t4389 92957 YesNoDialog 72 停靠在荷姆玆嗎？
+LAND 41 荷姆玆 t4389   ４月  ２日 92957 C2102/M2500 F13:51:False:0
+ship 7 water=187 food=188 crew=45 hp=55
+ship 27 water=47 food=47 crew=10 hp=30
+5096 EnterFacility { FacilityId = 3 } t4389 92957 YesNoDialog 54 用６２枚金幣來補充嗎？
+PUBLIC t4389 #92 大約能夠航行４５天。
+PUBLIC t4389 #93 ４月　２日
+NAV 4389 26260,7005 aim=(26328, 7208) fatigue=6 food=45
+NAV 4413 26308,7143 aim=(26328, 7208) fatigue=6 food=45
+NAV 4437 26414,7277 aim=(26536, 7368) fatigue=6 food=44
+5187 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t4454 92895 YesNoDialog 72 停靠在馬斯喀特嗎？
+LAND 40 馬斯喀特 t4454   ４月  ３日 92895 C2418/M2400 F13:46:False:0
+ship 7 water=196 food=195 crew=45 hp=55
+ship 27 water=49 food=49 crew=10 hp=30
+5189 EnterFacility { FacilityId = 3 } t4454 92895 YesNoDialog 54 用２２枚金幣來補充嗎？
+PUBLIC t4454 #92 大約能夠航行４５天。
+PUBLIC t4454 #93 ４月　３日
+NAV 4454 26532,7369 aim=(26584, 7368) fatigue=4 food=45
+NAV 4478 26684,7424 aim=(28440, 8856) fatigue=4 food=44
+NAV 4502 26865,7565 aim=(28440, 8856) fatigue=4 food=44
+NAV 4526 27039,7700 aim=(28440, 8856) fatigue=4 food=43
+NAV 4550 27209,7832 aim=(28440, 8856) fatigue=4 food=43
+NAV 4574 27378,7964 aim=(28440, 8856) fatigue=4 food=42
+NAV 4598 27556,8102 aim=(28440, 8856) fatigue=4 food=42
+NAV 4622 27738,8243 aim=(28440, 8856) fatigue=4 food=41
+NAV 4646 27919,8384 aim=(28440, 8856) fatigue=4 food=41
+NAV 4670 28086,8531 aim=(28440, 8856) fatigue=4 food=40
+NAV 4694 28250,8680 aim=(28440, 8856) fatigue=4 food=40
+NAV 4718 28416,8830 aim=(28440, 8856) fatigue=4 food=39
+5475 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t4721 92873 YesNoDialog 72 停靠在卡利亥特嗎？
+LAND 42 卡利亥特 t4721   ４月  ９日 92873 C4081/M2700 F14:74:True:1
+ship 7 water=174 food=172 crew=45 hp=55
+ship 27 water=44 food=44 crew=10 hp=30
+PUBLIC t4721 # 那麼，走。
+PUBLIC t4721 # 氣候真令人難受……濕度很大啊。通過這裡很困難啊。
+PUBLIC t4721 # 這地方有個洞……。
+PUBLIC t4721 # 一片漆黑……。
+PUBLIC t4721 # 提督……。
+PUBLIC t4721 # 點上火看看吧……。
+PUBLIC t4721 # ！！這次是蝙蝠嗎！真是一群接著一群……。
+PUBLIC t4721 # 太多了！
+PUBLIC t4721 # 這種蝙蝠好像沒有毒。不要擔心，前進。
+PUBLIC t4721 # 水手們非常疲勞了。
+PUBLIC t4721 # 太好了，提督！我們穿過了叢林！！
+PUBLIC t4721 # 提督，這裡就是遺跡啊。
+PUBLIC t4721 #297 發現了泰姬瑪哈陵！
+PUBLIC t4721 #298 勢力值上昇了１５！
+PUBLIC t4721 # 提督，這像……。
+PUBLIC t4721 # 什麼？
+PUBLIC t4721 # 你不認為和這建築很不相稱嗎？
+PUBLIC t4721 # ……是啊。
+PUBLIC t4721 # 看上去好像是船首像啊……難道這不是船首像……？
+PUBLIC t4721 # 唉呀，真的呀。
+PUBLIC t4721 #366 得到了大鷲像。
+5500 EnterFacility { FacilityId = 2 } t4721 92873 ShipyardMenu  
+5501 SelectShipyardMenu { Index = 3 } t4721 92873 ShipSelectView  
+PUBLIC t4721 #1489 要改造哪艘船？
+5502  t4721 92873 ShipSelectView  
+5503 SelectShipSlot { SelectedIndex = 1 } t4721 92873 DeckRemodelView  
+5504 OpenFigureheadSelect { } t4721 92873 ItemSelectView  
+5505 SelectItemSlot { ItemId = 114 } t4721 92873 DeckRemodelView  
+5506 ConfirmRemodel { } t4721 92873 ShipSelectView  
+PUBLIC t4721 #1489 要改造哪艘船？
+5507  t4721 92873 ShipSelectView  
+5508 SelectShipSlot { SelectedIndex = -1 } t4721 92873 ShipyardMenu  
+5509 SelectShipyardMenu { Index = 5 } t4721 92873 TownSceneView  
+EVENT 35,36,132,115,100,134,40,204,129,295,101 held167=True bowl142=False t4721 92873
+ship 7 water=174 food=172 crew=45 hp=55 figure= special=13
+ship 27 water=44 food=44 crew=10 hp=30 figure=114 special=0
