@@ -214,3 +214,11 @@ B02-017 原碼：釘版 `src/Uw4.Core/Rules/DeckRules.cs:539–566、581–606`�
 從已發布 [D49 #20 入戰帶](../../../worklog/bot02/503003-malacca-double-gunners/README.md) 唯讀回看，t2346／#2680 已出庫恩3框，第一框(305,420,76,76)，在畫面內的(340,440)即可點。原控制程式自訂 `Y<384` 漏判，#2682取消後 t2353 才選。Godot `Layers/BattleLayer.cs:135–145,210–220`、Core `Sailing/SeaProjection.cs:10–11` 的有效海戰窗為 `[16,480)×[32,464)`，選任一艦的實可視熱區都是交 fleet ID。這不是遊戲 Core bug；下一次使用一般可見熱區判定即可。**晚7刻屬觀察，不證明提早會打贏。** 無第四場或額外操作。
 
 - **B02-028 第二門已過：** 同帶 D98+17 真 E295／E101 大鷲像 #114，槽4裝到27型；5,509步重播一致、金92,873。驗了取得／裝載，未證速度、未拿證。實測泰姬瑪哈陵+15不可借別局+40。[正常完整鏈](../../../worklog/bot02/503003-malacca-light-fleet/README.md)
+
+### B02-031｜E40 共敵設定不是宣戰；E47 進摩加迪休才會真開 F12 戰
+
+現行華梅 503003 t4721 返卡利亨特的零刻診斷：F3與F13同盟（1），F3與F12、F13與F12仍普通（0）。[釘版事件表](https://github.com/enjoylyingflat2/uw4-game/blob/e63c7e7437531c3182a439eb2e4a905b3454ca9c/data/event_all_scripts_3.json) E47 i31–40 的兩個對話分支都到 i40，動作 `force_id=3, low16=3136 (0x0c40)` 經 [EventWorldEffects.cs:387–403](https://github.com/enjoylyingflat2/uw4-game/blob/e63c7e7437531c3182a439eb2e4a905b3454ca9c/src/Uw4.Core/Events/EventWorldEffects.cs#L387-L403) 解為 F3 對 F12 設2（交戰），i43友好−25。此線第106天摩加迪休的 [已驗5,951步](../../../worklog/bot02/503003-malacca-light-fleet/README.md) 真在 E47 後看到交戰，無需先另寄宣戰信，不表示 F13 跟着宣戰。E49仍要非洲第一及F12消失或歸附，不能拿 E47 當通過。
+
+### B02-032｜最後一港又缺錢，仍可能賣船救財庫
+
+**原碼確認，不是已實測解散。** 共用 KB 將「失港後僅一港且國庫低於1,000」簡寫為直接解散；[NpcFleetRules.AutoSiege.cs:396–435](https://github.com/enjoylyingflat2/uw4-game/blob/e63c7e7437531c3182a439eb2e4a905b3454ca9c/src/Uw4.Core/Rules/NpcFleetRules.AutoSiege.cs#L396-L435) 實際會先嘗試 `SellShipRescue` 一次，總司令親率艦隊永不賣，但另一支仍有效的艦隊可能賣掉最後一艘；沒有救援船或賣完仍低於1,000才解散。這與總司令艦隊全滅而觸發購船／合併是不同途徑。現行 F12 尚有另一艘隊#27，不能把「低金、一港」直接填成 E49 完成。

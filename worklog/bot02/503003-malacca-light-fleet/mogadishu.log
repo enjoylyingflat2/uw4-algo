@@ -1,0 +1,60 @@
+P25 3
+5510 EnterFacility { FacilityId = 3 } t4721 92873 YesNoDialog 54 用６８枚金幣來補充嗎？
+PUBLIC t4721 #92 大約能夠航行４５天。
+PUBLIC t4721 #93 ４月　９日
+NAV 4721 28435,8849 aim=(25016, 9800) fatigue=28 food=45
+NAV 4745 28234,8898 aim=(25016, 9800) fatigue=28 food=45
+NAV 4769 28018,8952 aim=(25016, 9800) fatigue=28 food=44
+NAV 4793 27801,9007 aim=(25016, 9800) fatigue=28 food=44
+NAV 4817 27585,9061 aim=(25016, 9800) fatigue=28 food=43
+NAV 4841 27368,9115 aim=(25016, 9800) fatigue=28 food=43
+NAV 4865 27151,9169 aim=(25016, 9800) fatigue=30 food=42
+NAV 4889 26934,9223 aim=(25016, 9800) fatigue=30 food=42
+NAV 4913 26718,9278 aim=(25016, 9800) fatigue=30 food=41
+NAV 4937 26500,9344 aim=(25016, 9800) fatigue=30 food=41
+NAV 4961 26283,9415 aim=(25016, 9800) fatigue=31 food=40
+NAV 4985 26066,9487 aim=(25016, 9800) fatigue=31 food=40
+NAV 5009 25849,9558 aim=(25016, 9800) fatigue=31 food=39
+NAV 5033 25632,9630 aim=(25016, 9800) fatigue=31 food=39
+NAV 5057 25444,9691 aim=(25016, 9800) fatigue=32 food=38
+NAV 5081 25268,9736 aim=(25016, 9800) fatigue=32 food=38
+NAV 5105 25093,9780 aim=(25016, 9800) fatigue=33 food=37
+PUBLIC t5111 #1518 提督，看見城市了！
+PUBLIC t5111 #312 發現了摩加迪休。
+5915 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t5114 92805 YesNoDialog 72 停靠在摩加迪休嗎？
+PUBLIC t5114 # 就是這裏嗎……終於到了啊。這裡就是鄭和也到過的非洲……。
+PUBLIC t5114 # 喂，快走！！
+PUBLIC t5114 # ？
+PUBLIC t5114 # 不要停下來！會沒命的！
+PUBLIC t5114 # （被追趕的是這裡的居民嗎？……真殘暴）
+PUBLIC t5114 # 住手，不要施暴。
+PUBLIC t5114 # 啊？你是誰？他們是我的，這不干你的事！
+PUBLIC t5114 # 人不是家畜，他們不屬於任何人的。
+PUBLIC t5114 # 他們在我的農場裡工作，任我使喚有什麼不對！
+PUBLIC t5114 # 外人不要多管閒事！
+PUBLIC t5114 # 真是一派胡言，這裏是非洲，你們西方人也是外人。
+PUBLIC t5114 # ……你這傢伙！你好像不知道我們是誰！
+PUBLIC t5114 # 我也不想知道。
+PUBLIC t5114 # 我告訴你！我可要說了，我們就是令人聞風喪膽的埃斯皮諾沙商會！如果想活命的話就趕快滾！
+PUBLIC t5114 # 想嚇唬我？你還差得遠呢。
+PUBLIC t5114 # 你，你這傢伙……！真是嘴硬的女人！
+PUBLIC t5114 # 我的工作就是消滅害蟲……消滅你們這種盤踞各國的寄生蟲是我的責任。
+PUBLIC t5114 # 寄，寄生蟲？消滅害蟲？你這女人真是不知死活。
+PUBLIC t5114 # 回去可以告訴你們的頭兒，趁早考慮換新工作。像你們這樣做買賣維持不了幾個月。
+PUBLIC t5114 # 什麼！？
+PUBLIC t5114 # 不明白嗎？我是說要你們關閉這種惡德商會。
+PUBLIC t5114 # 呀哈！這樣的女人真少見！她是大膽還是傻瓜？
+PUBLIC t5114 # 好！讓我去把她抓來，讓她跪在埃斯皮諾沙大人面前！
+PUBLIC t5114 # 真可憐。想活命就放聰明點兒……。
+PUBLIC t5114 # 你會後悔說過這樣的話。下次見到絕不饒你，覺悟吧。
+PUBLIC t5114 # ……這，這個！！
+PUBLIC t5114 # 只要是有正義感的人，對於埃斯皮諾沙商會的罪惡行徑絕不會坐視不理。
+PUBLIC t5114 # 當然不能允許。
+LAND 37 摩加迪休 t5114   ４月１７日 92805 C1472/M1600 F12:24:False:0
+ship 7 water=162 food=162 crew=45 hp=55
+ship 27 water=42 food=42 crew=10 hp=30
+PUBLIC 非洲 F12 埃斯皮諾沙商會 intel=1 relation=交戰中
+PUBLIC 印度洋 F13 伍丁商會 intel=2 relation=同盟中
+EVENT 35,36,132,115,100,134,40,204,129,295,101,47 held167=True bowl142=False t5114 92805
+ship 7 water=162 food=162 crew=45 hp=55 figure= special=13
+ship 27 water=42 food=42 crew=10 hp=30 figure=114 special=0

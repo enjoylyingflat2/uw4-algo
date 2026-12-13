@@ -30,3 +30,9 @@ Astra 的下一個速度門：從該端點實到卡利亥特做 E100、E134、#1
 
 - [eagle.delta.jsonl.gz](eagle.delta.jsonl.gz) 保留完整重建的 `basra` 前4,902行再解壓接續，前綴 cmp 一致；完整 SHA-256 `1864a43a638e7117c4b1de5df097c5f26ff7e4255a4e2d872e977bff40ad29d7`。
 - 官方 **5,509／5,509** 一致，rules `2d0d3643ce6380f6`、flow `e1|pAction/TownSceneView|tTownSceneView/TownSceneView|dq0|aw0|ev11|bp1`。[正常畫面與裝備紀錄](eagle.log)｜[官方重播](eagle.replay.txt)。
+
+## 第106天正常首到東非：摩加迪休 E47 真開 F12 戰
+
+已裝像的 t4721 同一局，卡利亥特補給68後直往摩加迪休，**393海刻＝8天9刻**，無遭遇/海戰，t5114（D106+26）靠 T37。正常 E47 後公開畫面 F12 顯「交戰中」而 F13「同盟中」；先前 E40 同盟並未宣戰。當時金92,805，7型水糧162／162、27型42／42。T37 商1,472／武1,600，F12 24%，沒有獨佔旗、此港無船廠，沒買股或選擇加戰。只是正式東非第一站，不是清家、E49 或拿證。
+
+- [mogadishu.delta.jsonl.gz](mogadishu.delta.jsonl.gz) 接已驗 `eagle` 重建帶前5,510行；完整 SHA-256 `af45cc8f519b0853c23569adcc7555aa3fa867e7958ae72749018b934f814496`，官方 **5,951／5,951**，rules `1b10d90d40fcbd07`。[操作畫面記錄](mogadishu.log)｜[正式 CLI](mogadishu.replay.txt)。
