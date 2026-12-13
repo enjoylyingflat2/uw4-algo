@@ -1,0 +1,8 @@
+tape=run.tape.jsonl
+total=29092
+matched=29092
+end_ok=True
+end_rule=3e2c7522a1657b7d
+end_flow=e1|pMenu/SelectTownView|m1:0|tSelectTownView/SelectTownView|dq0|aw0|ev20|bp1
+first_diff=none
+seconds=143.7
