@@ -1,0 +1,38 @@
+P25 3
+5952 EnterFacility { FacilityId = 3 } t5114 92805 YesNoDialog 54 用１８４枚金幣來補充嗎？
+5953  t5114 92805 YesNoDialog 962 改變供水和供食物的比例嗎？
+PUBLIC t5114 #92 大約能夠航行３７天。
+PUBLIC t5114 #93 ４月　１７日
+NAV 5114 25028,9796 aim=(24424, 10456) fatigue=26 food=37
+NAV 5138 24968,9975 aim=(24424, 10456) fatigue=26 food=36
+NAV 5162 24801,10135 aim=(24424, 10456) fatigue=26 food=36
+NAV 5186 24628,10289 aim=(24424, 10456) fatigue=26 food=34
+PUBLIC t5210 #1518 提督，看見城市了！
+PUBLIC t5210 #312 發現了蒙巴薩。
+NAV 5210 24444,10440 aim=(24424, 10456) fatigue=26 food=34
+6075 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t5212 92805 YesNoDialog 72 停靠在蒙巴薩嗎？
+LAND 75 蒙巴薩 t5212   ４月１９日 92805 C718/M700 F12:21:False:0
+ship 7 water=152 food=153 crew=45 hp=55
+ship 27 water=40 food=40 crew=10 hp=30
+6077 EnterFacility { FacilityId = 3 } t5212 92805 YesNoDialog 54 用２３０枚金幣來補充嗎？
+6078  t5212 92805 YesNoDialog 962 改變供水和供食物的比例嗎？
+PUBLIC t5212 #92 大約能夠航行３４天。
+PUBLIC t5212 #93 ４月　１９日
+NAV 5212 24430,10452 aim=(24576, 11168) fatigue=20 food=34
+NAV 5236 24507,10572 aim=(24584, 11176) fatigue=20 food=34
+NAV 5260 24520,10702 aim=(24584, 11176) fatigue=20 food=34
+NAV 5284 24533,10833 aim=(24584, 11176) fatigue=20 food=33
+NAV 5308 24545,10960 aim=(24584, 11176) fatigue=20 food=33
+NAV 5332 24567,11094 aim=(24584, 11176) fatigue=20 food=32
+NAV 5356 24572,11247 aim=(24552, 11640) fatigue=20 food=32
+NAV 5380 24556,11410 aim=(24552, 11640) fatigue=20 food=30
+NAV 5404 24551,11555 aim=(24552, 11640) fatigue=20 food=30
+PUBLIC t5411 #1518 提督，看見城市了！
+PUBLIC t5411 #312 發現了莫三比克。
+6341 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t5414 92805 YesNoDialog 72 停靠在莫三比克嗎？
+LAND 36 莫三比克 t5414   ４月２３日 92805 C1615/M2000 F12:47:False:0
+ship 7 water=134 food=135 crew=45 hp=55
+ship 27 water=36 food=36 crew=10 hp=30
+EVENT 35,36,132,115,100,134,40,204,129,295,101,47 held167=True bowl142=False t5414 92805
+ship 7 water=134 food=135 crew=45 hp=55 figure= special=13
+ship 27 water=36 food=36 crew=10 hp=30 figure=114 special=0
