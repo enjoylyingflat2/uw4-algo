@@ -252,3 +252,5 @@ B02-017 原碼：釘版 `src/Uw4.Core/Rules/DeckRules.cs:539–566、581–606`�
 同局 503003、e63c7e7，卡里比布村 t6518 的正常離村，操作 #7,624→#7,625，公開對白 #1578 說為了謝意「給了村民２金幣」，實際玩家金 46,631→46,633，**+2**。源碼 [SupplyVillageRules.cs:239–246](https://github.com/enjoylyingflat2/uw4-game/blob/e63c7e7437531c3182a439eb2e4a905b3454ca9c/src/Uw4.Core/Rules/SupplyVillageRules.cs#L239-L246) 的 `LeaveGift` 加 1–5。該局只正常離村一次，沒有反覆按；不是路線收入假設。待底座比對原版是文字主客體錯置，還是結算方向不同；不改 Core。
 
 [盧安達 7,870步重播與輕船遭截對照](../../../worklog/bot02/503003-africa-west/README.md)。
+
+- **B02-038｜同風同補給，聖喬治外直航未抵，兩折260刻實抵**：T73 t7104→T29 D153+20 8,606筆正式，P26與#165實收、城門未開；同前綴直線528刻還差363px，在25型只餘4日停（8,816步正式）。[證據與兩份操作帶](../../../worklog/bot02/503003-africa-west/README.md)。
