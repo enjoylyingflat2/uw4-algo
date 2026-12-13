@@ -244,3 +244,11 @@ B02-017 原碼：釘版 `src/Uw4.Core/Rules/DeckRules.cs:539–566、581–606`�
 索法拉出港東側，同局 t5924／D123+20、6,906 步，F12 #16 熱區 `[200,221)×[59,80)`，後繪 #27 為 `[201,221)×[60,80)`。滑鼠只剩一像素寬的左列與頂排。按固定當下畫面，從取消鍵起按「下、下、確認」：第一下移往己方第3列（中心約(84,446)），第二下因無更低候選，循繪製順序到下一個標靶 #16，而非 #27。這是釘版原始碼與實際熱區相互核對，不是 Godot 實機錄影。[BattleLayer.cs:135–153](https://github.com/enjoylyingflat2/uw4-game/blob/e63c7e7437531c3182a439eb2e4a905b3454ca9c/src/Uw4.Godot/Layers/BattleLayer.cs#L135-L153)、[選敵畫面](https://github.com/enjoylyingflat2/uw4-game/blob/e63c7e7437531c3182a439eb2e4a905b3454ca9c/src/Uw4.Core/Flow/BattleTargetScreen.cs#L52-L90)。
 
 實際 [首可控畫面重播](../../../worklog/bot02/503003-sofala-f12/README.md) 6,908／6,908 步一致（133.8秒），參戰槽 3:0／16:2／70:5／70:5，#27確實釋放。第128天的獨立首戰延伸 7,614／7,614 一致；己載像僚艦先降，敵零沉降。未結算整場，不另宣稱像已失去或已清 F12。
+
+- **B02-036 反向對照仍敗：** 同一合法入口另一個可見舵向，7,202／7,202一致；兩次均先失去載像僚艦的戰鬥能力，未結算、敵零移除，無第三場。[原始帶與日誌](../../../worklog/bot02/503003-sofala-f12/README.md)
+
+### B02-037｜補給村離村文字說付錢，玩家金實加
+
+同局 503003、e63c7e7，卡里比布村 t6518 的正常離村，操作 #7,624→#7,625，公開對白 #1578 說為了謝意「給了村民２金幣」，實際玩家金 46,631→46,633，**+2**。源碼 [SupplyVillageRules.cs:239–246](https://github.com/enjoylyingflat2/uw4-game/blob/e63c7e7437531c3182a439eb2e4a905b3454ca9c/src/Uw4.Core/Rules/SupplyVillageRules.cs#L239-L246) 的 `LeaveGift` 加 1–5。該局只正常離村一次，沒有反覆按；不是路線收入假設。待底座比對原版是文字主客體錯置，還是結算方向不同；不改 Core。
+
+[盧安達 7,870步重播與輕船遭截對照](../../../worklog/bot02/503003-africa-west/README.md)。
