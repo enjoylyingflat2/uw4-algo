@@ -1,0 +1,8 @@
+tape=run.tape.jsonl
+total=33373
+matched=33373
+end_ok=True
+end_rule=14f9e4daedae3f0a
+end_flow=e1|pAction/OceanSceneView|tOceanSceneView/OceanSceneView|dq0|aw0|r0|h235|sa60|ev19|bp1
+first_diff=none
+seconds=287.5
