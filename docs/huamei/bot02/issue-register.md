@@ -117,3 +117,9 @@ B02-017 原碼：釘版 `src/Uw4.Core/Rules/DeckRules.cs:539–566、581–606`�
 - 同場被動延伸也已簽：第49天28刻脫離戰線，首尾492畫面最近114.83，仍零砲彈、零傷。僅否決被動航向，資料見同目錄。
 
 - 同場主動轉舵對照已簽：最接近82.24、在98.91先開火；240幀內我5發／敵0發，雙方耐久不變。只證先開火，不證有效火力，未重開整局。[對照原帶](../../../worklog/bot02/503003-james-28type-guns/README.md)
+
+### B02-021｜皇冠的真正開門條件（釘版原碼，未實跑）
+
+- 亞力山卓內莉是給具名定位的入口，不是開傳聞的入口。華梅 [E210 觸發表](https://github.com/enjoylyingflat2/uw4-game/blob/e63c7e7437531c3182a439eb2e4a905b3454ca9c/data/event_all_triggers_3.json) 是 **T18 威尼斯交易所**，條件 `0x3000fe16` 經 [EventConditions.Fleet.cs](https://github.com/enjoylyingflat2/uw4-game/blob/e63c7e7437531c3182a439eb2e4a905b3454ca9c/src/Uw4.Core/Events/EventConditions.Fleet.cs#L17-L32) 解作科魯羅（#22）屬我方、且未指揮另一支有效艦隊，不需擔任特定艙室。
+- [劇本](https://github.com/enjoylyingflat2/uw4-game/blob/e63c7e7437531c3182a439eb2e4a905b3454ca9c/data/event_all_scripts_3.json) E210 i18 設皇冠的聽聞旗，麻六甲交易所 E132 i96 招 #22（與 #105 同一劇情）；E80 i11 是 #102 的獨立開關。內莉只在同海域已聞、未廢棄的候選中依距離挑一件，熟客對話走到寶物分支才給該件公開座標；不能拿鍋的線索代替皇冠，也不能假設首問一定給皇冠。
+- 先驗**正常進威尼斯交易所**能否開 E210、是否得先簽港，此前不追加長程折返。還沒實測本線皇冠收入或天數，188,000 是共用別局；不能當作早期買股本金。
