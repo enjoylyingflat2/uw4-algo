@@ -1,0 +1,79 @@
+17013 OpenRouteMap { } t15637 180022 RouteMapView  
+DATE   １１月２２日
+17014 OpenRouteMapTownInfo { TownId = 13 } t15637 180022 RouteMapView  
+17015 PickRouteMapOverlap { Index = 0 } t15637 180022 RouteMapView  
+PORT 13 塞爾維亞 C5699 M5700 普通 own=0 open=0 巴魯迪斯軍:100:flagTrue:fleets4
+17016 CloseRouteMapTownInfo { } t15637 180022 RouteMapView  
+17017 OpenRouteMapTownInfo { TownId = 11 } t15637 180022 RouteMapView  
+PORT 11 里斯本 C6445 M4200 普通 own=0 open=9 阿博科魯克軍:71:flagTrue:fleets2/卡斯特路商會:20:flagTrue:fleets1
+17018 CloseRouteMapTownInfo { } t15637 180022 RouteMapView  
+PORT 12 not drawn
+PORT 14 not drawn
+17019 OpenRouteMapTownInfo { TownId = 15 } t15637 180022 RouteMapView  
+PORT 15 undiscovered
+17020 CloseRouteMapTownInfo { } t15637 180022 RouteMapView  
+PORT 16 not drawn
+PORT 17 not drawn
+PORT 18 not drawn
+PORT 27 not drawn
+PORT 28 not drawn
+PORT 30 not drawn
+17021 OpenRouteMapTownInfo { TownId = 31 } t15637 180022 RouteMapView  
+PORT 31 拉斯帕馬斯 C674 M600 普通 own=0 open=83 巴魯迪斯軍:17:flagFalse:fleets0
+17022 CloseRouteMapTownInfo { } t15637 180022 RouteMapView  
+17023 SelectRouteMapForce { ForceId = 7 } t15637 180022 RouteMapView  
+RANK 7 巴魯迪斯軍 地中海1867
+17024 CloseRouteMapForceInfo { } t15637 180022 RouteMapView  
+17025 SelectRouteMapForce { ForceId = 9 } t15637 180022 RouteMapView  
+RANK 9 巴夏軍 地中海1779
+17026 CloseRouteMapForceInfo { } t15637 180022 RouteMapView  
+17027 SelectRouteMapForce { ForceId = 10 } t15637 180022 RouteMapView  
+RANK 10 海雷丁家 地中海1094
+17028 CloseRouteMapForceInfo { } t15637 180022 RouteMapView  
+17029 ScrollRouteMapForces { Delta = 1 } t15637 180022 RouteMapView  
+17030 SelectRouteMapForce { ForceId = 8 } t15637 180022 RouteMapView  
+RANK 8 ？ unknown
+17031 CloseRouteMapForceInfo { } t15637 180022 RouteMapView  
+17032 ScrollRouteMapForces { Delta = 1 } t15637 180022 RouteMapView  
+17033 SelectRouteMapForce { ForceId = 6 } t15637 180022 RouteMapView  
+RANK 6 ？ unknown
+17034 CloseRouteMapForceInfo { } t15637 180022 RouteMapView  
+17035 ScrollRouteMapForces { Delta = 1 } t15637 180022 RouteMapView  
+17036 SelectRouteMapForce { ForceId = 0 } t15637 180022 RouteMapView  
+RANK 0 卡斯特路商會 地中海161
+17037 CloseRouteMapForceInfo { } t15637 180022 RouteMapView  
+17038 CloseRouteMap { } t15637 180022 TownSceneView  
+17039 OpenDeck { } t15637 180022 DeckPersonnelView  
+STAFF 
+17040 DeckOp { Kind = ToggleMode, Arg = 0 } t15637 180022 DeckView  
+17041 DeckOp { Kind = Roster, Arg = 0 } t15637 180022 PersonStatusView  
+17042 PanelOp { Kind = Select, Arg = 0 } t15637 180022 PersonStatusView  
+STA 3 華梅‧瑪莉亞‧李 總司令 strategy=144 ,,,,
+17043 PanelOp { Kind = Select, Arg = 1 } t15637 180022 PersonStatusView  
+STA 13 希恩‧楊  strategy=118 ,,,,
+17044 PanelOp { Kind = Select, Arg = 2 } t15637 180022 PersonStatusView  
+STA 14 詹姆‧傑克‧魯德韋  strategy=118 ,,,,
+17045 PanelOp { Kind = Select, Arg = 3 } t15637 180022 PersonStatusView  
+STA 15 行久‧玄丞‧白木  strategy=65 ,,,,
+17046 PanelOp { Kind = Select, Arg = 4 } t15637 180022 PersonStatusView  
+STA 17 埃米利奧‧菲隆  strategy=84 ,,,,
+17047 PanelOp { Kind = Select, Arg = 5 } t15637 180022 PersonStatusView  
+STA 22 科魯羅‧西奈特  strategy=114 ,,,,
+17048 PanelOp { Kind = Select, Arg = 6 } t15637 180022 PersonStatusView  
+STA 24 易安‧杜可夫  strategy=94 ,,,,
+17049 PanelOp { Kind = Select, Arg = 7 } t15637 180022 PersonStatusView  
+STA 25 塞維‧達‧漢  strategy=117 ,,,,
+17050 PanelOp { Kind = Close, Arg = 0 } t15637 180022 DeckView  
+17051 DeckOp { Kind = Leave, Arg = 0 } t15637 180022 TownSceneView  
+17052 EnterFacility { FacilityId = 5 } t15637 180022 GuildMenu  
+17053  t15637 180022 GuildMenu  
+OPTIONS MenuChoice { Index = 0, Text = 購買寶物, Enabled = True };MenuChoice { Index = 1, Text = 賣出寶物, Enabled = True };MenuChoice { Index = 3, Text = 接受委託, Enabled = True };MenuChoice { Index = 5, Text = 離開同業公會, Enabled = True }
+17054 SelectGuildMenu { Index = 0 } t15637 180022 ItemSelectView  
+17055  t15637 180022 ItemSelectView  
+STOCK111 True Item
+17056 CancelItemSelect { } t15637 180022 GuildMenu  
+17057 SelectGuildMenu { Index = 5 } t15637 180022 TownSceneView  
+17058 EnterFacility { FacilityId = 4 } t15637 180022 TavernMenu  
+17059  t15637 180022 TavernMenu  
+OPTIONS MenuChoice { Index = 0, Text = 喝一杯, Enabled = True };MenuChoice { Index = 1, Text = 請喝酒, Enabled = True };MenuChoice { Index = 2, Text = 募集水手, Enabled = True };MenuChoice { Index = 4, Text = 離開酒館, Enabled = True }
+17060 SelectTavernMenu { Index = 4 } t15637 180022 TownSceneView  
