@@ -1,0 +1,88 @@
+2868 SelectPierMenu { Index = 3 } t2430 115434 TownSceneView  
+2869 EnterFacility { FacilityId = 2 } t2430 115434 ShipyardMenu  
+2870 SelectShipyardMenu { Index = 0 } t2430 115434 ShipyardBuyMenu  
+2871 SelectShipyardBuyMenu { Index = 0 } t2430 115434 ShipSelectView  
+ShipSelectRow { Index = 1, ShipTypeId = 7, Name = 中型北海三桅方帆船, PriceText = ２４０００, Enabled = True, SpriteFrame = 7, TypeName = 中型北海三桅方帆船型, Water = 0, Food = 0, SupplyRooms = 3, GunRooms = 0, CrewRooms = 0, CrewCur = 0, CrewReq = 27, CrewMax = 52, CannonId = 2, CannonName = 加農曲射, CannonBarrels = 2, Durability = 55, MaxDurability = 55, FrontSail = 92, MainSail = 61, MizzenSail = 0, LateenSail = 44, MastSailFrames = System.Collections.Generic.List`1[System.Int32], CaptainName = , FigureheadItemId = , Armored = False, EquipmentFlags = 1, CargoRooms = 4, ShowCargo = True, Cargo = System.Collections.Generic.List`1[Uw4.Core.Flow.ShipSelectCargoIcon] }
+2872 SelectShipSlot { SelectedIndex = 1 } t2430 115434 YesNoDialog 257 購買這艘船嗎？
+2873  t2430 91434 TextPadView  
+2874 CancelTextPad { } t2430 91434 YesNoDialog 310 中型北海三桅方帆船號可以嗎？
+2875  t2430 91434 ShipyardBuyMenu  
+2876 SelectShipyardBuyMenu { Index = 2 } t2430 91434 ShipyardMenu  
+ship 28 cap=3 rig=3,1,0 hull=0 room4=2 supplies=3 water=150 food=150 crew=57 req=15
+ship 28 cap=236 rig=3,1,0 hull=0 room4=2 supplies=3 water=150 food=150 crew=57 req=15
+ship 7 cap=236 rig=7,7,5 hull=1 room4=2 supplies=3 water=0 food=0 crew=0 req=27
+2877 SelectShipyardMenu { Index = 3 } t2430 91434 ShipSelectView  
+2878  t2430 91434 ShipSelectView  
+2879 SelectShipSlot { SelectedIndex = 2 } t2430 91434 DeckRemodelView  
+2880 RemodelAction { ControlId = 60 } t2430 91434 DeckRemodelView  
+2881 RemodelAction { ControlId = 61 } t2430 91434 DeckRemodelView  
+2882 RemodelAction { ControlId = 66 } t2430 91434 DeckRemodelView  
+2883 RemodelAction { ControlId = 67 } t2430 91434 DeckRemodelView  
+2884 RemodelAction { ControlId = 68 } t2430 91434 DeckRemodelView  
+2885 RemodelAction { ControlId = 9 } t2430 91434 DeckRemodelView  
+2886 RemodelAction { ControlId = 9 } t2430 91434 DeckRemodelView  
+2887 RemodelAction { ControlId = 9 } t2430 91434 DeckRemodelView  
+remodel 7000 4 1 13,13,13
+2888 ConfirmRemodel { } t2430 91434 YesNoDialog 1467 要花掉７０００枚金幣，可以嗎？
+2889  t2430 84434 DeckRemodelView  
+2890 AdvanceDialog { } t2622 84434 ShipSelectView  
+2891  t2622 84434 ShipSelectView  
+2892 SelectShipSlot { SelectedIndex = -1 } t2622 84434 ShipyardMenu  
+2893 SelectShipyardMenu { Index = 4 } t2622 84434 DockMenu  
+2894 SelectDockMenu { Index = 2 } t2622 84434 DockReorderView  
+2895 DockReorderOp { Op = fleet_to_reserve, Slot = 0 } t2622 84434 DockReorderView  
+2896 DockReorderOp { Op = reserve_to_fleet, Slot = 2 } t2622 84434 DockReorderView  
+2897 DockReorderOp { Op = reserve_to_fleet, Slot = 0 } t2622 84434 DockReorderView  
+2898 DockReorderOp { Op = reserve_to_fleet, Slot = 1 } t2622 84434 DockReorderView  
+2899 ConfirmDockReorder { } t2622 84434 YesNoDialog 265 可以嗎？
+2900  t2622 84434 YesNoDialog 265 可以嗎？
+2901  t2622 84434 DockMenu  
+2902 SelectDockMenu { Index = 6 } t2622 84434 ShipyardMenu  
+ship 7 cap=3 rig=13,13,13 hull=1 room4=2 supplies=4 water=0 food=0 crew=0 req=30
+ship 28 cap=236 rig=3,1,0 hull=0 room4=2 supplies=3 water=150 food=150 crew=57 req=15
+ship 28 cap=236 rig=3,1,0 hull=0 room4=2 supplies=3 water=150 food=150 crew=57 req=15
+2903 SelectShipyardMenu { Index = 1 } t2622 84434 ShipSelectView  
+2904  t2622 84434 ShipSelectView  
+ShipSelectRow { Index = 0, ShipTypeId = 28, Name = 春申, PriceText = ７５００, Enabled = True, SpriteFrame = 28, TypeName = 中國帆船型, Water = 150, Food = 150, SupplyRooms = 3, GunRooms = 0, CrewRooms = 1, CrewCur = 57, CrewReq = 15, CrewMax = 100, CannonId = 1, CannonName = 曲射, CannonBarrels = 2, Durability = 50, MaxDurability = 50, FrontSail = 0, MainSail = 31, MizzenSail = 60, LateenSail = 0, MastSailFrames = System.Collections.Generic.List`1[System.Int32], CaptainName = , FigureheadItemId = , Armored = False, EquipmentFlags = 0, CargoRooms = 3, ShowCargo = True, Cargo = System.Collections.Generic.List`1[Uw4.Core.Flow.ShipSelectCargoIcon] }
+2905 SelectShipSlot { SelectedIndex = 0 } t2622 84434 YesNoDialog 933 行嗎？
+2906  t2622 91934 ShipSelectView  
+2907  t2622 91934 ShipSelectView  
+ship 7 cap=3 rig=13,13,13 hull=1 room4=2 supplies=4 water=150 food=150 crew=55 req=30
+ship 28 cap=236 rig=3,1,0 hull=0 room4=2 supplies=3 water=0 food=0 crew=59 req=15
+ShipSelectRow { Index = 0, ShipTypeId = 28, Name = 華昌, PriceText = ７５００, Enabled = True, SpriteFrame = 28, TypeName = 中國帆船型, Water = 0, Food = 0, SupplyRooms = 3, GunRooms = 0, CrewRooms = 1, CrewCur = 59, CrewReq = 15, CrewMax = 100, CannonId = 1, CannonName = 曲射, CannonBarrels = 2, Durability = 50, MaxDurability = 50, FrontSail = 0, MainSail = 31, MizzenSail = 60, LateenSail = 0, MastSailFrames = System.Collections.Generic.List`1[System.Int32], CaptainName = , FigureheadItemId = , Armored = False, EquipmentFlags = 0, CargoRooms = 3, ShowCargo = True, Cargo = System.Collections.Generic.List`1[Uw4.Core.Flow.ShipSelectCargoIcon] }
+2908 SelectShipSlot { SelectedIndex = 0 } t2622 91934 YesNoDialog 933 行嗎？
+2909  t2622 99434 ShipyardMenu  
+2910  t2622 99434 ShipyardMenu  
+ship 7 cap=3 rig=13,13,13 hull=1 room4=2 supplies=4 water=150 food=150 crew=55 req=30
+2911 SelectShipyardMenu { Index = 0 } t2622 99434 ShipyardBuyMenu  
+2912 SelectShipyardBuyMenu { Index = 0 } t2622 99434 ShipSelectView  
+ShipSelectRow { Index = 3, ShipTypeId = 27, Name = 小型中國帆船, PriceText = １７００, Enabled = True, SpriteFrame = 27, TypeName = 小型中國帆船型, Water = 0, Food = 0, SupplyRooms = 1, GunRooms = 0, CrewRooms = 0, CrewCur = 0, CrewReq = 6, CrewMax = 21, CannonId = 0, CannonName = 散彈, CannonBarrels = 2, Durability = 30, MaxDurability = 30, FrontSail = 56, MainSail = 0, MizzenSail = 0, LateenSail = 0, MastSailFrames = System.Collections.Generic.List`1[System.Int32], CaptainName = , FigureheadItemId = , Armored = False, EquipmentFlags = 0, CargoRooms = 2, ShowCargo = True, Cargo = System.Collections.Generic.List`1[Uw4.Core.Flow.ShipSelectCargoIcon] }
+2913 SelectShipSlot { SelectedIndex = 3 } t2622 99434 YesNoDialog 257 購買這艘船嗎？
+2914  t2622 97734 TextPadView  
+2915 CancelTextPad { } t2622 97734 YesNoDialog 310 小型中國帆船號可以嗎？
+2916  t2622 97734 ShipyardBuyMenu  
+2917 SelectShipyardBuyMenu { Index = 2 } t2622 97734 ShipyardMenu  
+ship 7 cap=3 rig=13,13,13 hull=1 room4=2 supplies=4 water=150 food=150 crew=55 req=30
+ship 27 cap=236 rig=0,3,0 hull=0 room4=24 supplies=1 water=0 food=0 crew=0 req=6
+2918 SelectShipyardMenu { Index = 4 } t2622 97734 DockMenu  
+2919 SelectDockMenu { Index = 0 } t2622 97734 DockShipSwapView  
+2920 OpenDockCrewAlloc { } t2622 97734 CrewAllocView  
+CrewAllocView { Rows = Uw4.Core.Flow.CrewRowView[], Total = 55, Target = 55, Unassigned = 0, CanCancel = True }
+2921 AdjustCrewAlloc { ShipSlot = 0, Count = 45 } t2622 97734 CrewAllocView  
+2922 AdjustCrewAlloc { ShipSlot = 1, Count = 10 } t2622 97734 CrewAllocView  
+2923 ConfirmCrewAlloc { } t2622 97734 DockShipSwapView  
+2924 ConfirmDockShipSwap { } t2622 97734 DockMenu  
+2925 SelectDockMenu { Index = 6 } t2622 97734 ShipyardMenu  
+2926 SelectShipyardMenu { Index = 5 } t2622 97734 TownSceneView  
+ship 7 cap=3 rig=13,13,13 hull=1 room4=2 supplies=4 water=150 food=150 crew=45 req=30
+ship 27 cap=236 rig=0,3,0 hull=0 room4=24 supplies=1 water=0 food=0 crew=10 req=6
+2927 EnterFacility { FacilityId = 3 } t2622 97734 YesNoDialog 54 用２００枚金幣來補充嗎？
+2928  t2622 97534 PierMenu  
+ship 7 cap=3 rig=13,13,13 hull=1 room4=2 supplies=4 water=200 food=200 crew=45 req=30
+ship 27 cap=236 rig=0,3,0 hull=0 room4=24 supplies=1 water=50 food=50 crew=10 req=6
+2929 SelectPierMenu { Index = 0 } t2622 97534 DepartMenu  
+2930  t2622 97534 DepartMenu  
+2931 SelectDepartMenu { Index = 0 } t2622 97534 OceanSceneView  
+2932  t2622 97534 OceanSceneView  
+ship 7 cap=3 rig=13,13,13 hull=1 room4=2 supplies=4 water=200 food=200 crew=45 req=30
+ship 27 cap=236 rig=0,3,0 hull=0 room4=24 supplies=1 water=50 food=50 crew=10 req=6
