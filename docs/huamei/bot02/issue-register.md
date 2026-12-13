@@ -123,3 +123,8 @@ B02-017 原碼：釘版 `src/Uw4.Core/Rules/DeckRules.cs:539–566、581–606`�
 - 亞力山卓內莉是給具名定位的入口，不是開傳聞的入口。華梅 [E210 觸發表](https://github.com/enjoylyingflat2/uw4-game/blob/e63c7e7437531c3182a439eb2e4a905b3454ca9c/data/event_all_triggers_3.json) 是 **T18 威尼斯交易所**，條件 `0x3000fe16` 經 [EventConditions.Fleet.cs](https://github.com/enjoylyingflat2/uw4-game/blob/e63c7e7437531c3182a439eb2e4a905b3454ca9c/src/Uw4.Core/Events/EventConditions.Fleet.cs#L17-L32) 解作科魯羅（#22）屬我方、且未指揮另一支有效艦隊，不需擔任特定艙室。
 - [劇本](https://github.com/enjoylyingflat2/uw4-game/blob/e63c7e7437531c3182a439eb2e4a905b3454ca9c/data/event_all_scripts_3.json) E210 i18 設皇冠的聽聞旗，麻六甲交易所 E132 i96 招 #22（與 #105 同一劇情）；E80 i11 是 #102 的獨立開關。內莉只在同海域已聞、未廢棄的候選中依距離挑一件，熟客對話走到寶物分支才給該件公開座標；不能拿鍋的線索代替皇冠，也不能假設首問一定給皇冠。
 - 先驗**正常進威尼斯交易所**能否開 E210、是否得先簽港，此前不追加長程折返。還沒實測本線皇冠收入或天數，188,000 是共用別局；不能當作早期買股本金。
+
+### 覆核 `main@4f16a990b302d82643eb169c91453d384366c5d1`（23:30）
+
+- **B02-021 已收開門條件**：[KB/02](https://github.com/enjoylyingflat2/uw4-algo/blob/4f16a990b302d82643eb169c91453d384366c5d1/kb/02_機制事實.md) 已列威尼斯 E210、科魯羅及內莉的先後。下一價值是本線同局是否順路、末端時間與淨金，不再另開前置研究或重複上報。
+- **B02-020 另配置已有全滅重組正例**：共用種子6用砲術346–354的兩艘砲艦，先清僚艦，D101 庫恩全滅後用國庫重建四船；117,966→11,504 是一次重組支出，不代表勢力已解散或 E112/E113。與 A 本線正常詹姆開局不是同配置；本線已簽先發但窗內零傷，還沒有可入整局的火力、重組或作業天數。只對帳現有砲彈、命中範圍；不據他局採購或重開。
