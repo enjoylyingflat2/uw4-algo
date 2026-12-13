@@ -1,0 +1,64 @@
+junk_start/sp S1 B: 54→57→81→42→34→#21→65: px 34981  days H1 237.8  H2 244.7  best-season-per-leg 214.1  px/day(H1) 147
+    54>57             872 px  H1   6.98 d  H2   4.61 d
+    57>81            3754 px  H1  19.24 d  H2  34.50 d
+    81>42            4805 px  H1  33.03 d  H2  30.73 d
+    42>34            6154 px  H1  34.27 d  H2  49.60 d
+    34>#21           6888 px  H1  42.77 d  H2  42.62 d
+    #21>65          12508 px  H1 101.55 d  H2  82.67 d
+junk_start/sp S1 A: 54→57→81→42→34→29→#21→29→65: px 36948  days H1 252.0  H2 259.5  best-season-per-leg 225.2  px/day(H1) 147
+    54>57             872 px  H1   6.98 d  H2   4.61 d
+    57>81            3754 px  H1  19.24 d  H2  34.50 d
+    81>42            4805 px  H1  33.03 d  H2  30.73 d
+    42>34            6154 px  H1  34.27 d  H2  49.60 d
+    34>29            7650 px  H1  49.94 d  H2  46.31 d
+    29>#21            785 px  H1   4.27 d  H2   7.96 d
+    #21>29            785 px  H1   7.91 d  H2   4.49 d
+    29>65           12143 px  H1  96.37 d  H2  81.30 d
+junk_start/sp S2: 65→61→喀勞→71→#154→2: px 51814  days H1 350.9  H2 354.3  best-season-per-leg 340.5  px/day(H1) 148
+    65>61            1724 px  H1  10.08 d  H2   9.73 d
+    61>v17          19262 px  H1 111.52 d  H2 119.28 d
+    v17>71          15199 px  H1 126.06 d  H2 116.52 d
+    71>#154          3693 px  H1  29.75 d  H2  35.82 d
+    #154>2          11936 px  H1  73.51 d  H2  72.97 d
+junk_start/sp S3: 2→0→2→0→#148→13: px 10972  days H1 71.2  H2 79.4  best-season-per-leg 69.5  px/day(H1) 154
+    2>0               746 px  H1   4.52 d  H2   4.51 d
+    0>2               746 px  H1   5.22 d  H2   7.20 d
+    2>0               746 px  H1   4.52 d  H2   4.51 d
+    0>#148           3021 px  H1  21.49 d  H2  29.33 d
+    #148>13          5713 px  H1  35.41 d  H2  33.82 d
+junk_start/sp S4: 13→15→19→25→22→12→22→#149→29: px 26299  days H1 174.1  H2 180.6  best-season-per-leg 165.8  px/day(H1) 151
+    13>15            2103 px  H1  12.39 d  H2  18.75 d
+    15>19            2134 px  H1  16.47 d  H2  14.82 d
+    19>25            1126 px  H1   7.08 d  H2   6.75 d
+    25>22            1527 px  H1  12.37 d  H2  13.11 d
+    22>12            4250 px  H1  30.82 d  H2  25.99 d
+    12>22            4250 px  H1  25.28 d  H2  32.93 d
+    22>#149          1618 px  H1   9.45 d  H2   9.14 d
+    #149>29          9291 px  H1  60.26 d  H2  59.07 d
+junk_start/sp S5: 29→#150→38→#151→80→47→50→84→47: px 29345  days H1 210.2  H2 202.7  best-season-per-leg 180.5  px/day(H1) 140
+    29>#150          9872 px  H1  81.53 d  H2  70.08 d
+    #150>38          5937 px  H1  47.23 d  H2  33.58 d
+    38>#151          3159 px  H1  18.09 d  H2  23.06 d
+    #151>80          5621 px  H1  31.48 d  H2  42.62 d
+    80>47             667 px  H1   3.59 d  H2   5.70 d
+    47>50            1228 px  H1   7.14 d  H2  11.06 d
+    50>84             910 px  H1   6.02 d  H2   5.77 d
+    84>47            1951 px  H1  15.10 d  H2  10.78 d
+junk_start/sp S6: 47→關島→49→#152→59→56→59→科爾夫→55→#153→54: px 33422  days H1 223.2  H2 231.0  best-season-per-leg 189.0  px/day(H1) 150
+    47>v20           5611 px  H1  35.10 d  H2  31.79 d
+    v20>49           3233 px  H1  21.46 d  H2  23.85 d
+    49>#152           907 px  H1   6.21 d  H2   6.59 d
+    #152>59          2809 px  H1  23.34 d  H2  14.98 d
+    59>56            2941 px  H1  15.86 d  H2  25.45 d
+    56>59            2941 px  H1  21.67 d  H2  16.18 d
+    59>v22           4859 px  H1  40.42 d  H2  27.01 d
+    v22>55           6813 px  H1  36.44 d  H2  63.46 d
+    55>#153          1247 px  H1   6.89 d  H2   9.49 d
+    #153>54          2061 px  H1  15.82 d  H2  12.19 d
+junk_start/sp Ceuta 22→12: px 4250  days H1 30.8  H2 26.0  best-season-per-leg 26.0  px/day(H1) 138
+    22>12            4250 px  H1  30.82 d  H2  25.99 d
+junk_start/sp Ceuta via 22→19→17→12: px 4442  days H1 32.4  H2 27.6  best-season-per-leg 27.6  px/day(H1) 137
+    22>19             855 px  H1   5.51 d  H2   5.08 d
+    19>17            1102 px  H1   8.37 d  H2   7.09 d
+    17>12            2485 px  H1  18.56 d  H2  15.40 d
+TOTAL B-route junk_start/sp: px 186833 days H1 1267.4 H2 1292.6 best 1159.5  px/day H1 147 H2 145  (33s)

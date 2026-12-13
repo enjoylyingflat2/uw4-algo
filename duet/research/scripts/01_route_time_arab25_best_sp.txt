@@ -1,0 +1,64 @@
+arab25_best/sp S1 B: 54→57→81→42→34→#21→65: px 34981  days H1 112.1  H2 115.1  best-season-per-leg 96.2  px/day(H1) 312
+    54>57             872 px  H1   3.42 d  H2   2.01 d
+    57>81            3754 px  H1   8.13 d  H2  18.46 d
+    81>42            4805 px  H1  15.48 d  H2  14.68 d
+    42>34            6154 px  H1  14.72 d  H2  23.23 d
+    34>#21           6888 px  H1  19.46 d  H2  19.44 d
+    #21>65          12508 px  H1  50.84 d  H2  37.26 d
+arab25_best/sp S1 A: 54→57→81→42→34→29→#21→29→65: px 36948  days H1 119.1  H2 122.4  best-season-per-leg 101.1  px/day(H1) 310
+    54>57             872 px  H1   3.42 d  H2   2.01 d
+    57>81            3754 px  H1   8.13 d  H2  18.46 d
+    81>42            4805 px  H1  15.48 d  H2  14.68 d
+    42>34            6154 px  H1  14.72 d  H2  23.23 d
+    34>29            7650 px  H1  23.31 d  H2  20.77 d
+    29>#21            785 px  H1   2.00 d  H2   4.48 d
+    #21>29            785 px  H1   4.44 d  H2   2.14 d
+    29>65           12143 px  H1  47.59 d  H2  36.64 d
+arab25_best/sp S2: 65→61→喀勞→71→#154→2: px 51814  days H1 166.3  H2 165.4  best-season-per-leg 160.2  px/day(H1) 312
+    65>61            1724 px  H1   4.39 d  H2   4.17 d
+    61>v17          19262 px  H1  50.22 d  H2  53.81 d
+    v17>71          15199 px  H1  64.38 d  H2  58.47 d
+    71>#154          3693 px  H1  15.05 d  H2  16.59 d
+    #154>2          11936 px  H1  32.28 d  H2  32.32 d
+arab25_best/sp S3: 2→0→2→0→#148→13: px 10972  days H1 32.5  H2 40.2  best-season-per-leg 32.2  px/day(H1) 338
+    2>0               746 px  H1   1.97 d  H2   2.18 d
+    0>2               746 px  H1   2.42 d  H2   4.00 d
+    2>0               746 px  H1   1.97 d  H2   2.18 d
+    0>#148           3021 px  H1  10.20 d  H2  16.29 d
+    #148>13          5713 px  H1  15.89 d  H2  15.60 d
+arab25_best/sp S4: 13→15→19→25→22→12→22→#149→29: px 26299  days H1 81.4  H2 84.5  best-season-per-leg 74.9  px/day(H1) 323
+    13>15            2103 px  H1   5.36 d  H2   9.35 d
+    15>19            2134 px  H1   8.28 d  H2   6.90 d
+    19>25            1126 px  H1   3.41 d  H2   2.95 d
+    25>22            1527 px  H1   6.12 d  H2   6.77 d
+    22>12            4250 px  H1  14.49 d  H2  11.51 d
+    12>22            4250 px  H1  11.18 d  H2  16.08 d
+    22>#149          1618 px  H1   4.09 d  H2   4.16 d
+    #149>29          9291 px  H1  28.48 d  H2  26.79 d
+arab25_best/sp S5: 29→#150→38→#151→80→47→50→84→47: px 29345  days H1 100.0  H2 93.9  best-season-per-leg 80.2  px/day(H1) 293
+    29>#150          9872 px  H1  40.34 d  H2  32.08 d
+    #150>38          5937 px  H1  23.50 d  H2  14.79 d
+    38>#151          3159 px  H1   7.85 d  H2  11.19 d
+    #151>80          5621 px  H1  13.39 d  H2  19.88 d
+    80>47             667 px  H1   1.56 d  H2   2.87 d
+    47>50            1228 px  H1   3.23 d  H2   5.80 d
+    50>84             910 px  H1   2.82 d  H2   2.67 d
+    84>47            1951 px  H1   7.35 d  H2   4.67 d
+arab25_best/sp S6: 47→關島→49→#152→59→56→59→科爾夫→55→#153→54: px 33422  days H1 101.6  H2 109.0  best-season-per-leg 82.8  px/day(H1) 329
+    47>v20           5611 px  H1  15.47 d  H2  13.72 d
+    v20>49           3233 px  H1   9.48 d  H2  11.47 d
+    49>#152           907 px  H1   3.06 d  H2   3.21 d
+    #152>59          2809 px  H1  10.39 d  H2   6.65 d
+    59>56            2941 px  H1   6.75 d  H2  12.94 d
+    56>59            2941 px  H1  10.19 d  H2   6.97 d
+    59>v22           4859 px  H1  20.09 d  H2  12.32 d
+    v22>55           6813 px  H1  15.46 d  H2  31.60 d
+    55>#153          1247 px  H1   2.93 d  H2   4.63 d
+    #153>54          2061 px  H1   7.74 d  H2   5.49 d
+arab25_best/sp Ceuta 22→12: px 4250  days H1 14.5  H2 11.5  best-season-per-leg 11.5  px/day(H1) 293
+    22>12            4250 px  H1  14.49 d  H2  11.51 d
+arab25_best/sp Ceuta via 22→19→17→12: px 4442  days H1 15.2  H2 12.4  best-season-per-leg 12.4  px/day(H1) 292
+    22>19             855 px  H1   2.52 d  H2   2.36 d
+    19>17            1102 px  H1   4.07 d  H2   3.24 d
+    17>12            2485 px  H1   8.63 d  H2   6.77 d
+TOTAL B-route arab25_best/sp: px 186833 days H1 593.8 H2 608.1 best 526.6  px/day H1 315 H2 307  (34s)

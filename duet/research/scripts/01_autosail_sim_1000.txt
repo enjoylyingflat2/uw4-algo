@@ -1,0 +1,34 @@
+statSum 1000 fleet arab_auto
+54->57 route     863 px (shortest     872) via [54, 57]  H1   3.4 d (head 85%)  H2   1.4 d (head 0%)  px/day 256
+57->81 route    4159 px (shortest    3754) via [57, 54, 55, 56, 81]  H1   6.7 d (head 0%)  H2  17.2 d (head 88%)  px/day 618
+81->42 route    5404 px (shortest    4805) via [81, 47, 80, 44, 42]  H1  12.4 d (head 44%)  H2  12.8 d (head 46%)  px/day 435
+42->34 route    7473 px (shortest    6154) via [42, 76, 37, 36, 34]  H1  12.0 d (head 0%)  H2  22.4 d (head 67%)  px/day 623
+34->73 route    6796 px (shortest       -) via [34, 35, 33, 73]  H1  12.7 d (head 21%)  H2  14.7 d (head 37%)  px/day 534
+73->65 route   13847 px (shortest       -) via [73, 29, 72, 32, 71, 68, 64, 66, 65]  H1  42.8 d (head 69%)  H2  35.8 d (head 55%)  px/day 324
+65->61 route    1683 px (shortest    1724) via [65, 61]  H1   2.7 d (head 0%)  H2   2.7 d (head 0%)  px/day 622
+61->67 route    2318 px (shortest       -) via [61, 70, 67]  H1   4.9 d (head 35%)  H2   6.0 d (head 55%)  px/day 471
+ 2-> 0 route     824 px (shortest     746) via [2, 0]  H1   1.3 d (head 0%)  H2   1.5 d (head 17%)  px/day 618
+ 0-> 2 route     824 px (shortest     746) via [0, 2]  H1   1.7 d (head 29%)  H2   3.8 d (head 94%)  px/day 494
+ 0->10 route    3335 px (shortest       -) via [0, 3, 8, 9, 10]  H1   8.0 d (head 47%)  H2  14.8 d (head 92%)  px/day 419
+10->13 route    7062 px (shortest       -) via [10, 9, 8, 3, 4, 11, 13]  H1  13.1 d (head 19%)  H2  13.1 d (head 19%)  px/day 540
+13->15 route    2123 px (shortest    2103) via [13, 12, 27, 15]  H1   3.4 d (head 0%)  H2   7.2 d (head 76%)  px/day 618
+15->19 route    2269 px (shortest    2134) via [15, 17, 19]  H1   7.0 d (head 69%)  H2   4.3 d (head 22%)  px/day 324
+19->25 route    1148 px (shortest    1126) via [19, 25]  H1   1.9 d (head 0%)  H2   1.9 d (head 0%)  px/day 619
+25->22 route    1708 px (shortest    1527) via [25, 20, 22]  H1   5.9 d (head 77%)  H2   5.7 d (head 75%)  px/day 289
+22->12 route    4642 px (shortest    4250) via [22, 20, 17, 28, 27, 12]  H1  10.0 d (head 36%)  H2   7.9 d (head 7%)  px/day 466
+12->22 route    4642 px (shortest    4250) via [12, 27, 28, 17, 20, 22]  H1   9.1 d (head 26%)  H2  11.5 d (head 50%)  px/day 509
+22->92 route    1673 px (shortest       -) via [22, 20, 92]  H1   3.6 d (head 35%)  H2   2.7 d (head 0%)  px/day 470
+92->29 route    9803 px (shortest       -) via [92, 17, 28, 27, 12, 13, 31, 32, 72, 29]  H1  20.8 d (head 35%)  H2  19.3 d (head 26%)  px/day 471
+29->75 route   10113 px (shortest       -) via [29, 33, 35, 34, 36, 75]  H1  39.4 d (head 85%)  H2  34.3 d (head 76%)  px/day 257
+75->38 route    5873 px (shortest       -) via [75, 37, 76, 40, 41, 38]  H1  15.2 d (head 55%)  H2  10.4 d (head 13%)  px/day 385
+38->39 route    4002 px (shortest       -) via [38, 41, 40, 39]  H1   6.9 d (head 10%)  H2   9.3 d (head 45%)  px/day 580
+39->80 route    6281 px (shortest       -) via [39, 76, 42, 44, 80]  H1  10.2 d (head 2%)  H2  17.7 d (head 62%)  px/day 613
+80->47 route     698 px (shortest     667) via [80, 47]  H1   1.1 d (head 0%)  H2   3.0 d (head 90%)  px/day 620
+47->50 route    1478 px (shortest    1228) via [47, 51, 50]  H1   2.4 d (head 0%)  H2   3.7 d (head 52%)  px/day 617
+50->84 route    1022 px (shortest     910) via [50, 84]  H1   2.5 d (head 50%)  H2   2.5 d (head 50%)  px/day 405
+84->47 route    2202 px (shortest    1951) via [84, 82, 47]  H1   4.0 d (head 16%)  H2   3.5 d (head 0%)  px/day 553
+49->59 route    3634 px (shortest    3014) via [49, 55, 60, 59]  H1  13.9 d (head 84%)  H2   5.9 d (head 0%)  px/day 262
+59->56 route    3090 px (shortest    2941) via [59, 60, 55, 56]  H1   5.0 d (head 0%)  H2  10.9 d (head 78%)  px/day 618
+56->59 route    3090 px (shortest    2941) via [56, 55, 60, 59]  H1   9.0 d (head 65%)  H2   5.0 d (head 0%)  px/day 342
+55->56 route     820 px (shortest     802) via [55, 56]  H1   1.3 d (head 0%)  H2   3.5 d (head 91%)  px/day 615
+56->54 route    1708 px (shortest    1616) via [56, 55, 54]  H1   3.9 d (head 42%)  H2   2.8 d (head 0%)  px/day 443
