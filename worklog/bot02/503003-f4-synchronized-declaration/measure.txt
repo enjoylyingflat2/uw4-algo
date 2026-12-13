@@ -1,0 +1,12 @@
+LAND 0 倫敦 t27654   ７月３１日 354237 C5528/M4400 F4:99:True:4,F3:1:False:0
+DATE 7/31 gate=267 ability=182
+TARGET T1 布利斯特 C3187/M1800 F4=100
+F4 克利福德軍 home=倫敦 intel=1 rel=普通 leader=? power=1093
+DECK 參謀室:12:3:華梅‧瑪莉亞‧李:False;副官室:15:236::False
+PUBLIC t27654 #1286 １０００枚金幣承辦給其他勢力傳送文書。
+28770 ChooseMenuItem { Index = 2 } t27654 354237 YesNoDialog 1304 給克利福德軍送去宣戰布告的文書嗎？
+PUBLIC t27654 #1315 會平安送到的，請放心。
+SENT 27702 gold=353237 rs=ef9ab83c9807ced5
+RESTORED 27702 rs=aeacfa24ca180cec staff=182
+LAND 0 倫敦 t27702   ８月  １日 353237 C5562/M4413 F4:99:True:4,F3:1:False:0
+AFTER F4 普通 intel1
