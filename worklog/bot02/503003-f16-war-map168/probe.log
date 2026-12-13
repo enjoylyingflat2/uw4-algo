@@ -1,0 +1,29 @@
+start 1425 125836 T47 PierMenu  ships:57/57 C3000 W2800 普雷依拉商會:70:White 0:出港/1:船塢/2:分配貨物/3:離開碼頭
+T47 1425 125836 T47 TownSceneView  ships:57/57 C3000 W2800 普雷依拉商會:70:White 
+#142=False E141=True #14Force=3 days=26 deck14/15=3/236
+guild 1425 125836 T47 GuildMenu  ships:57/57 C3000 W2800 普雷依拉商會:70:White 0:購買寶物/1:賣出寶物/2:發送交涉文書/3:接受委託/5:離開同業公會
+letter 1425 125836 T47 LetterMenu  ships:57/57 C3000 W2800 普雷依拉商會:70:White 0:親善交歡/1:締結協議/4:宣戰布告/6:取消
+targets 1425 125836 T47 SelectForceView  ships:57/57 C3000 W2800 普雷依拉商會:70:White 0:普雷依拉商會/1:庫恩商會
+confirm 1425 125836 T47 YesNoDialog 給庫恩商會送去宣戰布告的文書嗎？ ships:57/57 C3000 W2800 普雷依拉商會:70:White 
+ready 1473 124836 T47 TownSceneView  ships:57/57 C3000 W2800 普雷依拉商會:70:White 
+靠港 51 巴鄰旁 tick=1627 gold=124836 fatigue=8
+T51 1627 124836 T51 TownSceneView  ships:57/57 C2542 W2600 庫恩商會:33:White 
+靠港 50 雅加達 tick=1871 gold=124764 fatigue=6
+T50 1871 124764 T50 TownSceneView  ships:57/57 C2973 W3500 庫恩商會:73:White 
+guild50 1871 124764 T50 GuildMenu  ships:57/57 C2973 W3500 庫恩商會:73:White 0:購買寶物/1:賣出寶物/3:接受委託/5:離開同業公會
+#168=True
+map 1871 124764 T50 YesNoDialog 那個要１０００枚金幣，要買嗎？ ships:57/57 C2973 W3500 庫恩商會:73:White 
+owned=True 1871 123764 T50 TownSceneView  ships:57/57 C2973 W3500 庫恩商會:73:White 
+public 16:庫恩商會:White:73
+palace 1871 123764 T50 PalaceMenu  ships:57/57 C2973 W3500 庫恩商會:73:White 0:合約/1:軍事投資/7:離開總督府
+QUOTE 0 Amount 1618 32360
+QUOTE 1 Amount 1750 35000
+done 1871 123764 T50 TownSceneView  ships:57/57 C2973 W3500 庫恩商會:73:White 
+DIP 1871 (31958, 10674) 庫恩商會 普通 power=1115 days=21 gold=123764
+DIP 1872 (31957, 10670) 庫恩商會 普通 power=1115 days=25 gold=123648
+DIP 1920 (32017, 10651) 庫恩商會 普通 power=1115 days=24 gold=123648
+DIP 1968 (32089, 10664) 庫恩商會 交戰中 power=1115 days=23 gold=123648
+STOP war confirmed
+end 1968 123648 T-1 OceanSceneView  ships:57/57 C W  
+事件 35,36,110,141,37,132,38
+未完賽：港 -1 trim=0 tick=1968 ops=692 gold=123648
