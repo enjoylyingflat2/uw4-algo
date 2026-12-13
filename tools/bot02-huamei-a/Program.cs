@@ -60,7 +60,9 @@ while (!InHangzhou()) {
     tape.Write(record);
 }
 bool post = false;
-string mode = args.Length == 4 ? args[3] : "opening";
+string route = args.Length == 4 ? args[3] : "opening";
+bool sofala = route=="africa-sofala";
+string mode = sofala ? "africa-safe" : route;
 if (mode is not ("opening" or "direct" or "trade" or "oneway" or "direct-story" or "west" or "west-direct" or "india" or "india-via" or "supply" or "africa" or "africa-safe" or "africa-aden")) throw new ArgumentException("Unknown route");
 int AngleDistance(int a, int b) => Math.Abs(((a - b + 128) & 255) - 128);
 int trims = 0;
@@ -339,10 +341,10 @@ void Sail(int target, int retries = 0)
                 sailReleaseTick = -1;
             }
             var a = nav.NextAction();
-            if(post && a is TurnSail && (holds >= 50 || bot.World.WorldTick%12!=0)) {
+            if(post && a is TurnSail && (holds >= (sofala?12:50) || bot.World.WorldTick%(sofala?24:12)!=0)) {
                 for(int j=0;j<13 && a is TurnSail;j++) a=nav.NextAction();
             }
-            if (mode!="supply" && a is TurnSail held && (target is 80 or 44 or 46 or 42 or 76 or 37 or 75 or 34 or 40 or 39 or 74 or 36) && holds < (post?50:14))
+            if (mode!="supply" && a is TurnSail held && (target is 80 or 44 or 46 or 42 or 76 or 37 or 75 or 34 or 40 or 39 or 74 or 36) && holds < (post?(sofala?12:50):14))
             {
                 Act(new HoldControls(null,held.Delta),held.Delta>0 ? "按住右帆角鍵" : "按住左帆角鍵");
                 sailReleaseTick = checked((int)bot.World.WorldTick + 3);
@@ -364,7 +366,7 @@ void Sail(int target, int retries = 0)
                 if (st.Heading is int h && session.Screen.Ocean?.Rudder is int rudder)
                 {
                     int d = h & 255;
-                    if (AngleDistance(rudder,d)>2)
+                    if ((!post || !sofala || bot.World.WorldTick%6==0) && AngleDistance(rudder,d)>(post && sofala?5:2))
                     {
                         var point = wheel.MinBy(p=>AngleDistance(p.h,d));
                         if (point.h != rudder)
@@ -424,6 +426,7 @@ if ((mode is "west" or "west-direct" or "india" or "india-via" or "supply" or "a
     {
         "west" => [81,47],
         "india" => [47,80,44,42],
+        "africa-safe" when sofala => [47,80,44,42,75,34],
         "africa" or "africa-safe" => [47,80,44,42,37],
         "africa-aden" => [47,80,44,42,40,39,37,75,34],
         "india-via" or "supply" => [47,80,46,44,42],
@@ -474,4 +477,5 @@ if ((mode is "west" or "west-direct" or "india" or "india-via" or "supply" or "a
 }
 tape.End(new TapeEnd { Stop = $"未完賽：港 {Here()}，尚未拿證", Ops = driver.Ops,
     Days = bot.World.WorldTick / 48, RuleSig = VideoTape.RuleSig(session), FlowSig = VideoTape.FlowSig(session) });
+if(sofala) Console.WriteLine("事件 "+string.Join(",",session.PlayedEvents));
 Console.WriteLine($"未完賽：港 {Here()} trim={trims} tick={bot.World.WorldTick} ops={driver.Ops} gold={bot.World.Forces[bot.World.PlayerForceId].TreasuryGold}");
