@@ -51,6 +51,34 @@ public sealed partial class HuameiRunner
         return $"actor {d} eloq {R.Ability.GetPersonStat(d, 7, 6, 0)}; hero {hero} eloq {R.Ability.GetPersonStat(hero, 7, 6, 0)}";
     }
 
+    private int _xregDay = -999;
+    /// <summary>Probe: who could be made a vassal by a 威壓 letter, and from which sea areas.</summary>
+    private void XregLog()
+    {
+        try
+        {
+            int el = R.Schemes.Eloquence();
+            var proofs = Enumerable.Range(148, 7).Where(OwnsItem).Select(i => (int)W.Items[i].RegionIndex).ToList();
+            var parts = new List<string>();
+            foreach (int f in new[] { 4, 12, 16, 17, 19 })
+            {
+                if (W.Forces[f].CapitalTownId == Uw4Constants.NO_TOWN) { parts.Add($"#{f} gone"); continue; }
+                var regs = new SortedDictionary<int, int>();
+                for (int t = 0; t < Math.Min(97, W.Towns.Length); t++)
+                {
+                    if (!Uw4.Core.Rules.TownQueries.IsActive(W, t)) continue;
+                    int sh = W.Towns[t].ForceShares.Where(x => x.ForceId == f).Sum(x => (int)x.SharePercent);
+                    if (sh > 0) { int rg = Uw4.Core.Rules.TownQueries.RegionOf(W, t); regs[rg] = regs.GetValueOrDefault(rg) + sh; }
+                }
+                int tot = 0; foreach (ushort v in W.Forces[f].SeaAreaInfluence) tot += v;
+                parts.Add($"#{f} tot {tot} fr {Friendship(f)} ov {W.Forces[f].OverlordForceId} war {(AtWar(f) ? 1 : 0)} idx {R.Schemes.SubjugateIndex(PF, f, el)} cap r{Uw4.Core.Rules.TownQueries.RegionOf(W, (int)W.Forces[f].CapitalTownId)} regs {string.Join("/", regs.Select(kv => $"r{kv.Key}:{kv.Value}" + (proofs.Contains(kv.Key) ? "*" : "")))}");
+            }
+            int me = 0; foreach (ushort v in W.Forces[PF].SeaAreaInfluence) me += v;
+            Note($"[XREG] d{_bs.ElapsedDays} el {el} me {me} proofsR {string.Join(",", proofs)} | {string.Join(" | ", parts)}");
+        }
+        catch (Exception ex) { Note($"[XREG] err {ex.Message}"); }
+    }
+
     private int Friendship(int force)
     {
         return Uw4.Core.Rules.SchemeRules.Friendship(W, PF, force);
@@ -313,6 +341,7 @@ public sealed partial class HuameiRunner
                 if (!_leaderMark.TryGetValue(lf, out int was) || was != tm) { _leaderMark[lf] = tm; Note($"[MET] d{_bs.ElapsedDays} force #{lf} leader #{ld} talk {tm} at {_bs.TownName(town)} step {s?.Name}"); }
             }
             Note($"[PORT] d{_bs.ElapsedDays} {_bs.TownName(town)}({town}) gold={_bs.Gold:N0} sail={_nav.SailableDays()} fat={_bs.PlayerFleet.Fatigue} step={s?.Name} eaInf={Influence(5)} war17={AtWar(17)} ships={_bs.ShipCount} dip={R.Crew.FindFlagshipRolePerson(1)}" + (s?.Name?.Contains("鯊魚") == true ? $" it4={W.Items[4].Flags} p25={W.GetPerson(25).ForceId}/{W.GetPerson(25).State}/{R.Crew.IsPlayerFleetMember(25)} p20={W.GetPerson(20).ForceId}/{W.GetPerson(20).State}/{R.Crew.IsPlayerFleetMember(20)} pf={W.PlayerForceId}" : ""));
+            if (_bs.ElapsedDays - _xregDay >= 60) { _xregDay = (int)_bs.ElapsedDays; XregLog(); }
             Housekeeping(town, orders);
             HoldHousekeeping(town, orders);
         }

@@ -425,6 +425,35 @@ public sealed partial class HuameiRunner
                         r.Insert(r.IndexOf(st) + (EnvInt("HM_DEMOB", 1) == 1 ? 2 : 1), new($"跑商存錢到 {hs:N0}（滅家後）", () => _bs.Gold >= hs, _ => -1, Econ: true));
                 }
             }
+        // duet HM_SIEGE_WAR="12": take the Basra galley fleet into this house's removal (the trade fleet's sieges, power ~390
+        // with 58 sailors a ship, cut a 3,000 port defence by 100 in 2,000 steps: Sofala held at 100% for 1,100 days).
+        if (Environment.GetEnvironmentVariable("HM_SIEGE_WAR") is string sw && sw.Length > 0 && !r.Any(x => x.Name.StartsWith("備戰")))
+            foreach (int hf in sw.Split(',', StringSplitOptions.RemoveEmptyEntries).Select(int.Parse))
+            {
+                string tag = hf switch { 12 => "埃斯皮諾沙", 16 => "庫恩", 19 => "埃斯康特", 4 => "克利福德", _ => $"#{hf}" };
+                int i = r.FindIndex(x => x.Name.Contains("滅" + tag));
+                if (i < 0) continue;
+                r.Insert(i, WarFleetStep("備戰：巴斯拉槳帆船艦隊"));
+                int k = i + 1;
+                // HM_SIEGE_SWEEP=1: the galleys only siege every port the house owns outright, then go home before the squeeze
+                // (galleys carry no cargo, so a squeeze waiting on gold would trade forever).
+                if (EnvInt("HM_SIEGE_SWEEP", 0) == 1)
+                {
+                    r.Insert(k, SiegeSweep(hf, tag)); k++;
+                    if (EnvInt("HM_DEMOB", 1) == 1) { r.Insert(k, DemobStep("解編：巴斯拉換回商船")); k++; }
+                }
+                else if (EnvInt("HM_DEMOB", 1) == 1) r.Insert(k + 1, DemobStep("解編：巴斯拉換回商船"));
+                break;
+            }
+        if (Environment.GetEnvironmentVariable("HM_SIEGE_GUNS") is string sg && sg.Length > 0)
+            foreach (int hf in sg.Split(',', StringSplitOptions.RemoveEmptyEntries).Select(int.Parse))
+            {
+                string tag = hf switch { 12 => "埃斯皮諾沙", 16 => "庫恩", 19 => "埃斯康特", 4 => "克利福德", _ => $"#{hf}" };
+                int i = r.FindIndex(x => x.Name.Contains("滅" + tag));
+                if (i < 0) continue;
+                r.Insert(i, SiegeGunRefit(hf, tag));
+                r.Insert(i + 2, SiegeGunsOff(hf));
+            }
         if (InvestLast)
         {
             // Story chain first (trading on every hop), then invest, truce and E108 just before E109.

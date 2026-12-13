@@ -76,7 +76,7 @@ public sealed partial class HuameiRunner
         int size = R.Ships.SizeClass(sh);
         // Spare cargo first (the cargo is sold before the refit), then troops, then supply above three rooms: the ghost fight
         // lasts about 25 days on 120 hands and the hull is back to 400 next time, so the flagship keeps its stores.
-        int keepCargo = 2, keepSupply = 3;
+        int keepCargo = EnvInt("HM_GUN_KEEPCARGO", 2), keepSupply = EnvInt("HM_GUN_KEEPSUPPLY", 3);
         int guns = EnvInt("HM_GUNS", 3); // 4 rooms cost 404k at #5 (deck multiplier 27 vs 9)
         foreach ((byte from, Func<bool> ok) in new (byte, Func<bool>)[] { (10, () => want.Count(r => r == 10) > keepCargo), (7, () => true), (9, () => want.Count(r => r == 9) > keepSupply) })
             for (int slot = 0; slot < want.Length && want.Count(r => r == 8) < guns; slot++)
@@ -85,6 +85,15 @@ public sealed partial class HuameiRunner
     }
 
     private RouteStep GunRefit() => GunRefitStep("船廠改裝砲艙（打幽靈船）", () => _gunsDone, () => _gunsDone = true, GunYard, () => Played(298));
+
+    // duet HM_SIEGE_GUNS="12,16": gun rooms for the house removal's sieges. Core: a shell takes cannon power x (3 x gun rooms + 1) / 2
+    // off the port's defence and the reload shortens by one step a gun room; the trade fleet has none, so Sofala's 3,300 defence
+    // lost 100 in 2,000 steps and the port held at 100% for 1,100 days. The cargo rooms come back after the removal (Econ refit).
+    private readonly HashSet<int> _siegeGuns = new();
+    private RouteStep SiegeGunRefit(int force, string tag) => GunRefitStep($"船廠改裝砲艙（攻{tag}的港）", () => _siegeGuns.Contains(force),
+        () => _siegeGuns.Add(force), SharkYard, () => true);
+    private RouteStep SiegeGunsOff(int force) => new($"撤砲艙（#{force} 滅家後）", () => !_keepGuns, _ => -1, (here, o) => { _keepGuns = false; },
+        Econ: true);
 
     // The shark (type 36, hull 500, resets every battle) only takes cannon fire; one gun room scratched 30 hull in 1,100 steps.
     private bool _sharkGuns;

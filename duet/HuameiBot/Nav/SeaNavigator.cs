@@ -1028,7 +1028,10 @@ public sealed partial class SeaNavigator
             double longNeed = Math.Max(progressNeed, Destination?.TownId is int lt ? EstimateDays(x, y, lt, longRun: true)
                 : PassMap.PixelDistance(x, y, Destination!.X, Destination.Y) * 1.3 / Math.Max(20, LongPixelsPerDay) + 1);
             double reach = StarveReach();
-            if (longNeed + 1 <= reach && (africaStarve || longNeed >= 8))
+            // duet HM_LOOP_STARVE=1: a short leg this fleet already turned back from (same departure and port) — the turn-back
+            // only docks where it left and tries again (galleys after the Espinosa hunt: Mozambique to Mombasa 60 times).
+            bool looped = LoopStarve && Destination?.TownId is int ldt && _turnBacks.Count(t => t.From == W.PlayerFleetDepartureTownId && t.To == ldt) >= 1;
+            if (longNeed + 1 <= reach && (africaStarve || longNeed >= 8 || looped))
             {
                 lowSupply = false;
                 if (_bs.ElapsedDays != _starveLogDay && _log.Count < 20000)
@@ -1092,6 +1095,7 @@ public sealed partial class SeaNavigator
     }
 
     private long _starveLogDay = -1;
+    private static readonly bool LoopStarve = Environment.GetEnvironmentVariable("HM_LOOP_STARVE") == "1";
 
     /// <summary>疲勞增速：最近幾天實測（高緯度、長航程時每天 4～6），至少 1.6。</summary>
     private double FatigueRate() => _fatSamples.Count >= 2 && _fatSamples[^1].Day > _fatSamples[0].Day

@@ -335,6 +335,26 @@ public sealed partial class HuameiRunner
     /// A house left only with ports it holds outright (no contract, no squeeze): sail at one while at war so its guns start a siege;
     /// a won siege opens the port with the owner at 88 and us at 10, which investment then squeezes. Non-capital ports first.
     /// </summary>
+    private List<int> SiegeCands(int force, int here)
+    {
+        int cap = W.Forces[force].CapitalTownId;
+        return HouseTowns(force).Where(t => ShareOfForce(t, force) >= 100 && _planner.Share(t) <= 0 && t != here
+                && _siegeTries.GetValueOrDefault(t) < EnvInt("HM_SIEGE_TRIES", 3))
+            .OrderBy(t => t == cap ? 1 : 0).ThenBy(t => here < 0 ? 0 : _planner.Days(here, t)).ToList();
+    }
+
+    private RouteStep SiegeSweep(int force, string tag) => new($"攻港：槳帆船先打下{tag}的獨佔港",
+        () => HouseGone(force) || !AtWar(force) || SiegeCands(force, -1).Count == 0 || ShipIds().All(id => W.Ships[id].ShipTypeId != WarType),
+        here =>
+        {
+            int t = SiegeTarget(force, here);
+            if (t >= 0) return t;
+            // Short crew or hull: refill at the nearest friendly port of that sea, then try again.
+            int region = TownQueries.RegionOf(W, W.Forces[force].CapitalTownId);
+            Note($"[SIEGE] d{_bs.ElapsedDays} sweep #{force}: not ready to siege at {_bs.TownName(here)}");
+            return RegionTowns(region).Where(x => x != here && !Hostile(x) && HasFacility(x, FInn)).OrderBy(x => _planner.Days(here, x)).FirstOrDefault(-1);
+        }, NeedGold: () => 0);
+
     private int SiegeTarget(int force, int here)
     {
         _battle.AvoidSieges = !SqzSiege;
