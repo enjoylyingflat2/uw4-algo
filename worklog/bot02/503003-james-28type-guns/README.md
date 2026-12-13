@@ -26,3 +26,9 @@
 
 - [james-turn.jsonl.gz](james-turn.jsonl.gz)：gzip SHA-256 `54039efcc3d78afd53313214f14e7146b16b2254ece67c96acfebcdc5e3f6635`；解壓 SHA-256 `c36660b4be45a7cbfa157ca6c1b6e9a404140d4305f490e36422c501eff25fb2`。
 - 官方 CLI **3,109／3,109**（原3,111行）；規則簽 `6b3a5dfb0b598337`；流程簽 `e1|pAction/NavalBattleView|tNavalBattleView/NavalBattleView|dq0|aw0|r65|h76|sa224|ev7|bp0`。
+
+### 砲彈逐發對帳（只讀原帶，不加操作）
+
+修正上段保留：五發都在觀測窗內完成著彈，發射→著彈幀為 47→70、83→103、95→114、143→165、215→235。五發全沒命中；第一發保留水花，其餘四發著彈時被地形判定清除，不全稱「落水」。用可見座標反推，落點超出最近敵船命中圓約 18.07、11.47–12.36、9.85–10.62、28.21、20.02 像素（含取整範圍）。
+
+釘版 [NavalBattleRules.cs:278–318、351–415](https://github.com/enjoylyingflat2/uw4-game/blob/e63c7e7437531c3182a439eb2e4a905b3454ca9c/src/Uw4.Core/Rules/NavalBattleRules.cs#L278-L415) 砲術影響射程與裝填，不直接縮小散布。飛行 20–24 幀，每軸散布約 ±30–36 px，而敵船命中半徑僅約10–11 px；**不把 82–99 px 的曲射先手當 A 清場解法**。縮至30–43 px 的散布改善是模型，也會進敵方射程，不是新打法已驗；暫不重試長程曲射、買船或提交清場時間。
