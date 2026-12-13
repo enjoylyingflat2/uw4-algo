@@ -48,7 +48,8 @@ public sealed partial class HuameiRunner
 
     /// <summary>Route step: buy, swap in, refit and crew four galleys at the war yard.</summary>
     private RouteStep WarFleetStep(string name)
-        => new(name, WarFleetReady, _ => WarTown, AtPort: WarFleetOrders, NeedGold: () => 300_000);
+        => new(name, WarFleetReady, _ => WarTown, AtPort: WarFleetOrders, NeedGold: () => ShipIds().Count(id => W.Ships[id].ShipTypeId == WarType) + R.Shipyard.DockedShips(WarTown).Count(id => W.Ships[id].ShipTypeId == WarType) >= 4
+            ? 0 : EnvInt("HM_WAR_NEED", 300_000)); // once bought, the refit and crew must not wait on a trade leg (galleys without crew cannot sail)
 
     private void WarFleetOrders(int town, List<PortOrder> orders)
     {

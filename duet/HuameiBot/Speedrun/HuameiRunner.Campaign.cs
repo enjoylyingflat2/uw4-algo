@@ -131,7 +131,7 @@ public sealed partial class HuameiRunner
         (here, o) =>
         {
             // Peace-time dev lever: a port revisited is a new visit (the dest hook only clears it after these orders).
-            if (DevOn && !war && _campSerial != _bs.ArrivalSerial) { _campSerial = _bs.ArrivalSerial; _campTried.Remove(here); _campHereAsked = 0; }
+            if (DevOn && (!war || EnvInt("HM_CAMP_REVISIT", 0) == 1) && _campSerial != _bs.ArrivalSerial) { _campSerial = _bs.ArrivalSerial; _campTried.Remove(here); _campHereAsked = 0; }
             if (war && TownQueries.RegionOf(W, here) == region && HasFacility(here, FGuild) && CampWarTarget(region) is int wf && wf >= 0 && _bs.Gold >= 12_000)
             {
                 if (R.Crew.FindFlagshipRolePerson(1) != (int)W.ProtagonistId) { _port.HeroRoomType = 6; o.Add(NewOrder(here, OrderKind.ApplyDeck, "Huamei to the aide's cabin (letters)")); }
@@ -147,7 +147,7 @@ public sealed partial class HuameiRunner
                 if (!DevNeedMore(region)) { _campTried.Add(here); return; }
                 var dp = DevPlan(here, Math.Max(0, (long)_bs.Gold - CampKeep));
                 _campTried.Add(here);
-                if (dp.Gain <= 1) return;
+                if (dp.Gain <= 1) { if (EnvInt("HM_DEV_DEBUG", 0) == 1) Note($"[DEVX] d{_bs.ElapsedDays} {_bs.TownName(here)} share {_planner.Share(here)} eco {W.Towns[here].EconomyDev}+{W.Towns[here].EconomyInvestAccum} mil {W.Towns[here].MilitaryDev}+{W.Towns[here].MilitaryInvestAccum} flags {W.Towns[here].TownFlags} gain {dp.Gain:F1}"); return; }
                 Note($"[DEV] d{_bs.ElapsedDays} {_bs.TownName(here)} r{region} me {Influence(region)} pending {DevPending(region):F0} rival {BestRival(region, out int drf)}(#{drf}) eco {dp.EcoBags} mil {dp.MilBags} gold {dp.Gold:N0} gain {dp.Gain:F0}");
                 if (dp.EcoBags > 0) o.Add(NewOrder(here, OrderKind.InvestEco, $"海域投資 衝發展 camp r{region}", maxBags: dp.EcoBags, reserveGold: CampKeep));
                 if (dp.MilBags > 0) o.Add(NewOrder(here, OrderKind.InvestMil, $"海域投資 camp dev r{region}", maxBags: dp.MilBags, reserveGold: CampKeep));
