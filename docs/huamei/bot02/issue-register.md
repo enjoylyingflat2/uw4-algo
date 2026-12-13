@@ -182,3 +182,9 @@ B02-017 原碼：釘版 `src/Uw4.Core/Rules/DeckRules.cs:539–566、581–606`�
 - **B02-025 沿海分岔補證：** 馬尼拉糧5日未抵，另一真同泉州前綴經吉阿丁第50天30刻正常觸 E132 售鞋，115,434金、真有碗及科魯羅、無 #186。比直出同港晚20天45刻、少10,402；兩份2,652與2,867步正式過。[完整兩帶](../../../worklog/bot02/503003-early-truce-bowl/README.md)
 
 - **B02-020 原雙28的一次隔離對照已否決：** D50+16、官方3,352步；尾敵與重艦相隔至多5.25px，不能貼尾艦又避開重艦射程；一發無傷，不重跑。 [完整標題帶及觀察](../../../worklog/bot02/503003-james-28type-guns/README.md)
+
+### B02-026｜海戰的扣股距離和得分海域不是同一條件
+
+**釘版原碼確認，未在本 A 真打出這類主勝。** [NavalBattleFlow.cs:773–777](https://github.com/enjoylyingflat2/uw4-game/blob/e63c7e7437531c3182a439eb2e4a905b3454ca9c/src/Uw4.Core/Flow/NavalBattleFlow.cs#L773-L777) 正常結果0、玩家主戰才進勝利結算；[NavalBattleRules.Loot.cs:329–351、374–381](https://github.com/enjoylyingflat2/uw4-game/blob/e63c7e7437531c3182a439eb2e4a905b3454ca9c/src/Uw4.Core/Rules/NavalBattleRules.Loot.cs#L329-L381) 逐一仍存續、輪到時確與玩家交戰的勢力處理。**各軸±3,333像素只限逐港扣股**；港口迴圈外的[得分](https://github.com/enjoylyingflat2/uw4-game/blob/e63c7e7437531c3182a439eb2e4a905b3454ca9c/src/Uw4.Core/Rules/NavalBattleRules.Loot.cs#L441-L455)按該敵仍有的本據海域加給勝方，按其當時海域勢力÷50截整，沒有該距離條件。已解散本據歸98、或已轉中立時不能預支其得分。
+
+這區分了「一個敵人在此港被扣股」「一個仍交戰勢力為我加分」和「我打贏了眼前哪一支艦隊」。可能同一勝對 F15 和 F16 各計一次，但本線未開雙戰、無此勝場。東亞 F17 仍交戰的額外東亞得分只能算在真持有該外交狀態的同一世界，不能借給已停戰的帶碗線。先看前後盤與戰時回補，不能把推算直接寫成過 E112 或承諾有戰鬥價值。
