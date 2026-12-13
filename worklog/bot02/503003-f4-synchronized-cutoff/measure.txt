@@ -1,0 +1,16 @@
+PUBLIC t27979 #68 啊，歡迎。
+29158 SelectInnMenu { Index = 0 } t27979 353237 YesNoDialog 1387 要１枚金幣。
+PUBLIC t27979 #1388 好的，您請休息吧。
+PUBLIC t28027 #1399 提督！已經查來舒派亞商會的情報了！
+NIGHT 1 t28027 353236 stop=False
+29162 SelectInnMenu { Index = 0 } t28027 353236 YesNoDialog 1387 要１枚金幣。
+PUBLIC t28027 #1388 好的，您請休息吧。
+PUBLIC t28075 #398 在布利斯特，流傳著克利福德軍的壞話。
+PUBLIC t28075 #2837 克利福德軍冷血？畢竟只是傳聞，不知真假。
+PUBLIC t28075 #400 這傳聞沒有被採信。
+PUBLIC t28075 #1399 提督！已經查來克利福德軍的情報了！
+NIGHT 2 t28075 353235 stop=True
+LAND 1 布利斯特 t28075   ８月  ８日 353235 C3267/M1800 F4:100:False:0
+LAND 0 倫敦 t28075   ８月  ８日 353235 C5562/M4413 F4:99:True:4,F3:1:False:0
+F4 克利福德軍 home=倫敦 intel=2 rel=普通 leader=詹姆玆‧克利福德 power=1099
+END 28075 days=48 fatigue=0
