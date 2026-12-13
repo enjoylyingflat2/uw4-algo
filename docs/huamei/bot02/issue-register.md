@@ -260,3 +260,13 @@ B02-017 原碼：釘版 `src/Uw4.Core/Rules/DeckRules.cs:539–566、581–606`�
 ### B02-039｜流行品是已有股份後的補差，不是無股開門（釘版源碼）
 
 現行兩船共5個貨艙；按 [SettlementRules.cs:132–154、283–308](https://github.com/enjoylyingflat2/uw4-game/blob/e63c7e7437531c3182a439eb2e4a905b3454ca9c/src/Uw4.Core/Rules/SettlementRules.cs#L132-L154)，同一次同品種至少滿一半艙（5艙需≥3箱）、我股未到80%時，可嘗試增加 `floor(售出量÷6)+1` 股；每箱+1當區勢力。兩個流行品都賣，需要**各自**過半艙。 [TownShareRules.cs:267–276](https://github.com/enjoylyingflat2/uw4-game/blob/e63c7e7437531c3182a439eb2e4a905b3454ca9c/src/Uw4.Core/Rules/TownShareRules.cs#L267-L276) 的 applyDiplo=true 可擠非戰對手，但仍有本據地保底；[TradeHouseFlow.cs:366](https://github.com/enjoylyingflat2/uw4-game/blob/e63c7e7437531c3182a439eb2e4a905b3454ca9c/src/Uw4.Core/Flow/TradeHouseFlow.cs#L366) 進店本來就需有我股。**此項尚未於此帶實測**，只列順路有貨時的零星補差，不預算勢力1,000，也不拿它規避開缺。
+
+### B02-040｜E62 說到船塢領船，固定船卻不在停泊清單
+
+在武裝線里斯本走正常 E62，付1,000並收 P7 後，畫面叫到船塢領船。唯讀前後資料：固定 Ships[2] 由 type40、MaxDurability=0、DockTown=0 改為 type1、MaxDurability=0、DockTown=11；同刻 `DockedShips(11)` 仍空。原有船9／10／8與#114都保全；不是既有船被覆蓋的實例。釘版 [EventWorldEffects.Ships.cs:42–66](https://github.com/enjoylyingflat2/uw4-game/blob/e63c7e7437531c3182a439eb2e4a905b3454ca9c/src/Uw4.Core/Events/EventWorldEffects.Ships.cs#L42-L66) 固定槽依模板設當前耐久但註明不動最大耐久；[ShipyardRules.cs:301–307](https://github.com/enjoylyingflat2/uw4-game/blob/e63c7e7437531c3182a439eb2e4a905b3454ca9c/src/Uw4.Core/Rules/ShipyardRules.cs#L301-L307) 停泊列表要求 MaxDurability>0，[DockSessions.cs:32、52](https://github.com/enjoylyingflat2/uw4-game/blob/e63c7e7437531c3182a439eb2e4a905b3454ca9c/src/Uw4.Core/Flow/DockSessions.cs#L32-L52) 的交換入口沿用此列表。**待比原版或其他合法入口**；不改 Core、不列為已免費拿船或可變現。
+
+輕船 n10007 與武裝 n10287 各自獨立重播一致，兩帶同樣 `DockedShips(11)=[]`。[重播與重建](../../../worklog/bot02/503003-africa-west/README.md)。
+
+### B02-041｜地中海鍋冠能海搜，不能領同物尋寶委託（釘版源碼）
+
+`saves/newgame_3.json` 中 #102 與 #106 均 Region1、Flags=8。E80 i11／E210 i18 的「已聞」效果只依 [EventWorldEffects.cs:125–129](https://github.com/enjoylyingflat2/uw4-game/blob/e63c7e7437531c3182a439eb2e4a905b3454ca9c/src/Uw4.Core/Events/EventWorldEffects.cs#L125-L129) OR 1，旗成9，沒有清 bit8。[GuildRequestRules.Generate.cs:123–132](https://github.com/enjoylyingflat2/uw4-game/blob/e63c7e7437531c3182a439eb2e4a905b3454ca9c/src/Uw4.Core/Rules/GuildRequestRules.Generate.cs#L123-L132) 類9要求 `(flags & 10)==0`，所以兩件不能用 365,000／287,000 的想定交差。普通正常海搜另依 [SeaSearchRules.cs:156–163、518–526](https://github.com/enjoylyingflat2/uw4-game/blob/e63c7e7437531c3182a439eb2e4a905b3454ca9c/src/Uw4.Core/Rules/SeaSearchRules.cs#L518-L526)，有情報、未取得並在搜索半徑時不查 bit8；兩件取得各 +150／+117 地中海勢力，無主計直接賣240,000／188,000。這是靜態、不是本帶已搜到或售到；路線不等尋寶委託。
