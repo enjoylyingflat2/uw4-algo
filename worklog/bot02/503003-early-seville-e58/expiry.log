@@ -1,0 +1,58 @@
+17648 EnterFacility { FacilityId = 8 } t16261 165663 InnMenu  
+PUBLIC t16261 #68 啊，歡迎。
+17649  t16261 165663 InnMenu  
+17650 SelectInnMenu { Index = 0 } t16261 165663 YesNoDialog 1387 要１枚金幣。
+17651  t16261 165663 InnMenu  
+PUBLIC t16261 #1388 好的，您請休息吧。
+17652 AdvanceDialog { } t16309 165662 InnMenu  
+PUBLIC t16309 #1399 提督！已經查來巴夏軍的情報了！
+17653 AdvanceDialog { } t16309 165662 InnMenu  
+NIGHT 1 t16309 165662 ok=False fail=False
+17654 SelectInnMenu { Index = 0 } t16309 165662 YesNoDialog 1387 要１枚金幣。
+17655  t16309 165662 InnMenu  
+PUBLIC t16309 #1388 好的，您請休息吧。
+17656 AdvanceDialog { } t16357 165661 InnMenu  
+PUBLIC t16357 #1399 提督！已經查來巴魯迪斯軍的情報了！
+17657 AdvanceDialog { } t16357 165661 InnMenu  
+NIGHT 2 t16357 165661 ok=False fail=False
+17658 SelectInnMenu { Index = 0 } t16357 165661 YesNoDialog 1387 要１枚金幣。
+17659  t16357 165661 InnMenu  
+PUBLIC t16357 #1388 好的，您請休息吧。
+17660 AdvanceDialog { } t16405 165660 InnMenu  
+NIGHT 3 t16405 165660 ok=False fail=False
+17661 SelectInnMenu { Index = 0 } t16405 165660 YesNoDialog 1387 要１枚金幣。
+17662  t16405 165660 InnMenu  
+PUBLIC t16405 #1388 好的，您請休息吧。
+17663 AdvanceDialog { } t16453 165659 InnMenu  
+PUBLIC t16453 #398 在塞爾維亞，流傳著巴魯迪斯軍的壞話。
+PUBLIC t16453 #2834 巴魯迪斯軍好像是心狠手辣的殘酷人物。
+PUBLIC t16453 #2835 ……嗯，巴魯迪斯軍不適合做我們城市的交易對象嗎？
+PUBLIC t16453 #399 佔有率下降了。
+17664 AdvanceDialog { } t16453 165659 InnMenu  
+PUBLIC t16453 #2834 巴魯迪斯軍好像是心狠手辣的殘酷人物。
+PUBLIC t16453 #2835 ……嗯，巴魯迪斯軍不適合做我們城市的交易對象嗎？
+PUBLIC t16453 #399 佔有率下降了。
+17665 AdvanceDialog { } t16453 165659 InnMenu  
+PUBLIC t16453 #2835 ……嗯，巴魯迪斯軍不適合做我們城市的交易對象嗎？
+PUBLIC t16453 #399 佔有率下降了。
+17666 AdvanceDialog { } t16453 165659 InnMenu  
+PUBLIC t16453 #399 佔有率下降了。
+17667 AdvanceDialog { } t16453 165659 InnMenu  
+NIGHT 4 t16453 165659 ok=True fail=False
+17668 SelectInnMenu { Index = 2 } t16453 165659 TownSceneView  
+LAND 13 塞爾維亞 t16453 １２月  ９日 165659 C5699/M5700 F7:95:True:4
+17669 EnterFacility { FacilityId = 6 } t16453 165659 PalaceMenu  
+MenuChoice { Index = 0, Text = 合約, Enabled = True }/MenuChoice { Index = 1, Text = 軍事投資, Enabled = True }/MenuChoice { Index = 7, Text = 離開王宮, Enabled = True }
+17670 ChooseMenuItem { Index = 0 } t16453 165659 InvestmentPadView  
+PUBLIC t16453 #1351 你說想在這個城市做生意？嗯，好吧，這個城市的最低合約費是２８４９枚金幣。
+PUBLIC t16453 #1352 要根據你支付的合約金來承認佔有率，你要支付多少錢？
+17671  t16453 165659 InvestmentPadView  
+PUBLIC t16453 #1352 要根據你支付的合約金來承認佔有率，你要支付多少錢？
+17672  t16453 165659 InvestmentPadView  
+PRICE 2849 step=2849
+17673 CommercialInvest { Amount = 2849 } t16453 162810 InvestmentPadView  
+PUBLIC t16453 #1354 好吧，允許你在這個城市做生意。
+17674 AdvanceDialog { } t16501 162810 PalaceMenu  
+PAID t16501 gold=162810
+17675 ChooseMenuItem { Index = 7 } t16501 162810 TownSceneView  
+LAND 13 塞爾維亞 t16501 １２月１０日 162810 C5699/M5700 F7:95:True:4,F3:1:False:0

@@ -1,0 +1,568 @@
+OPTIONS MenuChoice { Index = 0, Text = 卡斯特路商會, Enabled = True };MenuChoice { Index = 1, Text = 巴魯迪斯軍, Enabled = True };MenuChoice { Index = 2, Text = 巴夏軍, Enabled = True };MenuChoice { Index = 3, Text = 海雷丁家, Enabled = True }
+17112 ChooseMenuItem { Index = 1 } t15925 166663 SelectTownView  
+PUBLIC t15925 #1092 在哪個城市散佈謠言？
+17113  t15925 166663 SelectTownView  
+OPTIONS MenuChoice { Index = 0, Text = 塞爾維亞, Enabled = True };MenuChoice { Index = 1, Text = 拉斯帕馬斯, Enabled = True }
+17114 ChooseMenuItem { Index = 0 } t15925 166663 YesNoDialog 1124 如果在塞爾維亞散佈巴魯迪斯軍的壞話就行了吧？
+17115  t15925 165663 SelectTownView  
+PUBLIC t15925 #1132 那麼，剩下的事交給我。我能做得好。
+17116 AdvanceDialog { } t15973 165663 TavernMenu  
+17117 SelectTavernMenu { Index = 4 } t15973 165663 TownSceneView  
+17118 EnterFacility { FacilityId = 3 } t15973 165663 YesNoDialog 54 用４０枚金幣來補充嗎？
+17119  t15973 165663 YesNoDialog 962 改變供水和供食物的比例嗎？
+17120  t15973 165663 PierMenu  
+17121 SelectPierMenu { Index = 0 } t15973 165663 DepartMenu  
+PUBLIC t15973 #92 大約能夠航行３３天。
+17122  t15973 165663 DepartMenu  
+17123 SelectDepartMenu { Index = 0 } t15973 165663 YesNoDialog 1526 提督！卡斯特路商會的艦隊正在交戰！支援嗎？
+17124  t15973 165663 OceanSceneView  
+PUBLIC t15973 #93 １１月　２９日
+天氣‧晴
+離開塞爾維亞。
+17125  t15973 165663 OceanSceneView  
+NAV 15973 19311,5991 aim=(19384, 6040) fatigue=1 food=33
+17126 SteerWheel { Dx = 18, Dy = 12 } t15973 165663 OceanSceneView  
+17127 HoldControls { SteerTarget = , SailDelta = -4 } t15973 165663 OceanSceneView  
+17128 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t15974 165663 OceanSceneView  
+17129 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t15975 165663 OceanSceneView  
+17130 HoldControls { SteerTarget = , SailDelta = 4 } t15975 165663 OceanSceneView  
+17131 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t15976 165663 OceanSceneView  
+17132 SteerWheel { Dx = 21, Dy = 9 } t15976 165663 OceanSceneView  
+17133 HoldControls { SteerTarget = , SailDelta = 0 } t15976 165663 OceanSceneView  
+17134 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t15977 165663 OceanSceneView  
+17135 HoldControls { SteerTarget = , SailDelta = 4 } t15977 165663 OceanSceneView  
+17136 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t15978 165663 OceanSceneView  
+17137 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t15979 165663 OceanSceneView  
+17138 SteerWheel { Dx = 21, Dy = 6 } t15979 165663 OceanSceneView  
+17139 HoldControls { SteerTarget = , SailDelta = 0 } t15979 165663 OceanSceneView  
+17140 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t15980 165663 OceanSceneView  
+17141 HoldControls { SteerTarget = , SailDelta = 4 } t15980 165663 OceanSceneView  
+17142 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t15981 165663 OceanSceneView  
+17143 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t15982 165663 OceanSceneView  
+17144 SteerWheel { Dx = 20, Dy = 2 } t15982 165663 OceanSceneView  
+17145 HoldControls { SteerTarget = , SailDelta = 0 } t15982 165663 OceanSceneView  
+17146 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t15983 165663 OceanSceneView  
+17147 HoldControls { SteerTarget = , SailDelta = 4 } t15983 165663 OceanSceneView  
+17148 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t15984 165663 OceanSceneView  
+17149 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t15985 165663 OceanSceneView  
+17150 SteerWheel { Dx = 21, Dy = -2 } t15985 165663 OceanSceneView  
+17151 HoldControls { SteerTarget = , SailDelta = 0 } t15985 165663 OceanSceneView  
+17152 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t15986 165663 OceanSceneView  
+17153 HoldControls { SteerTarget = , SailDelta = 4 } t15986 165663 OceanSceneView  
+17154 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t15987 165663 OceanSceneView  
+17155 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t15988 165663 OceanSceneView  
+17156 SteerWheel { Dx = 20, Dy = -10 } t15988 165663 OceanSceneView  
+17157 HoldControls { SteerTarget = , SailDelta = 0 } t15988 165663 OceanSceneView  
+17158 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t15989 165663 OceanSceneView  
+17159 HoldControls { SteerTarget = , SailDelta = 4 } t15989 165663 OceanSceneView  
+17160 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t15990 165663 OceanSceneView  
+17161 HoldControls { SteerTarget = , SailDelta = 0 } t15990 165663 OceanSceneView  
+17162 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t15991 165663 OceanSceneView  
+17163 SteerWheel { Dx = 15, Dy = -18 } t15991 165663 OceanSceneView  
+17164 HoldControls { SteerTarget = , SailDelta = 4 } t15991 165663 OceanSceneView  
+17165 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t15992 165663 OceanSceneView  
+17166 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t15993 165663 OceanSceneView  
+17167 HoldControls { SteerTarget = , SailDelta = 0 } t15993 165663 OceanSceneView  
+17168 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t15994 165663 OceanSceneView  
+17169 SteerWheel { Dx = 1, Dy = -30 } t15994 165663 OceanSceneView  
+17170 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t15995 165663 OceanSceneView  
+17171 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t15996 165663 OceanSceneView  
+17172 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t15997 165663 OceanSceneView  
+NAV 15997 19338,6073 aim=(19352, 6040) fatigue=1 food=32
+17173 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t15998 165663 OceanSceneView  
+17174 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t15999 165663 OceanSceneView  
+17175 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16000 165663 OceanSceneView  
+17176 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16001 165663 OceanSceneView  
+17177 HoldControls { SteerTarget = , SailDelta = 4 } t16001 165663 OceanSceneView  
+17178 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16002 165663 OceanSceneView  
+17179 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16003 165663 OceanSceneView  
+17180 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16004 165663 OceanSceneView  
+17181 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16005 165663 OceanSceneView  
+17182 HoldControls { SteerTarget = , SailDelta = 0 } t16005 165663 OceanSceneView  
+17183 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16006 165663 OceanSceneView  
+17184 HoldControls { SteerTarget = , SailDelta = 4 } t16006 165663 OceanSceneView  
+17185 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16007 165663 OceanSceneView  
+17186 HoldControls { SteerTarget = , SailDelta = 0 } t16007 165663 OceanSceneView  
+17187 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16008 165663 OceanSceneView  
+17188 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16009 165663 OceanSceneView  
+17189 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16010 165663 OceanSceneView  
+17190 HoldControls { SteerTarget = , SailDelta = -4 } t16010 165663 OceanSceneView  
+17191 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16011 165663 OceanSceneView  
+17192 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16012 165663 OceanSceneView  
+17193 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16013 165663 OceanSceneView  
+17194 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16014 165663 OceanSceneView  
+17195 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16015 165663 OceanSceneView  
+17196 SteerWheel { Dx = 1, Dy = -30 } t16015 165663 OceanSceneView  
+17197 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16016 165663 OceanSceneView  
+17198 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16017 165663 OceanSceneView  
+17199 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16018 165663 OceanSceneView  
+17200 SteerWheel { Dx = 7, Dy = -24 } t16018 165663 OceanSceneView  
+17201 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16019 165663 OceanSceneView  
+17202 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16020 165663 OceanSceneView  
+17203 HoldControls { SteerTarget = , SailDelta = 0 } t16020 165663 OceanSceneView  
+17204 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16021 165663 OceanSceneView  
+NAV 16021 19338,6066 aim=(19352, 6040) fatigue=1 food=32
+17205 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16022 165663 OceanSceneView  
+17206 HoldControls { SteerTarget = , SailDelta = -4 } t16022 165663 OceanSceneView  
+17207 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16023 165663 OceanSceneView  
+17208 SteerWheel { Dx = 7, Dy = -24 } t16023 165663 OceanSceneView  
+17209 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16024 165663 OceanSceneView  
+17210 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16025 165663 OceanSceneView  
+17211 HoldControls { SteerTarget = , SailDelta = 0 } t16025 165663 OceanSceneView  
+17212 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16026 165663 OceanSceneView  
+17213 SteerWheel { Dx = 7, Dy = -24 } t16026 165663 OceanSceneView  
+17214 HoldControls { SteerTarget = , SailDelta = -4 } t16026 165663 OceanSceneView  
+17215 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16027 165663 OceanSceneView  
+17216 HoldControls { SteerTarget = , SailDelta = 0 } t16027 165663 OceanSceneView  
+17217 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16028 165663 OceanSceneView  
+17218 SteerWheel { Dx = 7, Dy = -24 } t16028 165663 OceanSceneView  
+17219 HoldControls { SteerTarget = , SailDelta = -4 } t16028 165663 OceanSceneView  
+17220 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16029 165663 OceanSceneView  
+17221 HoldControls { SteerTarget = , SailDelta = 0 } t16029 165663 OceanSceneView  
+17222 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16030 165663 OceanSceneView  
+17223 SteerWheel { Dx = 7, Dy = -24 } t16030 165663 OceanSceneView  
+17224 HoldControls { SteerTarget = , SailDelta = -4 } t16030 165663 OceanSceneView  
+17225 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16031 165663 OceanSceneView  
+17226 HoldControls { SteerTarget = , SailDelta = 0 } t16031 165663 OceanSceneView  
+17227 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16032 165663 OceanSceneView  
+17228 SteerWheel { Dx = 7, Dy = -24 } t16032 165663 OceanSceneView  
+17229 HoldControls { SteerTarget = , SailDelta = -4 } t16032 165663 OceanSceneView  
+17230 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16033 165663 OceanSceneView  
+17231 HoldControls { SteerTarget = , SailDelta = 0 } t16033 165663 OceanSceneView  
+17232 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16034 165663 OceanSceneView  
+17233 SteerWheel { Dx = 7, Dy = -24 } t16034 165663 OceanSceneView  
+17234 HoldControls { SteerTarget = , SailDelta = -4 } t16034 165663 OceanSceneView  
+17235 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16035 165663 OceanSceneView  
+17236 HoldControls { SteerTarget = , SailDelta = 0 } t16035 165663 OceanSceneView  
+17237 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16036 165663 OceanSceneView  
+17238 SteerWheel { Dx = 7, Dy = -24 } t16036 165663 OceanSceneView  
+17239 HoldControls { SteerTarget = , SailDelta = -4 } t16036 165663 OceanSceneView  
+17240 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16037 165663 OceanSceneView  
+17241 HoldControls { SteerTarget = , SailDelta = 0 } t16037 165663 OceanSceneView  
+17242 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16038 165663 OceanSceneView  
+17243 SteerWheel { Dx = 7, Dy = -24 } t16038 165663 OceanSceneView  
+17244 HoldControls { SteerTarget = , SailDelta = -4 } t16038 165663 OceanSceneView  
+17245 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16039 165663 OceanSceneView  
+17246 HoldControls { SteerTarget = , SailDelta = 0 } t16039 165663 OceanSceneView  
+17247 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16040 165663 OceanSceneView  
+17248 SteerWheel { Dx = 7, Dy = -24 } t16040 165663 OceanSceneView  
+17249 HoldControls { SteerTarget = , SailDelta = -4 } t16040 165663 OceanSceneView  
+17250 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16041 165663 OceanSceneView  
+17251 HoldControls { SteerTarget = , SailDelta = 0 } t16041 165663 OceanSceneView  
+17252 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16042 165663 OceanSceneView  
+17253 SteerWheel { Dx = 7, Dy = -24 } t16042 165663 OceanSceneView  
+17254 HoldControls { SteerTarget = , SailDelta = -4 } t16042 165663 OceanSceneView  
+17255 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16043 165663 OceanSceneView  
+17256 HoldControls { SteerTarget = , SailDelta = 0 } t16043 165663 OceanSceneView  
+17257 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16044 165663 OceanSceneView  
+17258 SteerWheel { Dx = 7, Dy = -24 } t16044 165663 OceanSceneView  
+17259 HoldControls { SteerTarget = , SailDelta = -4 } t16044 165663 OceanSceneView  
+17260 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16045 165663 OceanSceneView  
+NAV 16045 19338,6066 aim=(19352, 6040) fatigue=1 food=31
+17261 HoldControls { SteerTarget = , SailDelta = 0 } t16045 165663 OceanSceneView  
+17262 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16046 165663 OceanSceneView  
+17263 SteerWheel { Dx = 7, Dy = -24 } t16046 165663 OceanSceneView  
+17264 HoldControls { SteerTarget = , SailDelta = -4 } t16046 165663 OceanSceneView  
+17265 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16047 165663 OceanSceneView  
+17266 HoldControls { SteerTarget = , SailDelta = 0 } t16047 165663 OceanSceneView  
+17267 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16048 165663 OceanSceneView  
+17268 SteerWheel { Dx = 7, Dy = -24 } t16048 165663 OceanSceneView  
+17269 HoldControls { SteerTarget = , SailDelta = -4 } t16048 165663 OceanSceneView  
+17270 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16049 165663 OceanSceneView  
+17271 HoldControls { SteerTarget = , SailDelta = 0 } t16049 165663 OceanSceneView  
+17272 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16050 165663 OceanSceneView  
+17273 SteerWheel { Dx = 7, Dy = -24 } t16050 165663 OceanSceneView  
+17274 HoldControls { SteerTarget = , SailDelta = -4 } t16050 165663 OceanSceneView  
+17275 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16051 165663 OceanSceneView  
+17276 SteerWheel { Dx = 20, Dy = 0 } t16051 165663 OceanSceneView  
+17277 HoldControls { SteerTarget = , SailDelta = 0 } t16051 165663 OceanSceneView  
+17278 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16052 165663 OceanSceneView  
+17279 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16053 165663 OceanSceneView  
+17280 HoldControls { SteerTarget = , SailDelta = 4 } t16053 165663 OceanSceneView  
+17281 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16054 165663 OceanSceneView  
+17282 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16055 165663 OceanSceneView  
+17283 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16056 165663 OceanSceneView  
+17284 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16057 165663 OceanSceneView  
+17285 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16058 165663 OceanSceneView  
+17286 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16059 165663 OceanSceneView  
+17287 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16060 165663 OceanSceneView  
+17288 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16061 165663 OceanSceneView  
+17289 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16062 165663 OceanSceneView  
+17290 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16063 165663 OceanSceneView  
+17291 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16064 165663 OceanSceneView  
+17292 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16065 165663 OceanSceneView  
+17293 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16066 165663 OceanSceneView  
+17294 SteerWheel { Dx = 20, Dy = 0 } t16066 165663 OceanSceneView  
+17295 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16067 165663 OceanSceneView  
+17296 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16068 165663 OceanSceneView  
+17297 SteerWheel { Dx = 20, Dy = 0 } t16068 165663 OceanSceneView  
+17298 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16069 165663 OceanSceneView  
+NAV 16069 19338,6066 aim=(19352, 6040) fatigue=1 food=31
+17299 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16070 165663 OceanSceneView  
+17300 SteerWheel { Dx = 20, Dy = 0 } t16070 165663 OceanSceneView  
+17301 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16071 165663 OceanSceneView  
+17302 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16072 165663 OceanSceneView  
+17303 SteerWheel { Dx = 20, Dy = 0 } t16072 165663 OceanSceneView  
+17304 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16073 165663 OceanSceneView  
+17305 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16074 165663 OceanSceneView  
+17306 SteerWheel { Dx = 20, Dy = 0 } t16074 165663 OceanSceneView  
+17307 HoldControls { SteerTarget = , SailDelta = 0 } t16074 165663 OceanSceneView  
+17308 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16075 165663 OceanSceneView  
+17309 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16076 165663 OceanSceneView  
+17310 SteerWheel { Dx = 20, Dy = 0 } t16076 165663 OceanSceneView  
+17311 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16077 165663 OceanSceneView  
+17312 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16078 165663 OceanSceneView  
+17313 SteerWheel { Dx = 20, Dy = 0 } t16078 165663 OceanSceneView  
+17314 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16079 165663 OceanSceneView  
+17315 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16080 165663 OceanSceneView  
+17316 SteerWheel { Dx = 20, Dy = 0 } t16080 165663 OceanSceneView  
+17317 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16081 165663 OceanSceneView  
+17318 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16082 165663 OceanSceneView  
+17319 SteerWheel { Dx = 20, Dy = 0 } t16082 165663 OceanSceneView  
+17320 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16083 165663 OceanSceneView  
+17321 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16084 165663 OceanSceneView  
+17322 SteerWheel { Dx = -10, Dy = -29 } t16084 165663 OceanSceneView  
+17323 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16085 165663 OceanSceneView  
+17324 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16086 165663 OceanSceneView  
+17325 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16087 165663 OceanSceneView  
+17326 SteerWheel { Dx = -10, Dy = -29 } t16087 165663 OceanSceneView  
+17327 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16088 165663 OceanSceneView  
+17328 SteerWheel { Dx = -10, Dy = -29 } t16088 165663 OceanSceneView  
+17329 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16089 165663 OceanSceneView  
+17330 SteerWheel { Dx = -10, Dy = -29 } t16089 165663 OceanSceneView  
+17331 HoldControls { SteerTarget = , SailDelta = 4 } t16089 165663 OceanSceneView  
+17332 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16090 165663 OceanSceneView  
+17333 SteerWheel { Dx = -10, Dy = -29 } t16090 165663 OceanSceneView  
+17334 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16091 165663 OceanSceneView  
+17335 SteerWheel { Dx = -10, Dy = -29 } t16091 165663 OceanSceneView  
+17336 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16092 165663 OceanSceneView  
+17337 SteerWheel { Dx = -10, Dy = -29 } t16092 165663 OceanSceneView  
+17338 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16093 165663 OceanSceneView  
+NAV 16093 19338,6066 aim=(19352, 6040) fatigue=1 food=30
+17339 SteerWheel { Dx = -10, Dy = -29 } t16093 165663 OceanSceneView  
+17340 HoldControls { SteerTarget = , SailDelta = 0 } t16093 165663 OceanSceneView  
+17341 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16094 165663 OceanSceneView  
+17342 SteerWheel { Dx = -10, Dy = -29 } t16094 165663 OceanSceneView  
+17343 HoldControls { SteerTarget = , SailDelta = 4 } t16094 165663 OceanSceneView  
+17344 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16095 165663 OceanSceneView  
+17345 SteerWheel { Dx = -10, Dy = -29 } t16095 165663 OceanSceneView  
+17346 HoldControls { SteerTarget = , SailDelta = 0 } t16095 165663 OceanSceneView  
+17347 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16096 165663 OceanSceneView  
+17348 SteerWheel { Dx = -10, Dy = -29 } t16096 165663 OceanSceneView  
+17349 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16097 165663 OceanSceneView  
+17350 SteerWheel { Dx = -10, Dy = -29 } t16097 165663 OceanSceneView  
+17351 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16098 165663 OceanSceneView  
+17352 SteerWheel { Dx = -10, Dy = -29 } t16098 165663 OceanSceneView  
+17353 HoldControls { SteerTarget = , SailDelta = -4 } t16098 165663 OceanSceneView  
+17354 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16099 165663 OceanSceneView  
+17355 SteerWheel { Dx = -10, Dy = -29 } t16099 165663 OceanSceneView  
+17356 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16100 165663 OceanSceneView  
+17357 SteerWheel { Dx = -10, Dy = -29 } t16100 165663 OceanSceneView  
+17358 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16101 165663 OceanSceneView  
+17359 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16102 165663 OceanSceneView  
+17360 SteerWheel { Dx = -10, Dy = -29 } t16102 165663 OceanSceneView  
+17361 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16103 165663 OceanSceneView  
+17362 SteerWheel { Dx = -10, Dy = -29 } t16103 165663 OceanSceneView  
+17363 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16104 165663 OceanSceneView  
+17364 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16105 165663 OceanSceneView  
+17365 SteerWheel { Dx = -10, Dy = -29 } t16105 165663 OceanSceneView  
+17366 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16106 165663 OceanSceneView  
+17367 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16107 165663 OceanSceneView  
+17368 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16108 165663 OceanSceneView  
+17369 SteerWheel { Dx = -10, Dy = -29 } t16108 165663 OceanSceneView  
+17370 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16109 165663 OceanSceneView  
+17371 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16110 165663 OceanSceneView  
+17372 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16111 165663 OceanSceneView  
+17373 SteerWheel { Dx = -10, Dy = -29 } t16111 165663 OceanSceneView  
+17374 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16112 165663 OceanSceneView  
+17375 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16113 165663 OceanSceneView  
+17376 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16114 165663 OceanSceneView  
+17377 SteerWheel { Dx = -10, Dy = -29 } t16114 165663 OceanSceneView  
+17378 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16115 165663 OceanSceneView  
+17379 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16116 165663 OceanSceneView  
+17380 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16117 165663 OceanSceneView  
+NAV 16117 19335,6054 aim=(19368, 6024) fatigue=1 food=30
+17381 SteerWheel { Dx = -10, Dy = -29 } t16117 165663 OceanSceneView  
+17382 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16118 165663 OceanSceneView  
+17383 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16119 165663 OceanSceneView  
+17384 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16120 165663 OceanSceneView  
+17385 SteerWheel { Dx = -10, Dy = -29 } t16120 165663 OceanSceneView  
+17386 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16121 165663 OceanSceneView  
+17387 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16122 165663 OceanSceneView  
+17388 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16123 165663 OceanSceneView  
+17389 SteerWheel { Dx = -10, Dy = -29 } t16123 165663 OceanSceneView  
+17390 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16124 165663 OceanSceneView  
+17391 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16125 165663 OceanSceneView  
+17392 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16126 165663 OceanSceneView  
+17393 SteerWheel { Dx = -10, Dy = -29 } t16126 165663 OceanSceneView  
+17394 HoldControls { SteerTarget = , SailDelta = 0 } t16126 165663 OceanSceneView  
+17395 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16127 165663 OceanSceneView  
+17396 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16128 165663 OceanSceneView  
+17397 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16129 165663 OceanSceneView  
+17398 SteerWheel { Dx = 18, Dy = -10 } t16129 165663 OceanSceneView  
+17399 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16130 165663 OceanSceneView  
+17400 HoldControls { SteerTarget = , SailDelta = -4 } t16130 165663 OceanSceneView  
+17401 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16131 165663 OceanSceneView  
+17402 HoldControls { SteerTarget = , SailDelta = 0 } t16131 165663 OceanSceneView  
+17403 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16132 165663 OceanSceneView  
+17404 HoldControls { SteerTarget = , SailDelta = -4 } t16132 165663 OceanSceneView  
+17405 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16133 165663 OceanSceneView  
+17406 HoldControls { SteerTarget = , SailDelta = 0 } t16133 165663 OceanSceneView  
+17407 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16134 165663 OceanSceneView  
+17408 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16135 165663 OceanSceneView  
+17409 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16136 165663 OceanSceneView  
+17410 HoldControls { SteerTarget = , SailDelta = 4 } t16136 165663 OceanSceneView  
+17411 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16137 165663 OceanSceneView  
+17412 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16138 165663 OceanSceneView  
+17413 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16139 165663 OceanSceneView  
+17414 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16140 165663 OceanSceneView  
+17415 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16141 165663 OceanSceneView  
+NAV 16141 19332,6018 aim=(19384, 6040) fatigue=3 food=29
+17416 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16142 165663 OceanSceneView  
+17417 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16143 165663 OceanSceneView  
+17418 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16144 165663 OceanSceneView  
+17419 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16145 165663 OceanSceneView  
+17420 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16146 165663 OceanSceneView  
+17421 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16147 165663 OceanSceneView  
+17422 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16148 165663 OceanSceneView  
+17423 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16149 165663 OceanSceneView  
+17424 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16150 165663 OceanSceneView  
+17425 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16151 165663 OceanSceneView  
+17426 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16152 165663 OceanSceneView  
+17427 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16153 165663 OceanSceneView  
+17428 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16154 165663 OceanSceneView  
+17429 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16155 165663 OceanSceneView  
+17430 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16156 165663 OceanSceneView  
+17431 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16157 165663 OceanSceneView  
+17432 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16158 165663 OceanSceneView  
+17433 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16159 165663 OceanSceneView  
+17434 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16160 165663 OceanSceneView  
+17435 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16161 165663 OceanSceneView  
+17436 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16162 165663 OceanSceneView  
+17437 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16163 165663 OceanSceneView  
+17438 HoldControls { SteerTarget = , SailDelta = 0 } t16163 165663 OceanSceneView  
+17439 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16164 165663 OceanSceneView  
+17440 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16165 165663 OceanSceneView  
+NAV 16165 19357,6002 aim=(19384, 6040) fatigue=3 food=29
+17441 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16166 165663 OceanSceneView  
+17442 HoldControls { SteerTarget = , SailDelta = 4 } t16166 165663 OceanSceneView  
+17443 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16167 165663 OceanSceneView  
+17444 HoldControls { SteerTarget = , SailDelta = 0 } t16167 165663 OceanSceneView  
+17445 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16168 165663 OceanSceneView  
+17446 SteerWheel { Dx = 18, Dy = -10 } t16168 165663 OceanSceneView  
+17447 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16169 165663 OceanSceneView  
+17448 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16170 165663 OceanSceneView  
+17449 HoldControls { SteerTarget = , SailDelta = -4 } t16170 165663 OceanSceneView  
+17450 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16171 165663 OceanSceneView  
+17451 HoldControls { SteerTarget = , SailDelta = 0 } t16171 165663 OceanSceneView  
+17452 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16172 165663 OceanSceneView  
+17453 SteerWheel { Dx = 18, Dy = -10 } t16172 165663 OceanSceneView  
+17454 HoldControls { SteerTarget = , SailDelta = -4 } t16172 165663 OceanSceneView  
+17455 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16173 165663 OceanSceneView  
+17456 HoldControls { SteerTarget = , SailDelta = 4 } t16173 165663 OceanSceneView  
+17457 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16174 165663 OceanSceneView  
+17458 SteerWheel { Dx = 18, Dy = -10 } t16174 165663 OceanSceneView  
+17459 HoldControls { SteerTarget = , SailDelta = -4 } t16174 165663 OceanSceneView  
+17460 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16175 165663 OceanSceneView  
+17461 HoldControls { SteerTarget = , SailDelta = 4 } t16175 165663 OceanSceneView  
+17462 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16176 165663 OceanSceneView  
+17463 SteerWheel { Dx = 18, Dy = -10 } t16176 165663 OceanSceneView  
+17464 HoldControls { SteerTarget = , SailDelta = -4 } t16176 165663 OceanSceneView  
+17465 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16177 165663 OceanSceneView  
+17466 HoldControls { SteerTarget = , SailDelta = 4 } t16177 165663 OceanSceneView  
+17467 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16178 165663 OceanSceneView  
+17468 SteerWheel { Dx = 18, Dy = -10 } t16178 165663 OceanSceneView  
+17469 HoldControls { SteerTarget = , SailDelta = -4 } t16178 165663 OceanSceneView  
+17470 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16179 165663 OceanSceneView  
+17471 HoldControls { SteerTarget = , SailDelta = 4 } t16179 165663 OceanSceneView  
+17472 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16180 165663 OceanSceneView  
+17473 SteerWheel { Dx = 18, Dy = -10 } t16180 165663 OceanSceneView  
+17474 HoldControls { SteerTarget = , SailDelta = -4 } t16180 165663 OceanSceneView  
+17475 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16181 165663 OceanSceneView  
+17476 HoldControls { SteerTarget = , SailDelta = 4 } t16181 165663 OceanSceneView  
+17477 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16182 165663 OceanSceneView  
+17478 SteerWheel { Dx = 18, Dy = -10 } t16182 165663 OceanSceneView  
+17479 HoldControls { SteerTarget = , SailDelta = -4 } t16182 165663 OceanSceneView  
+17480 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16183 165663 OceanSceneView  
+17481 HoldControls { SteerTarget = , SailDelta = 4 } t16183 165663 OceanSceneView  
+17482 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16184 165663 OceanSceneView  
+17483 SteerWheel { Dx = 18, Dy = -10 } t16184 165663 OceanSceneView  
+17484 HoldControls { SteerTarget = , SailDelta = -4 } t16184 165663 OceanSceneView  
+17485 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16185 165663 OceanSceneView  
+17486 HoldControls { SteerTarget = , SailDelta = 4 } t16185 165663 OceanSceneView  
+17487 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16186 165663 OceanSceneView  
+17488 SteerWheel { Dx = 18, Dy = -10 } t16186 165663 OceanSceneView  
+17489 HoldControls { SteerTarget = , SailDelta = -4 } t16186 165663 OceanSceneView  
+17490 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16187 165663 OceanSceneView  
+17491 HoldControls { SteerTarget = , SailDelta = 4 } t16187 165663 OceanSceneView  
+17492 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16188 165663 OceanSceneView  
+17493 SteerWheel { Dx = 18, Dy = -10 } t16188 165663 OceanSceneView  
+17494 HoldControls { SteerTarget = , SailDelta = -4 } t16188 165663 OceanSceneView  
+17495 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16189 165663 OceanSceneView  
+NAV 16189 19359,6000 aim=(19384, 6040) fatigue=3 food=28
+17496 HoldControls { SteerTarget = , SailDelta = 4 } t16189 165663 OceanSceneView  
+17497 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16190 165663 OceanSceneView  
+17498 SteerWheel { Dx = 18, Dy = -10 } t16190 165663 OceanSceneView  
+17499 HoldControls { SteerTarget = , SailDelta = -4 } t16190 165663 OceanSceneView  
+17500 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16191 165663 OceanSceneView  
+17501 HoldControls { SteerTarget = , SailDelta = 4 } t16191 165663 OceanSceneView  
+17502 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16192 165663 OceanSceneView  
+17503 SteerWheel { Dx = 18, Dy = -10 } t16192 165663 OceanSceneView  
+17504 HoldControls { SteerTarget = , SailDelta = -4 } t16192 165663 OceanSceneView  
+17505 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16193 165663 OceanSceneView  
+17506 HoldControls { SteerTarget = , SailDelta = 4 } t16193 165663 OceanSceneView  
+17507 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16194 165663 OceanSceneView  
+17508 SteerWheel { Dx = 18, Dy = -10 } t16194 165663 OceanSceneView  
+17509 HoldControls { SteerTarget = , SailDelta = -4 } t16194 165663 OceanSceneView  
+17510 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16195 165663 OceanSceneView  
+17511 HoldControls { SteerTarget = , SailDelta = 4 } t16195 165663 OceanSceneView  
+17512 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16196 165663 OceanSceneView  
+17513 SteerWheel { Dx = 18, Dy = -10 } t16196 165663 OceanSceneView  
+17514 HoldControls { SteerTarget = , SailDelta = -4 } t16196 165663 OceanSceneView  
+17515 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16197 165663 OceanSceneView  
+17516 HoldControls { SteerTarget = , SailDelta = 4 } t16197 165663 OceanSceneView  
+17517 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16198 165663 OceanSceneView  
+17518 SteerWheel { Dx = 18, Dy = -10 } t16198 165663 OceanSceneView  
+17519 HoldControls { SteerTarget = , SailDelta = -4 } t16198 165663 OceanSceneView  
+17520 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16199 165663 OceanSceneView  
+17521 HoldControls { SteerTarget = , SailDelta = 4 } t16199 165663 OceanSceneView  
+17522 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16200 165663 OceanSceneView  
+17523 SteerWheel { Dx = 18, Dy = -10 } t16200 165663 OceanSceneView  
+17524 HoldControls { SteerTarget = , SailDelta = -4 } t16200 165663 OceanSceneView  
+17525 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16201 165663 OceanSceneView  
+17526 HoldControls { SteerTarget = , SailDelta = 4 } t16201 165663 OceanSceneView  
+17527 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16202 165663 OceanSceneView  
+17528 SteerWheel { Dx = 18, Dy = -10 } t16202 165663 OceanSceneView  
+17529 HoldControls { SteerTarget = , SailDelta = -4 } t16202 165663 OceanSceneView  
+17530 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16203 165663 OceanSceneView  
+17531 HoldControls { SteerTarget = , SailDelta = 4 } t16203 165663 OceanSceneView  
+17532 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16204 165663 OceanSceneView  
+17533 SteerWheel { Dx = 18, Dy = -10 } t16204 165663 OceanSceneView  
+17534 HoldControls { SteerTarget = , SailDelta = -4 } t16204 165663 OceanSceneView  
+17535 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16205 165663 OceanSceneView  
+17536 HoldControls { SteerTarget = , SailDelta = 4 } t16205 165663 OceanSceneView  
+17537 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16206 165663 OceanSceneView  
+17538 SteerWheel { Dx = 18, Dy = -10 } t16206 165663 OceanSceneView  
+17539 HoldControls { SteerTarget = , SailDelta = -4 } t16206 165663 OceanSceneView  
+17540 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16207 165663 OceanSceneView  
+17541 HoldControls { SteerTarget = , SailDelta = 4 } t16207 165663 OceanSceneView  
+17542 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16208 165663 OceanSceneView  
+17543 SteerWheel { Dx = 18, Dy = -10 } t16208 165663 OceanSceneView  
+17544 HoldControls { SteerTarget = , SailDelta = -4 } t16208 165663 OceanSceneView  
+17545 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16209 165663 OceanSceneView  
+17546 HoldControls { SteerTarget = , SailDelta = 4 } t16209 165663 OceanSceneView  
+17547 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16210 165663 OceanSceneView  
+17548 SteerWheel { Dx = 18, Dy = -10 } t16210 165663 OceanSceneView  
+17549 HoldControls { SteerTarget = , SailDelta = -4 } t16210 165663 OceanSceneView  
+17550 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16211 165663 OceanSceneView  
+17551 HoldControls { SteerTarget = , SailDelta = 4 } t16211 165663 OceanSceneView  
+17552 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16212 165663 OceanSceneView  
+17553 SteerWheel { Dx = 18, Dy = -10 } t16212 165663 OceanSceneView  
+17554 HoldControls { SteerTarget = , SailDelta = -4 } t16212 165663 OceanSceneView  
+17555 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16213 165663 OceanSceneView  
+NAV 16213 19359,6000 aim=(19384, 6040) fatigue=3 food=28
+17556 HoldControls { SteerTarget = , SailDelta = 4 } t16213 165663 OceanSceneView  
+17557 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16214 165663 OceanSceneView  
+17558 SteerWheel { Dx = 18, Dy = -10 } t16214 165663 OceanSceneView  
+17559 HoldControls { SteerTarget = , SailDelta = -4 } t16214 165663 OceanSceneView  
+17560 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16215 165663 OceanSceneView  
+17561 HoldControls { SteerTarget = , SailDelta = 4 } t16215 165663 OceanSceneView  
+17562 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16216 165663 OceanSceneView  
+17563 SteerWheel { Dx = 18, Dy = -10 } t16216 165663 OceanSceneView  
+17564 HoldControls { SteerTarget = , SailDelta = -4 } t16216 165663 OceanSceneView  
+17565 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16217 165663 OceanSceneView  
+17566 HoldControls { SteerTarget = , SailDelta = 4 } t16217 165663 OceanSceneView  
+17567 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16218 165663 OceanSceneView  
+17568 SteerWheel { Dx = 18, Dy = -10 } t16218 165663 OceanSceneView  
+17569 HoldControls { SteerTarget = , SailDelta = -4 } t16218 165663 OceanSceneView  
+17570 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16219 165663 OceanSceneView  
+17571 HoldControls { SteerTarget = , SailDelta = 4 } t16219 165663 OceanSceneView  
+17572 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16220 165663 OceanSceneView  
+17573 SteerWheel { Dx = 18, Dy = -10 } t16220 165663 OceanSceneView  
+17574 HoldControls { SteerTarget = , SailDelta = -4 } t16220 165663 OceanSceneView  
+17575 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16221 165663 OceanSceneView  
+17576 HoldControls { SteerTarget = , SailDelta = 4 } t16221 165663 OceanSceneView  
+17577 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16222 165663 OceanSceneView  
+17578 HoldControls { SteerTarget = , SailDelta = -4 } t16222 165663 OceanSceneView  
+17579 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16223 165663 OceanSceneView  
+17580 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16224 165663 OceanSceneView  
+17581 HoldControls { SteerTarget = , SailDelta = 0 } t16224 165663 OceanSceneView  
+17582 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16225 165663 OceanSceneView  
+17583 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16226 165663 OceanSceneView  
+17584 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16227 165663 OceanSceneView  
+17585 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16228 165663 OceanSceneView  
+17586 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16229 165663 OceanSceneView  
+17587 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16230 165663 OceanSceneView  
+17588 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16231 165663 OceanSceneView  
+17589 HoldControls { SteerTarget = , SailDelta = -4 } t16231 165663 OceanSceneView  
+17590 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16232 165663 OceanSceneView  
+17591 HoldControls { SteerTarget = , SailDelta = 0 } t16232 165663 OceanSceneView  
+17592 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16233 165663 OceanSceneView  
+17593 HoldControls { SteerTarget = , SailDelta = -4 } t16233 165663 OceanSceneView  
+17594 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16234 165663 OceanSceneView  
+17595 HoldControls { SteerTarget = , SailDelta = 0 } t16234 165663 OceanSceneView  
+17596 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16235 165663 OceanSceneView  
+17597 HoldControls { SteerTarget = , SailDelta = -4 } t16235 165663 OceanSceneView  
+17598 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16236 165663 OceanSceneView  
+17599 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16237 165663 OceanSceneView  
+NAV 16237 19366,6009 aim=(19384, 6040) fatigue=5 food=27
+17600 SteerWheel { Dx = 13, Dy = 24 } t16237 165663 OceanSceneView  
+17601 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16238 165663 OceanSceneView  
+17602 HoldControls { SteerTarget = , SailDelta = 0 } t16238 165663 OceanSceneView  
+17603 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16239 165663 OceanSceneView  
+17604 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16240 165663 OceanSceneView  
+PUBLIC t16240 #1518 提督，看見城市了！
+17605 AdvanceDialog { } t16240 165663 OceanSceneView  
+PUBLIC t16240 #312 發現了休達。
+17606 AdvanceDialog { } t16240 165663 OceanSceneView  
+17607 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16241 165663 OceanSceneView  
+17608 SteerWheel { Dx = 10, Dy = 22 } t16241 165663 OceanSceneView  
+17609 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16242 165663 YesNoDialog 72 停靠在休達嗎？
+17610  t16242 165663 TownSceneView  
+LAND 12 休達 t16242 １２月  ５日 165663 C1664/M1400 F6:52:False:0,F0:48:False:0
+17611 OpenRouteMap { } t16242 165663 RouteMapView  
+17612 OpenRouteMapTownInfo { TownId = 13 } t16242 165663 RouteMapView  
+17613 PickRouteMapOverlap { Index = 0 } t16242 165663 RouteMapView  
+LAND 13 塞爾維亞 t16242 １２月  ５日 165663 C5699/M5700 F7:100:True:4
+17614 CloseRouteMapTownInfo { } t16242 165663 RouteMapView  
+17615 CloseRouteMap { } t16242 165663 TownSceneView  
+17616 EnterFacility { FacilityId = 3 } t16242 165663 YesNoDialog 54 用１７０枚金幣來補充嗎？
+17617  t16242 165663 YesNoDialog 962 改變供水和供食物的比例嗎？
+17618  t16242 165663 PierMenu  
+17619 SelectPierMenu { Index = 0 } t16242 165663 DepartMenu  
+PUBLIC t16242 #92 大約能夠航行２７天。
+17620  t16242 165663 DepartMenu  
+17621 SelectDepartMenu { Index = 0 } t16242 165663 OceanSceneView  
+PUBLIC t16242 #93 １２月　５日
+天氣‧晴
+離開休達。
+17622  t16242 165663 OceanSceneView  
+NAV 16242 19380,6035 aim=(19320, 5976) fatigue=4 food=27
+17623 SteerWheel { Dx = -24, Dy = -17 } t16242 165663 OceanSceneView  
+17624 HoldControls { SteerTarget = , SailDelta = -4 } t16242 165663 OceanSceneView  
+17625 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16243 165663 OceanSceneView  
+17626 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16244 165663 OceanSceneView  
+17627 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16245 165663 OceanSceneView  
+17628 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16246 165663 OceanSceneView  
+17629 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16247 165663 OceanSceneView  
+17630 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16248 165663 OceanSceneView  
+17631 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16249 165663 OceanSceneView  
+17632 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16250 165663 OceanSceneView  
+17633 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16251 165663 OceanSceneView  
+17634 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16252 165663 OceanSceneView  
+17635 HoldControls { SteerTarget = , SailDelta = 0 } t16252 165663 OceanSceneView  
+17636 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16253 165663 OceanSceneView  
+17637 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16254 165663 OceanSceneView  
+17638 SteerWheel { Dx = -21, Dy = -19 } t16254 165663 OceanSceneView  
+17639 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16255 165663 OceanSceneView  
+17640 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16256 165663 OceanSceneView  
+17641 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16257 165663 OceanSceneView  
+17642 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16258 165663 OceanSceneView  
+17643 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16259 165663 OceanSceneView  
+17644 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16260 165663 OceanSceneView  
+17645 SteerWheel { Dx = -21, Dy = -22 } t16260 165663 OceanSceneView  
+17646 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t16261 165663 YesNoDialog 72 停靠在塞爾維亞嗎？
+17647  t16261 165663 TownSceneView  
+LAND 13 塞爾維亞 t16261 １２月  ５日 165663 C5699/M5700 F7:100:True:4
+STOP System.IO.InvalidDataException: no confirmed opening or time
+   at Program.<Main>$(String[] args) in /workspace/scratch/b1d3b5d96b4e/uw4-huamei.hcMtzh/uw4-algo/tools/africa-b02/sevnote/Program.cs:line 117 
