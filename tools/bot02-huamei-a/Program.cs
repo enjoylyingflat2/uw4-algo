@@ -1,6 +1,7 @@
 using Uw4.Bot.Harness;
 using Uw4.Bot.Video;
 using Uw4.Bot.Nav;
+using Uw4.Bot.Quest;
 using Uw4.Core.Prompts;
 using Uw4.Core.Flow;
 
@@ -8,7 +9,7 @@ const int hero = 3;
 const string commit = "e63c7e7437531c3182a439eb2e4a905b3454ca9c";
 const string phase = "東亞開局";
 const string goal = "從標題開始，完成杭州開場；未完賽";
-if (args.Length is < 3 or > 4) throw new ArgumentException("usage: Opening <core-root> <tape> <uint-seed> [direct|trade]");
+if (args.Length is < 3 or > 4) throw new ArgumentException("usage: Opening <core-root> <tape> <uint-seed> [direct|trade|oneway|direct-story]");
 var data = BotSession.GameData.Load(args[0]);
 uint seed = uint.Parse(args[2]);
 string fingerprint = VideoTape.DataFingerprint(data.Root, hero);
@@ -43,7 +44,7 @@ while (!InHangzhou()) {
     tape.Write(record);
 }
 string mode = args.Length == 4 ? args[3] : "opening";
-if (mode is not ("opening" or "direct" or "trade")) throw new ArgumentException("Unknown route");
+if (mode is not ("opening" or "direct" or "trade" or "oneway" or "direct-story")) throw new ArgumentException("Unknown route");
 int AngleDistance(int a, int b) => Math.Abs(((a - b + 128) & 255) - 128);
 int trims = 0;
 var sailing = bot.Queries.For(bot.World).Sailing;
@@ -189,6 +190,13 @@ void Sail(int target)
     }
     throw new InvalidOperationException($"航行超出上限：{target} tick={bot.World.WorldTick}");
 }
+if (mode == "oneway")
+{
+    Trade(55, true);
+    Sail(55);
+    Trade(49, false);
+    Console.WriteLine($"泉州順路成交 tick={bot.World.WorldTick} gold={bot.Gold}");
+}
 if (mode == "trade")
 {
     Trade(55, true);
@@ -205,6 +213,17 @@ if (mode != "opening")
     {
         Console.WriteLine($"此路未抵達：{e.Message} (tick={bot.World.WorldTick})");
     }
+}
+if ((mode is "direct-story" or "oneway") && Here() == 49)
+{
+    // The first visit can play E110 and return to the street; the next can play E141.
+    var state = new LiveEventState(session);
+    for (int visit=0; visit<2 && !state.Flag(4) && session.Screen.TopScreen==ScreenId.TownSceneView; visit++)
+    {
+        Act(new EnterFacility(0), $"馬尼拉第 {visit+1} 次進廣場，先看順序事件");
+        for (int i=0; i<128 && Resolve(); i++) {}
+    }
+    Console.WriteLine($"馬尼拉廣場 E110={state.Completed(109)} E141={state.Completed(140)} flag4={state.Flag(4)} tick={bot.World.WorldTick}");
 }
 tape.End(new TapeEnd { Stop = $"未完賽：港 {Here()}，尚未拿證", Ops = driver.Ops,
     Days = bot.World.WorldTick / 48, RuleSig = VideoTape.RuleSig(session), FlowSig = VideoTape.FlowSig(session) });
