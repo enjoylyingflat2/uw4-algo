@@ -7,3 +7,12 @@
 - 完整 [fleet.jsonl.gz](fleet.jsonl.gz) 從標題，解壓 SHA-256 `f2e574c1a906e73a137eed3a991b0001c1705d29afe3894d3907bf42e0529d99`。正式 CLI **2,932／2,932** 一致（46.1秒），rules `599f3af76d41857b`、flow `e1|pAction/OceanSceneView|tOceanSceneView/OceanSceneView|dq0|aw0|r162|h162|sa0|ev3|bp1`。[操作觀察](probe.log)｜[重播](replay.txt)。
 
 Astra 的下一個速度門：從該端點實到卡利亥特做 E100、E134、#171，D85 前。舊自家另一前綴（`9f40ae4…`）麻六甲到卡利亥特同組事件 1,458刻；新船改裝額外192刻，所以本段超過1,266刻即未賺回改裝工期，季節不同仍不能當同條件比較或整局節省。真航段、入港刻、餘糧與錢另對帳，直線港距不當導航。
+
+## 軟帆配置真到卡利亥特：第70天三件事俱全
+
+從 t2622 真出港後正常直航，t3167（D65+47）遇海盜易斯卡，一次正常撤退 t3245 完整保留，無戰損。t3376（D70+16）真靠卡利亥特，實做 **E100 交 #142、買 #171、E134 塞維正式入隊（P25 屬李家）**；94,504金，旗艦水127、糧130、45員、耐55，27型水糧34／34、10員、耐30。公會當下沒有順路送印度委託，三個東亞任務都未接。未取得 #114 或任何霸者證。
+
+船改工期4日＝192刻，麻六甲出港到三件俱全754刻（15天34刻），含改裝946刻。自家另一個正常前綴 t3504 同組事件基準本段1,458刻；**含改裝的本段少512刻（10天32刻），但新前綴晚384刻，從標題到同組端點只早128刻（2天32刻）**，另有早期停戰，現金比舊103,948少9,444。不是單變因速度試驗，不當整局可省天數。
+
+- [pirate.delta.jsonl.gz](pirate.delta.jsonl.gz)：保留 `fleet` 前2,933行再接。遇海盜但未下戰術，合併 SHA-256 `c01ac7e4a02c9c1a60cab7470a06a1ac9040a15c1d4e003e33d4a85d9ba98710`，**3,531／3,531**，rules `e07db7f0fd4a96ec`；[紀錄](pirate.log)｜[CLI](pirate.replay.txt)。
+- [calicut.delta.jsonl.gz](calicut.delta.jsonl.gz)：同樣接 `fleet` 前2,933行（不是接海盜帶的末尾），合併 SHA-256 `d6ecc1215d0b71e241f7e757f385d0564a689266fac9886a750b116d0f822e77`，**3,887／3,887**，rules `03dffd8f39c39e3a`，flow `e1|pAction/TownSceneView|tTownSceneView/TownSceneView|dq0|aw0|ev6|bp1`。[紀錄](calicut.log)｜[CLI](calicut.replay.txt)。

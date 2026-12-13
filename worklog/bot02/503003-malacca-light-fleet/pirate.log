@@ -1,0 +1,30 @@
+NAV 2622 31322,9746 aim=(28440, 8856) fatigue=0 food=45
+NAV 2646 31253,9765 aim=(31240, 9736) fatigue=0 food=44
+NAV 2670 31201,9706 aim=(30776, 9352) fatigue=0 food=44
+NAV 2694 31117,9637 aim=(30776, 9352) fatigue=0 food=43
+NAV 2718 31034,9570 aim=(30776, 9352) fatigue=0 food=43
+NAV 2742 30950,9501 aim=(30808, 9384) fatigue=0 food=42
+NAV 2766 30865,9432 aim=(30792, 9368) fatigue=0 food=42
+PUBLIC t2771 #1518 提督，看見城市了！
+PUBLIC t2771 #312 發現了阿鎮。
+NAV 2790 30741,9379 aim=(30616, 9352) fatigue=0 food=41
+NAV 2814 30569,9355 aim=(28920, 9368) fatigue=0 food=41
+NAV 2838 30381,9355 aim=(28920, 9368) fatigue=2 food=40
+NAV 2862 30193,9355 aim=(28920, 9368) fatigue=2 food=40
+NAV 2886 30005,9355 aim=(28920, 9368) fatigue=3 food=39
+NAV 2910 29817,9355 aim=(28920, 9368) fatigue=3 food=39
+NAV 2934 29629,9355 aim=(28920, 9368) fatigue=3 food=38
+NAV 2958 29441,9355 aim=(28920, 9368) fatigue=3 food=38
+NAV 2982 29251,9355 aim=(28920, 9368) fatigue=3 food=37
+NAV 3006 29055,9360 aim=(28920, 9368) fatigue=3 food=37
+NAV 3030 28889,9345 aim=(28536, 9080) fatigue=5 food=36
+NAV 3054 28797,9277 aim=(28536, 9080) fatigue=5 food=36
+NAV 3078 28704,9209 aim=(28536, 9080) fatigue=6 food=35
+NAV 3102 28610,9139 aim=(28536, 9080) fatigue=6 food=35
+NAV 3126 28526,9067 aim=(28440, 8984) fatigue=7 food=34
+NAV 3150 28471,8992 aim=(28440, 8920) fatigue=7 food=34
+PUBLIC t3167 #2646 在西北發現了海盜易斯卡·雅沙爾。
+STOP battle 
+EVENT 35,36,132 held171=False bowl142=True t3167 97534
+ship 7 water=150 food=153 crew=45 hp=55
+ship 27 water=39 food=39 crew=10 hp=30

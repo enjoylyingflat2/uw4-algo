@@ -1,0 +1,197 @@
+NAV 2622 31322,9746 aim=(28440, 8856) fatigue=0 food=45
+NAV 2646 31253,9765 aim=(31240, 9736) fatigue=0 food=44
+NAV 2670 31201,9706 aim=(30776, 9352) fatigue=0 food=44
+NAV 2694 31117,9637 aim=(30776, 9352) fatigue=0 food=43
+NAV 2718 31034,9570 aim=(30776, 9352) fatigue=0 food=43
+NAV 2742 30950,9501 aim=(30808, 9384) fatigue=0 food=42
+NAV 2766 30865,9432 aim=(30792, 9368) fatigue=0 food=42
+PUBLIC t2771 #1518 提督，看見城市了！
+PUBLIC t2771 #312 發現了阿鎮。
+NAV 2790 30741,9379 aim=(30616, 9352) fatigue=0 food=41
+NAV 2814 30569,9355 aim=(28920, 9368) fatigue=0 food=41
+NAV 2838 30381,9355 aim=(28920, 9368) fatigue=2 food=40
+NAV 2862 30193,9355 aim=(28920, 9368) fatigue=2 food=40
+NAV 2886 30005,9355 aim=(28920, 9368) fatigue=3 food=39
+NAV 2910 29817,9355 aim=(28920, 9368) fatigue=3 food=39
+NAV 2934 29629,9355 aim=(28920, 9368) fatigue=3 food=38
+NAV 2958 29441,9355 aim=(28920, 9368) fatigue=3 food=38
+NAV 2982 29251,9355 aim=(28920, 9368) fatigue=3 food=37
+NAV 3006 29055,9360 aim=(28920, 9368) fatigue=3 food=37
+NAV 3030 28889,9345 aim=(28536, 9080) fatigue=5 food=36
+NAV 3054 28797,9277 aim=(28536, 9080) fatigue=5 food=36
+NAV 3078 28704,9209 aim=(28536, 9080) fatigue=6 food=35
+NAV 3102 28610,9139 aim=(28536, 9080) fatigue=6 food=35
+NAV 3126 28526,9067 aim=(28440, 8984) fatigue=7 food=34
+NAV 3150 28471,8992 aim=(28440, 8920) fatigue=7 food=34
+PUBLIC t3167 #2646 在西北發現了海盜易斯卡·雅沙爾。
+STOP battle 
+EVENT 35,36,132 held171=False bowl142=True t3167 97534
+ship 7 water=150 food=153 crew=45 hp=55
+ship 27 water=39 food=39 crew=10 hp=30
+PUBLIC t3167 #2646 在西北發現了海盜易斯卡·雅沙爾。
+INITIAL 0 28455.1328125,8932.8125 245 中型北海三桅方帆船
+INITIAL 0 28456,8952 239 小型中國帆船
+INITIAL 2 28391.2109375,8848.984375 191 巨型軍用槳帆並用船
+INITIAL 2 28412,8852 197 阿拉伯三角帆武裝船
+INITIAL 2 28440,8856 0 阿拉伯三角帆武裝船
+INITIAL 2 28413,8852 69 阿拉伯武裝輕快船
+INITIAL 2 28389,8849 69 阿拉伯武裝輕快船
+PUBLIC t3245 #2024 提督，我們脫離戰線！
+EXIT t3245 OceanSceneView
+ship 7 water=141 food=144 crew=45 hp=55
+ship 27 water=37 food=37 crew=10 hp=30
+NAV 3245 28458,9094 aim=(28440, 8856) fatigue=8 food=32
+NAV 3269 28324,9159 aim=(28440, 8856) fatigue=9 food=31
+NAV 3293 28316,9128 aim=(28440, 8856) fatigue=9 food=31
+NAV 3317 28340,9067 aim=(28440, 8856) fatigue=9 food=30
+NAV 3341 28378,8982 aim=(28440, 8856) fatigue=9 food=30
+NAV 3365 28418,8896 aim=(28440, 8856) fatigue=11 food=29
+PUBLIC t3372 #1518 提督，看見城市了！
+PUBLIC t3372 #312 發現了卡利亥特。
+3771 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t3376 97534 YesNoDialog 72 停靠在卡利亥特嗎？
+LAND 42 卡利亥特 t3376   ３月１２日 97534 C4040/M2700 F14:73:True:1
+PUBLIC t3376 # ……這裡的店鋪客人很少啊。
+PUBLIC t3376 # 很少，裡面只有１個人……。
+PUBLIC t3376 # 哈哈哈，飯菜已經沒了嗎？再拿點來。
+PUBLIC t3376 # ……。
+PUBLIC t3376 # 也許，被那個男的獨佔了吧？
+PUBLIC t3376 # 我聽見了。我並沒有獨佔，我只不過是付錢吃飯。
+PUBLIC t3376 # 因為我付了這麼多錢，所以我可以隨便吃，喝，玩。
+PUBLIC t3376 # 庸俗的男人……。
+PUBLIC t3376 # 再怎麼有錢也不可以降低自己的人格。
+PUBLIC t3376 # 哈哈哈，這個世界有錢人說了算。
+PUBLIC t3376 # 用錢來衡量人世間價值的人，真是不幸。
+PUBLIC t3376 # 你在說什麼！我這麼有錢卻說我不幸！這個世界錢就是一切！
+PUBLIC t3376 # 真是的，說什麼也沒用……。
+PUBLIC t3376 # 唉呀……你是新來的吧？是不是讓你見識一下我們納哥普爾商會的實力比較好呢？
+PUBLIC t3376 # 啊，你是納哥普爾。就是那個以貪婪著稱，為了錢什麼事都可以做，臭名遠洋的納哥普爾商會吧。
+PUBLIC t3376 # 你就是那個李家吧。你敢說我小氣，那你一定有相當的覺悟及財力囉。
+PUBLIC t3376 # 我要讓你知道錢有多好。哈哈哈。
+PUBLIC t3376 # 看來對手不好對付啊……。
+PUBLIC t3376 #56 歡迎。想要點兒什麼？
+3794 SelectTavernMenu { Index = 0 } t3376 97529 YesNoDialog 64 喂，請再喝一杯。
+PUBLIC t3376 #58 ５枚金幣。
+PUBLIC t3376 #973 這一帶名叫亞伯拉罕‧伍丁的巴斯拉的伍丁商會說話很有份量。
+PUBLIC t3376 #60 委奈治爾，有客人。
+PUBLIC t3376 #61 是。
+3795  t3376 97529 YesNoDialog 64 喂，請再喝一杯。
+PUBLIC t3376 #973 這一帶名叫亞伯拉罕‧伍丁的巴斯拉的伍丁商會說話很有份量。
+PUBLIC t3376 #60 委奈治爾，有客人。
+PUBLIC t3376 #61 是。
+3796  t3376 97529 YesNoDialog 64 喂，請再喝一杯。
+PUBLIC t3376 #60 委奈治爾，有客人。
+PUBLIC t3376 #61 是。
+3797  t3376 97529 YesNoDialog 64 喂，請再喝一杯。
+PUBLIC t3376 #61 是。
+3798  t3376 97529 YesNoDialog 64 喂，請再喝一杯。
+Q 喂，請再喝一杯。
+PUBLIC t3376 #66 １０枚金幣。
+PUBLIC t3376 #979 嗯，是華梅提督吧？為表示親近，乾一杯。
+PUBLIC t3376 #979 嗯，是華梅提督吧？為表示親近，乾一杯。
+3802 SelectTavernMenu { Index = 0 } t3376 97514 YesNoDialog 64 喂，請再喝一杯。
+PUBLIC t3376 #58 ５枚金幣。
+PUBLIC t3376 #975 你知道馬德拉斯這個城市嗎，就在這附近。
+PUBLIC t3376 #60 委奈治爾，有客人。
+PUBLIC t3376 #62 啊，歡迎。
+3803  t3376 97514 YesNoDialog 64 喂，請再喝一杯。
+PUBLIC t3376 #975 你知道馬德拉斯這個城市嗎，就在這附近。
+PUBLIC t3376 #60 委奈治爾，有客人。
+PUBLIC t3376 #62 啊，歡迎。
+3804  t3376 97514 YesNoDialog 64 喂，請再喝一杯。
+PUBLIC t3376 #60 委奈治爾，有客人。
+PUBLIC t3376 #62 啊，歡迎。
+3805  t3376 97514 YesNoDialog 64 喂，請再喝一杯。
+PUBLIC t3376 #62 啊，歡迎。
+3806  t3376 97514 YesNoDialog 64 喂，請再喝一杯。
+Q 喂，請再喝一杯。
+3807  t3376 97504 YesNoDialog 991 難道……要給我？
+PUBLIC t3376 #66 １０枚金幣。
+PUBLIC t3376 #981 啊，那是？什麼？
+PUBLIC t3376 #985 妳說這個？這是“黑琉璃碗”。
+PUBLIC t3376 #986 喔，太棒了！
+PUBLIC t3376 #990 看上眼了嗎？
+3808  t3376 97504 YesNoDialog 991 難道……要給我？
+PUBLIC t3376 #981 啊，那是？什麼？
+PUBLIC t3376 #985 妳說這個？這是“黑琉璃碗”。
+PUBLIC t3376 #986 喔，太棒了！
+PUBLIC t3376 #990 看上眼了嗎？
+3809  t3376 97504 YesNoDialog 991 難道……要給我？
+PUBLIC t3376 #985 妳說這個？這是“黑琉璃碗”。
+PUBLIC t3376 #986 喔，太棒了！
+PUBLIC t3376 #990 看上眼了嗎？
+3810  t3376 97504 YesNoDialog 991 難道……要給我？
+PUBLIC t3376 #986 喔，太棒了！
+PUBLIC t3376 #990 看上眼了嗎？
+3811  t3376 97504 YesNoDialog 991 難道……要給我？
+PUBLIC t3376 #990 看上眼了嗎？
+3812  t3376 97504 YesNoDialog 991 難道……要給我？
+Q 難道……要給我？
+PUBLIC t3376 #992 真的！？太開心了！謝謝，我一定會好好珍惜！
+PUBLIC t3376 # 喂，等一下。
+PUBLIC t3376 # ？
+PUBLIC t3376 # 不能收了禮物就完了吧。為了表示感謝我要告訴你一件好事。
+PUBLIC t3376 # 印度有個美麗的建築。要是已經到了那裡，去看看絕對沒壞處。
+PUBLIC t3376 # 但是，困難的是沒有地圖就到不了那裡。一定要去看看。
+PUBLIC t3376 # 是啊，真想看看。
+PUBLIC t3376 #67 啊，有什麼事？
+PUBLIC t3376 #1258 哪個？
+3827 ConfirmItemInfo { } t3376 97504 YesNoDialog 1260 那個要３０００枚金幣，要買嗎？
+PUBLIC t3376 #1261 謝謝！
+PUBLIC t3376 #1258 哪個？
+PUBLIC t3376 #1258 哪個？
+PUBLIC t3376 # 啊！不愧是卡利亥特，真熱啊！
+PUBLIC t3376 # 啊，不行了，這麼熱的地方，我的身體可受不了……。
+PUBLIC t3376 # 來到這一帶，景色也不一樣。
+PUBLIC t3376 # 喂，提督！那邊在賣什麼呢！真香呀！
+PUBLIC t3376 # 詹姆，等一下……，啊……，已經走了。
+PUBLIC t3376 # 真是的……。
+PUBLIC t3376 # 提督！幫幫我！
+PUBLIC t3376 # 嗯？那是詹姆的聲音吧？
+PUBLIC t3376 # 聲音不大對勁，怎麼了？
+PUBLIC t3376 # 吃了什麼奇怪的東西，肚子受不了吧？
+PUBLIC t3376 # 啊，提督！對不起！我被這古怪的傢伙捉住了……。
+PUBLIC t3376 # 啊，你是提督？這位大哥和我打賭，他輸了，這個人我帶走。
+PUBLIC t3376 # 什麼，這傢伙！？
+PUBLIC t3376 # 帶走……，什麼意思？
+PUBLIC t3376 # 這傢伙是賣東西的，說是猜硬幣如果贏了，就多給我點東西……。
+PUBLIC t3376 # 那如果輸了呢……，你就是他的東西了吧？
+PUBLIC t3376 # 投出硬幣，如果連續１０次是正面，說好我說什麼都得聽。
+PUBLIC t3376 # 怎麼可能１０次連續是正面，哼，誰也不信。
+PUBLIC t3376 # 可是，實際上就是每次都是正面。
+PUBLIC t3376 # ……給我看看那枚硬幣。
+PUBLIC t3376 # 哦？不，不行。
+PUBLIC t3376 # 嗯？奇怪。
+PUBLIC t3376 # 莫非你是騙人？喂，我看看！
+PUBLIC t3376 # 啊……！！
+PUBLIC t3376 # ！
+PUBLIC t3376 # 啊，敗露了。
+PUBLIC t3376 # 這枚硬幣兩面都一樣，都是正面。
+PUBLIC t3376 # 可惡！這傢伙捉弄人！
+PUBLIC t3376 # 啊，對不起。
+PUBLIC t3376 # 可惡，說對不起就算了啊！
+PUBLIC t3376 # 那好，剛才的打賭算我輸了……。
+PUBLIC t3376 # 怎麼辦？
+PUBLIC t3376 # 你們帶我一起走吧，怎麼都行。
+PUBLIC t3376 # 死皮賴臉……。
+PUBLIC t3376 # 哼，這種騙子有什麼用！
+PUBLIC t3376 # （你別說……。）
+PUBLIC t3376 # 你們是來旅遊的嗎？我什麼都能做，一定用得著。
+PUBLIC t3376 # 哦，有意思，那就徹底虐待盡量差遣你！……提督，可以嗎？
+PUBLIC t3376 # ……。
+PUBLIC t3376 # 沒有意見吧。
+PUBLIC t3376 # 喂，提督！
+PUBLIC t3376 # 拜託了，提督！……喂，連你也！？
+PUBLIC t3376 # 已經看厭大象了，我想去別的國家，我是認真的，讓我做什麼都行！
+PUBLIC t3376 # ……好吧。
+PUBLIC t3376 # 太，太好了！
+PUBLIC t3376 # 華梅！真的可以嗎？
+PUBLIC t3376 # 是的，能捉弄詹姆，不是很行嗎，也許是個意外收穫。
+PUBLIC t3376 # ……我該不是被這傢伙利用了吧？可惡！
+PUBLIC t3376 # 太好了！老實說，我也是第一次上船，我叫塞維，請多指教！
+PUBLIC t3376 # ……請多指教。
+PUBLIC t3376 # 嗯……，對我來說只是個累贅罷了……。
+PUBLIC t3376 #367 塞維‧達‧漢成為伙伴！
+PUBLIC t3376 #142 請選擇零售店的招牌，就可以聽取流行情報。
+EVENT 35,36,132,115,100,134 held171=True bowl142=False t3376 94504
+ship 7 water=127 food=130 crew=45 hp=55
+ship 27 water=34 food=34 crew=10 hp=30
