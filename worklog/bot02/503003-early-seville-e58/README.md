@@ -88,3 +88,10 @@
 
 - [rag.delta.jsonl.gz](rag.delta.jsonl.gz) 接 `safe` 前21,036行；gzip SHA-256 `979b54f8f27100619cefcca1b02c24b8f6400690014f36026a030df94fc3b42e`，完整 `410f7445444760db5fbf6bd24b4122e465c77474d1bf6f9a4cc4752b0b2349d0`。
 - 官方 **21,282／21,282** 一致（144.4秒），rules `a6794607dc37b0c3`、flow `e1|pAction/TownSceneView|tTownSceneView/TownSceneView|dq0|aw0|ev13|bp1`。早局自己未拿鍋、未取得證或通關。
+
+## 西線封存：同局第426天抵亞力山卓，三問無坐標
+
+從拉古札 t19490 正常續到亞力山卓 t20458（第426天10刻），耗20天8刻。內莉正常收花，贈後三次分別稱讚、翡翠、翡翠，**未報鍋座標**；#102只聽聞，沒取得、沒出售。餘159,149、57／56人、水糧15日。到此停，沒有為了刷線索再問或接其他世界的晚線24萬。[新戰略決策 01](../../../docs/huamei/bot02/strategy.md)
+
+- [alex.delta.jsonl.gz](alex.delta.jsonl.gz)：接 `rag` 前21,283行，逐位元前綴相同。gzip SHA-256 `1cd5e03d5ca68594e884de1cb87ddd7d1ee5b9c104f181c282d52f8c915952bf`，完整 `1d3c21a671c2b4d87ae275cab4d762941836b09daf76741cb3df23f94b5d33a5`。
+- 官方 **22,378／22,378** 一致（168.7秒，22,380行含首尾），rules `6dbed9b6b6544eaf`、flow `e1|pMenu/TavernMenu|m5:0,1,2,3,4|tTavernMenu/TavernMenu|dq0|aw0|ev13|bp1`。早西線是未完賽紀錄，不宣稱亞力山卓三問在所有局都無法取得定位。
