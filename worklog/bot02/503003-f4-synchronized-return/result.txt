@@ -1,0 +1,14 @@
+PUBLIC t27031 #92 大約能夠航行６３天。
+PUBLIC t27031 #93 ７月　１８日
+PUBLIC t27504 #398 在倫敦，流傳著克利福德軍的壞話。
+PUBLIC t27504 #2834 克利福德軍好像是心狠手辣的殘酷人物。
+PUBLIC t27504 #2835 ……嗯，克利福德軍不適合做我們城市的交易對象嗎？
+PUBLIC t27504 #399 佔有率下降了。
+PUBLIC t27552 #398 在布利斯特，流傳著克利福德軍的壞話。
+PUBLIC t27552 #2837 克利福德軍冷血？畢竟只是傳聞，不知真假。
+PUBLIC t27552 #400 這傳聞沒有被採信。
+28720 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t27558 357719 YesNoDialog 72 停靠在倫敦嗎？
+LAND 0 倫敦 t27558   ７月２９日 357719 C5528/M4400 F4:99:True:4
+LAND 1 布利斯特 t27558   ７月２９日 357719 C3187/M1800 F4:100:False:0
+ARRIVAL t27558 days=52 fatigue=9
+F4 克利福德軍 home=倫敦 intel=1 rel=普通 leader=? power=1093
