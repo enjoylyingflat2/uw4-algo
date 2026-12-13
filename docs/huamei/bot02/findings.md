@@ -12,7 +12,7 @@
 | 萊姆完整機制 | 第 440 天 11 刻經非洲正常尋獲、交付，再在委拉克路斯真買回；第 831 天 8 刻另一個可連續重播的後續拿到 #174 | [操作帶與重播](https://github.com/enjoylyingflat2/uw4-algo/tree/1b26d0d7641819ead7b51dd10108d13e50429e12/worklog/bot02/503003-lime-deliver-buyback)／[操作帶與重播](https://github.com/enjoylyingflat2/uw4-algo/tree/bfeebe58fdd6795bb5aaf0f629e5c742e000e99f/worklog/bot02/503003-london-lime-174) |
 | 跨洋調序 | 在兩線都已招查理、持 #21/#172 時，新線第 424 天 44 刻，比舊線早 15 天 15 刻，現金多 71,368；里斯本 #83 只賣一次 | [操作帶與重播](https://github.com/enjoylyingflat2/uw4-algo/tree/45f8d19050fb8bd9a539ce4b08afc7230ff92352/worklog/bot02/503003-westbound-lime-capital-comparison) |
 | 戰前整備與月結 | 先修船、補人再清股，第 460 天 21 刻確認兩港 F19 仍 0%；4/1 航行途中，勢力 165→282。76,177 金；同期估算另兩港需 80,339，尚未買 | [操作帶與重播](https://github.com/enjoylyingflat2/uw4-algo/tree/0febcc5c64f0ec389ad7103b1bb97c55e29af69c/worklog/bot02/503003-two-ports-hold-april) |
-| 大額本金 | 倫敦正常搜售 #95，收 256,000，第 519 天 12 刻整備後 369,855 金。從里斯本前綴至此 165 天 46 刻、不同港，不能算相同終點的額外時間 | [操作帶與重播](https://github.com/enjoylyingflat2/uw4-algo/tree/9e2ce9ec3c5a1708a6e8167e4fc927f3e663a049/worklog/bot02/503003-london-arrow95-capital) |
+| 大額本金 | 倫敦正常搜售 #95，收 256,000，第 519 天 12 刻整備後 369,855 金。從里斯本到倫敦 165 天 46 刻。接著兩線對齊委拉克路斯的查理與 #21/#172：新線 D586+29／358,378，比舊 D424+44／105,582 晚 161 天 33 刻、多 252,796；沒有比較到全局通關 | [操作帶與重播](https://github.com/enjoylyingflat2/uw4-algo/tree/9e2ce9ec3c5a1708a6e8167e4fc927f3e663a049/worklog/bot02/503003-london-arrow95-capital)／[同港資金對照](../../../worklog/bot02/503003-arrow-veracruz-matched) |
 | 追加跑商，淘汰作預設 | 同樣在麻六甲出售 #105 並補滿，多 42,471 金、晚 26 天 38 刻；不能替代公會刷新與空股 | [操作帶與重播](https://github.com/enjoylyingflat2/uw4-algo/tree/21276992d6a4a74ce82d14453e4ddb4167ebf4ad/worklog/bot02/503003-malacca-capital-comparison) |
 
 ## 重要更正
