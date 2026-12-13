@@ -1,0 +1,302 @@
+靠港 55 泉州 tick=270 gold=26302 fatigue=4
+泉州順路成交 tick=318 gold=50456
+靠港 49 馬尼拉 tick=695 gold=50368 fatigue=2
+馬尼拉廣場 E110=True E141=True flag4=True tick=695
+靠港 47 麻六甲 tick=1425 gold=50180 fatigue=13
+麻六甲 t1425 金50180
+交易所 E132 True #105 True t1425 金50180 畫面TownSceneView
+出公會 #105 False t1425 金126180
+西行港 47 補給餘 11 天，我方份額 0%
+靠港 80 阿鎮 tick=1770 gold=125836 fatigue=12
+西行港 80 補給餘 19 天，我方份額 0%
+靠港 44 錫蘭 tick=2513 gold=125672 fatigue=21
+西行港 44 補給餘 10 天，我方份額 0%
+接受避險港 44 錫蘭，存糧 11，tick=3247
+靠港 44 錫蘭 tick=3247 gold=125310 fatigue=28
+改靠 44 補給後重試 42，tick=3247，存糧 11
+靠港 42 卡利亥特 tick=3759 gold=124972 fatigue=31
+西行港 42 補給餘 15 天，我方份額 0%
+金閣寺地圖 #171 已持有，實付 3000，tick=3759，現金 121972
+塞維招募劇情 E134=True
+帆 3,1,0 控制63
+帆 7,1,0 控制66
+帆 15,1,0 控制64
+帆 15,5,0 控制67
+帆 3,1,0 控制63
+帆 7,1,0 控制66
+帆 15,1,0 控制64
+帆 15,5,0 控制67
+改裝物資艙：2 艘，耗 8000 金，384 刻
+靠港 44 錫蘭 tick=4355 gold=113530 fatigue=0
+西行港 44 補給餘 30 天，我方份額 0%
+靠港 80 阿鎮 tick=5001 gold=113438 fatigue=11
+西行港 80 補給餘 21 天，我方份額 0%
+靠港 47 麻六甲 tick=5125 gold=113136 fatigue=8
+西行港 47 補給餘 33 天，我方份額 0%
+靠港 49 馬尼拉 tick=6105 gold=113090 fatigue=23
+西行港 49 補給餘 13 天，我方份額 0%
+旅館 2 次，耗 96 刻，疲勞 11
+接受避險港 49 馬尼拉，存糧 13，tick=7207
+靠港 49 馬尼拉 tick=7207 gold=112612 fatigue=22
+改靠 49 補給後重試 60，tick=7207，存糧 13
+靠港 60 那霸 tick=8146 gold=112130 fatigue=27
+西行港 60 補給餘 16 天，我方份額 0%
+旅館 2 次，耗 96 刻，疲勞 12
+外海航點 (34864, 6952) 已過 tick=8549
+外海航點 (35136, 6592) 已過 tick=8763
+靠港 59 大阪 tick=9227 gold=111698 fatigue=28
+西行港 59 補給餘 13 天，我方份額 0%
+大阪狀態櫻子=0 flag4=True
+大阪 E278=True，tick=9227
+旅館 2 次，耗 96 刻，疲勞 7
+外海航點 (35136, 6592) 已過 tick=9690
+外海航點 (34864, 6952) 已過 tick=9960
+靠港 60 那霸 tick=10249 gold=111195 fatigue=18
+西行港 60 補給餘 15 天，我方份額 0%
+旅館 1 次，耗 48 刻，疲勞 11
+靠港 56 澳門 tick=10841 gold=110756 fatigue=16
+西行港 56 補給餘 23 天，我方份額 0%
+澳門 E279=True, E280=True, E281=True，tick=10889
+靠港 60 那霸 tick=11222 gold=109510 fatigue=12
+西行港 60 補給餘 28 天，我方份額 0%
+外海航點 (35232, 7008) 已過 tick=11521
+外海航點 (35352, 6504) 已過 tick=11614
+遭遇 來島家/，往畫面反方向撤離，tick=11700，我方114人
+戰場起點：我 35125.5,6231.5 船首205／敵 35032.0,6167.9；選舵88
+戰場 180 幀：0 (35161.2,6229.0) 首向63 水手57
+戰場 180 幀：2 (35035.0,6175.9) 首向124 水手414
+戰場 360 幀：0 (35204.8,6229.0) 首向63 水手57
+戰場 360 幀：2 (35034.9,6187.0) 首向183 水手414
+撤離後回海面，tick=11843，水手 114→114
+靠港 59 大阪 tick=12267 gold=109350 fatigue=24
+西行港 59 補給餘 11 天，我方份額 0%
+大阪狀態櫻子=1 flag4=True
+大阪 E278=True，tick=12267
+再訪 E282=True 地圖True mask 2431
+寺院 EventChoiceMenu  依靠磁石,依靠直覺
+寺院後 t12267 E277=True 已持有 171
+停戰 t12267 金109350 我215 對505 友好0 目標26/26 說明3:144,13:118,14:112,15:91,22:104,24:119,25:83 交戰2
+遭遇 來島家/，往畫面反方向撤離，tick=12398，我方114人
+戰場起點：我 35016.6,6248.4 船首88／敵 34920.0,6312.0；選舵40
+戰場 180 幀：0 (35035.0,6279.7) 首向127 水手57
+戰場 180 幀：2 (34933.1,6306.3) 首向53 水手414
+戰場 360 幀：0 (35035.0,6323.3) 首向127 水手57
+戰場 360 幀：2 (34946.2,6305.8) 首向71 水手414
+戰場 540 幀：0 (35035.0,6366.9) 首向127 水手57
+戰場 540 幀：2 (34958.2,6310.6) 首向89 水手414
+戰場 720 幀：0 (35035.0,6410.5) 首向127 水手57
+戰場 720 幀：2 (34967.5,6319.7) 首向101 水手414
+戰場 900 幀：0 (35035.0,6454.1) 首向127 水手57
+戰場 900 幀：2 (34974.1,6331.0) 首向108 水手414
+戰場 1080 幀：0 (35035.0,6497.7) 首向127 水手57
+戰場 1080 幀：2 (34979.2,6343.4) 首向113 水手414
+戰場 1260 幀：0 (35035.0,6541.2) 首向127 水手57
+戰場 1260 幀：2 (34982.8,6356.1) 首向116 水手414
+撤離後回海面，tick=12831，水手 114→114
+外海航點 (35496, 6352) 已過 tick=12920
+外海航點 (35896, 5784) 已過 tick=13035
+起程往SeaDestination { TownId = , X = 35712, Y = 5248, Why = 北海道補給村 } t13035 餘糧19
+抵村 停靠在北海道嗎？ tick=13225 糧14 水手114
+出村 t13225 糧35 E305=False #179=False
+起程往SeaDestination { TownId = , X = 38368, Y = 3280, Why = 科爾夫補給村 } t13225 餘糧35
+抵村 停靠在科爾夫嗎？ tick=13952 糧19 水手114
+出村 t13952 糧35 E305=True #179=True
+港價 54 我20 他0 商3600 軍4000 旗383
+港價 55 我30 他0 商2800 軍2500 旗347
+港價 56 我0 他0 商3200 軍3000 旗415
+港價 57 我0 他0 商2400 軍2800 旗383
+港價 58 我0 他63 商3045 軍1800 旗351
+港價 59 我0 他58 商2972 軍2200 旗2431
+港價 60 我0 他0 商1250 軍1500 旗351
+水手 114→40 可航35 畫面OceanSceneView
+起程往SeaDestination { TownId = , X = 35712, Y = 5248, Why = 北海道補給村 } t13952 餘糧35
+回程 t14016 (38366, 3342) SeaDestination { TownId = , X = 35712, Y = 5248, Why = 北海道補給村 } 糧34
+回程 t14112 (38327, 3421) SeaDestination { TownId = , X = 35712, Y = 5248, Why = 北海道補給村 } 糧33
+回程 t14208 (38252, 3570) SeaDestination { TownId = , X = 35712, Y = 5248, Why = 北海道補給村 } 糧32
+回程 t14304 (38155, 3775) SeaDestination { TownId = , X = 35712, Y = 5248, Why = 北海道補給村 } 糧32
+回程 t14400 (38112, 3842) SeaDestination { TownId = , X = 35712, Y = 5248, Why = 北海道補給村 } 糧31
+回程 t14496 (38057, 3914) SeaDestination { TownId = , X = 35712, Y = 5248, Why = 北海道補給村 } 糧30
+回程 t14592 (38002, 3955) SeaDestination { TownId = , X = 35712, Y = 5248, Why = 北海道補給村 } 糧30
+回程 t14688 (37797, 4060) SeaDestination { TownId = , X = 35712, Y = 5248, Why = 北海道補給村 } 糧29
+回程 t14784 (37671, 4195) SeaDestination { TownId = , X = 35712, Y = 5248, Why = 北海道補給村 } 糧28
+回程 t14880 (37561, 4284) SeaDestination { TownId = , X = 35712, Y = 5248, Why = 北海道補給村 } 糧28
+回程 t14976 (37507, 4329) SeaDestination { TownId = , X = 35712, Y = 5248, Why = 北海道補給村 } 糧27
+回程 t15072 (37453, 4372) SeaDestination { TownId = , X = 35712, Y = 5248, Why = 北海道補給村 } 糧26
+回程 t15168 (37400, 4416) SeaDestination { TownId = , X = 35712, Y = 5248, Why = 北海道補給村 } 糧25
+回程 t15264 (37347, 4459) SeaDestination { TownId = , X = 35712, Y = 5248, Why = 北海道補給村 } 糧25
+起程往SeaDestination { TownId = , X = 35712, Y = 5248, Why = 北海道補給村 } t15304 餘糧25
+回程 t15360 (37280, 4514) SeaDestination { TownId = , X = 35712, Y = 5248, Why = 北海道補給村 } 糧24
+起程往SeaDestination { TownId = , X = 35712, Y = 5248, Why = 北海道補給村 } t15401 餘糧24
+回程 t15456 (37227, 4558) SeaDestination { TownId = , X = 35712, Y = 5248, Why = 北海道補給村 } 糧23
+起程往SeaDestination { TownId = , X = 35712, Y = 5248, Why = 北海道補給村 } t15498 餘糧23
+回程 t15552 (37173, 4601) SeaDestination { TownId = , X = 35712, Y = 5248, Why = 北海道補給村 } 糧23
+起程往SeaDestination { TownId = , X = 35712, Y = 5248, Why = 北海道補給村 } t15595 餘糧23
+回程 t15648 (37120, 4645) SeaDestination { TownId = , X = 35712, Y = 5248, Why = 北海道補給村 } 糧22
+起程往SeaDestination { TownId = , X = 35712, Y = 5248, Why = 北海道補給村 } t15692 餘糧22
+回程 t15744 (37067, 4688) SeaDestination { TownId = , X = 35712, Y = 5248, Why = 北海道補給村 } 糧21
+起程往SeaDestination { TownId = , X = 35712, Y = 5248, Why = 北海道補給村 } t15789 餘糧21
+回程 t15840 (37014, 4732) SeaDestination { TownId = , X = 35712, Y = 5248, Why = 北海道補給村 } 糧21
+起程往SeaDestination { TownId = , X = 35712, Y = 5248, Why = 北海道補給村 } t15886 餘糧21
+回程 t15936 (36960, 4775) SeaDestination { TownId = , X = 35712, Y = 5248, Why = 北海道補給村 } 糧20
+起程往SeaDestination { TownId = , X = 35712, Y = 5248, Why = 北海道補給村 } t15983 餘糧20
+回程 t16032 (36848, 4867) SeaDestination { TownId = , X = 35712, Y = 5248, Why = 北海道補給村 } 糧19
+起程往SeaDestination { TownId = , X = 35712, Y = 5248, Why = 北海道補給村 } t16080 餘糧19
+回程 t16128 (36794, 4911) SeaDestination { TownId = , X = 35712, Y = 5248, Why = 北海道補給村 } 糧18
+起程往SeaDestination { TownId = , X = 35712, Y = 5248, Why = 北海道補給村 } t16179 餘糧18
+回程 t16224 (36741, 4955) SeaDestination { TownId = , X = 35712, Y = 5248, Why = 北海道補給村 } 糧18
+起程往SeaDestination { TownId = , X = 35712, Y = 5248, Why = 北海道補給村 } t16276 餘糧17
+回程 t16320 (36613, 5059) SeaDestination { TownId = , X = 35712, Y = 5248, Why = 北海道補給村 } 糧17
+回程 t16416 (36529, 5116) SeaDestination { TownId = , X = 35712, Y = 5248, Why = 北海道補給村 } 糧16
+起程往SeaDestination { TownId = , X = 35712, Y = 5248, Why = 北海道補給村 } t16456 餘糧16
+回程 t16512 (36470, 5152) SeaDestination { TownId = , X = 35712, Y = 5248, Why = 北海道補給村 } 糧16
+起程往SeaDestination { TownId = , X = 35712, Y = 5248, Why = 北海道補給村 } t16553 餘糧16
+回程 t16608 (36411, 5187) SeaDestination { TownId = , X = 35712, Y = 5248, Why = 北海道補給村 } 糧15
+起程往SeaDestination { TownId = , X = 35712, Y = 5248, Why = 北海道補給村 } t16650 餘糧15
+回程 t16704 (36352, 5222) SeaDestination { TownId = , X = 35712, Y = 5248, Why = 北海道補給村 } 糧14
+起程往SeaDestination { TownId = , X = 35712, Y = 5248, Why = 北海道補給村 } t16747 餘糧14
+回程 t16800 (36292, 5257) SeaDestination { TownId = , X = 35712, Y = 5248, Why = 北海道補給村 } 糧14
+起程往SeaDestination { TownId = , X = 35712, Y = 5248, Why = 北海道補給村 } t16851 餘糧13
+回程 t16896 (36230, 5288) SeaDestination { TownId = , X = 35712, Y = 5248, Why = 北海道補給村 } 糧13
+起程往SeaDestination { TownId = , X = 35712, Y = 5248, Why = 北海道補給村 } t16948 餘糧12
+回程 t16992 (36166, 5314) SeaDestination { TownId = , X = 35712, Y = 5248, Why = 北海道補給村 } 糧12
+回程 t17088 (36101, 5340) SeaDestination { TownId = , X = 35712, Y = 5248, Why = 北海道補給村 } 糧11
+回程 t17184 (36037, 5366) SeaDestination { TownId = , X = 35712, Y = 5248, Why = 北海道補給村 } 糧11
+回程 t17280 (35931, 5376) SeaDestination { TownId = , X = 35712, Y = 5248, Why = 北海道補給村 } 糧10
+回程 t17376 (35862, 5383) SeaDestination { TownId = , X = 35712, Y = 5248, Why = 北海道補給村 } 糧9
+回程 t17472 (35793, 5389) SeaDestination { TownId = , X = 35712, Y = 5248, Why = 北海道補給村 } 糧9
+回程 t17568 (35745, 5368) SeaDestination { TownId = , X = 35712, Y = 5248, Why = 北海道補給村 } 糧8
+起程往SeaDestination { TownId = , X = 35712, Y = 5248, Why = 北海道補給村 } t17617 餘糧8
+回程 t17664 (35739, 5300) SeaDestination { TownId = , X = 35712, Y = 5248, Why = 北海道補給村 } 糧7
+抵村 停靠在北海道嗎？ tick=17672 糧7 水手114
+出村 t17672 糧35 E305=True #179=True
+外海航點 (35760, 5760) 已過 tick=17767
+外海航點 (35584, 6592) 已過 tick=17895
+外海航點 (34752, 7440) 已過 tick=18108
+接受避險港 60 那霸，存糧 24，tick=19171
+靠港 60 那霸 tick=19171 gold=108816 fatigue=25
+改靠 60 補給後重試 54，tick=19171，存糧 69
+靠港 54 杭州 tick=19725 gold=108568 fatigue=27
+返抵 54 t19725 狀態2
+返抵分數 t19725 金108568 我215 對637 友好0 目標26/26
+Peace 首領52 記號1 雙方=2 區域=0,0,0,0,0,215,0
+GuildMenu  0:購買寶物,1:賣出寶物,2:發送交涉文書,3:接受委託,5:離開同業公會
+LetterMenu  0:親善交歡,3:停戰,6:取消
+SelectForceView  0:來島家
+YesNoDialog 給來島家送去停戰的文書嗎？ 
+LetterMenu  0:親善交歡,3:停戰,6:取消
+SelectForceView  0:來島家
+YesNoDialog 給來島家送去停戰的文書嗎？ 
+LetterMenu  0:親善交歡,3:停戰,6:取消
+SelectForceView  0:來島家
+YesNoDialog 給來島家送去停戰的文書嗎？ 
+LetterMenu  0:親善交歡,3:停戰,6:取消
+GuildMenu  0:購買寶物,1:賣出寶物,2:發送交涉文書,3:接受委託,5:離開同業公會
+送出3封 t19869 金105568
+旅館 2 次，耗 96 刻，疲勞 0
+外交狀態0 t20112
+靠港 55 泉州 tick=20246 gold=105478 fatigue=1
+往返 55  t20246 狀態0
+RANK T55 t20246 cash105478 P3 sea5 crew20/20 F17:640dip0 3:215dip0
+Q 54 杭州 contract1900 C1800 M2000 fac383 pool0/0 holds3:20
+Q 55 泉州 contract1325 C1400 M1250 fac347 pool0/0 holds3:30
+Q 56 澳門 contract1550 C1600 M1500 fac415 pool0/0 holds
+Q 57 京城 contract1300 C1200 M1400 fac383 pool0/0 holds
+Q 58 長崎 contract1301 C1702 M900 fac351 pool5106/0 holds17:81
+Q 59 大阪 contract1377 C1655 M1100 fac2431 pool3310/0 holds17:75
+Q 60 那霸 contract687 C625 M750 fac351 pool0/0 holds
+Q 85 沂州 contract550 C500 M600 fac411 pool0/0 holds26:5
+55 inv116/171 #109flags0 crew20/20
+CAP ask 1053/要花１０６０金幣來募集水手。
+CAP ask 1214/還剩餘１４７人的房間。再募集嗎？
+CAP alloc target65 春申 20/106 req21|華昌 20/106 req21
+TrueCrew 44/21
+旅館 1 次，耗 48 刻，疲勞 0
+RANK pre-entry t20390 cash102817 P3 sea5 crew44/21 F17:643dip0 3:215dip0
+Q 54 杭州 contract1900 C1800 M2000 fac383 pool0/0 holds3:20
+Q 55 泉州 contract1325 C1400 M1250 fac347 pool0/0 holds3:30
+Q 56 澳門 contract1550 C1600 M1500 fac415 pool0/0 holds
+Q 57 京城 contract1300 C1200 M1400 fac383 pool0/0 holds
+Q 58 長崎 contract1317 C1734 M900 fac351 pool0/0 holds17:81
+Q 59 大阪 contract1388 C1676 M1100 fac2431 pool0/0 holds17:75
+Q 60 那霸 contract687 C625 M750 fac351 pool0/0 holds
+Q 85 沂州 contract550 C500 M600 fac411 pool0/0 holds26:5
+BUY t20390 T55 False quote1400 qty20 gold102817
+BUY t20438 T55 False quote1400 qty14 gold74817
+AFTER T55 t20486 held64 cash55217 inf322/646 dip0 friend16 posture4.26/1.26
+BUY t20486 T55 True quote1250 qty20 gold55217
+BUY t20534 T55 True quote1250 qty16 gold30217
+AFTER T55 t20582 held100 cash10217 inf435/649 dip0 friend16 posture4.26/1.26
+RANK TradeT55 t20582 cash10217 P3 sea5 crew44/21 F17:649dip0 3:435dip0
+Q 54 杭州 contract1900 C1800 M2000 fac383 pool0/0 holds3:20
+Q 55 泉州 contract1325 C1400 M1250 fac347 pool47600/45000 holds3:100
+Q 56 澳門 contract1550 C1600 M1500 fac415 pool0/0 holds
+Q 57 京城 contract1300 C1200 M1400 fac383 pool0/0 holds
+Q 58 長崎 contract1317 C1734 M900 fac351 pool0/0 holds17:81
+Q 59 大阪 contract1388 C1676 M1100 fac2431 pool3352/0 holds17:77
+Q 60 那霸 contract687 C625 M750 fac351 pool0/0 holds
+Q 85 沂州 contract550 C500 M600 fac411 pool0/0 holds26:5
+靠港 54 杭州 tick=21269 gold=10169 fatigue=9
+RANK T54 t21269 cash10169 P3 sea5 crew44/21 F17:655dip0 3:435dip0
+Q 54 杭州 contract1900 C1800 M2000 fac383 pool0/0 holds3:20
+Q 55 泉州 contract1325 C1400 M1250 fac347 pool47600/45000 holds3:100
+Q 56 澳門 contract1550 C1600 M1500 fac415 pool0/0 holds
+Q 57 京城 contract1300 C1200 M1400 fac383 pool0/0 holds
+Q 58 長崎 contract1317 C1734 M900 fac351 pool3468/0 holds17:83
+Q 59 大阪 contract1388 C1676 M1100 fac2431 pool3352/0 holds17:77
+Q 60 那霸 contract687 C625 M750 fac351 pool0/0 holds
+Q 85 沂州 contract550 C500 M600 fac411 pool0/0 holds26:5
+RANK SaleT54 t21317 cash11093 P3 sea5 crew44/21 F17:655dip0 3:435dip0
+Q 54 杭州 contract1900 C1800 M2000 fac383 pool0/0 holds3:20
+Q 55 泉州 contract1325 C1400 M1250 fac347 pool47600/45000 holds3:100
+Q 56 澳門 contract1550 C1600 M1500 fac415 pool0/0 holds
+Q 57 京城 contract1300 C1200 M1400 fac383 pool0/0 holds
+Q 58 長崎 contract1317 C1734 M900 fac351 pool3468/0 holds17:83
+Q 59 大阪 contract1388 C1676 M1100 fac2431 pool3352/0 holds17:77
+Q 60 那霸 contract687 C625 M750 fac351 pool0/0 holds
+Q 85 沂州 contract550 C500 M600 fac411 pool0/0 holds26:5
+ITEMS 116:50000/171:3000
+SALE 嗯，那個就４００００枚金幣好了，怎麼樣？
+RANK Cash t21317 cash51093 P3 sea5 crew44/21 F17:655dip0 3:435dip0
+Q 54 杭州 contract1900 C1800 M2000 fac383 pool0/0 holds3:20
+Q 55 泉州 contract1325 C1400 M1250 fac347 pool47600/45000 holds3:100
+Q 56 澳門 contract1550 C1600 M1500 fac415 pool0/0 holds
+Q 57 京城 contract1300 C1200 M1400 fac383 pool0/0 holds
+Q 58 長崎 contract1317 C1734 M900 fac351 pool3468/0 holds17:83
+Q 59 大阪 contract1388 C1676 M1100 fac2431 pool3352/0 holds17:77
+Q 60 那霸 contract687 C625 M750 fac351 pool0/0 holds
+Q 85 沂州 contract550 C500 M600 fac411 pool0/0 holds26:5
+靠港 55 泉州 tick=21580 gold=50903 fatigue=4
+RANK Return t21628 cash64063 P3 sea5 crew44/21 F17:661dip0 3:435dip0
+Q 54 杭州 contract1900 C1800 M2000 fac383 pool0/0 holds3:20
+Q 55 泉州 contract1325 C1400 M1250 fac347 pool47600/45000 holds3:100
+Q 56 澳門 contract1550 C1600 M1500 fac415 pool0/0 holds
+Q 57 京城 contract1300 C1200 M1400 fac383 pool0/0 holds
+Q 58 長崎 contract1317 C1734 M900 fac351 pool6936/0 holds17:85
+Q 59 大阪 contract1388 C1676 M1100 fac2431 pool3352/0 holds17:77
+Q 60 那霸 contract687 C625 M750 fac351 pool0/0 holds
+Q 85 沂州 contract550 C500 M600 fac411 pool0/0 holds26:5
+靠港 54 杭州 tick=22079 gold=64283 fatigue=5
+RANK ReSale t22127 cash72347 P3 sea5 crew44/21 F17:668dip0 3:559dip0
+Q 54 杭州 contract1900 C1800 M2000 fac383 pool0/0 holds3:20
+Q 55 泉州 contract1945 C2016 M1875 fac347 pool0/0 holds3:100
+Q 56 澳門 contract1550 C1600 M1500 fac415 pool0/0 holds
+Q 57 京城 contract1300 C1200 M1400 fac383 pool0/0 holds
+Q 58 長崎 contract1339 C1778 M900 fac351 pool0/0 holds17:85
+Q 59 大阪 contract1398 C1697 M1100 fac2431 pool1697/0 holds17:78
+Q 60 那霸 contract687 C625 M750 fac351 pool0/0 holds
+Q 85 沂州 contract550 C500 M600 fac411 pool0/0 holds26:5
+GAP 109 t22127 cash72347 held179=True
+BUY t22127 T54 False quote1800 qty20 gold72347
+AFTER T54 t22175 held40 cash36347 inf645/671 dip0 friend16 posture4.26/1.26
+GAP 26 t22175 cash36347 held179=True
+BUY t22175 T54 False quote1800 qty7 gold36347
+AFTER T54 t22223 held47 cash23747 inf675/671 dip0 friend16 posture4.26/1.26
+GAP -4 t22223 cash23747 held179=True
+RANK guild E108=True TownSceneView   #179=True
+GUILD E108 True #186 True
+PIER E109 True #160 True #153flag 9 TownSceneView 
+VISIBLE 153 32328/7784 radius32
+Seek OceanSceneView 
+FIND 153 True tick22669 cash23635
+事件 35,36,110,141,37,132,134,278,180,279,280,281,4,282,277,96,303,305,108,109
+未完賽：港 -1 trim=0 tick=22669 ops=26156 gold=23635
