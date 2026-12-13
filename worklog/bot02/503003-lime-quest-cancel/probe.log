@@ -1,0 +1,9 @@
+question 萊姆的滴汁這種寶物好像埋在某個地方。怎麼樣？願意幫我找回來嗎？
+start 12096 30281 T29 GuildMenu  ships:18/27 C2139 W2143 西魯韋拉商會:63:White/李家:28:White 0:購買寶物/1:賣出寶物/4:中斷委託/5:離開同業公會
+before d5f134e06386f544 84
+t=12096 g=30281 held191=True maplabel=21 limeHint=True held21=False cancelOption=True
+fee 12096 30281 T29 YesNoDialog 要交出違約金５８００枚金幣。 ships:18/27 C2139 W2143 西魯韋拉商會:63:White/李家:28:White 
+exit 12096 24481 T29 GuildMenu  ships:18/27 C2139 W2143 西魯韋拉商會:63:White/李家:28:White 0:購買寶物/1:賣出寶物/3:接受委託/5:離開同業公會
+t=12096 g=24481 held191=True maplabel=21 limeHint=True held21=False cancelOption=False
+事件 35,36,110,141,37,132,134,47,140
+未完賽：港 29 trim=0 tick=12096 ops=2 gold=24481
