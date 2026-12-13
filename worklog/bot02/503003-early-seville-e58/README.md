@@ -60,3 +60,10 @@
 | [govern.delta.jsonl.gz](govern.delta.jsonl.gz) 北轉西真靠、詢價取消 | 同樣接 `val` 前18,275行 | gzip `e3054861a50e6da793c7a86f626e358eb09a37c736b7075ba66f2851c5dac721`、完整 `102b78279d3a5e680700424499c35185e1b6f792a082fccc079d7fc199fd96b2`；**18,301／18,301**（175.3秒），rules `62922abecffb66ab` |
 
 成功版流程簽 `e1|pAction/TownSceneView|tTownSceneView/TownSceneView|dq0|aw0|ev12|bp1`。另在塞維亞 t16501 一次公會診斷：送雅典文書5,000需折返塞維亞領款，東亞王陵地圖及鐵礦也要回報，沒有可當東行單程收入的選項；均未接受、未花錢或過天。[公會畫面](seville-guild-check.log)
+
+## 同局第369天：熱那亞正常靠、買到小花
+
+承接已簽瓦倫西亞 t17011，不使用更早兩次未抵港的航帶。正常經馬賽外海水面、t17587 經 (20536,5304)，靠近熱那亞時先在安全水域轉入航道；t17727 **真入港**（D369+15）。從瓦倫西亞耗716刻＝14天44刻，補給244、57／56人、疲勞14。港盤商4,000、武3,500，陳特利歐70%、空30%，沒有投資。正常公會看到 #100 和 #136，實付2,000買一朵花，餘160,396、續航20日。還沒去賽普勒斯、沒開 E80 或聽到公開座標；分段結果受日期、航線和船員共同影響，不聲稱與舊的直接航線是同條件效能對照。
+
+- [stock.delta.jsonl.gz](stock.delta.jsonl.gz)：承接 `govern` 真入港帶的前18,302行；gzip SHA-256 `946f848f5bc447129cacc76c0570339fddd796c0b1b5fd8b57db6aff7d1d465d`，完整 `3e38d304046f292bd9716ad124e027a1012b1034ec6958ab28567762ddaba56e`。
+- 官方 CLI **19,126／19,126** 一致，132.3秒；rules `53e7855eb0adcbcc`，flow `e1|pAction/TownSceneView|tTownSceneView/TownSceneView|dq0|aw0|ev12|bp1`。下一段只按早線續航驗 T21，不把晚線得鍋或皇冠前置拼來。
