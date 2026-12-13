@@ -1,0 +1,8 @@
+LAND 1 布利斯特 t26935   ７月１６日 359719 C3187/M1800 F4:100:False:0
+LAND 0 倫敦 t26935   ７月１６日 359719 C5528/M4400 F4:100:True:4
+F4 克利福德軍 home=倫敦 intel=1 rel=普通 leader=? power=1098
+STAGE1 26935 staff=178 first=28 next=75 days=63
+28075 ChooseMenuItem { Index = 1 } t26935 359719 YesNoDialog 1124 如果在布利斯特散佈克利福德軍的壞話就行了吧？
+COMMITTED cost=1000 ticks=48 t26983
+28084 ChooseMenuItem { Index = 0 } t26983 358719 YesNoDialog 1124 如果在倫敦散佈克利福德軍的壞話就行了吧？
+COMMITTED cost=1000 ticks=48 t27031
