@@ -67,3 +67,17 @@
 
 - [stock.delta.jsonl.gz](stock.delta.jsonl.gz)：承接 `govern` 真入港帶的前18,302行；gzip SHA-256 `946f848f5bc447129cacc76c0570339fddd796c0b1b5fd8b57db6aff7d1d465d`，完整 `3e38d304046f292bd9716ad124e027a1012b1034ec6958ab28567762ddaba56e`。
 - 官方 CLI **19,126／19,126** 一致，132.3秒；rules `53e7855eb0adcbcc`，flow `e1|pAction/TownSceneView|tTownSceneView/TownSceneView|dq0|aw0|ev12|bp1`。下一段只按早線續航驗 T21，不把晚線得鍋或皇冠前置拼來。
+
+## 熱那亞東行：未到賽普勒斯，已無損脫離並在西拉庫薩補給
+
+從 t17727 真買花帶續，t18528（第386天）遇海盜芝加諾斯·貝，先停於普通海戰。保持同一場選合法西北外海航向，t18568 正常收到「提督，我們脫離戰線！」；共117戰鬥幀／40刻，無砲彈或命中，我兩船耐久50／50、水手57／56不變。沒重抽、沒拼接、沒贏海戰。復航到 t19152（第399天）誤時已到29天33刻，只剩5日水糧，**未抵賽普勒斯、沒觸 E80**，停止原直航測法。
+
+同局以保船為目的另續短段，從 t19152 順可航水面掉向西拉庫薩，t19290（D401+42）**正常靠港**，138刻＝2天42刻、無再戰，補給716至35日，餘159,342、水手57／56。港盤商3,629／武1,950，F7 44%、陳特利歐35%、空21%，沒買股。不把安全靠港當30日直航成功。下一個合法 E80 可選 T23（事件港集合含21、23且#17在隊）；仍待實測。
+
+| 操作帶 | 接續 | 檔案及正式重播 |
+|---|---|---|
+| [cy.delta.jsonl.gz](cy.delta.jsonl.gz) 真遇海盜 | `stock` 前19,127行 | gzip `bedbca7c73a3fcd0700b6233e57a0ed0a1a72bdf25461e818f50f699ca6ccfe7`、完整 `cb4f6d640309437a4befe356c9cb6bf8f80c91e68777e190f1591e469c90c087`；20,072／20,072，128.9秒，rules `456ada1f314a7b9d` |
+| [after.delta.jsonl.gz](after.delta.jsonl.gz) 無損脫離後未抵 T21 | `cy` 前20,073行 | gzip `64a81392545cda7c35364488f5411dbf97631b43b6b124658971a7b22301e095`、完整 `e90dd457a6e006bddc7ba34d0703adcbd3626018455329a6abe61dcd5e7370e0`；20,884／20,884，181.6秒，rules `476032d094e0a9f5` |
+| [safe.delta.jsonl.gz](safe.delta.jsonl.gz) 西拉庫薩真靠及補給 | `after` 前20,885行 | gzip `896e4d94ddf420681ce21cfc419f1cf502edbe9b499573cfccf18e53e3c81a72`、完整 `87dc729d3b243ec5f863283691d9b3be1e08d7f66aeeffae581b7a1628252d1e`；21,035／21,035，156.7秒，rules `af3ca019975a22f6` |
+
+西拉庫薩流程簽 `e1|pMenu/PierMenu|m4:0,1,2,3|tPierMenu/PierMenu|dq0|aw0|ev12|bp0`；仍未完賽。
