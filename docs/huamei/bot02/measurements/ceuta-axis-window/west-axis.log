@@ -1,0 +1,77 @@
+事件: 35,36,110,141,37,132,134,278,180,279,280,281,4,282,277,96,303,305,108,109,144,145,294,64,146,285,284,97,228,231,115,100,40,204,129,47,231,140,50,62,175,231,231
+MEASURE start t40281 town22 pos(23226, 5465) crew104 days45 fatigue7 gold38479
+PATH 4156.223082742493 4129.946756584065
+外交狀態0 t40281
+CT t40281 23226,5465 days52 left4187.785647093102 wind234/9 gold38333
+Axis 40284 23226,5466 L0 head114 rud185 halfFalse wind234/9 days52
+Axis 40290 23226,5466 L0 head126 rud185 halfFalse wind234/9 days52
+Axis 40296 23226,5471 L0 head138 rud192 halfFalse wind234/9 days52
+Axis 40302 23225,5475 L0 head150 rud196 halfFalse wind234/9 days52
+Axis 40308 23222,5479 L0 head162 rud200 halfFalse wind234/9 days52
+Axis 40314 23216,5483 L0 head174 rud203 halfFalse wind234/9 days52
+Axis 40320 23189,5491 L0 head186 rud206 halfFalse wind234/9 days51
+M 12 t40320 23189 5491 d3844.4019040677836
+Axis 40326 23151,5492 L0 head198 rud206 halfFalse wind234/9 days51
+CHECK startkey t40326 heading198 sail0 wind234 dest18 speed111
+CT t40329 23127,5487 days51 left4078.7059600714656 wind234/9 gold38333
+Axis 40332 23101,5483 L0 head194 rud183 halfFalse wind234/9 days51
+Axis 40338 23054,5487 L0 head182 rud175 halfFalse wind234/9 days51
+CHECK startkey t40338 heading182 sail16 wind234 dest26 speed118
+Axis 40344 23010,5501 L0 head181 rud181 halfFalse wind234/9 days51
+Axis 40350 22961,5510 L0 head185 rud185 halfFalse wind234/9 days51
+Axis 40350 22961,5510 L0 head185 rud185 halfTrue wind234/9 days51
+Axis 40356 22937,5514 L0 head188 rud189 halfTrue wind234/9 days51
+TURN 40359 22924,5516 leg1
+Axis 40362 22912,5519 L1 head178 rud165 halfTrue wind234/9 days51
+Axis 40368 22893,5528 L1 head166 rud155 halfTrue wind234/9 days50
+M 12 t40368 22893 5528 d3546.156369930689
+Axis 40368 22893,5528 L1 head166 rud155 halfFalse wind234/9 days50
+M 12 t40368 22893 5528 d3546.156369930689
+CHECK startkey t40370 heading162 sail28 wind234 dest36 speed101
+Axis 40374 22862,5554 L1 head167 rud169 halfFalse wind234/9 days50
+CT t40377 22843,5566 days50 left3778.92692880302 wind234/9 gold38333
+Axis 40380 22824,5578 L1 head169 rud169 halfFalse wind234/9 days50
+Axis 40380 22824,5578 L1 head169 rud169 halfTrue wind234/9 days50
+Axis 40386 22804,5589 L1 head172 rud165 halfTrue wind234/9 days50
+TURN 40386 22804,5589 leg2
+Axis 40386 22804,5589 L2 head172 rud165 halfTrue wind234/9 days50
+Axis 40392 22786,5601 L2 head160 rud90 halfTrue wind106/9 days50
+Axis 40398 22785,5603 L2 head148 rud87 halfTrue wind106/9 days50
+Axis 40404 22784,5605 L2 head136 rud84 halfTrue wind106/9 days50
+Axis 40410 22783,5613 L2 head124 rud84 halfTrue wind106/9 days50
+Axis 40416 22787,5629 L2 head112 rud98 halfFalse wind106/9 days49
+M 12 t40416 22787 5629 d3427.7295692630128
+CHECK startkey t40418 heading108 sail36 wind106 dest-1 speed65
+Axis 40422 22800,5652 L2 head107 rud109 halfFalse wind106/9 days49
+CT t40425 22808,5667 days49 left3662.560880080176 wind106/9 gold38333
+Axis 40428 22813,5684 L2 head119 rud124 halfFalse wind106/9 days49
+CHECK startkey t40430 heading123 sail8 wind106 dest-8 speed104
+Axis 40434 22819,5726 L2 head124 rud124 halfFalse wind106/9 days49
+Axis 40440 22823,5770 L2 head124 rud124 halfFalse wind106/9 days49
+Axis 40446 22828,5815 L2 head124 rud124 halfFalse wind106/9 days49
+Axis 40452 22832,5860 L2 head124 rud124 halfFalse wind106/9 days49
+TURN 40453 22833,5867 leg3
+Axis 40458 22834,5905 L3 head132 rud197 halfFalse wind106/9 days49
+Axis 40464 22824,5953 L3 head144 rud212 halfFalse wind106/10 days48
+M 12 t40464 22824 5953 d3441.0999694865013
+Axis 40470 22801,5994 L3 head156 rud218 halfFalse wind106/10 days48
+CT t40473 22788,6008 days48 left3476.7469826232855 wind106/10 gold38333
+Axis 40476 22775,6019 L3 head168 rud218 halfFalse wind106/10 days48
+Axis 40482 22755,6030 L3 head180 rud218 halfFalse wind106/10 days48
+Axis 40488 22751,6030 L3 head192 rud218 halfFalse wind106/10 days48
+Axis 40494 22746,6030 L3 head204 rud218 halfFalse wind106/10 days48
+CHECK startkey t40497 heading210 sail-8 wind106 dest-52 speed11
+Axis 40500 22742,6028 L3 head216 rud218 halfFalse wind106/10 days48
+Axis 40506 22739,6026 L3 head218 rud218 halfFalse wind106/10 days48
+Axis 40512 22723,6014 L3 head216 rud215 halfFalse wind105/10 days47
+M 12 t40512 22723 6014 d3339.1012263781404
+Axis 40518 22703,6002 L3 head209 rud209 halfFalse wind105/10 days47
+CT t40521 22691,5998 days47 left3369.800067599279 wind105/10 gold38333
+CHECK startkey t40523 heading201 sail-56 wind105 dest-48 speed69
+Axis 40524 22678,5994 L3 head199 rud198 halfFalse wind105/10 days47
+Axis 40530 22646,5993 L3 head187 rud175 halfFalse wind105/10 days47
+Axis 40532 22635,5995 L3 head183 rud169 halfFalse wind105/10 days47
+MEASURE stop t40532 town-1 pos(22635, 5995) crew104 days47 fatigue7 gold38333
+axis exit
+事件 35,36,110,141,37,132,134,278,180,279,280,281,4,282,277,96,303,305,108,109,144,145,294,64,146,285,284,97,228,231,115,100,40,204,129,47,231,140,50,62,175,231,231,130
+未完賽：港 -1 trim=0 tick=40532 ops=368 gold=38333
