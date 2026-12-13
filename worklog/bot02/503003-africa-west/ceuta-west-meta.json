@@ -1,0 +1,131 @@
+{
+  "status": "未完賽，E93 成功；正式 CLI 狀態在 med.selfreplay.txt",
+  "source": {
+    "t": "head",
+    "format": "uw4-video-tape/1",
+    "source": "bot02 A：未完賽",
+    "hero": 3,
+    "seed": 503003,
+    "botSeed": 503003,
+    "start": "StartAtTitle（標題→新遊戲；GameOptions.Original with NewGameRngSeed＝seed；記憶體設定與存檔槽）",
+    "data": "8f495a4803c97ec0fa1136b9",
+    "commit": "e63c7e7437531c3182a439eb2e4a905b3454ca9c",
+    "rs0": "6a230ce932dc01a7",
+    "fs0": "e0|pMenu/TitleView|m9:0,1,2,3,4,5,6,7,8|tTitleView/TitleView|dq0|aw0|ev0|bp1",
+    "created": ""
+  },
+  "sha256": "913f529cfcd339f8a487225579f3db89468ba788db3993e8b5e2540fc1e16389",
+  "parentSha256": "685d860cd730129fd1e80562dc2ee87b094690837bdc116504c80541f063addb",
+  "parentByteIdenticalThrough": 15238,
+  "manualByteIdenticalThrough": 15317,
+  "deltaGzSha256": "132c4e7a07d7f144456daba4fd8a1f3458b0d27c1cb1b5b54ea6aca8bd36da21",
+  "counts": {
+    "EnterFacility": 2,
+    "SelectPierMenu": 2,
+    "d": 4,
+    "SelectDepartMenu": 2,
+    "AdvanceDialog": 38,
+    "HoldControls": 53,
+    "SteerWheel": 57,
+    "SailStep": 1359,
+    "ToggleHalfSail": 4,
+    "y": 4
+  },
+  "E106": {
+    "n": 15242,
+    "dialogThrough": 15244,
+    "t": 13788,
+    "lastLegalTick": 15263
+  },
+  "E92": {
+    "n": 15907,
+    "offer": 15876,
+    "xy": [
+      19395,
+      6035
+    ],
+    "t": 14352,
+    "gold": 176147,
+    "rs": "3965ec92db179219"
+  },
+  "E93": {
+    "n": 16763,
+    "offer": 16755,
+    "xy": [
+      23186,
+      5465
+    ],
+    "t": 15147,
+    "gold": 186147,
+    "flag33": true,
+    "share": 1,
+    "facility": 2431,
+    "rs": "89230e8e64186106"
+  },
+  "end": {
+    "t": "end",
+    "stop": "未完賽 馬德拉線E106後西水道手航休達",
+    "ops": 16763,
+    "days": 315,
+    "rs": "89230e8e64186106",
+    "fs": "e1|pAction/TownSceneView|tTownSceneView/TownSceneView|dq0|aw0|ev36|bp1"
+  },
+  "t": 15147,
+  "days": 315,
+  "ticks": 27,
+  "elapsed": 1359,
+  "out": 564,
+  "back": 795,
+  "remaining": 116,
+  "hp": [
+    55,
+    30
+  ],
+  "crew": [
+    45,
+    10
+  ],
+  "food": [
+    76,
+    22
+  ],
+  "water": [
+    76,
+    22
+  ],
+  "figurehead": [
+    null,
+    114
+  ],
+  "fatigueOnApproach": 26,
+  "gold": 186147,
+  "encounters": 0,
+  "replenishment": 0,
+  "shop": 0,
+  "nearest54Format": "t,x,y,54x,54y,dx,dy,maxAbs,target",
+  "nearest54": [
+    [
+      13873,
+      22704,
+      5652,
+      22824,
+      5768,
+      120,
+      116,
+      120,
+      22
+    ],
+    [
+      14910,
+      22783,
+      5787,
+      22677,
+      5894,
+      -106,
+      107,
+      107,
+      19
+    ]
+  ],
+  "comment": "指定種子，AI 預先規劃。出港後手動帆舵，t13841 在海峽西口轉西南偏西，t13874 收半帆繞西水道，t13925 恢復全帆。到休達看完 E72/E92 即回航，東側捷徑北上伊斯坦堡。"
+}
