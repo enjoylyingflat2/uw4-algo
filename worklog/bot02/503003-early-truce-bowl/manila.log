@@ -1,0 +1,10 @@
+origin 1010 29110 T54 GuildMenu  ships:57/57 C3600 W4000 李家:20:White 0:購買寶物/1:賣出寶物/3:接受委託/5:離開同業公會
+quote 1010 29110 T54 YesNoDialog 這樣可以吧？ ships:57/57 C3600 W4000 李家:20:White 
+靠港 55 泉州 tick=1275 gold=15894 fatigue=4
+Quanzhou 1275 15894 T55 TownSceneView  ships:57/57 C2800 W2500 李家:30:White 
+quote 1275 15894 T55 YesNoDialog 這樣可以吧？ ships:57/57 C2800 W2500 李家:30:White 
+Quanzhou trade 1323 40048 T55 TownSceneView  ships:57/57 C2800 W2500 李家:30:White 
+STOP reserve 5 pos=(32967, 7985) target=(33416, 8392) fatigue=20
+end 2304 39960 T-1 OceanSceneView  ships:57/57 C W  
+事件 35
+未完賽：港 -1 trim=0 tick=2304 ops=1459 gold=39960

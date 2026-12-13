@@ -1,0 +1,18 @@
+origin 1010 29110 T54 GuildMenu  ships:57/57 C3600 W4000 李家:20:White 0:購買寶物/1:賣出寶物/3:接受委託/5:離開同業公會
+quote 1010 29110 T54 YesNoDialog 這樣可以吧？ ships:57/57 C3600 W4000 李家:20:White 
+靠港 55 泉州 tick=1275 gold=15894 fatigue=4
+Quanzhou 1275 15894 T55 TownSceneView  ships:57/57 C2800 W2500 李家:30:White 
+quote 1275 15894 T55 YesNoDialog 這樣可以吧？ ships:57/57 C2800 W2500 李家:30:White 
+Quanzhou trade 1323 40048 T55 TownSceneView  ships:57/57 C2800 W2500 李家:30:White 
+靠港 81 吉阿丁 tick=1887 gold=39960 fatigue=8
+GiaDinh 1887 39960 T81 TownSceneView  ships:57/57 C410 W300 普雷依拉商會:12:White 
+靠港 47 麻六甲 tick=2430 gold=39682 fatigue=14
+Malacca 2430 39682 T47 TownSceneView  ships:57/57 C3000 W2800 普雷依拉商會:70:White 
+ex 2430 39682 T47 TownSceneView  ships:57/57 C3000 W2800 普雷依拉商會:70:White 
+quote 2430 39682 T47 YesNoDialog 嗯，那個就７６０００枚金幣好了，怎麼樣？ ships:57/57 C3000 W2800 普雷依拉商會:70:White 
+sale 2430 115682 T47 TownSceneView  ships:57/57 C3000 W2800 普雷依拉商會:70:White 
+quote 2430 115682 T47 YesNoDialog 用２４８枚金幣來補充嗎？ ships:57/57 C3000 W2800 普雷依拉商會:70:White 
+exit 2430 115434 T47 PierMenu  ships:57/57 C3000 W2800 普雷依拉商會:70:White 0:出港/1:船塢/2:分配貨物/3:離開碼頭
+#142=True #186=False #105=False days=26 fatigue=14
+事件 35,36,132
+未完賽：港 47 trim=0 tick=2430 ops=1674 gold=115434
