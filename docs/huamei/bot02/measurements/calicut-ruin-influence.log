@@ -1,0 +1,25 @@
+n5476 t4721 F3[3]=0 ruin13=0 lastE=129 TownSceneView rs=c5a4d3ac01e4b837 
+n5477 t4721 F3[3]=0 ruin13=0 lastE=295 EventBackView rs=c5a4d3ac01e4b837 # 那麼，走。
+n5478 t4721 F3[3]=0 ruin13=0 lastE=295 EventBackView rs=c5a4d3ac01e4b837 # 氣候真令人難受……濕度很大啊。通過這裡很困難啊。
+n5479 t4721 F3[3]=0 ruin13=0 lastE=295 EventBackView rs=2b30a23fb88a447d # 這地方有個洞……。
+n5480 t4721 F3[3]=0 ruin13=0 lastE=295 EventBackView rs=2b30a23fb88a447d # 一片漆黑……。
+n5481 t4721 F3[3]=0 ruin13=0 lastE=295 EventBackView rs=2b30a23fb88a447d # 提督……。
+n5482 t4721 F3[3]=0 ruin13=0 lastE=295 EventChoiceMenu rs=2b30a23fb88a447d 
+n5483 t4721 F3[3]=0 ruin13=0 lastE=295 EventBackView rs=2b30a23fb88a447d # 點上火看看吧……。
+n5484 t4721 F3[3]=0 ruin13=0 lastE=295 EventBackView rs=2b30a23fb88a447d # ！！這次是蝙蝠嗎！真是一群接著一群……。
+n5485 t4721 F3[3]=0 ruin13=0 lastE=295 EventBackView rs=2b30a23fb88a447d # 太多了！
+n5486 t4721 F3[3]=0 ruin13=0 lastE=295 EventBackView rs=2b30a23fb88a447d # 這種蝙蝠好像沒有毒。不要擔心，前進。
+n5487 t4721 F3[3]=0 ruin13=0 lastE=295 EventBackView rs=6f76e8468a14c3a6 # 水手們非常疲勞了。
+n5488 t4721 F3[3]=0 ruin13=0 lastE=295 EventBackView rs=6f76e8468a14c3a6 # 太好了，提督！我們穿過了叢林！！
+n5489 t4721 F3[3]=0 ruin13=0 lastE=295 EventBackView rs=6f76e8468a14c3a6 # 提督，這裡就是遺跡啊。
+n5490 t4721 F3[3]=0 ruin13=0 lastE=295 EventBackView rs=a66a0f0f4c46e7e1 #297 發現了泰姬瑪哈陵！
+n5491 t4721 F3[3]=30 ruin13=1 lastE=295 EventBackView rs=7a9d972b36f21d6f #298 勢力值上昇了１５！
+n5492 t4721 F3[3]=30 ruin13=1 lastE=101 EventBackView rs=ed651e44738a4c6d # 提督，這像……。
+n5493 t4721 F3[3]=30 ruin13=1 lastE=101 EventBackView rs=ed651e44738a4c6d # 什麼？
+n5494 t4721 F3[3]=30 ruin13=1 lastE=101 EventBackView rs=ed651e44738a4c6d # 你不認為和這建築很不相稱嗎？
+n5495 t4721 F3[3]=30 ruin13=1 lastE=101 EventBackView rs=ed651e44738a4c6d # ……是啊。
+n5496 t4721 F3[3]=30 ruin13=1 lastE=101 EventBackView rs=ed651e44738a4c6d # 看上去好像是船首像啊……難道這不是船首像……？
+n5497 t4721 F3[3]=30 ruin13=1 lastE=101 EventBackView rs=ed651e44738a4c6d # 唉呀，真的呀。
+n5498 t4721 F3[3]=30 ruin13=1 lastE=101 EventBackView rs=72146baff4291547 #366 得到了大鷲像。
+n5499 t4721 F3[3]=30 ruin13=1 lastE=101 TownSceneView rs=3aa2f1e8da498414 
+n5509 t4721 F3[3]=30 ruin13=1 lastE=101 TownSceneView rs=2d0d3643ce6380f6 

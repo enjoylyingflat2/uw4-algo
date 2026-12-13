@@ -236,3 +236,5 @@ B02-017 原碼：釘版 `src/Uw4.Core/Rules/DeckRules.cs:539–566、581–606`�
 **本線唯讀逐步驗，不是跨局代值。** 同 D98+17 t4721 [正式5,509步](../../../worklog/bot02/503003-malacca-light-fleet/README.md)，#5,476前及#5,477進 E295，印度勢力0。#5,490（#297發現泰姬瑪哈陵）仍為0、遺跡13未發現，rules `a66a0f0f4c46e7e1`；#5,491 公開 #298「勢力值上昇了１５！」時勢力已30、遺跡13已發現，rules `7a9d972b36f21d6f`。#5,492 E101開始、#5,498取像、#5,509裝像後仍30。原操作、終點簽章未修改，沒有再走一次、沒有拿別局的+40。
 
 [釘版 RuinFacilityFlow.cs:70–72](https://github.com/enjoylyingflat2/uw4-game/blob/e63c7e7437531c3182a439eb2e4a905b3454ca9c/src/Uw4.Core/Flow/RuinFacilityFlow.cs#L70-L72) 先報發現、再 `ApplyDiscovery`、後顯示加值；[RuinFacilityRules.cs:89–93,139–162](https://github.com/enjoylyingflat2/uw4-game/blob/e63c7e7437531c3182a439eb2e4a905b3454ca9c/src/Uw4.Core/Rules/RuinFacilityRules.cs#L139-L162) 此路先加15再加15，畫面只顯示後筆。共享 KB 若計印度勢力應按世界前後差；其他遺跡是否走同一支要另驗，不能只看提示倍乘。
+
+[B02-035 逐步唯讀對帳原始紀錄](measurements/calicut-ruin-influence.log)；所有行都是同一 t4721，不是另一場測試。
