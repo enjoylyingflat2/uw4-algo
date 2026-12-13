@@ -420,6 +420,9 @@ public sealed partial class HuameiRunner
                 {
                     r.Insert(r.IndexOf(st), WarFleetStep("備戰：巴斯拉槳帆船艦隊"));
                     if (EnvInt("HM_DEMOB", 1) == 1) r.Insert(r.IndexOf(st) + 1, DemobStep("解編：巴斯拉換回商船"));
+                    // HM_HUNT_SAVE=<gold>: trade back up after the hunt (the war fleet costs ~300k; Med squeezes need the cash).
+                    if (EnvInt("HM_HUNT_SAVE", 0) is int hs && hs > 0)
+                        r.Insert(r.IndexOf(st) + (EnvInt("HM_DEMOB", 1) == 1 ? 2 : 1), new($"跑商存錢到 {hs:N0}（滅家後）", () => _bs.Gold >= hs, _ => -1, Econ: true));
                 }
             }
         if (InvestLast)

@@ -72,7 +72,7 @@ public sealed partial class HuameiRunner
             int cap = W.Forces[f].CapitalTownId;
             if (cap == Uw4Constants.NO_TOWN || cap >= W.TownStatics.Length) continue;
             var safe = _campSafeBy.TryGetValue(region, out var sb) ? sb : _campSafe;
-            if (safe.Any(t => PortGap(cap, t) < 220)) continue;
+            if (EnvInt("HM_CAMP_ANYWAR", 0) == 0 && safe.Any(t => PortGap(cap, t) < 220)) continue;
             best = f; bestInf = W.Forces[f].SeaAreaInfluence[region];
         }
         return best;
@@ -166,5 +166,6 @@ public sealed partial class HuameiRunner
             if (pl.Eco > 0) o.Add(NewOrder(here, OrderKind.InvestEco, $"海域投資 camp r{region}", maxBags: pl.Eco, reserveGold: CampKeep));
             if (pl.Mil > 0) o.Add(NewOrder(here, OrderKind.InvestMil, $"海域投資 camp r{region}", maxBags: pl.Mil, reserveGold: CampKeep));
         },
-        NeedGold: () => CampKeep + 30_000);
+        NeedGold: () => CampKeep + 30_000,
+        SeaPoint: war ? () => CampHuntPoint(name, region) : null);
 }
