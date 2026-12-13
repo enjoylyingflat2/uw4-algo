@@ -5,3 +5,10 @@
 - [james-refit.jsonl.gz](james-refit.jsonl.gz)：45,745 bytes；gzip SHA-256 `7d4da3774f14c7615acf4199f0851c5055438bc13e332c9dbb0fbbe338ca186e`；解壓 SHA-256 `5240b86751405a0da4f7ae5dfc5b203782ef140907d09f12e2a34476f27489e2`。
 - 正式 CLI 2,445／2,445 操作一致（原始 2,447 行，含標頭與終點）。規則簽 `9128db3cb20ff9da`；流程簽 `e1|pAction/TownSceneView|tTownSceneView/TownSceneView|dq0|aw0|ev7|bp1`。
 - 下一個停損點：正常補糧、原航程若自然接戰，量一次敵我首次實際傷害；沒有可見敵艦就停，不刷、不買第二艘、不宣稱可破產清家。
+
+### 同局續帶：碰到庫恩，尚未證明火力
+
+正常補水糧 116 金，面板可航 26 天。沿雅加達→泗水的原航線，t2216（第46天8刻）自然遭遇庫恩 #20，為普通海戰、不是攻港；敵五艘，與未改裝原帶 D45 的四艘不是同一敵情。首120畫格最近敵距 125.96→115.38，未進射程，雙方都沒開火、耐久不變；無法判定誰先命中。不重開一場，未簽的後續不混進此帶。實測只證明 A 版可用現有船任命、改裝、補給並自然接敵，沒有擊沉、重組或清家。
+
+- [james-natural-contact.jsonl.gz](james-natural-contact.jsonl.gz)：53,595 bytes；gzip SHA-256 `35faff095a1542c696ed194abdaa7e9748ac3f547e9f255838eeea093efb128f`；解壓 SHA-256 `13a3fa37488f01a9a572b3f59174326ea86b1247e1b6a20d8d32089888d5b0dc`。
+- 官方 CLI **2,862／2,862** 一致（原2,864行）。停 t2256（第47天），餘115,648金；規則簽 `d7ebeb506e936ee1`，流程簽 `e1|pAction/NavalBattleView|tNavalBattleView/NavalBattleView|dq0|aw0|r111|h111|sa224|ev7|bp0`。
