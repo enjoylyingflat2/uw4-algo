@@ -1,0 +1,10 @@
+LAND 0 倫敦 t27558   ７月２９日 357719 C5528/M4400 F4:99:True:4
+DATE 7/29 gate=173 ability=182
+TARGET T1 布利斯特 C3187/M1800 F4=100
+F4 克利福德軍 home=倫敦 intel=1 rel=普通 leader=? power=1093
+28742 ChooseMenuItem { Index = 1 } t27558 357719 YesNoDialog 1124 如果在布利斯特散佈克利福德軍的壞話就行了吧？
+COMMITTED cost=1000 ticks=48 t27606
+LAND 0 倫敦 t27606   ７月３０日 356719 C5528/M4400 F4:99:True:4
+PRICE 2482 step=2482
+PAID t27654 gold=354237
+LAND 0 倫敦 t27654   ７月３１日 354237 C5528/M4400 F4:99:True:4,F3:1:False:0
