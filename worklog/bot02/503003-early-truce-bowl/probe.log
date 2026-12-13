@@ -1,0 +1,48 @@
+start 0 40000 T54 TownSceneView  ships:57/57 C3600 W4000 李家:20:White 
+PORT 54 杭州 C3600 M4000 李家:20
+PORT 55 泉州 C2800 M2500 李家:30
+PORT 57 京城 C2400 M2800 
+RANK 17 來島家 交戰中東亞428
+RANK 3 李家 —東亞175
+guild 0 40000 T54 GuildMenu  ships:57/57 C3600 W4000 李家:20:White 0:購買寶物/1:賣出寶物/2:發送交涉文書/3:接受委託/5:離開同業公會
+letter 0 40000 T54 LetterMenu  ships:57/57 C3600 W4000 李家:20:White 0:親善交歡/3:停戰/6:取消
+targets 0 40000 T54 SelectForceView  ships:57/57 C3600 W4000 李家:20:White 0:來島家
+confirm 0 40000 T54 YesNoDialog 給來島家送去停戰的文書嗎？ ships:57/57 C3600 W4000 李家:20:White 
+posted 48 39000 T54 LetterMenu  ships:57/57 C3600 W4000 李家:20:White 0:親善交歡/3:停戰/6:取消
+confirm 48 39000 T54 YesNoDialog 給來島家送去停戰的文書嗎？ ships:57/57 C3600 W4000 李家:20:White 
+posted 96 38000 T54 LetterMenu  ships:57/57 C3600 W4000 李家:20:White 0:親善交歡/3:停戰/6:取消
+confirm 96 38000 T54 YesNoDialog 給來島家送去停戰的文書嗎？ ships:57/57 C3600 W4000 李家:20:White 
+posted 144 37000 T54 LetterMenu  ships:57/57 C3600 W4000 李家:20:White 0:親善交歡/3:停戰/6:取消
+sell=
+靠港 57 京城 tick=798 gold=36400 fatigue=14
+Seoul 798 36400 T57 TownSceneView  ships:57/57 C2400 W2800  
+PORT 54 杭州 C3600 M4000 李家:20
+PORT 55 泉州 C2800 M2500 李家:30
+PORT 57 京城 C2400 M2800 
+RANK 17 來島家 普通東亞428
+RANK 3 李家 —東亞175
+bowl 798 36400 T57 YesNoDialog 那個要７０００枚金幣，要買嗎？ ships:57/57 C2400 W2800  
+Seoul #142 798 29400 T57 TownSceneView  ships:57/57 C2400 W2800  
+靠港 54 杭州 tick=1010 gold=29110 fatigue=11
+Hangzhou 1010 29110 T54 TownSceneView  ships:57/57 C3600 W4000 李家:20:White 
+PORT 54 杭州 C3600 M4000 李家:20
+PORT 55 泉州 C2800 M2500 李家:30
+PORT 57 京城 C2400 M2800 
+RANK 17 來島家 普通東亞428
+RANK 3 李家 —東亞175
+guild 1010 29110 T54 GuildMenu  ships:57/57 C3600 W4000 李家:20:White 0:購買寶物/1:賣出寶物/3:接受委託/5:離開同業公會
+#142=True E108=False #186=False
+請選擇停戰對象。
+給來島家送去停戰的文書嗎？
+請選擇停戰對象。
+給來島家送去停戰的文書嗎？
+請選擇停戰對象。
+給來島家送去停戰的文書嗎？
+想停戰？
+來島家拒絕了停戰的請求！
+想停戰？
+來島家拒絕了停戰的請求！
+想停戰？
+來島家同意停戰了。
+事件 35
+未完賽：港 54 trim=0 tick=1010 ops=1145 gold=29110
