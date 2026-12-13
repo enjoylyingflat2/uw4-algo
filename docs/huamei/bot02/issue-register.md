@@ -278,3 +278,7 @@ B02-017 原碼：釘版 `src/Uw4.Core/Rules/DeckRules.cs:539–566、581–606`�
 ### B02-043｜休達手航已見共用實例，Bot02 尚未過
 
 [main ecc0b548 的 KB](https://github.com/enjoylyingflat2/uw4-algo/tree/ecc0b548c64e9b64dbefcd9923339117a222abb2/kb) 的 KB01 第7槓桿仍寫未有正式通過，但 KB03 已記另一條503003手航1,300刻，KB02有503004手航1,352刻。本帶只有休達合同，不把他局 E93 成果當成自己的。
+
+### B02-044｜倫敦獨佔不必先動武：E261 借藥歸還有機會給首股（原碼待實跑）
+
+釘版 E261，正常借藥滿30日後歸還，自己倫敦股低於100時 i9 增1。 [EventWorldEffects.cs:462–465](https://github.com/enjoylyingflat2/uw4-game/blob/e63c7e7437531c3182a439eb2e4a905b3454ca9c/src/Uw4.Core/Events/EventWorldEffects.cs#L462-L465) 使用 `applyDiplo:true`，[TownShareRules.cs:261–281](https://github.com/enjoylyingflat2/uw4-game/blob/e63c7e7437531c3182a439eb2e4a905b3454ca9c/src/Uw4.Core/Rules/TownShareRules.cs#L261-L281) 劇情給股與普通簽約不同，可以在中立時擠出高於首都保底的原股，仍須可用持股槽。現行主帶未實抵倫敦、不先當成 F4=99 或已簽。計畫先正常借藥、以原本要做的港務與海搜填30日，歸還前後以同盤確認我0→1/對手100→99。E93 i21 同為劇情變股，另核其前後，不將它當全網自航先決。
