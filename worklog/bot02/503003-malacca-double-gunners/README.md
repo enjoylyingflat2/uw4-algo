@@ -15,3 +15,11 @@
 
 - [target.jsonl.gz](target.jsonl.gz) 完整標題帶，gzip 48,954 bytes／SHA-256 `576bfe18f3b2a05b72076a10f7b77151aad0fc9b10a3f1f5807e2098343d1e72`；完整解壓 824,318 bytes／`1848e497ccc51c6c9e6a3787938934c7c128e78c0accdfde8f2aa7ca900136b8`。
 - 釘版官方 **2,433／2,433** 一致（25.1秒），規則 `7152afdc4a7048bd`，流程 `e1|pAction/OceanSceneView|tOceanSceneView/OceanSceneView|dq0|aw0|r111|h111|sa220|ev6|bp1`。
+
+## 第49天泗水外海：已正常接到庫恩 #20，零戰術操作
+
+從已簽雅加達外海 t2136 續同局去泗水外海，不追其他隊。t2346雖標出但熱區尚不在可靠畫面內；t2353（**D49+1**）正常選敵畫面出現「庫恩商會」#20 熱區（x342,y346,72×72），點後向 q1734 確認，正式進入普通海戰畫面；到此停，沒有舵戰或砲擊。水280／糧276（面板16日）、疲8、56,316金；我三船水手16／76／80、耐50／58／58；敵主隊五船耐90／80／80／70／55。**不是勝利或 E112。**
+
+- [sura.jsonl.gz](sura.jsonl.gz) 完整標題帶，54,385 bytes／gzip SHA-256 `024ef90b9e0fae7dea14d77954d4bc55cdd9c930ba120584fa64e31404a3a99e`；解壓921,144 bytes／SHA-256 `ff4d90d3e45529a0e41ef86d9e89b0023a5f0e6f78cce6cf5e30fe9fec74112f`。與前1,953出港及2,433雅加達操作逐步逐位元一致。
+- 釘版官方 **2,699／2,699**（37.6秒），rules `667d34f2f09343cb`，flow `e1|pAction/NavalBattleView|tNavalBattleView/NavalBattleView|dq0|aw0|r110|h110|sa220|ev6|bp2`。
+- Astra 首戰門以這一刻起算8日 t2737，解散門30日 t3793，D150仍須同局真E112。任何戰術對照只在這個首戰真前綴另作合法候選，紙面配裝不算過關。
