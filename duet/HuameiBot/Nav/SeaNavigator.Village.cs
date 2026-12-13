@@ -14,6 +14,8 @@ namespace Uw4.Bot.Nav;
 /// </summary>
 public sealed partial class SeaNavigator
 {
+    private static readonly bool NoArcticVillage = Environment.GetEnvironmentVariable("HM_NO_ARCTIC_VILLAGE") == "1";
+
     private SeaDestination? _villageResume;
     private int _villageTarget = -1;
     private uint _villageSince;
@@ -158,6 +160,9 @@ public sealed partial class SeaNavigator
             if (_villageVisited.TryGetValue(v.Id, out long vd) && _bs.ElapsedDays - vd < 20) continue;
             if (_villageFailed.TryGetValue(v.Id, out long failUntil) && _bs.ElapsedDays < failUntil) continue;
             int cx = v.X + 16, cy = v.Y + 16;
+            // duet: with HM_ARCTIC_COST > 1 the route avoids the high-latitude band, so never detour into it for a village
+            // (straight-line "on the way" pulled a Stockholm→Kyongsong leg into Narvik and the Arctic; the crew broke).
+            if (NoArcticVillage && (cy <= 2777 || cy >= 17222) && !villageQuest) continue;
             if (villageQuest && PassMap.PixelDistance(cx, cy, tx0, ty0) < 80) continue;
             (int X, int Y) spot;
             if (Map.LevelAtPixel(cx, cy) > 0 && (!VillageFixFor(v.Id)

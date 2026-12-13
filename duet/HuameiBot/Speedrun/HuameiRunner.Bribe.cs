@@ -18,13 +18,16 @@ public sealed partial class HuameiRunner
     private int _bhSerial = -1, _bhInvSerial = -1, _bhGwSerial = -1, _bhLogNext;
     private static int BhFriend => EnvInt("HM_BH_FRIEND", 35);
     /// <summary>Per house (HM_BH_FRIEND_16): Kuhn sits on a 12M treasury, so a war squeeze there only buys its points back.</summary>
+    private static bool BhSafe(int force) => EnvInt($"HM_BH_SAFE_{force}", EnvInt("HM_BH_SAFE", 0)) == 1;
+    private static int BhCost => EnvInt("HM_BH_COST", 5);
     private static int BhFriendOf(int force) => EnvInt($"HM_BH_FRIEND_{force}", BhFriend);
     private static int BhLetters => EnvInt("HM_BH_LETTERS", 4);
     private static long BhKeep => EnvInt("HM_BH_KEEP", 300_000);
 
     private int StaffSch() => Math.Max(R.Ability.GetRoleStat(2, 8, 0), R.Ability.GetPersonStat((int)W.ProtagonistId, 8, 19, 0));
 
-    private bool BribeOn(int force) => BribeMode && !AtWar(force);
+    /// <summary>HM_BH_MINSCH: below this staff scheming only bad-mouth (plan 8) is open, which moves no points: squeeze instead.</summary>
+    private bool BribeOn(int force) => BribeMode && !AtWar(force) && StaffSch() >= EnvInt("HM_BH_MINSCH", 0);
 
     /// <summary>The house's removal step: bribes while that works, else the war squeeze.</summary>
     private RouteStep BribeOrRemove(string name, int force)
@@ -32,10 +35,32 @@ public sealed partial class HuameiRunner
         var rm = RemoveHouse(name, force);
         return rm with
         {
-            Dest = here => BribeOn(force) ? BribeDest(force, here) : rm.Dest(here),
-            AtPort = (here, o) => { if (BribeOn(force)) BribeAt(force, here, o); else rm.AtPort!(here, o); },
+            Dest = here => MeetDest(force, here) is int md && md >= 0 ? md : BribeOn(force) ? BribeDest(force, here) : rm.Dest(here),
+            AtPort = (here, o) => { if (MeetAt(force, here, o)) return; if (BribeOn(force)) BribeAt(force, here, o); else rm.AtPort!(here, o); },
             NeedGold = () => Funded(force) ? (BribeOn(force) ? 30_000 : rm.NeedGold!()) : RmGold(force),
         };
+    }
+
+    /// <summary>Plans list only houses whose leader we have met. Unmet: treat the tavern (請喝酒) in the house's sea until a
+    /// rumor names one of its fleets (that marks the leader met); the London drink did this by luck when Mary came late.</summary>
+    private bool LeaderUnmet(int force) => R.Schemes.Leader(force) is int ld && ld is >= 0 and < 235 && W.GetPerson(ld).TalkMark < 1;
+    private long _meetSerial = -1;
+    private int MeetDest(int force, int here)
+    {
+        if (!LeaderUnmet(force) || EnvInt("HM_MEET", 1) == 0) return -1;
+        int region = TownQueries.RegionOf(W, W.Forces[force].CapitalTownId);
+        return RegionTowns(region).Where(t => HasFacility(t, FTavern) && !Hostile(t) && !(t == here && _meetSerial == _bs.ArrivalSerial))
+            .OrderBy(t => t == here ? 0 : _planner.Days(here, t)).FirstOrDefault(-1);
+    }
+    private bool MeetAt(int force, int here, List<PortOrder> o)
+    {
+        if (!LeaderUnmet(force) || EnvInt("HM_MEET", 1) == 0) return false;
+        int region = TownQueries.RegionOf(W, W.Forces[force].CapitalTownId);
+        if (TownQueries.RegionOf(W, here) != region || !HasFacility(here, FTavern) || _meetSerial == _bs.ArrivalSerial) return false;
+        _meetSerial = _bs.ArrivalSerial;
+        Note($"[MEET] d{_bs.ElapsedDays} treat at {_bs.TownName(here)} to meet #{force}'s leader");
+        o.Add(NewOrder(here, OrderKind.Drink, "treat for a fleet rumor", targetItemId: -2));
+        return true;
     }
 
     /// <summary>HM_RM_GOLD_16: trade up to this much before starting on the house, so the squeeze finishes before its
@@ -88,7 +113,7 @@ public sealed partial class HuameiRunner
         if (_bs.ElapsedDays >= _bhLogNext)
         {
             _bhLogNext = (int)_bs.ElapsedDays + 30;
-            Note($"[BH] d{_bs.ElapsedDays} #{force} {string.Join(",", towns.Select(t => $"{_bs.TownName(t)}:{ShareOfForce(t, force)}/ours {_planner.Share(t)} dev {W.Towns[t].EconomyDev + W.Towns[t].MilitaryDev}"))} treasury {W.Forces[force].TreasuryGold:N0} gold {_bs.Gold:N0} sch {StaffSch()} friend {Friendship(force)} pending {PendingPlans(9, force)}");
+            Note($"[BH] d{_bs.ElapsedDays} #{force} {string.Join(",", towns.Select(t => $"{_bs.TownName(t)}:{ShareOfForce(t, force)}/ours {_planner.Share(t)} dev {W.Towns[t].EconomyDev + W.Towns[t].MilitaryDev}"))} treasury {W.Forces[force].TreasuryGold:N0} gold {_bs.Gold:N0} sch {StaffSch()} (staff #{R.Crew.FindFlagshipRolePerson(2)} hero base {R.Ability.BasePersonStat((int)W.ProtagonistId, 8)} items {string.Join(",", W.Persons[(int)W.ProtagonistId].EquippedItems)} lvl {Uw4.Core.Rules.AbilityRules.CompositeLevel(W.GetPerson((int)W.ProtagonistId))}) friend {Friendship(force)} pending {PendingPlans(9, force)}");
         }
         if (towns.Count == 0) return;
         if (Friendship(force) < BhFriendOf(force) && HasFacility(here, FGuild) && _bhGwSerial != _bs.ArrivalSerial && _bs.Gold >= 12_000)
@@ -123,6 +148,10 @@ public sealed partial class HuameiRunner
             _bhSerial = _bs.ArrivalSerial;
             if (R.Crew.FindFlagshipRolePerson(2) != (int)W.ProtagonistId) { _port.HeroRoomType = 19; o.Add(NewOrder(here, OrderKind.ApplyDeck, "Huamei to the staff cabin (plans)")); }
             int n = Math.Min(BribesPerVisit - pend, open);
+            // HM_BH_SAFE: each success can cost up to 5 friendship and under 20 the house declares war (Escante sank us at
+            // d5118): queue only as many as keep the worst case above 20; the letters above lift it again.
+            if (BhSafe(force)) n = Math.Min(n, (Friendship(force) - 21 - BhCost * pend) / BhCost);
+            if (n <= 0) { _bhSerial = -1; Note($"[BH] d{_bs.ElapsedDays} hold bribes vs #{force}: friend {Friendship(force)}"); return; }
             var left = towns.ToDictionary(t => t, t => ShareOfForce(t, force) - 3 * Enumerable.Range(4, 10)
                 .Count(i => W.SchemeSlots[i].Kind == 9 && W.SchemeSlots[i].ForceB == force && W.SchemeSlots[i].ForceA == PF && W.SchemeSlots[i].TargetTownId == t));
             for (int k = 0; k < n; k++)

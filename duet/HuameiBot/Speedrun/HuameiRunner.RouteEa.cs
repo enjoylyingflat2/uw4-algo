@@ -275,12 +275,12 @@ public sealed partial class HuameiRunner
                 if (AfricaBook)
                 {
                     int sev = W.Items[111].HomeTownId;
-                    af.Add(new($"{_bs.TownName(sev)}公會買漢尼拔戰記 #111", () => OwnsItem(111) || (AfricaFirst && HouseGone(12)), _ => sev,
+                    af.Add(new($"{_bs.TownName(sev)}公會買漢尼拔戰記 #111", () => OwnsItem(111) || (AfricaFirst && HouseGone(12) && !BookKeep), _ => sev,
                         (here, o) => { if (here == sev) o.Add(NewOrder(here, OrderKind.GuildBuyItem, "buy Hannibal #111", targetItemId: 111, maxGold: 15_000, reserveGold: 2_000)); },
                         NeedGold: () => 15_000));
-                    af.Add(new("華梅裝上漢尼拔戰記", () => _port.Wears((int)W.ProtagonistId, 111) || (AfricaFirst && HouseGone(12)), here => here,
+                    af.Add(new("華梅裝上漢尼拔戰記", () => _port.Wears((int)W.ProtagonistId, 111) || (AfricaFirst && HouseGone(12) && !BookKeep), here => here,
                         (here, o) => { Note($"[BOOK] d{_bs.ElapsedDays} hero items {string.Join(",", W.Persons[(int)W.ProtagonistId].EquippedItems)} owner flags {W.Items[111].Flags} wearer {R.Deck.WearerOf(111)} slots {string.Join("|", Enumerable.Range(0, 5).Select(sl => string.Join(",", R.Deck.EquippableItems(sl, (int)W.ProtagonistId))))}"); o.Add(NewOrder(here, OrderKind.EquipItem, "equip Hannibal on Huamei", targetItemId: 111, facilityId: (int)W.ProtagonistId)); }));
-                    af.Add(new("旗艦改出參謀室", () => (AfricaFirst && HouseGone(12)) || ShipIds().FirstOrDefault(-1) is int f0 && f0 >= 0 && W.Ships[f0].RoomTypes.Contains((byte)19),
+                    af.Add(new("旗艦改出參謀室", () => (AfricaFirst && HouseGone(12) && !BookKeep) || ShipIds().FirstOrDefault(-1) is int f0 && f0 >= 0 && W.Ships[f0].RoomTypes.Contains((byte)19),
                         here => HasFacility(here, FYard) ? here : NearestYard(here),
                         (here, o) =>
                         {
@@ -449,6 +449,8 @@ public sealed partial class HuameiRunner
             mary.Select(m => m with { Ready = () => (m.Ready == null || m.Ready()) && (Played(293) || Held(93) >= 5 && Held(91) >= 2) }));
     }
 
+    /// <summary>HM_BOOK_KEEP=1: still buy and wear Hannibal (+24 scheming) after Africa, for the North Sea bribes (plan 9 needs 200).</summary>
+    private static readonly bool BookKeep = EnvInt("HM_BOOK_KEEP", 0) == 1;
     private static readonly bool Africa = EnvInt("HM_AFRICA", 0) >= 1;
     private static readonly bool AfricaBook = EnvInt("HM_AFRICA", 0) >= 2;
     private static readonly bool AfricaFull = EnvInt("HM_AFRICA", 0) >= 3;

@@ -294,6 +294,8 @@ public sealed partial class HuameiRunner
 
     // ───────────────────────── port planning ─────────────────────────
 
+    private readonly Dictionary<int, int> _leaderMark = new();
+
     private void PlanRoutePort(int town, List<PortOrder> orders)
     {
         if (_replanSerial != _bs.ArrivalSerial) { _replanSerial = _bs.ArrivalSerial; _replans = 0; _waitHere = false; }
@@ -304,6 +306,12 @@ public sealed partial class HuameiRunner
         RouteStep? s = Cur;
         if (_replans == 1)
         {
+            foreach (int lf in new[] { 4, 12, 16, 19 })
+            {
+                int ld = R.Schemes.Leader(lf);
+                int tm = ld is >= 0 and < 235 ? W.GetPerson(ld).TalkMark : -1;
+                if (!_leaderMark.TryGetValue(lf, out int was) || was != tm) { _leaderMark[lf] = tm; Note($"[MET] d{_bs.ElapsedDays} force #{lf} leader #{ld} talk {tm} at {_bs.TownName(town)} step {s?.Name}"); }
+            }
             Note($"[PORT] d{_bs.ElapsedDays} {_bs.TownName(town)}({town}) gold={_bs.Gold:N0} sail={_nav.SailableDays()} fat={_bs.PlayerFleet.Fatigue} step={s?.Name} eaInf={Influence(5)} war17={AtWar(17)} ships={_bs.ShipCount} dip={R.Crew.FindFlagshipRolePerson(1)}" + (s?.Name?.Contains("鯊魚") == true ? $" it4={W.Items[4].Flags} p25={W.GetPerson(25).ForceId}/{W.GetPerson(25).State}/{R.Crew.IsPlayerFleetMember(25)} p20={W.GetPerson(20).ForceId}/{W.GetPerson(20).State}/{R.Crew.IsPlayerFleetMember(20)} pf={W.PlayerForceId}" : ""));
             Housekeeping(town, orders);
             HoldHousekeeping(town, orders);

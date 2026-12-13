@@ -555,7 +555,9 @@ public sealed class SpeedrunPortExecutor
                 if (o.Kind == OrderKind.Drink && _menuPicks == 0)
                 {
                     _menuPicks++;
-                    if (_ui.ChooseByText(p, "喝一杯")) return true;
+                    // TargetItemId -2: treat the house (請喝酒) for a fleet rumor; hearing of a fleet meets its house leader.
+                    if (o.TargetItemId == -2) { _treatingAll = true; if (_ui.ChooseByText(p, "請喝酒")) return true; _treatingAll = false; }
+                    else if (_ui.ChooseByText(p, "喝一杯")) return true;
                 }
                 if (o.Kind == OrderKind.TavernPlan && !_guildBought && _menuPicks == 0)
                 {
@@ -1455,7 +1457,7 @@ public sealed class SpeedrunPortExecutor
 
     public bool? DecideYesNo(YesNoAsk a)
     {
-        if (_treatingAll && _current?.Kind == OrderKind.RecruitSailors)
+        if (_treatingAll && _current?.Kind is OrderKind.RecruitSailors or OrderKind.Drink)
         {
             _treatingAll = false;
             return true;
