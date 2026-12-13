@@ -19,3 +19,10 @@
 
 - [james-disengaged.jsonl.gz](james-disengaged.jsonl.gz)：gzip SHA-256 `dc51ac0e3b478029b34fb9c23bbcdff6c752ecc73c53d6c6390f20a4f8dd3289`；解壓 SHA-256 `b2fa227dc92f9ac207f88ef30c250596c2103fefc22b39f9d78ae967266d9002`。
 - 官方 CLI **3,233／3,233**（原3,235行）；規則簽 `9e2192930e4c5520`；流程簽 `e1|pEventDialog/NavalBattleView|tNavalBattleView/NavalBattleView|dq1#308|aw1|r127|h127|sa224|ev7|bp2`。
+
+### 同場主動靠近對照：能先開火，觀測窗未造成傷害
+
+從同一第47天 t2256 戰鬥端點另續，不讀骰、不重開，240幀內正常點舵輪7次。風向24、風速9→8、帆角224。詹姆最近 115.38→第47幀98.91並先開火，第96幀最近82.24。按可見彈體軌跡，詹姆第47、95、143幀，華梅第83、215幀各發射；敵沒開火。**本觀測窗我方五發未記到傷害，雙方耐久不變**；不把未對帳的末發落點當成已落空。t2336（第48天32刻）仍在作戰、續航18天。證明按舵可先開火，沒證先造成傷害、勝利、全滅或解散；暫不買新船或重開整局。
+
+- [james-turn.jsonl.gz](james-turn.jsonl.gz)：gzip SHA-256 `54039efcc3d78afd53313214f14e7146b16b2254ece67c96acfebcdc5e3f6635`；解壓 SHA-256 `c36660b4be45a7cbfa157ca6c1b6e9a404140d4305f490e36422c501eff25fb2`。
+- 官方 CLI **3,109／3,109**（原3,111行）；規則簽 `6b3a5dfb0b598337`；流程簽 `e1|pAction/NavalBattleView|tNavalBattleView/NavalBattleView|dq0|aw0|r65|h76|sa224|ev7|bp0`。
