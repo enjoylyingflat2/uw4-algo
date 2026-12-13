@@ -1,0 +1,7 @@
+engine=0a547b61b44fb14bc968a7dfccd7db86d995e655
+mode=Uw4.Replay video
+header_commit=e63c7e7437531c3182a439eb2e4a905b3454ca9c
+expected_end_rule=c5d0ce8d90c4a8e1
+fingerprint=8f495a4803c97ec0fa1136b9
+影片帶重播：31695/31695 筆一致、終點簽章相同（261.1 秒）
+重播驗證：100% 一致
