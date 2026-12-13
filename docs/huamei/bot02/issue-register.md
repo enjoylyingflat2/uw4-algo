@@ -62,3 +62,5 @@
 
 
 B02-017 原碼：釘版 `src/Uw4.Core/Rules/DeckRules.cs:539–566、581–606`、`AbilityRules.cs:127–150`、`ProxyFleetRules.cs:6、71–94`、`EventConditions.Fleet.cs:20–33、163–227`、事件表 E82／E212。人物診斷從第584天的[正式失敗原帶](../../../worklog/bot02/503003-f4-synchronized-cutoff/README.md)另開只讀分支，0刻／0金，未換裝；面板後簽章不同，原帶未改。公開來源可收的是機制，不是把數值推算記成通過。
+
+[B02-017 詳細否決表](measurements/strategy212-feasibility.md)：#109 亦非已證短路；以現時裸154配其＋30及#111＋24僅試算208。用正常交易補謀略的放寬下界仍為≥23個交易日（可保參謀配置則≥46），沒有一筆大宗快速達標。只保留實際能排進必要航程的人、裝、等級機會，不在失敗北海帶重試。
