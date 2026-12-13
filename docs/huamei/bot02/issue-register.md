@@ -224,3 +224,5 @@ B02-017 原碼：釘版 `src/Uw4.Core/Rules/DeckRules.cs:539–566、581–606`�
 **原碼確認，不是已實測解散。** 共用 KB 將「失港後僅一港且國庫低於1,000」簡寫為直接解散；[NpcFleetRules.AutoSiege.cs:396–435](https://github.com/enjoylyingflat2/uw4-game/blob/e63c7e7437531c3182a439eb2e4a905b3454ca9c/src/Uw4.Core/Rules/NpcFleetRules.AutoSiege.cs#L396-L435) 實際會先嘗試 `SellShipRescue` 一次，總司令親率艦隊永不賣，但另一支仍有效的艦隊可能賣掉最後一艘；沒有救援船或賣完仍低於1,000才解散。這與總司令艦隊全滅而觸發購船／合併是不同途徑。現行 F12 尚有另一艘隊#27，不能把「低金、一港」直接填成 E49 完成。
 
 - **B02-028 帶像主線三段已驗：** D112+38 莫三比克，393＋98＋202＝693刻、無戰無損，6,342步一致。裝不裝的對照另驗，不拿單一路線比較當全程加速。[正式證據](../../../worklog/bot02/503003-malacca-light-fleet/README.md)
+
+- B02-028 [同E101起點正式對照](../../../worklog/bot02/503003-malacca-light-fleet/README.md)：三段裝像693刻、不裝763刻，少70（9.17%）；6,342／6,403各自行動全一致，雙方無戰、同終金等，僅此行程，不保證已回收拿像行程或全局加速。
