@@ -238,3 +238,9 @@ B02-017 原碼：釘版 `src/Uw4.Core/Rules/DeckRules.cs:539–566、581–606`�
 [釘版 RuinFacilityFlow.cs:70–72](https://github.com/enjoylyingflat2/uw4-game/blob/e63c7e7437531c3182a439eb2e4a905b3454ca9c/src/Uw4.Core/Flow/RuinFacilityFlow.cs#L70-L72) 先報發現、再 `ApplyDiscovery`、後顯示加值；[RuinFacilityRules.cs:89–93,139–162](https://github.com/enjoylyingflat2/uw4-game/blob/e63c7e7437531c3182a439eb2e4a905b3454ca9c/src/Uw4.Core/Rules/RuinFacilityRules.cs#L139-L162) 此路先加15再加15，畫面只顯示後筆。共享 KB 若計印度勢力應按世界前後差；其他遺跡是否走同一支要另驗，不能只看提示倍乘。
 
 [B02-035 逐步唯讀對帳原始紀錄](measurements/calicut-ruin-influence.log)；所有行都是同一 t4721，不是另一場測試。
+
+### B02-036｜兩支敵艦重疊，仍能用正常方向鍵選被遮的船
+
+索法拉出港東側，同局 t5924／D123+20、6,906 步，F12 #16 熱區 `[200,221)×[59,80)`，後繪 #27 為 `[201,221)×[60,80)`。滑鼠只剩一像素寬的左列與頂排。按固定當下畫面，從取消鍵起按「下、下、確認」：第一下移往己方第3列（中心約(84,446)），第二下因無更低候選，循繪製順序到下一個標靶 #16，而非 #27。這是釘版原始碼與實際熱區相互核對，不是 Godot 實機錄影。[BattleLayer.cs:135–153](https://github.com/enjoylyingflat2/uw4-game/blob/e63c7e7437531c3182a439eb2e4a905b3454ca9c/src/Uw4.Godot/Layers/BattleLayer.cs#L135-L153)、[選敵畫面](https://github.com/enjoylyingflat2/uw4-game/blob/e63c7e7437531c3182a439eb2e4a905b3454ca9c/src/Uw4.Core/Flow/BattleTargetScreen.cs#L52-L90)。
+
+實際 [首可控畫面重播](../../../worklog/bot02/503003-sofala-f12/README.md) 6,908／6,908 步一致（133.8秒），參戰槽 3:0／16:2／70:5／70:5，#27確實釋放。第128天的獨立首戰延伸 7,614／7,614 一致；己載像僚艦先降，敵零沉降。未結算整場，不另宣稱像已失去或已清 F12。
