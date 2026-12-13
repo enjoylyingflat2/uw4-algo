@@ -1,0 +1,13 @@
+start 12096 24481 T29 GuildMenu  ships:18/27 C2139 W2143 西魯韋拉商會:63:White/李家:28:White 0:購買寶物/1:賣出寶物/3:接受委託/5:離開同業公會
+LANDMARK 停靠在聖多美嗎？ t=12942
+search 1 t=12944 location (20702, 9960) question 要探索嗎？ radius 32
+探險隊回來了。周圍好像什麼也沒有！
+疲勞度上昇了３。
+held21=False map=True t=12944 g=24427 days=71
+search 2 t=12949 location (20704, 9963) question 要探索嗎？ radius 32
+提督！探險隊發現了這種東西！
+
+勢力值上昇了５！
+held21=True map=False t=12949 g=24427 days=71
+事件 35,36,110,141,37,132,134,47,140
+未完賽：港 -1 trim=0 tick=12949 ops=992 gold=24427
