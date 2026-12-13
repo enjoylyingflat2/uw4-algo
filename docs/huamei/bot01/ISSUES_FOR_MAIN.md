@@ -237,3 +237,10 @@ T29 的 F11 持 75%、全港只有 11 艙 #39。即使全取 11 金＋4 棉、�
 - [main 航海與主庫口徑](https://github.com/enjoylyingflat2/uw4-algo/blob/63ee2a160749517d178665d580baf3a9cc0073ec/kb/02_機制事實.md)
 - [BOT02 分段預算／#102／E268](https://github.com/enjoylyingflat2/uw4-algo/blob/ffa762ee142c4cf10d5612468904fe2073f5187e/docs/huamei/bot02/budget-and-experiments.md)・[E58 正式錄帶](https://github.com/enjoylyingflat2/uw4-algo/tree/bcf39b8d1f9d3d9d8a230ab33163f3651b39f171/worklog/bot02/503003-seville-e58-emilio)
 - [BOT01 非洲真盤](https://github.com/enjoylyingflat2/uw4-algo/tree/ed3915e410659a9f65a7f47c7e70a39fb5245729/worklog/bot01/503004-direct-mogadishu)・[25 型航段](https://github.com/enjoylyingflat2/uw4-algo/tree/c346bed573a0bf377e15ae2f5ac49d96b53fbec7/worklog/bot01/503004-calicut-ship25)
+
+
+### 503004｜兩件寶物能否在同一趟兌現？（本支已實測，可收錄 KB 02）
+
+**能。** 先在威尼斯 E210 打開皇冠傳聞，拉古札 E80 再開鍋；同口岸送內莉 #136，依具名線索先找 #102 回亞歷山卓售 240,000。售後前三問沒出線索，第 5 問才給皇冠 q995／q994 北40東15。改配水手後，依正常海面度數一次探索，D626+37 熱那亞售 #106 真收 188,000。此種子兩件合售 428,000 是一次性毛收入，不能把第 5 問視為通則。詳見[雙售帶](../../../worklog/bot01/503004-pot-crown-sale/)，#28,289、#28,306、#29,509、#29,975。
+
+**請覆核 KB 航程估算：** 同 72 員、四船糧艙 3/3/1/1，隊伍顯示 55 天；原配 45/15/6/6，旗艦每日 5、滿補 150 理論 30 日，過第 30 日曾觸單艦存量警戒；改 23/29/10/10 可讓四船供應期都達 50 日。這是配給規劃建議，不是已證實 Core 錯誤。
