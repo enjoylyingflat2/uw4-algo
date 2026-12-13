@@ -188,3 +188,5 @@ B02-017 原碼：釘版 `src/Uw4.Core/Rules/DeckRules.cs:539–566、581–606`�
 **釘版原碼確認，未在本 A 真打出這類主勝。** [NavalBattleFlow.cs:773–777](https://github.com/enjoylyingflat2/uw4-game/blob/e63c7e7437531c3182a439eb2e4a905b3454ca9c/src/Uw4.Core/Flow/NavalBattleFlow.cs#L773-L777) 正常結果0、玩家主戰才進勝利結算；[NavalBattleRules.Loot.cs:329–351、374–381](https://github.com/enjoylyingflat2/uw4-game/blob/e63c7e7437531c3182a439eb2e4a905b3454ca9c/src/Uw4.Core/Rules/NavalBattleRules.Loot.cs#L329-L381) 逐一仍存續、輪到時確與玩家交戰的勢力處理。**各軸±3,333像素只限逐港扣股**；港口迴圈外的[得分](https://github.com/enjoylyingflat2/uw4-game/blob/e63c7e7437531c3182a439eb2e4a905b3454ca9c/src/Uw4.Core/Rules/NavalBattleRules.Loot.cs#L441-L455)按該敵仍有的本據海域加給勝方，按其當時海域勢力÷50截整，沒有該距離條件。已解散本據歸98、或已轉中立時不能預支其得分。
 
 這區分了「一個敵人在此港被扣股」「一個仍交戰勢力為我加分」和「我打贏了眼前哪一支艦隊」。可能同一勝對 F15 和 F16 各計一次，但本線未開雙戰、無此勝場。東亞 F17 仍交戰的額外東亞得分只能算在真持有該外交狀態的同一世界，不能借給已停戰的帶碗線。先看前後盤與戰時回補，不能把推算直接寫成過 E112 或承諾有戰鬥價值。
+
+- B02-026 [同盤1／3／5／8勝敏感度](measurements/f16-rank-battle-sensitivity.md) 已列凍盤與月結條件。雙戰五勝且**另已清 F16**時模型30,075金三港17港日；雙戰八勝仍未清（五港）。這不是宣戰命令或進度。
