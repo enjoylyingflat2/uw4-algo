@@ -22,3 +22,10 @@ sha256sum tape.jsonl
 
 - [venice-gift-cutoff.jsonl.gz](venice-gift-cutoff.jsonl.gz)：45,806 bytes，gzip SHA-256 `112830282a501a45b12ddc331bb6ead2f0997dc52feeaee0fbb76d01d27fbb41`。
 - 以本頁重建的 E210 完整 `tape.jsonl` 保留前27,958行（不取舊終點），再解壓附檔串接。完整30,385行，SHA-256 `aef73b9b005338d9cc2278170265cee302e25db2c75f0af6decc8fd68c12f9ac`。釘版 CLI **30,383／30,383** 一致（268.7秒），規則簽 `4c1133ed14d9cee9`，流程簽 `e1|pAction/OceanSceneView|tOceanSceneView/OceanSceneView|dq0|aw0|r66|h66|sa40|ev17|bp1`。
+
+## 同一 E58 起點的順序對照：先買花、後威尼斯
+
+從同一片塞維亞 E58 原帶 t25663 另走。t26603 熱那亞正常現貨買 #136；t27507 抵威尼斯交易所完整開 E210，第573天3刻，現金367,545，水手24／21、疲勞32、尚可航70天。#106旗9、#102旗8。無海戰、無中途轉港。兩個前置同世界皆備妥用 **38日20刻**，比舊順序 t28177 早 **13天46刻**。**終港不同**：新順序停威尼斯、舊順序停熱那亞，因此是備妥時間，不是同港縮時、皇冠收入、通關或後段的節省。
+
+- [gift-first-e210.jsonl.gz](gift-first-e210.jsonl.gz) 是以 E58 原帶起算的後綴，不接在舊 Venice 路線。先保留 E58 前26,531行，再附上此 gzip 的解壓內容；新原帶 SHA-256 `4d3c08a0d6b7881f01fc3782f6785e6630c7bcb871f2faf1af76ff7ef0606ccc`，gzip SHA-256 `6cffac3991832e3ea8371880739e0ad5250f8e4e85267a42fb424cf0aa932d5d`。
+- 官方獨立 CLI **28,716／28,716**，219.5秒。同一世界終點規則 `0cbb9d967e60cdf7`，流程 `e1|pMenu/TradeMenu|m4:0,1,2,3|tTradeMenu/TradeMenu|dq0|aw0|ev17|bp1`。尚無寶物或新證。
