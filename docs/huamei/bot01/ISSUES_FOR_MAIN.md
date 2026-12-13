@@ -182,9 +182,9 @@ T29 的 F11 持 75%、全港只有 11 艙 #39。即使全取 11 金＋4 棉、�
 
 [主庫 59807f2 的 243px/日算法](https://github.com/enjoylyingflat2/uw4-algo/commit/59807f2e950af6b810a854911a903f4016c43b56) 能否決該平均配速下的手航，不宜外推到所有手航都無解。[BOT02 分段參照手航 1,475 刻](../../../docs/huamei/bot02/measurements/ceuta-axis-window/) 未正式接案；主庫 715/日是練人自航情境，尚未驗本 A 局能用。這次 E92 證明普通手航確能完成去程劇情，不取代完整 E93 或兩個出港日重現。
 
-### A-08｜待真人介面核對：正常長按能不能進死區
+### A-08｜主庫已採：A 不使用普通介面到不了的帆角死區
 
-這是新的 **UI 實際可觸達性疑點**，不是推翻 A-05 裁決，也不影響本線已發布的 E92（本線用正常長按，不依賴進 64..192）。e63 `GameRoot.cs:485`／`OceanLayer.Controls.cs:53,90,100–118` 的普通鍵盤右鍵與滑鼠「帆向右」有跡象都走 `HoldControls`；`OceanFlow.cs:605–606` 再走 `LinkedSailAngle`，可能跳過 64..192。備援 `TurnSail` 究竟有沒有普通真人按法，尚未用 Godot 實航 UI 驗。
+[main 454a640](https://github.com/enjoylyingflat2/uw4-algo/commit/454a6403233339149e5ff11dc550e4aba641f9e7) 已將普通航行判為進不了死區，A 不採用。這不影響本線已發布的 E92（本線用正常長按，不依賴進 64..192）。e63 `GameRoot.cs:485`／`OceanLayer.Controls.cs:53,90,100–118` 的普通鍵盤右鍵與滑鼠「帆向右」有跡象都走 `HoldControls`；`OceanFlow.cs:605–606` 再走 `LinkedSailAngle`，可能跳過 64..192。備援 `TurnSail` 究竟有沒有普通真人按法，尚未用 Godot 實航 UI 驗。
 
 最小核對：同版正常手航，先錨定各試鍵盤右方向鍵、滑鼠帆向右，記實際送出的操作與相對帆角；再於開水將帆歸零、起錨，兩種輸入各長按約 0.7 秒。若 60→193 而非 60→64，請標 UI 入口差異；若可正常觸達 TurnSail，請補確切可跟做的操作。不要用 Headless 直接送成功作為真人可按的證據。這項**非目前 E106 擋點**，主線不中斷等裁決。
 
@@ -199,7 +199,7 @@ T29 的 F11 持 75%、全港只有 11 艙 #39。即使全取 11 金＋4 棉、�
 - **A-06 已由主庫答覆**：[main kb/05](https://github.com/enjoylyingflat2/uw4-algo/blob/5e2bdc2e78735a02030a314ef80f0f64a41bfa98/kb/05_待驗與待問.md) 明列 715 來自探索強化船員，900 是推算，兩者都不當 A 運行值。將來若有符合 A 的自航取樣再作新資料，現不重新量這兩個數字。
 - **主庫 955 天是 B 版模型**：[BF 預算](https://github.com/enjoylyingflat2/uw4-algo/blob/5e2bdc2e78735a02030a314ef80f0f64a41bfa98/kb/01_方向與預算.md)使用練人自航和 B 的勢力／經濟方法；A 可引用合法手航、港序與已核機制，不能採用這個總天數。
 
-- **A-05 已裁決並收錄**：[main f060a16](https://github.com/enjoylyingflat2/uw4-algo/commit/f060a165056470cdf1ddaabc955e48fe46e3a436) 指出正常介面可用的死區與空主帆艙鎖帆，A/B 均可。不得改記憶體／骰子、用隱藏入口或違反 A 的操作上限。這只證操作可用；航程收益仍放 A-04，不能直接把 +14.6% 外推。
+- **A-05 已由 A-08 更新**：可由正常玩家介面做到的操作才可納入 A；死區本身以 [main 454a640](https://github.com/enjoylyingflat2/uw4-algo/commit/454a6403233339149e5ff11dc550e4aba641f9e7) 的校正為準。普通 A 手航資料不外推死區收益。
 - **A-07 已收錄**：[main 084c8c9](https://github.com/enjoylyingflat2/uw4-algo/commit/084c8c998a9fc9b185079dd083b25b67f230d284) 已補 #168 以當局貨架為準、可能被委託保留；不用再驗或當 Core bug。A-06 的 715 不直接供 A 也已標註，只有要採用 A 自航才再量。
 
 - **E49 要兩個條件**：非洲第一，且 F12 滅亡或臣屬。main 已寫對；B01-02 要補的是資金與收尾，不改事件規則。
