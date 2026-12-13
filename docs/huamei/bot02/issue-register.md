@@ -2,7 +2,7 @@
 
 **固定收件位置：** `uw4-algo` → `bot02/huamei-a` → `docs/huamei/bot02/issue-register.md`。共同知識庫維護者可以從這頁抓新項目；我不直接改 `main`、Core 或其他工作分支。
 
-**這次比對：** `uw4-algo/main` `63ee2a160749517d178665d580baf3a9cc0073ec` 的 [kb](https://github.com/enjoylyingflat2/uw4-algo/blob/63ee2a160749517d178665d580baf3a9cc0073ec/kb/README.md) 與 README §4。正式華梅 Core 仍是 `e63c7e7437531c3182a439eb2e4a905b3454ca9c`、指紋 `8f495a4803c97ec0fa1136b9`。`uw4-game/core-audit` 已到 `cc27a5706853dfe73adfe7e1196551cc7c984783`，**維護線更新不等於驗收版換版**；除非共同規格正式換 pin，舊帶仍按原版。共同 A 及格線 ≤2,050；本線依另行指示只保留有機會 **<2,000** 的方案。尚無 E56。
+**建表比對：** `uw4-algo/main` `63ee2a160749517d178665d580baf3a9cc0073ec` 的 [kb](https://github.com/enjoylyingflat2/uw4-algo/blob/63ee2a160749517d178665d580baf3a9cc0073ec/kb/README.md) 與 README §4。正式華梅 Core 仍是 `e63c7e7437531c3182a439eb2e4a905b3454ca9c`、指紋 `8f495a4803c97ec0fa1136b9`。`uw4-game/core-audit` 已到 `cc27a5706853dfe73adfe7e1196551cc7c984783`，**維護線更新不等於驗收版換版**；除非共同規格正式換 pin，舊帶仍按原版。共同 A 及格線 ≤2,050；本線依另行指示只保留有機會 **<2,000** 的方案。尚無 E56。
 
 **讀法：**「已驗」可收錄，區分原碼、正式重播和公開介面實驗；「待複驗」不可當成事實；「主線已收」不必重做。每條用同一編號更新，不另開散頁追狀態；可重播路徑及詳細證據仍放 [findings](findings.md) 和測量頁。
 
@@ -17,6 +17,13 @@
 | B02-007 | **主線已收：不用重開** ／ [01 一般航行](https://github.com/enjoylyingflat2/uw4-algo/blob/63ee2a160749517d178665d580baf3a9cc0073ec/kb/01_方向與預算.md#L35-L53)、[03 事件鏈](https://github.com/enjoylyingflat2/uw4-algo/blob/63ee2a160749517d178665d580baf3a9cc0073ec/kb/03_劇情條件.md#L9-L29) | 主線已說 740 日扣休達單獨列，775 是不扣，不再提成算術錯。也已收 E261 等**至少**30日期、E124才開 E125、E298只查 ≥2,000 及 F19 是另一條 E127。 | 這些作為共用結果直接引用；不把舊更正標成新問題。 |
 | B02-008 | **已核原碼：用語可更精確** ／ [03 排名與北海](https://github.com/enjoylyingflat2/uw4-algo/blob/63ee2a160749517d178665d580baf3a9cc0073ec/kb/03_劇情條件.md#L11-L21) | 「要嚴格大於」不要誤解成要超過所有人。F3 要正分，需超過存續 F0–2，與存續 F4–23 同分可居先；E124 還另查 F4 消失或歸附。不將 E126 給 #155、開放海搜，記作真拿 #148。 [北海實測與源碼索引](measurements/e124-north-gates.md) | 主線只需一行清楚表述同分及持證；現線沒有過 E124 或取得 #148。 |
 | B02-009 | **已核原碼：用語可更精確** ／ [03 新大陸](https://github.com/enjoylyingflat2/uw4-algo/blob/63ee2a160749517d178665d580baf3a9cc0073ec/kb/03_劇情條件.md#L17-L32) | 主表兩條都對；高風險混讀處可明列 E127 只問 T65 總督府的 F19（不是 F18、也非2,000），E298 只問 T61 公會的2,000（不查 F19）。兩個都不是已持 #154。本線 #102 那局也沒有過這兩門。 [條件字與不折返理由](findings.md#把哈瓦那-e298-的-2000-門和委拉克路斯-e127-的解散門分開) | 未達門檻不折返；清港順路達到了才觸發一次。 |
+
+## 最新覆核（18:25，`main@b50228d3cdde1b56c1a0f8cff5b04d408b13e21f`）
+
+- **主線已收 B02-002**：[03 地中海 #164](https://github.com/enjoylyingflat2/uw4-algo/blob/b50228d3cdde1b56c1a0f8cff5b04d408b13e21f/kb/03_劇情條件.md#L12)已寫成依當局貨架／委託。本線沒有實驗交件是否影響持有，該問仍未驗。
+- **主線已收 B02-008 的排名用語**：[03 同分](https://github.com/enjoylyingflat2/uw4-algo/blob/b50228d3cdde1b56c1a0f8cff5b04d408b13e21f/kb/03_劇情條件.md#L21)已按 F0–2 與 F4–23 分開；E126 是否真拿證仍用實物端點，不需再提既有文字。
+- **主線已收 B02-009**：[03 新大陸](https://github.com/enjoylyingflat2/uw4-algo/blob/b50228d3cdde1b56c1a0f8cff5b04d408b13e21f/kb/03_劇情條件.md#L17)明列 E127 與 E298 互不代替。本線兩門仍沒過。
+- 新共同規則已允許玩家按得出的帆角死區與空主帆艙鎖帆；不是授權不可重現的同刻連按或跳 UI。共用航速實驗指出單步最大向前速度不一定最快，35,028 像素長程加死區反慢5.8%～12%。只把它當全段對照候選，不重跑短段刷好看。正式 Core pin 無變。
 
 ## 同步方式
 
