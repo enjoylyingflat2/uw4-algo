@@ -1,0 +1,8 @@
+tape=malacca.tape.jsonl
+total=18641
+matched=18641
+end_ok=True
+end_rule=ab324c7cfa4302cf
+end_flow=e1|pAction/TownSceneView|tTownSceneView/TownSceneView|dq0|aw0|ev7|bp1
+first_diff=none
+seconds=158.6
