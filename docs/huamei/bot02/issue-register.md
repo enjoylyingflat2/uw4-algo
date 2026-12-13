@@ -270,3 +270,7 @@ B02-017 原碼：釘版 `src/Uw4.Core/Rules/DeckRules.cs:539–566、581–606`�
 ### B02-041｜地中海鍋冠能海搜，不能領同物尋寶委託（釘版源碼）
 
 `saves/newgame_3.json` 中 #102 與 #106 均 Region1、Flags=8。E80 i11／E210 i18 的「已聞」效果只依 [EventWorldEffects.cs:125–129](https://github.com/enjoylyingflat2/uw4-game/blob/e63c7e7437531c3182a439eb2e4a905b3454ca9c/src/Uw4.Core/Events/EventWorldEffects.cs#L125-L129) OR 1，旗成9，沒有清 bit8。[GuildRequestRules.Generate.cs:123–132](https://github.com/enjoylyingflat2/uw4-game/blob/e63c7e7437531c3182a439eb2e4a905b3454ca9c/src/Uw4.Core/Rules/GuildRequestRules.Generate.cs#L123-L132) 類9要求 `(flags & 10)==0`，所以兩件不能用 365,000／287,000 的想定交差。普通正常海搜另依 [SeaSearchRules.cs:156–163、518–526](https://github.com/enjoylyingflat2/uw4-game/blob/e63c7e7437531c3182a439eb2e4a905b3454ca9c/src/Uw4.Core/Rules/SeaSearchRules.cs#L518-L526)，有情報、未取得並在搜索半徑時不查 bit8；兩件取得各 +150／+117 地中海勢力，無主計直接賣240,000／188,000。這是靜態、不是本帶已搜到或售到；路線不等尋寶委託。
+
+- **B02-040 對話定位：** `data/event_all_texts_3.json:1133` 的 `e62_65`。三船 n10274→10275、直線輕船 n9963→9964、馬德拉 n10028→10029；前一句入隊才是#367，領船句本身無 MsgId。
+
+- **B02-042｜馬德拉搶月結仍趕上六月里斯本**：同 t8134 分岔，馬德拉路線較直線的休達合同里程碑晚171刻，區分+116、持股+2%、金少18,386；正式重播 10,380 與 10,445筆。未過 E93。[同局可重建證據](../../../worklog/bot02/503003-africa-west/README.md)。
