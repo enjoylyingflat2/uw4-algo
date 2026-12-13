@@ -4,4 +4,4 @@
 
 兩艘 28 型的船首格不能裝；第三艘 27 型小型中國帆船可從普通改造選單選 #114，確認後 0 日、0 金。#44,337 終點 t46165、77,594 金、96 人、52 日糧、疲勞 42，第三船旗標 0、FigureheadOf=114。這證明可裝僚艦，並未測到真港到港加速。這趟專為像跑 74 日超過預估毛收益，不列競速預設；要重疊本來就要回程的航段才可能划算。
 
-先由 [D887 巴斯拉帶](https://github.com/enjoylyingflat2/uw4-algo/tree/8345395020beaf44d1b21b74390cad2aaaa75785/worklog/bot01/503004-first-proof-basra) 還原上游，再用 `sh restore.sh /絕對路徑/basra.jsonl > run.tape.jsonl`，會核上游 SHA；還原完整帶與原卷逐位元組相同。產帶工具分 obtain / install，前者第三參數是 D887 巴斯拉完整帶，後者第三參數是前者產的持有帶；前兩參數均為遊戲根、輸出錄帶。獨立重播見 headless_replay.txt。
+先由 [D887 巴斯拉帶](https://github.com/enjoylyingflat2/uw4-algo/tree/8345395020beaf44d1b21b74390cad2aaaa75785/worklog/bot01/503004-first-proof-basra) 還原上游，再用 `sh restore.sh /絕對路徑/basra.jsonl > run.tape.jsonl`，會核上游 SHA；還原完整帶與原卷逐位元組相同。官方獨立重播 44,337／44,337，見 headless_replay.txt。tools 內的 obtain 是取得後查看船型的原始診斷程式，不是整卷產帶入口；正式證據以 restore.sh 還原的完整帶為準。若單獨重做裝備步驟，install 專案用遊戲根、輸出、完整帶為參數，會取前 44,328 筆。
