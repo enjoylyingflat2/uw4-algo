@@ -1122,9 +1122,21 @@ public sealed partial class SeaNavigator
 
     private const int AfricaRegion = 2, KalibibVillage = 9;
 
+    /// <summary>Odometer (duet probe): pixels sailed and ticks spent at sea, summed over consecutive sea steps.</summary>
+    public double OdoPx { get; private set; }
+    public long SeaTicks { get; private set; }
+    private int _odoX = -1, _odoY;
+    private uint _odoTick;
+
     private void TrackSpeed(int x, int y)
     {
         uint tick = W.WorldTick;
+        if (_odoX >= 0 && tick >= _odoTick && tick - _odoTick <= 48)
+        {
+            double dd = PassMap.PixelDistance(_odoX, _odoY, x, y);
+            if (dd < 200) { OdoPx += dd; SeaTicks += tick - _odoTick; }
+        }
+        _odoX = x; _odoY = y; _odoTick = tick;
         if (_speedX < 0 || tick < _speedTick)
         {
             _speedX = x;
