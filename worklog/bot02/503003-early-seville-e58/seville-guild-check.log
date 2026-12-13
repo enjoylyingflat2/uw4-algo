@@ -1,0 +1,16 @@
+17676 EnterFacility { FacilityId = 5 } t16501 162810 GuildMenu  
+17677  t16501 162810 GuildMenu  
+OPTIONS MenuChoice { Index = 0, Text = 購買寶物, Enabled = True };MenuChoice { Index = 1, Text = 賣出寶物, Enabled = True };MenuChoice { Index = 3, Text = 接受委託, Enabled = True };MenuChoice { Index = 5, Text = 離開同業公會, Enabled = True }
+17678 SelectGuildMenu { Index = 3 } t16501 162810 GuildRequestMenu  
+OPTIONS MenuChoice { Index = 0, Text = 購買寶物　１８０００, Enabled = True };MenuChoice { Index = 1, Text = 傳遞文書　５０００, Enabled = True };MenuChoice { Index = 2, Text = 購買交易品　１８５５２, Enabled = True };MenuChoice { Index = 3, Text = 取消, Enabled = True }
+17679 ChooseMenuItem { Index = 0 } t16501 162810 RequestInfoView  
+REQUEST 購買寶物 塞爾維亞 １８０００ 購買在東亞銷售的去王陵的地圖。
+17680 ChooseMenuItem { Index = 1 } t16501 162810 GuildRequestMenu  
+17681 ChooseMenuItem { Index = 1 } t16501 162810 RequestInfoView  
+REQUEST 傳遞文書 塞爾維亞 ５０００ 送到雅典的同業公會。
+17682 ChooseMenuItem { Index = 1 } t16501 162810 GuildRequestMenu  
+17683 ChooseMenuItem { Index = 2 } t16501 162810 RequestInfoView  
+REQUEST 購買交易品 塞爾維亞 １８５５２ 購買４個倉庫的鐵礦石。
+17684 ChooseMenuItem { Index = 1 } t16501 162810 GuildRequestMenu  
+17685 ChooseMenuItem { Index = 3 } t16501 162810 GuildMenu  
+17686 SelectGuildMenu { Index = 5 } t16501 162810 TownSceneView  
