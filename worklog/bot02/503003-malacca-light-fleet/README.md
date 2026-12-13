@@ -57,3 +57,14 @@ Astra 的下一個速度門：從該端點實到卡利亥特做 E100、E134、#1
 兩線終金均92,805、都實觸E47，三港F12股份同為24／21／47。帶像終水／糧7型134／135、小船36／36；未裝127／126、34／34。同條件三段淨少70刻＝1日22刻，**實測航時少9.17%**。不能外推整局；早先卡利亥特→巴斯拉→卡利亥特還包含阿爾、#167，整段耗1,345刻不能全列裝像成本，也沒驗真正回本。
 
 - [no-eagle-control.jsonl.gz](no-eagle-control.jsonl.gz) 是另一完整標題帶，不接在主帶上；120,368 bytes／gzip SHA-256 `33c0db0ab7fd91079c2cd009bd2630eabc17266020a6028e38a08bfca2dfcc4b`；解壓2,222,316 bytes／SHA-256 `8698e455366bebe5990b18370e1a3ae9c56202c8e44dca0a3301efa808d6bb7b`。釘版官方 **6,403／6,403**、end_ok（137.3秒），rules `bc20502765bcc552`、flow `e1|pAction/TownSceneView|tTownSceneView/TownSceneView|dq0|aw0|ev12|bp1`。
+
+## 莫三比克往索法拉：兩個裸船方案都停在 F12 攔截
+
+兩次各由正式 t5414 莫三比克到港端點另續，不拼、沒到索法拉。第一回正常出港後26刻 t5440 被 F12 #27 攔截，未打第二場；朝外海撤離240遊戲刻到 t5680（D118+16）仍同一海戰，沒有允許勸降。兩船45／10員、耐55／30全保，水糧107／109、31／31；未退出，不當撤退成功。
+
+第二回從同前綴改先用普通合約買20%，實付18,060，t5462（D113+38）金74,745，非洲勢力46；不是第一回的延長。#27 已近港約44px，正常碼頭出港**同刻**直接出戰鬥對話，尚不能送一刻外海舵，立即封存。證明等待/辦事過一日這次沒避開敵人；不外推每個日期、也不再重試同一路。Astra 改由另個[武裝副本](../503003-calicut-armed-f12/README.md)往索法拉，避莫三比克／T74。
+
+| 獨立負例 | 同一航帶附接 | 全帶及 CLI |
+|---|---|---|
+| [sitala-retreat-cutoff.jsonl.gz](sitala-retreat-cutoff.jsonl.gz) | `mozambique` 重建前6,343行後接解壓 | SHA-256 `bad1d61bdc57bd890892c771b11379a841ec86af83eb48ec0f9f212acb164c3f`；**6,633／6,633**，rules `9e59524f5b5257bb`， [觀察](sitala-retreat.log)｜[CLI](sitala-retreat.replay.txt) |
+| [sitala-charter-contact.jsonl.gz](sitala-charter-contact.jsonl.gz) | 同上，另立 | SHA-256 `ffc9cc58a10c5d68b55d8960f616d518eeaa762a2b275e90f3a6f255d3b5aebc`；**6,355／6,355**，rules `62c2fce2372cc28b`， [觀察](sitala-charter.log)｜[CLI](sitala-charter.replay.txt) |

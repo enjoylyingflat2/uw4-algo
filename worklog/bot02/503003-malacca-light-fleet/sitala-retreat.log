@@ -1,0 +1,36 @@
+P25 3
+FLEET t5414 id16 mode1 pos23856,12858 cmd47 ships 136,134,104,208,208 CurrentTownId=34 ActionTargetTownId=35
+FLEET t5414 id27 mode1 pos24573,11879 cmd59 ships 105,168,165,208,208 CurrentTownId=34 ActionTargetTownId=36
+SLOTS 5414 70,70,70,70
+6343 EnterFacility { FacilityId = 3 } t5414 92805 YesNoDialog 54 用３１８枚金幣來補充嗎？
+6344  t5414 92805 YesNoDialog 962 改變供水和供食物的比例嗎？
+PUBLIC t5414 #92 大約能夠航行３０天。
+PUBLIC t5414 #93 ４月　２３日
+FLEET t5414 id16 mode1 pos23856,12858 cmd47 ships 136,134,104,208,208 CurrentTownId=34 ActionTargetTownId=35
+FLEET t5414 id27 mode1 pos24573,11879 cmd59 ships 105,168,165,208,208 CurrentTownId=34 ActionTargetTownId=36
+SLOTS 5414 3,70,70,70
+SEE t5414 24550,11614 dist1270.1023580798517
+NAV 5414 24550,11614 aim=(23896, 12744) fatigue=16 food=30
+NAV 5438 24665,11682 aim=(23944, 12712) fatigue=16 food=29
+PUBLIC t5440 #689 在西南有埃斯皮諾沙商會的艦隊！進入戰鬥狀態！
+STOP battle 
+EVENT 35,36,132,115,100,134,40,204,129,295,101,47 held167=True bowl142=False t5440 92805
+ship 7 water=129 food=130 crew=45 hp=55 figure= special=13
+ship 27 water=35 food=35 crew=10 hp=30 figure=114 special=0
+PUBLIC t5440 #689 在西南有埃斯皮諾沙商會的艦隊！進入戰鬥狀態！
+INITIAL 0 24663.265625,11695.90625 147 中型北海三桅方帆船
+INITIAL 0 24661.8125,11659.8359375 111 小型中國帆船
+INITIAL 2 24572.078125,11778.796875 7 中型西班牙方形帆船
+INITIAL 2 24574,11800 251 三桅方形帆武裝帆船
+INITIAL 2 24577,11816 252 小型三角帆武裝帆船
+PUBLIC t5604 #1935 再繼續打也不可能取勝。提督，我們投降吧。
+ship 7 water=107 food=109 crew=45 hp=55
+ship 27 water=31 food=31 crew=10 hp=30
+P25 3
+FLEET t5680 id16 mode1 pos23248,13620 cmd47 ships 136,134,104,208,208 CurrentTownId=34 ActionTargetTownId=35
+FLEET t5680 id27 mode1 pos24571,11776 cmd59 ships 105,168,165,208,208 CurrentTownId=34 ActionTargetTownId=36
+SLOTS 5680 3,27,70,70
+STOP stop on non ocean or deadline 
+EVENT 35,36,132,115,100,134,40,204,129,295,101,47 held167=True bowl142=False t5680 92805
+ship 7 water=107 food=109 crew=45 hp=55 figure= special=13
+ship 27 water=31 food=31 crew=10 hp=30 figure=114 special=0
