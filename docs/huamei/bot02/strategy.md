@@ -1,6 +1,6 @@
 # Bot02｜李華梅 A 策略決策
 
-續做請先讀 [Astra 最新交接](huamei-a/brain_handoff.md)。以下是決策歷史。
+續做請先讀 [Astra 最新交接](brain_handoff.md)。以下是決策歷史。
 
 ## 01：先清第一家，才保留整局方向（12/14 01:52 起）
 
