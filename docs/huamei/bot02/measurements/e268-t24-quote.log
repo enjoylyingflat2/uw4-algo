@@ -1,0 +1,358 @@
+30679 CancelItemSelect { } t29070 607108 GuildMenu  
+30680 SelectGuildMenu { Index = 5 } t29070 607108 TownSceneView  
+30681 EnterFacility { FacilityId = 3 } t29070 607108 YesNoDialog 54 用１３２枚金幣來補充嗎？
+30682  t29070 607108 YesNoDialog 962 改變供水和供食物的比例嗎？
+30683  t29070 607108 PierMenu  
+30684 SelectPierMenu { Index = 0 } t29070 607108 DepartMenu  
+30685  t29070 607108 DepartMenu  
+30686  t29070 607108 DepartMenu  
+30687 SelectDepartMenu { Index = 0 } t29070 607108 OceanSceneView  
+30688  t29070 607108 OceanSceneView  
+NAV 29070 23461,6468 aim=(23976, 6120) fatigue=28 food=101
+30689 SteerWheel { Dx = 18, Dy = -12 } t29070 607108 OceanSceneView  
+30690 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29071 607108 OceanSceneView  
+30691 HoldControls { SteerTarget = , SailDelta = 4 } t29071 607108 OceanSceneView  
+30692 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29072 607108 OceanSceneView  
+30693 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29073 607108 OceanSceneView  
+30694 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29074 607108 OceanSceneView  
+30695 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29075 607108 OceanSceneView  
+30696 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29076 607108 OceanSceneView  
+30697 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29077 607108 OceanSceneView  
+30698 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29078 607108 OceanSceneView  
+30699 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29079 607108 OceanSceneView  
+30700 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29080 607108 OceanSceneView  
+30701 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29081 607108 OceanSceneView  
+30702 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29082 607108 OceanSceneView  
+30703 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29083 607108 OceanSceneView  
+30704 HoldControls { SteerTarget = , SailDelta = 0 } t29083 607108 OceanSceneView  
+30705 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29084 607108 OceanSceneView  
+30706 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29085 607108 OceanSceneView  
+30707 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29086 607108 OceanSceneView  
+30708 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29087 607108 OceanSceneView  
+30709 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29088 607108 OceanSceneView  
+30710 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29089 607108 OceanSceneView  
+30711 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29090 607108 OceanSceneView  
+30712 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29091 607108 OceanSceneView  
+30713 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29092 607108 OceanSceneView  
+30714 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29093 607108 OceanSceneView  
+30715 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29094 607108 OceanSceneView  
+NAV 29094 23493,6443 aim=(23976, 6120) fatigue=28 food=100
+30716 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29095 607108 OceanSceneView  
+30717 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29096 607108 OceanSceneView  
+30718 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29097 607108 OceanSceneView  
+30719 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29098 607108 OceanSceneView  
+30720 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29099 607108 OceanSceneView  
+30721 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29100 607108 OceanSceneView  
+30722 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29101 607108 OceanSceneView  
+30723 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29102 607108 OceanSceneView  
+30724 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29103 607108 OceanSceneView  
+30725 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29104 607108 OceanSceneView  
+30726 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29105 607108 OceanSceneView  
+30727 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29106 607108 OceanSceneView  
+30728 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29107 607108 OceanSceneView  
+30729 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29108 607108 OceanSceneView  
+30730 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29109 607108 OceanSceneView  
+30731 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29110 607108 OceanSceneView  
+30732 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29111 607108 OceanSceneView  
+30733 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29112 607108 OceanSceneView  
+30734 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29113 607108 OceanSceneView  
+30735 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29114 607108 OceanSceneView  
+30736 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29115 607108 OceanSceneView  
+30737 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29116 607108 OceanSceneView  
+30738 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29117 607108 OceanSceneView  
+30739 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29118 607108 OceanSceneView  
+NAV 29118 23539,6410 aim=(23976, 6120) fatigue=28 food=100
+30740 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29119 607108 OceanSceneView  
+30741 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29120 607108 OceanSceneView  
+30742 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29121 607108 OceanSceneView  
+30743 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29122 607108 OceanSceneView  
+30744 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29123 607108 OceanSceneView  
+30745 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29124 607108 OceanSceneView  
+30746 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29125 607108 OceanSceneView  
+30747 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29126 607108 OceanSceneView  
+30748 HoldControls { SteerTarget = , SailDelta = 4 } t29126 607108 OceanSceneView  
+30749 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29127 607108 OceanSceneView  
+30750 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29128 607108 OceanSceneView  
+30751 HoldControls { SteerTarget = , SailDelta = 0 } t29128 607108 OceanSceneView  
+30752 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29129 607108 OceanSceneView  
+30753 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29130 607108 OceanSceneView  
+30754 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29131 607108 OceanSceneView  
+30755 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29132 607108 OceanSceneView  
+30756 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29133 607108 OceanSceneView  
+30757 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29134 607108 OceanSceneView  
+30758 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29135 607108 OceanSceneView  
+30759 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29136 607108 OceanSceneView  
+30760 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29137 607108 OceanSceneView  
+30761 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29138 607108 OceanSceneView  
+30762 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29139 607108 OceanSceneView  
+30763 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29140 607108 OceanSceneView  
+30764 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29141 607108 OceanSceneView  
+30765 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29142 607108 OceanSceneView  
+NAV 29142 23582,6381 aim=(23976, 6120) fatigue=28 food=100
+30766 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29143 607108 OceanSceneView  
+30767 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29144 607108 OceanSceneView  
+30768 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29145 607108 OceanSceneView  
+30769 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29146 607108 OceanSceneView  
+30770 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29147 607108 OceanSceneView  
+30771 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29148 607108 OceanSceneView  
+30772 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29149 607108 OceanSceneView  
+30773 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29150 607108 OceanSceneView  
+30774 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29151 607108 OceanSceneView  
+30775 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29152 607108 OceanSceneView  
+30776 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29153 607108 OceanSceneView  
+30777 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29154 607108 OceanSceneView  
+30778 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29155 607108 OceanSceneView  
+30779 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29156 607108 OceanSceneView  
+30780 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29157 607108 OceanSceneView  
+30781 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29158 607108 OceanSceneView  
+30782 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29159 607108 OceanSceneView  
+30783 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29160 607108 OceanSceneView  
+30784 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29161 607108 OceanSceneView  
+30785 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29162 607108 OceanSceneView  
+30786 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29163 607108 OceanSceneView  
+30787 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29164 607108 OceanSceneView  
+30788 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29165 607108 OceanSceneView  
+30789 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29166 607108 OceanSceneView  
+NAV 29166 23622,6353 aim=(23976, 6120) fatigue=28 food=100
+30790 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29167 607108 OceanSceneView  
+30791 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29168 607108 OceanSceneView  
+30792 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29169 607108 OceanSceneView  
+30793 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29170 607108 OceanSceneView  
+30794 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29171 607108 OceanSceneView  
+30795 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29172 607108 OceanSceneView  
+30796 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29173 607108 OceanSceneView  
+30797 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29174 607108 OceanSceneView  
+30798 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29175 607108 OceanSceneView  
+30799 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29176 607108 OceanSceneView  
+30800 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29177 607108 OceanSceneView  
+30801 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29178 607108 OceanSceneView  
+30802 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29179 607108 OceanSceneView  
+30803 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29180 607108 OceanSceneView  
+30804 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29181 607108 OceanSceneView  
+30805 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29182 607108 OceanSceneView  
+30806 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29183 607108 OceanSceneView  
+30807 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29184 607108 OceanSceneView  
+30808 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29185 607108 OceanSceneView  
+30809 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29186 607108 OceanSceneView  
+30810 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29187 607108 OceanSceneView  
+30811 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29188 607108 OceanSceneView  
+30812 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29189 607108 OceanSceneView  
+30813 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29190 607108 OceanSceneView  
+NAV 29190 23662,6325 aim=(23976, 6120) fatigue=28 food=98
+30814 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29191 607108 OceanSceneView  
+30815 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29192 607108 OceanSceneView  
+30816 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29193 607108 OceanSceneView  
+30817 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29194 607108 OceanSceneView  
+30818 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29195 607108 OceanSceneView  
+30819 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29196 607108 OceanSceneView  
+30820 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29197 607108 OceanSceneView  
+30821 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29198 607108 OceanSceneView  
+30822 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29199 607108 OceanSceneView  
+30823 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29200 607108 OceanSceneView  
+30824 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29201 607108 OceanSceneView  
+30825 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29202 607108 OceanSceneView  
+30826 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29203 607108 OceanSceneView  
+30827 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29204 607108 OceanSceneView  
+30828 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29205 607108 OceanSceneView  
+30829 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29206 607108 OceanSceneView  
+30830 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29207 607108 OceanSceneView  
+30831 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29208 607108 OceanSceneView  
+30832 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29209 607108 OceanSceneView  
+30833 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29210 607108 OceanSceneView  
+30834 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29211 607108 OceanSceneView  
+30835 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29212 607108 OceanSceneView  
+30836 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29213 607108 OceanSceneView  
+30837 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29214 607108 OceanSceneView  
+NAV 29214 23702,6297 aim=(23976, 6120) fatigue=28 food=98
+30838 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29215 607108 OceanSceneView  
+30839 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29216 607108 OceanSceneView  
+30840 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29217 607108 OceanSceneView  
+30841 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29218 607108 OceanSceneView  
+30842 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29219 607108 OceanSceneView  
+30843 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29220 607108 OceanSceneView  
+30844 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29221 607108 OceanSceneView  
+30845 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29222 607108 OceanSceneView  
+30846 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29223 607108 OceanSceneView  
+30847 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29224 607108 OceanSceneView  
+30848 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29225 607108 OceanSceneView  
+30849 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29226 607108 OceanSceneView  
+30850 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29227 607108 OceanSceneView  
+30851 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29228 607108 OceanSceneView  
+30852 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29229 607108 OceanSceneView  
+30853 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29230 607108 OceanSceneView  
+30854 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29231 607108 OceanSceneView  
+30855 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29232 607108 OceanSceneView  
+30856 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29233 607108 OceanSceneView  
+30857 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29234 607108 OceanSceneView  
+30858 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29235 607108 OceanSceneView  
+30859 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29236 607108 OceanSceneView  
+30860 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29237 607108 OceanSceneView  
+30861 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29238 607108 OceanSceneView  
+NAV 29238 23741,6269 aim=(23976, 6120) fatigue=28 food=97
+30862 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29239 607108 OceanSceneView  
+30863 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29240 607108 OceanSceneView  
+30864 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29241 607108 OceanSceneView  
+30865 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29242 607108 OceanSceneView  
+30866 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29243 607108 OceanSceneView  
+30867 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29244 607108 OceanSceneView  
+30868 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29245 607108 OceanSceneView  
+30869 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29246 607108 OceanSceneView  
+30870 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29247 607108 OceanSceneView  
+30871 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29248 607108 OceanSceneView  
+30872 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29249 607108 OceanSceneView  
+30873 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29250 607108 OceanSceneView  
+30874 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29251 607108 OceanSceneView  
+30875 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29252 607108 OceanSceneView  
+30876 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29253 607108 OceanSceneView  
+30877 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29254 607108 OceanSceneView  
+30878 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29255 607108 OceanSceneView  
+30879 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29256 607108 OceanSceneView  
+30880 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29257 607108 OceanSceneView  
+30881 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29258 607108 OceanSceneView  
+30882 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29259 607108 OceanSceneView  
+30883 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29260 607108 OceanSceneView  
+30884 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29261 607108 OceanSceneView  
+30885 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29262 607108 OceanSceneView  
+NAV 29262 23781,6241 aim=(23976, 6120) fatigue=28 food=97
+30886 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29263 607108 OceanSceneView  
+30887 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29264 607108 OceanSceneView  
+30888 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29265 607108 OceanSceneView  
+30889 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29266 607108 OceanSceneView  
+30890 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29267 607108 OceanSceneView  
+30891 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29268 607108 OceanSceneView  
+30892 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29269 607108 OceanSceneView  
+30893 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29270 607108 OceanSceneView  
+30894 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29271 607108 OceanSceneView  
+30895 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29272 607108 OceanSceneView  
+30896 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29273 607108 OceanSceneView  
+30897 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29274 607108 OceanSceneView  
+30898 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29275 607108 OceanSceneView  
+30899 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29276 607108 OceanSceneView  
+30900 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29277 607108 OceanSceneView  
+30901 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29278 607108 OceanSceneView  
+30902 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29279 607108 OceanSceneView  
+30903 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29280 607108 OceanSceneView  
+30904 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29281 607108 OceanSceneView  
+30905 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29282 607108 OceanSceneView  
+30906 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29283 607108 OceanSceneView  
+30907 SteerWheel { Dx = 18, Dy = -10 } t29283 607108 OceanSceneView  
+30908 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29284 607108 OceanSceneView  
+30909 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29285 607108 OceanSceneView  
+30910 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29286 607108 OceanSceneView  
+NAV 29286 23822,6213 aim=(23976, 6120) fatigue=28 food=96
+30911 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29287 607108 OceanSceneView  
+30912 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29288 607108 OceanSceneView  
+30913 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29289 607108 OceanSceneView  
+30914 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29290 607108 OceanSceneView  
+30915 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29291 607108 OceanSceneView  
+30916 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29292 607108 OceanSceneView  
+30917 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29293 607108 OceanSceneView  
+30918 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29294 607108 OceanSceneView  
+30919 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29295 607108 OceanSceneView  
+30920 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29296 607108 OceanSceneView  
+30921 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29297 607108 OceanSceneView  
+30922 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29298 607108 OceanSceneView  
+30923 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29299 607108 OceanSceneView  
+30924 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29300 607108 OceanSceneView  
+30925 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29301 607108 OceanSceneView  
+30926 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29302 607108 OceanSceneView  
+30927 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29303 607108 OceanSceneView  
+30928 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29304 607108 OceanSceneView  
+30929 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29305 607108 OceanSceneView  
+30930 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29306 607108 OceanSceneView  
+30931 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29307 607108 OceanSceneView  
+30932 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29308 607108 OceanSceneView  
+30933 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29309 607108 OceanSceneView  
+30934 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29310 607108 OceanSceneView  
+NAV 29310 23865,6187 aim=(23976, 6120) fatigue=28 food=96
+30935 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29311 607108 OceanSceneView  
+30936 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29312 607108 OceanSceneView  
+30937 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29313 607108 OceanSceneView  
+30938 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29314 607108 OceanSceneView  
+30939 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29315 607108 OceanSceneView  
+30940 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29316 607108 OceanSceneView  
+30941 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29317 607108 OceanSceneView  
+30942 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29318 607108 OceanSceneView  
+30943 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29319 607108 OceanSceneView  
+30944 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29320 607108 OceanSceneView  
+30945 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29321 607108 OceanSceneView  
+30946 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29322 607108 OceanSceneView  
+30947 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29323 607108 OceanSceneView  
+30948 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29324 607108 OceanSceneView  
+30949 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29325 607108 OceanSceneView  
+30950 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29326 607108 OceanSceneView  
+30951 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29327 607108 OceanSceneView  
+30952 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29328 607108 OceanSceneView  
+30953 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29329 607108 OceanSceneView  
+30954 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29330 607108 OceanSceneView  
+30955 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29331 607108 OceanSceneView  
+30956 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29332 607108 OceanSceneView  
+30957 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29333 607108 OceanSceneView  
+30958 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29334 607108 OceanSceneView  
+NAV 29334 23908,6161 aim=(23976, 6120) fatigue=30 food=95
+30959 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29335 607108 OceanSceneView  
+30960 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29336 607108 OceanSceneView  
+30961 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29337 607108 OceanSceneView  
+30962 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29338 607108 OceanSceneView  
+30963 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29339 607108 OceanSceneView  
+30964 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29340 607108 OceanSceneView  
+30965 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29341 607108 OceanSceneView  
+30966 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29342 607108 OceanSceneView  
+30967 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29343 607108 OceanSceneView  
+30968 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29344 607108 OceanSceneView  
+30969 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29345 607108 OceanSceneView  
+30970 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29346 607108 OceanSceneView  
+30971 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29347 607108 OceanSceneView  
+30972 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29348 607108 OceanSceneView  
+30973 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29349 607108 OceanSceneView  
+30974 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29350 607108 OceanSceneView  
+30975 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29351 607108 OceanSceneView  
+30976 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29352 607108 OceanSceneView  
+30977 AdvanceDialog { } t29352 607108 OceanSceneView  
+30978 AdvanceDialog { } t29352 607108 OceanSceneView  
+30979 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29353 607108 OceanSceneView  
+30980 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29354 607108 OceanSceneView  
+30981 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29355 607108 OceanSceneView  
+30982 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29356 607108 OceanSceneView  
+30983 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29357 607108 OceanSceneView  
+30984 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29358 607108 OceanSceneView  
+NAV 29358 23952,6135 aim=(23976, 6120) fatigue=30 food=95
+30985 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29359 607108 OceanSceneView  
+30986 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29360 607108 OceanSceneView  
+30987 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29361 607108 OceanSceneView  
+30988 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29362 607108 OceanSceneView  
+30989 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29363 607108 OceanSceneView  
+30990 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29364 607108 OceanSceneView  
+30991 SteerWheel { Dx = 18, Dy = -12 } t29364 607108 OceanSceneView  
+30992 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29365 607108 OceanSceneView  
+30993 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29366 607108 OceanSceneView  
+30994 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29367 607108 OceanSceneView  
+30995 SailStep { Ticks = 1, Heading = , BattleFrames = , FramePhase =  } t29368 607108 YesNoDialog 72 停靠在貝魯特嗎？
+30996  t29368 607108 TownSceneView  
+LAND 24 貝魯特 t29368   ９月  ４日 607108 C2174/M2100 F9:44:False:0
+30997 EnterFacility { FacilityId = 7 } t29368 607108 PalaceMenu  
+MenuChoice { Index = 0, Text = 合約, Enabled = True }/MenuChoice { Index = 1, Text = 軍事投資, Enabled = True }/MenuChoice { Index = 7, Text = 離開總督府, Enabled = True }
+30998 ChooseMenuItem { Index = 0 } t29368 607108 InvestmentPadView  
+30999  t29368 607108 InvestmentPadView  
+31000  t29368 607108 InvestmentPadView  
+PRICE 1068 step=1068 max=21360
+31001 CommercialInvest { Amount = 0 } t29368 607108 PalaceMenu  
+31002  t29368 607108 PalaceMenu  
+31003 ChooseMenuItem { Index = 7 } t29368 607108 TownSceneView  
+LAND 24 貝魯特 t29368   ９月  ４日 607108 C2174/M2100 F9:44:False:0
+嗯，那個就２４００００枚金幣好了，怎麼樣？
+謝謝！
+要賣我哪個？
+用１３２枚金幣來補充嗎？
+改變供水和供食物的比例嗎？
+有的船水手不足。還是出海前重新編組的好。
+大約能夠航行１０１天。
+８月　２９日
+天氣‧晴
+離開亞力山卓。
+提督，看見城市了！
+發現了貝魯特。
+停靠在貝魯特嗎？
+你說想在這個城市做生意？嗯，好吧，這個城市的最低合約費是１０６８枚金幣。
+要根據你支付的合約金來承認佔有率，你要支付多少錢？
+不乾不脆的傢伙。
