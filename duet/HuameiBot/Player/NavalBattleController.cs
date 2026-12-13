@@ -39,7 +39,9 @@ public sealed class NavalBattleController
     public int MinRapidKiteShips { get; set; } = 3;
 
     /// <summary>Wipe mode (speedrun Gate 4): sinking the enemy flagship ends the battle at once (NavalBattleRules.Retreat.cs:93),
-    /// so a fleet is only wiped if its escorts go down first. When on, the rapid-gun kite orbits the nearest escort and leaves the flagship for last.</summary>
+    /// so a fleet is only wiped if its escorts go down first. When on, the rapid-gun kite orbits the nearest escort and leaves the flagship for last.
+    /// CHASE (other guns): no boarding the flagship while escorts are afloat, hold the windward station (WindwardHeading) and run
+    /// a panicked flagship down (PursuitHeading) instead of letting it flee past the 192px boundary.</summary>
     public bool WipeFleetMode { get; set; }
 
     /// <summary>Capture flagship mode (speedrun Gate 4): after all escorts are sunk (WipeFleetMode), if our flagship has strong crew/hull,
@@ -131,6 +133,9 @@ public sealed class NavalBattleController
         _captureLogged = false;
         _evadeUntil = 0;
         _targetTrack.Clear();
+        _chaseTrack.Clear();
+        _chaseSide = 1;
+        _chaseLast = -1;
         _station = null;
     }
 
@@ -334,6 +339,20 @@ public sealed class NavalBattleController
                     : kiteSnipe
                         ? wipeEscort ?? trueEnemyFlag!
                         : enemies.OrderBy(e => PassMap.PixelDistance(mx, my2, (int)e.FineX, (int)e.FineY)).First();
+            // CHASE (WipeFleetMode, non-#5 guns): the escorts must go down before the flagship (a sunk or captured enemy flagship
+            // ends the battle at once and the rest of the fleet survives), and a flagship that panics (hull < 1/4) runs from us
+            // and ends the battle as "enemy fled" once it is 192px off our flagship on one axis (Retreat.cs) -> chase it down.
+            bool wipeChase = WipeFleetMode && !kiteSnipe && !ghost && !V2 && trueEnemyFlag != null && enemyFlagAlive;
+            bool chasing = false;
+            if (wipeChase)
+            {
+                bool escortsLeft = enemies.Any(e => e.MobileSlot % 5 != 0 && e.Side == trueEnemyFlag!.Side);
+                // boarding the enemy flagship captures it = battle over with the escorts still afloat: only once it is alone
+                if (escortsLeft) board = false;
+                target = trueEnemyFlag!;
+                chasing = (target.BattleFlags & 1) != 0;
+                if (chasing) _bs.P40.Add("battle.wipechase");
+            }
             int toward = sail.DirectionTo(mx, my2, (int)target.FineX, (int)target.FineY);
             bool escortFar = false;
             // Phase 4.0 僚艦階段：敵方各艦隊旗艦都不在了（Core 的邊界脫離只看旗艦，這時只能把敵船打光才會結束）——
@@ -354,6 +373,17 @@ public sealed class NavalBattleController
             if (escortFar)
             {
                 heading = toward;
+            }
+            else if (chasing)
+            {
+                heading = PursuitHeading(sail, mx, my2, target);
+                if (_engageStill >= 6 && UnstickBattleHeading(sail, mx, my2, _engageStill) is int unc) heading = unc;
+            }
+            else if (wipeChase && !board)
+            {
+                heading = WindwardHeading(sail, me, trueEnemyFlag!);
+                if (_engageStill >= 6 && UnstickBattleHeading(sail, mx, my2, _engageStill) is int unw) heading = unw;
+                GunOrbitSteps++;
             }
             else if (StationFight && !PureRapidKite && kiteSnipe && wipeEscort == null && !captureCharge
                      && StationHeading(sail, w, me, mine, trueEnemyFlag!, enemies, out PlayerAction? anchorAct) is int sth)
@@ -534,6 +564,90 @@ public sealed class NavalBattleController
     }
 
     private int _evadeHeading, _evadeUntil;
+
+    /// <summary>CHASE: crab (keep broadside) after a panicked target while it is within our range minus this (px).</summary>
+    public int ChaseArcMargin { get; set; } = 4;
+
+    private readonly Queue<(int X, int Y)> _chaseTrack = new();
+
+    /// <summary>CHASE: steer for where the target will be (its velocity over the last 10 steps x our time to reach it), picking the
+    /// heading with the best closing speed (estimated speed x cos), 40px clear ahead. The old board/orbit steering (FleeHeading's
+    /// +-96 window plus a stuck bias that never resets) sailed away from a fleeing flagship (s9 vs fleet 16: heading 10-60 while
+    /// it fled at 220-250).</summary>
+    private int PursuitHeading(SailingRules sail, int x, int y, BattleShipView t)
+    {
+        int tx = (int)t.FineX, ty = (int)t.FineY;
+        _chaseTrack.Enqueue((tx, ty));
+        if (_chaseTrack.Count > 10) _chaseTrack.Dequeue();
+        (int ox, int oy) = _chaseTrack.Peek();
+        int n = Math.Max(1, _chaseTrack.Count - 1);
+        double vx = PassMap.WrapDx(tx - ox) / (double)n, vy = (ty - oy) / (double)n;
+        double d = PassMap.PixelDistance(x, y, tx, ty);
+        double lead = Math.Min(60, d / 1.3);
+        int px = tx + (int)(vx * lead), py = ty + (int)(vy * lead);
+        int bearing = sail.DirectionTo(x, y, px, py);
+        PassMap map = PassMap.Shared(sail);
+        int best = bearing;
+        double bestV = double.MinValue;
+        // in range: crab after it with the target 34..48 off the bow (Core's broadside arc starts at 32), so the guns keep firing;
+        // out of range: straight pursuit within +-32
+        bool inRange = d <= MyRange(_bs.World) - ChaseArcMargin;
+        int[] offs = inRange ? new[] { -48, -40, -34, 34, 40, 48 } : new[] { -32, -24, -16, -8, 0, 8, 16, 24, 32 };
+        foreach (int off in offs)
+        {
+            int h = (bearing + off) & 255;
+            double v = _nav.EstimateSpeed(h, x, y) * Math.Cos(off * Math.PI / 128) - Math.Abs(off) * 0.01;
+            // stick to one side: flipping the crab side (or tacking) every few steps re-trims the sails and the ship stalls
+            if (inRange && Math.Sign(off) != _chaseSide) v *= 0.7;
+            if (!inRange && _chaseLast >= 0) v -= Math.Abs(SeaNavigator.SignedAngle(h - _chaseLast));
+            int ax = x + sail.Dir(h) * 40 / 256, ay = y - sail.Dir((h + 64) & 255) * 40 / 256;
+            if (!map.LineClear((x, y), (ax, ay)) || !BattleClear(sail, x, y, h, _bs.World, _curMe)) v = v * 0.1 - 1000;
+            if (v > bestV)
+            {
+                bestV = v;
+                best = h;
+                if (inRange) _chaseSide = Math.Sign(off);
+            }
+        }
+        _chaseLast = best;
+        return best;
+    }
+
+    private int _chaseSide = 1, _chaseLast = -1;
+
+    /// <summary>CHASE: distance (px) of the windward station from the enemy flagship.</summary>
+    public int WindwardR { get; set; } = 50;
+
+    /// <summary>CHASE: a panicked ship flees straight away from our flagship (NpcAi: heading = atan(ship - player fleet)), and an
+    /// NPC heading within 32 of the wind angle loses 3/4 of its main and fore sails (NpcBattleSpeed), while that is about our
+    /// fastest course. So hold station on the other side of the enemy flagship (bearing wind+128 from it, WindwardR px off,
+    /// broadside on): when it panics it runs down the wind angle, slowly, and PursuitHeading runs it down.
+    /// Tried: anchoring on station (as StationHeading does) -> the stuck/stalemate exits retreated in 7-10 of 40 battles.</summary>
+    private int WindwardHeading(SailingRules sail, BattleShipView me, BattleShipView t)
+    {
+        int mx = (int)me.FineX, my = (int)me.FineY, tx = (int)t.FineX, ty = (int)t.FineY;
+        int sb = (sail.ConditionsAt(mx, my).WindAngle + 128) & 255;
+        int sx = tx + sail.Dir(sb) * WindwardR / 256, sy = ty - sail.Dir((sb + 64) & 255) * WindwardR / 256;
+        double ds = PassMap.PixelDistance(mx, my, sx, sy);
+        if (ds <= 14)
+        {
+            // on station: broadside to the target, on the side that keeps us nearer the station
+            int toT = sail.DirectionTo(mx, my, tx, ty);
+            int best = (toT + 64) & 255;
+            double bs = double.MaxValue;
+            foreach (int side in new[] { 64, -64 })
+            {
+                int h = (toT + side) & 255;
+                int ax = mx + sail.Dir(h) * 10 / 256, ay = my - sail.Dir((h + 64) & 255) * 10 / 256;
+                double sc = PassMap.PixelDistance(ax, ay, sx, sy) - _nav.EstimateSpeed(h, mx, my) / 100.0;
+                if (sc < bs) { bs = sc; best = h; }
+            }
+            return best;
+        }
+        // to the station, but never through the target's contact range (boarding starts at ~16px)
+        if (PassMap.PixelDistance(mx, my, tx, ty) < 34) return FleeHeading(sail, mx, my, sail.DirectionTo(tx, ty, mx, my));
+        return FleeHeading(sail, mx, my, sail.DirectionTo(mx, my, sx, sy));
+    }
 
     private readonly Queue<(int X, int Y)> _targetTrack = new();
     private (int X, int Y)? _station;

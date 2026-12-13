@@ -404,6 +404,24 @@ public sealed partial class HuameiRunner
             bool baseDone() => _lateOn || (_lateOn = new[] { 148, 149, 150, 153, 177 }.All(OwnsItem));
             r.AddRange(LateSteps().Select(l => l with { Ready = () => baseDone() && (l.Ready == null || l.Ready()) }));
         }
+        // HM_HUNT="12,19": replace the squeeze-and-bad-mouth removal of these houses with wiping their fleets at sea.
+        if (Environment.GetEnvironmentVariable("HM_HUNT") is string hunt && hunt.Length > 0)
+            foreach (int hf in hunt.Split(',', StringSplitOptions.RemoveEmptyEntries).Select(int.Parse))
+            {
+                string tag = hf switch { 12 => "埃斯皮諾沙", 16 => "庫恩", 19 => "埃斯康特", 4 => "克利福德", _ => $"#{hf}" };
+                int i = r.FindIndex(x => x.Name.Contains("滅" + tag));
+                var st = HuntStep($"海戰滅{tag}", hf);
+                // HM_HUNT_AT=<step name part>: hunt right before that step (default: where the house's removal step was).
+                string ha = Environment.GetEnvironmentVariable("HM_HUNT_AT") ?? "";
+                int at = ha.Length > 0 ? r.FindIndex(x => x.Name.Contains(ha)) : -1;
+                if (at >= 0) { if (i >= 0) r.RemoveAt(i); at = r.FindIndex(x => x.Name.Contains(ha)); r.Insert(at, st); }
+                else if (i >= 0) r[i] = st; else r.Add(st);
+                if (EnvInt("HM_WARFLEET", 0) == 1 && !r.Any(x => x.Name.StartsWith("備戰")))
+                {
+                    r.Insert(r.IndexOf(st), WarFleetStep("備戰：巴斯拉槳帆船艦隊"));
+                    if (EnvInt("HM_DEMOB", 1) == 1) r.Insert(r.IndexOf(st) + 1, DemobStep("解編：巴斯拉換回商船"));
+                }
+            }
         if (InvestLast)
         {
             // Story chain first (trading on every hop), then invest, truce and E108 just before E109.

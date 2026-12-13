@@ -275,6 +275,7 @@ public sealed partial class HuameiRunner : IYesNoPolicy
 
     public bool? Decide(YesNoAsk ask)
     {
+        if (HuntDecide(ask) is bool h) return h;
         if (_port.DecideYesNo(ask) is bool p) return p;
         // never start a siege or declare war unless a stage asks for it
         if (ask.BaseScreen == ScreenId.OceanSceneView && (ask.MsgId is >= 2028 and <= 2035 || ask.Has("攻打") || ask.Has("進攻") || ask.Has("砲擊城市")))

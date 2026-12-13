@@ -79,6 +79,9 @@ public sealed class SpeedrunPortExecutor
     private List<int>? _swapDock;
     private bool _stdBought;
     private int _swapStep, _swapTarget = -1;
+    private int[]? _sfLeft;
+    private List<int>? _sfDock;
+    private int _sfScroll;
 
     private readonly Dictionary<int, int> _deckTarget = new();
     private readonly HashSet<int> _deckTried = new();
@@ -281,7 +284,7 @@ public sealed class SpeedrunPortExecutor
 
     private int FacilityFor(PortOrder o) => o.Kind switch
     {
-        OrderKind.RemodelShip or OrderKind.BuyCustomShip or OrderKind.BuyNewShip or OrderKind.RepairAll or OrderKind.AppointCaptain or OrderKind.SetFlagship or OrderKind.SwapInFlagship => 2,
+        OrderKind.RemodelShip or OrderKind.BuyCustomShip or OrderKind.BuyNewShip or OrderKind.RepairAll or OrderKind.AppointCaptain or OrderKind.SetFlagship or OrderKind.SwapInFlagship or OrderKind.SwapFleet => 2,
         OrderKind.TradeSingleVisit or OrderKind.InvestEco => 1,
         OrderKind.RecruitSailors => 4,
         OrderKind.ContractTown or OrderKind.InvestMil => FacilityOpen(Town, 6) ? 6 : 7,
@@ -357,6 +360,8 @@ public sealed class SpeedrunPortExecutor
                 return _facilityDone || _bs.PlayerFleet.ShipInstanceIds[0] == o.TargetShipId;
             case OrderKind.SwapInFlagship:
                 return _facilityDone || W.Ships[_bs.PlayerFleet.ShipInstanceIds[0]].ShipTypeId == o.TargetItemId;
+            case OrderKind.SwapFleet:
+                return _facilityDone || FleetSwapDone(o.TargetItemId);
             case OrderKind.Drink:
             case OrderKind.SendGoodwill:
             case OrderKind.TavernPlan:
@@ -364,6 +369,15 @@ public sealed class SpeedrunPortExecutor
             default:
                 return _entered;
         }
+    }
+
+    /// <summary>SwapFleet goal: every escort is of type t, or no ship of type t is left in this town's dock while a slot is free.</summary>
+    private bool FleetSwapDone(int t)
+    {
+        var esc = _bs.PlayerFleet.ShipInstanceIds.Skip(1).Where(id => id != Uw4Constants.NO_SHIP).Select(id => (int)id).ToList();
+        int typed = esc.Count(id => W.Ships[id].ShipTypeId == t);
+        int docked = R.Shipyard.DockedShips(Town).Count(id => W.Ships[id].ShipTypeId == t);
+        return typed == esc.Count && (typed >= 4 || docked == 0);
     }
 
     // ───────────────────────── 設施選單 ─────────────────────────
@@ -391,7 +405,7 @@ public sealed class SpeedrunPortExecutor
                     _menuPicks++;
                     if (_ui.ChooseByText(p, "修理")) return true;
                 }
-                if (o.Kind is OrderKind.AppointCaptain or OrderKind.SetFlagship or OrderKind.SwapInFlagship && !IsOrderSatisfied(o) && _menuPicks == 0)
+                if (o.Kind is OrderKind.AppointCaptain or OrderKind.SetFlagship or OrderKind.SwapInFlagship or OrderKind.SwapFleet && !IsOrderSatisfied(o) && _menuPicks == 0)
                 {
                     _menuPicks++;
                     if (_ui.ChooseByText(p, "船塢")) return true;
@@ -399,6 +413,12 @@ public sealed class SpeedrunPortExecutor
                 return _ui.ChooseByText(p, "離開") || _ui.LeaveMenu(p);
 
             case ScreenId.DockMenu:
+                if (o.Kind == OrderKind.SwapFleet && !_captainMenu)
+                {
+                    _captainMenu = true;
+                    _swapStep = 0;
+                    if (_ui.ChooseByText(p, "交換船舶")) return true;
+                }
                 if (o.Kind == OrderKind.SwapInFlagship && !_captainMenu)
                 {
                     _captainMenu = true;
@@ -851,6 +871,48 @@ public sealed class SpeedrunPortExecutor
                     if (idx >= 0) return _ui.Do(new SelectShipSlot(idx), $"任命艦長 #{o.TargetShipId}");
                 }
                 return _ui.Do(new SelectShipSlot(-1));
+
+            case PendingKind.DockShipSwap when o.Kind == OrderKind.SwapFleet:
+                {
+                    // Local mirror of Core's DockShipSwapSession (left slots, dock list, scroll), updated with each op we send.
+                    if (_swapStep == 0)
+                    {
+                        _sfLeft = _bs.PlayerFleet.ShipInstanceIds.Select(id => id == Uw4Constants.NO_SHIP ? Uw4Constants.NO_SHIP : (int)id).ToArray();
+                        _sfDock = R.Shipyard.DockedShips(Town).ToList();
+                        _sfScroll = 0;
+                    }
+                    int t = o.TargetItemId;
+                    if (++_swapStep > 40 || _sfLeft == null || _sfDock == null) { _facilityDone = true; return _ui.Do(new CancelDockShipSwap(), "交換船舶取消"); }
+                    var want = new HashSet<int>(_sfLeft.Skip(1).Where(id => id != Uw4Constants.NO_SHIP && W.Ships[id].ShipTypeId == t)
+                        .Concat(_sfDock.Where(id => W.Ships[id].ShipTypeId == t)).Take(4));
+                    for (int k = 1; k < _sfLeft.Length; k++)
+                        if (_sfLeft[k] != Uw4Constants.NO_SHIP && !want.Contains(_sfLeft[k]))
+                        {
+                            int sid = _sfLeft[k];
+                            _sfLeft[k] = Uw4Constants.NO_SHIP;
+                            _sfDock.Insert(Math.Clamp(_sfScroll, 0, _sfDock.Count), sid);
+                            return _ui.Do(new DockShipSwapOp("fleet_to_dock", k), $"#{sid} 入塢");
+                        }
+                    int empty = Array.IndexOf(_sfLeft, Uw4Constants.NO_SHIP);
+                    if (empty >= 0)
+                    {
+                        int idx = _sfDock.FindIndex(id => want.Contains(id));
+                        if (idx >= 0)
+                        {
+                            if (idx < _sfScroll) { _sfScroll--; return _ui.Do(new DockShipSwapOp("scroll_up", 0), "船塢上捲"); }
+                            if (idx >= _sfScroll + 5) { _sfScroll++; return _ui.Do(new DockShipSwapOp("scroll_down", 0), "船塢下捲"); }
+                            int sid = _sfDock[idx];
+                            int vis = idx - _sfScroll;
+                            _sfDock.RemoveAt(idx);
+                            _sfScroll = Math.Clamp(_sfScroll, 0, Math.Max(0, _sfDock.Count - 5));
+                            _sfLeft[empty] = sid;
+                            return _ui.Do(new DockShipSwapOp("dock_to_fleet", vis), $"#{sid} 出塢入隊");
+                        }
+                    }
+                    _facilityDone = true;
+                    if (_log.Count < 4000) _log.Add($"[換船] d{_bs.ElapsedDays} 艦隊：{string.Join(",", _sfLeft.Where(id => id != Uw4Constants.NO_SHIP).Select(id => $"#{id}t{W.Ships[id].ShipTypeId}"))}");
+                    return _ui.Do(new ConfirmDockShipSwap(), "交換船舶確定");
+                }
 
             case PendingKind.DockShipSwap:
                 if (o.Kind == OrderKind.SwapInFlagship && _swapDock != null)

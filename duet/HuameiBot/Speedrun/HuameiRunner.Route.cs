@@ -573,6 +573,7 @@ public sealed partial class HuameiRunner
     private void StepRouteOcean()
     {
         AdvanceRoute();
+        if (TryStartHunt()) return;
         RouteStep? s = Cur;
         (int fx, int fy) = _nav.FleetPos();
         if (s != null && s.SearchItem >= 0 && !OwnsItem(s.SearchItem))

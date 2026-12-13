@@ -34,6 +34,9 @@ public enum OrderKind
     SetFlagship,
     /// <summary>duet: shipyard dock 交換船舶: flagship to the dock, docked ship TargetShipId into the fleet's first slot (new flagship).</summary>
     SwapInFlagship,
+    /// <summary>duet: shipyard dock 交換船舶: escorts (slots 1..4) become up to 4 ships of type TargetItemId, from the fleet or
+    /// this town's dock; other escorts go to the dock. The flagship stays.</summary>
+    SwapFleet,
 }
 
 public enum DeckTemplate
