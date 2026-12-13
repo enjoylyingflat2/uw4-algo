@@ -1,0 +1,68 @@
+31401 OpenRouteMap { } t29710 607108 RouteMapView  
+DATE     ９月１１日
+31402 OpenRouteMapTownInfo { TownId = 25 } t29710 607108 RouteMapView  
+PORT 25 亞力山卓 C5221 M3200 普通 own=0 open=3 巴夏軍:49/海雷丁家:48
+31403 CloseRouteMapTownInfo { } t29710 607108 RouteMapView  
+31404 OpenRouteMapTownInfo { TownId = 24 } t29710 607108 RouteMapView  
+PORT 24 貝魯特 C2174 M2100 普通 own=0 open=55 巴夏軍:45
+31405 CloseRouteMapTownInfo { } t29710 607108 RouteMapView  
+31406 OpenRouteMapTownInfo { TownId = 21 } t29710 607108 RouteMapView  
+PORT 21 賽普勒斯 C1721 M1500 普通 own=0 open=51 巴夏軍:49
+31407 CloseRouteMapTownInfo { } t29710 607108 RouteMapView  
+31408 OpenRouteMapTownInfo { TownId = 20 } t29710 607108 RouteMapView  
+PORT 20 克里特 C2804 M1800 普通 own=0 open=26 巴夏軍:54/陳特利歐商會:20
+31409 CloseRouteMapTownInfo { } t29710 607108 RouteMapView  
+31410 OpenRouteMapTownInfo { TownId = 19 } t29710 607108 RouteMapView  
+31411 PickRouteMapOverlap { Index = 0 } t29710 607108 RouteMapView  
+PORT 19 雅典 C3165 M2000 普通 own=0 open=34 巴夏軍:66
+31412 CloseRouteMapTownInfo { } t29710 607108 RouteMapView  
+31413 OpenRouteMapTownInfo { TownId = 22 } t29710 607108 RouteMapView  
+PORT 22 undiscovered
+31414 CloseRouteMapTownInfo { } t29710 607108 RouteMapView  
+PORT 17 not drawn
+31415 OpenRouteMapTownInfo { TownId = 18 } t29710 607108 RouteMapView  
+PORT 18 威尼斯 C4365 M3300 普通 own=0 open=67 陳特利歐商會:33
+31416 CloseRouteMapTownInfo { } t29710 607108 RouteMapView  
+PORT 28 not drawn
+31417 OpenRouteMapTownInfo { TownId = 27 } t29710 607108 RouteMapView  
+PORT 27 阿爾及爾 C2954 M2800 普通 own=0 open=9 海雷丁家:91
+31418 CloseRouteMapTownInfo { } t29710 607108 RouteMapView  
+31419 OpenRouteMapTownInfo { TownId = 12 } t29710 607108 RouteMapView  
+PORT 12 休達 C1910 M1400 普通 own=0 open=0 阿博科魯克軍:52/卡斯特路商會:48
+31420 CloseRouteMapTownInfo { } t29710 607108 RouteMapView  
+PORT 23 not drawn
+PORT 91 not drawn
+31421 OpenRouteMapTownInfo { TownId = 11 } t29710 607108 RouteMapView  
+PORT 11 里斯本 C6729 M4200 普通 own=0 open=0 阿博科魯克軍:80/卡斯特路商會:20
+31422 CloseRouteMapTownInfo { } t29710 607108 RouteMapView  
+31423 OpenRouteMapTownInfo { TownId = 13 } t29710 607108 RouteMapView  
+PORT 13 塞爾維亞 C5772 M5700 普通 own=0 open=0 巴魯迪斯軍:100
+31424 CloseRouteMapTownInfo { } t29710 607108 RouteMapView  
+PORT 14 not drawn
+31425 OpenRouteMapTownInfo { TownId = 15 } t29710 607108 RouteMapView  
+PORT 15 熱那亞 C4229 M3500 普通 own=0 open=19 陳特利歐商會:81
+31426 CloseRouteMapTownInfo { } t29710 607108 RouteMapView  
+PORT 16 not drawn
+PORT 26 not drawn
+31427 SelectRouteMapForce { ForceId = 7 } t29710 607108 RouteMapView  
+RANK 7 巴魯迪斯軍 地中海2166
+31428 CloseRouteMapForceInfo { } t29710 607108 RouteMapView  
+31429 SelectRouteMapForce { ForceId = 9 } t29710 607108 RouteMapView  
+RANK 9 巴夏軍 地中海2116
+31430 CloseRouteMapForceInfo { } t29710 607108 RouteMapView  
+31431 SelectRouteMapForce { ForceId = 10 } t29710 607108 RouteMapView  
+RANK 10 海雷丁家 地中海1249
+31432 CloseRouteMapForceInfo { } t29710 607108 RouteMapView  
+31433 ScrollRouteMapForces { Delta = 1 } t29710 607108 RouteMapView  
+31434 SelectRouteMapForce { ForceId = 8 } t29710 607108 RouteMapView  
+RANK 8 陳特利歐商會 地中海1073
+31435 CloseRouteMapForceInfo { } t29710 607108 RouteMapView  
+31436 ScrollRouteMapForces { Delta = 1 } t29710 607108 RouteMapView  
+31437 SelectRouteMapForce { ForceId = 6 } t29710 607108 RouteMapView  
+RANK 6 阿博科魯克軍 地中海746
+31438 CloseRouteMapForceInfo { } t29710 607108 RouteMapView  
+31439 ScrollRouteMapForces { Delta = 1 } t29710 607108 RouteMapView  
+31440 SelectRouteMapForce { ForceId = 0 } t29710 607108 RouteMapView  
+RANK 0 卡斯特路商會 地中海167
+31441 CloseRouteMapForceInfo { } t29710 607108 RouteMapView  
+31442 CloseRouteMap { } t29710 607108 TownSceneView  
