@@ -58,3 +58,9 @@
 - 直線休達：取上節直線 n10007 前 **10,008行**，前綴SHA `dcf4c3a714a3d3580b72fcec0b9423ecc48486524e10789ad79d066539b683b6`，接 `gzip -dc light-ceuta-direct.delta.jsonl.gz`。增量9121 bytes、gzip SHA `7794f3e2f32be3607d4a247493388f6daf6123372a8cb4002a81877f71553418`，完整 SHA `046d44ab14fb6b76bb52ae6fbe689c45e481a61f377150e91f08fc7e93597cac`。
 - 馬德拉到里斯本：同一直線 n10007 取前 **9,654行**（只到 t8134/n9653），前綴SHA `6fc71af1d76e0bc638f2e5fe2ec0bfbde6a2f170c2fc93fd1969cd07b3fab544`，接 `gzip -dc light-madeira-lisbon.delta.jsonl.gz`。增量7871 bytes、gzip SHA `b8ae7d256f7206932ceb4b73c5c8626be20d5cfeced2efeee9783b8eb9e32fe1`，完整SHA `565c397dd4ac5668404be08b117d572253aa70b831646ab3c00675d799759350`。
 - 馬德拉到休達：取上面 n10070 前 **10,071行**，前綴SHA `4a158d98d69a5ee90dc2a9b8c850ac8d11e72eda86774bc3819c5bf8ae8ff03f`，接 `gzip -dc light-madeira-ceuta.delta.jsonl.gz`。增量6625 bytes、gzip SHA `4de6f6b22273a3886856252f8a12599d6e3529a44e7621cd29494dee581fd87e`，完整SHA `9a1af353d84a5a0352dffebb7ff20f3af18a640844eb81d37015877f8ce42fe2`。
+
+## 熱那亞：第199天正常買到 #136（未完賽）
+
+馬德拉主線從正式休達 n10380 再續，T27 1%合約花1,367。t9585/D199+33 真抵熱那亞、公會正常買#136花2,000，無委託。金43,822、地中海164、F9 1,641／F7 1,634，P17/P22在隊，保#114/83/124/125/165/167/171。船員45／10，水糧156／153及40／40，兩船滿耐55／30，無戰無傷，仍0/7。**官方 11,150／11,150 筆一致、終點簽章相同（151.1秒）**，rules `92a320f59ad311d2`。
+
+重建：馬德拉休達完整帶保留前10,381行（前綴SHA-256 `6b5fc6180f8bbcfccfe3a7468faf70d9f339d9bbdcc0649b295bf974a46e4c42`），接 `gzip -dc light-madeira-genoa.delta.jsonl.gz`。增量15,575 bytes，gzip SHA-256 `fe2d81bf145c9e00a1baa519378546975a5e7521eb48f6a8253a5ba6e019e2c2`；完整SHA-256 `9972aa346ba6719e0531627ff5d9fea48515279f6ddc42334ae915e8b0f5f2d3`。
