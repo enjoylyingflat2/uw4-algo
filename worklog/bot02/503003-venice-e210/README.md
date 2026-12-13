@@ -29,3 +29,14 @@ sha256sum tape.jsonl
 
 - [gift-first-e210.jsonl.gz](gift-first-e210.jsonl.gz) 是以 E58 原帶起算的後綴，不接在舊 Venice 路線。先保留 E58 前26,531行，再附上此 gzip 的解壓內容；新原帶 SHA-256 `4d3c08a0d6b7881f01fc3782f6785e6630c7bcb871f2faf1af76ff7ef0606ccc`，gzip SHA-256 `6cffac3991832e3ea8371880739e0ad5250f8e4e85267a42fb424cf0aa932d5d`。
 - 官方獨立 CLI **28,716／28,716**，219.5秒。同一世界終點規則 `0cbb9d967e60cdf7`，流程 `e1|pMenu/TradeMenu|m4:0,1,2,3|tTradeMenu/TradeMenu|dq0|aw0|ev17|bp1`。尚無寶物或新證。
+
+## 同局東行：第594天開 E80 和鍋的公開座標
+
+從新順序威尼斯 t27507 起，正常三個外海航點後往東；t28387 賽普勒斯真觸 E80，t28524 亞力山卓（第594天12刻）。兩港之間延續同一世界，威尼斯→亞力山卓共 **21天9刻**，沒有為買花再繞回義大利。正常問候、送掉 #136；贈後第一問只報的黎波里和巴夏軍，第二問講丁香，第三問真說 **赫斯提亞的鍋，北緯32°東經22°附近**。最後同刻現金367,150。#102 的公開座標已知（旗9→41），皇冠旗仍9，只聽聞未有位置，兩件均未取得、未售。不同地區的持股、勢力、通關不憑這些前置推論。
+
+| 端點 | gzip 後綴與前綴規格 | 完整解壓 SHA-256 / 正式重播 |
+|---|---|---|
+| 贈後首問，沒有座標 | [t25-first-talk.jsonl.gz](t25-first-talk.jsonl.gz)，接新順序第1–28,717行；gzip `14d4ddce32ee4b5be358e1b1816d303a061e42e78f3fbcedcfc417ae360025c9` | `3ef4a29be5bf4a28a1c0dcfb895ce99164846de1a221ae98d7b7b66f9f4a857f`；29,993／29,993、規則簽 `850a3bd9807e530a` |
+| 贈後三問，真知鍋位置 | [t25-hestia-clue.jsonl.gz](t25-hestia-clue.jsonl.gz)，接首問帶第1–29,994行；gzip `86eb999b5fa17723e5f7ded672d9d06a477c69acfce481d4f90a73b204c21184` | `24da3772cb9160efbc7b23beb3aba9deeff2a58b58cf501ed095da90428eec56`；30,010／30,010、規則簽 `7c567cd968a7919e` |
+
+兩份流程簽同為 `e1|pMenu/TavernMenu|m4:0,1,2,4|tTavernMenu/TavernMenu|dq0|aw0|ev18|bp1`。都只追加同一原帶操作，不能接在舊威尼斯先行或42日反例。
