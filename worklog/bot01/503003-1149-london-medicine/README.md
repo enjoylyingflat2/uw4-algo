@@ -1,0 +1,2 @@
+# D1149+9, London E261 — 2/7 unfinished
+Continue exact D1144 51327 actions at 0f7f33559dec30e2678a2efc00742f48856b7ade using this header and no base footer, then append decompressed suffix. Actual E261 London returned medicine, +20000 gold and +1% share. End 51591 t55161 signature d108b4883912cd72 SHA256 c64df39755659e89845e01541b0d17383f2d29d14f22881a929f1b5401061065. 576372 gold, influence 734 vs F4 1217. Not yet independent replay.
