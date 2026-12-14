@@ -1,6 +1,6 @@
 # 李華梅 A｜延後再宣，讓月初分派落在中立期（未完賽）
 
-種子 503003，核心 e63c7e7437531c3182a439eb2e4a905b3454ca9c，資料指紋 8f495a4803c97ec0fa1136b9。只有地中海 #149，仍是 1/7。北海 #174 是部件，不是證物；F4 尚未解散，未達 E124。此處是同一標題起始帶的分支測試，**不是正式交件，也不是遺失的 41736 操作版本**。
+種子 503003，核心 e63c7e7437531c3182a439eb2e4a905b3454ca9c，資料指紋 8f495a4803c97ec0fa1136b9。只有地中海 #149，仍是 1/7。北海 #174 是部件，不是證物；D882+4 F4 真解散，仍未達 E124。此處是同一標題起始帶的分支測試，**不是正式交件，也不是遺失的 41736 操作版本**。
 
 ## 起點與結果
 
@@ -15,9 +15,17 @@
 
 從上述 n41819 原端續。D865+4 已見 #25 抵港；D866、867 各有一艘離港後，布利斯特英股 3→7→11。D869+4 #24 已靠，#46 泊倫敦，#8、#25 往倫敦，此時倫敦英10；軍投11（11462 金）。D870+4（t41764）布利斯特我100／英0，倫敦我82／英8，餘6056 金，英軍只剩倫敦一港。三封已結算。**此為另一個檢查通過，不改前項 D863 失敗，且仍無法證明永久不反攻。**
 
+## 倒數八股：布利斯特全滿後再寄四封
+
+* 從上一段 n41872 原端接續。D870、871、872、873 的本港酒館門值為 25、72、119、166，P3 謀略182；各花 1000 金寄一封倫敦壞話，四個到期刻依序為 42244、42292、42340、42292。寄完復位瞭望。#24 在 D871+4 已離布利斯特、未見反購。此後只住普通旅館等已寄信件結算，沒有重發，也沒有新投資。
+* **D880+4 未在月前解散**。n41966 t42244，餘2050，四隊都已回倫敦，#8/24/46 模式3，#25 模式1。倫敦我82／英8、布利斯特我100。到期刻不等於已結算，四槽此時仍是 kind8。
+* D881+4，住宿 -1、#90 進帳865，餘2914。首封 #399 使倫敦英8→4，#24 月界後指向 T2 模式4；只見受派，沒有實攻。D882+4 另住一夜後，先 #400、再 #399 英4→0，n41989 可見 #363「克利福德軍解散了。」尚有原訂 t42340 的一封未見獨立成功通知，不計。
+* n41992 t42340 退街，F4 首都98、上級26、外交狀態4，無正股。#8／#24／#25／#46 的 NavigationFlags 是17／25／17／1，均已停用；不能以地圖位置當作還能出兵。北海我2039／英313／F5 1188（解散後數字仍可非零），餘2913；雙船耐久55／30，水手70／10，水糧各200／50。尚在布利斯特，倫敦 E124 和北海證物另計。
+* 這一局先一次收掉唯一外港，再讓最後一艘離港，沒有立即回購，留下了等信結算的時間。這不證明所有種子都會收兵，更不代表沒有月初重派。
+
 ## 重現
 
-在空工作目錄執行（Python 3，勿用 -O；會寫出四個檔，請避開同名舊檔）：
+在空工作目錄執行（Python 3，勿用 -O；會寫出五個檔，請避開同名舊檔）：
 
 ```sh
 algo=/absolute/path/to/uw4-algo
@@ -26,21 +34,25 @@ dir="$algo/worklog/bot02/503003-north-neutral-rollover"
 python3 "$dir/rebuild.py"
 out="$PWD"
 (cd "$game" && dotnet run --project src/Uw4.Bot -c Release -- video-tape --replay "$out/rollover.jsonl")
+(cd "$game" && dotnet run --project src/Uw4.Bot -c Release -- video-tape --replay "$out/dissolved.jsonl")
 ```
 
-腳本依序重建已推前帶 proof.jsonl，再還原 rollover.jsonl（n41737）、limit.jsonl（n41819）與 single-port.jsonl（n41872），逐檔驗 SHA-256。三個 gzip 均含末行 end，**不要額外補 end**。各自以表列的上一帶 n 為前綴，保留 n+1 行再接解壓增量。四個檔均是完整標題帶；無需也不可拼入其他世界狀態。
+腳本依序重建已推前帶 proof.jsonl，再還原 rollover.jsonl（n41737）、limit.jsonl（n41819）、single-port.jsonl（n41872）與 dissolved.jsonl（n41992），逐檔驗 SHA-256。四個 gzip 均含末行 end，**不要額外補 end**。各自以表列的上一帶 n 為前綴，保留 n+1 行再接解壓增量。五個檔均是完整標題帶；無需也不可拼入其他世界狀態。
 
 | 檔案 | 保留至 | 增量（含 end） | 完整帶 SHA-256 |
 |---|---:|---|---|
 | rollover.jsonl | n41380 | rollover.delta.jsonl.gz（7845 bytes） | efd93ad95c828113f791e6c42ceb35da1ab6d4b923306f1c0f4bbb8b1d2520dd |
 | limit.jsonl | n41737 | limit.delta.jsonl.gz（2049 bytes） | 6bba647dc0d3e3e13c40b961f123dd6a664f4eb00b5172111a9352acc040599a |
 | single-port.jsonl | n41819 | single-port.delta.jsonl.gz（1390 bytes） | cda4434e085fc0321c324b05d8f7c766f4c1968cdc352e30e57cfde7bb786ee5 |
+| dissolved.jsonl | n41872 | dissolved.delta.jsonl.gz（2504 bytes） | fa20a5fb0af502b58cdab30ac72b4a2c28497fce8fb3b462e7b65c38224c83b8 |
 
+* dissolved 增量 gzip SHA-256：`3684fee6bf5f60c4f0ad58592547d9e331026a892dbd317f4c0e8bfab088638d`，終點 rs `b5f567af319fe6a4`。
 * single-port 增量 gzip SHA-256：`eb6aeec52fdab9aa33cd9b68f1cc730223a9b1c08d7e2b8a9c3e2d28e6557137`，終點 rs `963cf8dd3bb77755`。
 * rollover 增量 gzip SHA-256：`4e070155e5a601ae8b11c1cc4dc0a1f1c74d771a06bf3b85e599b22539d26e9a`，終點 rs `aa6fe67d612749cb`。
 * limit 增量 gzip SHA-256：`985329a352cdf1fa235487d54ba811eac578ddb2699b8c471273bd9f6a844a0a`，終點 rs `04806a281dc10017`。
 * 官驗：無頭自重播：41737/41737 筆一致、終點簽章相同（231.1 秒）
-* limit 與 single-port 只做同前綴實跑，非另一次官方 CLI 驗證。
+* dissolved 官驗：無頭自重播：41992/41992 筆一致、終點簽章相同（233.0 秒）
+* limit 與 single-port 由同帶 n41992 涵蓋，未各自另開官驗。
 
 ### 從操作重算
 
@@ -54,4 +66,4 @@ dotnet run --project "$p/Gen.csproj" -c Release -- "$game" "$out/proof.jsonl" "$
 cmp "$out/regenerated.jsonl" "$out/rollover.jsonl"
 ```
 
-附的 C# 測試器只至 D855 或 D863；D870 用 Python 還原操作帶。若要重做 D863 短測，在同一命令最後多加 `--through-863`，改輸出名稱並與 limit.jsonl 比對。前綴相同處檢查刻數與規則簽章，分歧後僅取原帶指令當模板、實際日程和簽章由釘版重新執行。程式遇意外會輸出 STOP，請以完整雜湊與官方 CLI 為準。
+附的 C# 測試器只至 D855 或 D863；D870 和 D882 用 Python 還原操作帶。若要重做 D863 短測，在同一命令最後多加 `--through-863`，改輸出名稱並與 limit.jsonl 比對。前綴相同處檢查刻數與規則簽章，分歧後僅取原帶指令當模板、實際日程和簽章由釘版重新執行。程式遇意外會輸出 STOP，請以完整雜湊與官方 CLI 為準。
