@@ -362,3 +362,9 @@ F19 已交戰，主帶 T65 n38173 / D749+14 原我0、對手86、空14。正常�
 同主帶 n40553 / t38688 出現公開 #413 暴風，n40610 / t38736 海上耐久55／30→52／28，逐步在 n40910 / t39024 到46／24。n41156 公開 #72 停靠詢問時，海上船仍46／24但舊船籍顯示55／30；n41157 / t39251 正常確認停靠，兩者才同步成46／24。期間45／10滿員，船首像 #114 與77,246金不變，沒有海戰。查 [SeaHazardRules.cs:208–230](https://github.com/enjoylyingflat2/uw4-game/blob/e63c7e7437531c3182a439eb2e4a905b3454ca9c/src/Uw4.Core/Rules/SeaHazardRules.cs#L208-L230) 與 [SailingRules.cs:711–724](https://github.com/enjoylyingflat2/uw4-game/blob/e63c7e7437531c3182a439eb2e4a905b3454ca9c/src/Uw4.Core/Rules/SailingRules.cs#L711-L724)。寫跑帶診斷時，海面要看當前移動船資料，不能把船籍舊值當即時耐久，也不能說停靠扣耐或遊戲突然壞船。T70沒有船廠，順路再修。
 
 [覆蓋本段的完整官驗與重建](../../../worklog/bot02/503003-africa-west/README.md)：n41215，41,215／41,215 筆全同。
+
+### B02-056｜T70 99／空1 並沒被攻城，卻被休養中的敵艦每天買回 4%
+
+D885的真的壞話 #399 先使 T70 敵末1→0 ，成我99／空1。#38 入港後為 mode4、flags2。隨後同一局連續世界時刻：t42482敵0；t42578敵4、商武池1094／1146；t42626敵8；t42674敵12；t42722敵16、池4376／4584，我84%。艦隊仍休養、疲70→64→60→55；沒有#98或#100，而且沒有一開始的100%獨佔，與 T68/T71 真攻城不同。[NpcFleetRules.Tick.cs:688–701](https://github.com/enjoylyingflat2/uw4-game/blob/e63c7e7437531c3182a439eb2e4a905b3454ca9c/src/Uw4.Core/Rules/NpcFleetRules.Tick.cs#L688-L701) 已有 mode4 停泊、未派發休養、交戰時的普通干預投資。此為這一局的具體反例，不寫成所有 mode4 必然每天回買，也不把回買當成已消滅勢力復國。
+
+[覆蓋 n43570 同局證據的官驗與重建](../../../worklog/bot02/503003-africa-west/README.md)。
