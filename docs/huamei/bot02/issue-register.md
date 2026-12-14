@@ -284,3 +284,7 @@ B02-017 原碼：釘版 `src/Uw4.Core/Rules/DeckRules.cs:539–566、581–606`�
 釘版 E261，正常借藥滿30日後歸還，自己倫敦股低於100時 i9 增1。 [EventWorldEffects.cs:462–465](https://github.com/enjoylyingflat2/uw4-game/blob/e63c7e7437531c3182a439eb2e4a905b3454ca9c/src/Uw4.Core/Events/EventWorldEffects.cs#L462-L465) 使用 `applyDiplo:true`，[TownShareRules.cs:261–281](https://github.com/enjoylyingflat2/uw4-game/blob/e63c7e7437531c3182a439eb2e4a905b3454ca9c/src/Uw4.Core/Rules/TownShareRules.cs#L261-L281) 劇情給股與普通簽約不同，可以在中立時擠出高於首都保底的原股，仍須可用持股槽。現行主帶未實抵倫敦、不先當成 F4=99 或已簽。計畫先正常借藥、以原本要做的港務與海搜填30日，歸還前後以同盤確認我0→1/對手100→99。E93 i21 同為劇情變股，另核其前後，不將它當全網自航先決。
 
 - **B02-044 已在本帶驗收。** [同場借藥與歸還重播](../../../worklog/bot02/503003-africa-west/README.md)：E258 D454+24 開始，E261 D484+12 真歸#21與+20,000、倫敦中立我0→1/敵100→99、開遺跡通道。26,396筆全同；後來轉戰會被反買，不能據此直接算永久開口。
+
+### B02-045｜E246 哈瓦那公會的繁中獎金文案與扣加值不一致（原碼）
+
+`data/event_all_scripts_3.json` 華梅 E246 i6 為 `0x91030093`，按 [EventWorldEffects.cs:370–375](https://github.com/enjoylyingflat2/uw4-game/blob/e63c7e7437531c3182a439eb2e4a905b3454ca9c/src/Uw4.Core/Events/EventWorldEffects.cs#L370-L375) 為 F3 增加18×1,000＝18,000；`data/event_all_texts_3.json` 下一則 i7 則說取得12,000，差6,000。**此為靜態比對、本主帶未到 T61，不能提前當收入。** T61 真 E246 出場後，以同局 i6 前後現金核對，底座再判文字或規則；不改 Core。E249 另為27,000，不能混算 E250 捕獲的100,000。
