@@ -1,0 +1,3 @@
+# Huamei A D896+13, Callao E301 — unfinished, 1/7
+Start with exact D799 35654 actions from e00a4a718f969c7f0fa07e22cd761fd4d3b22eda (independent replay at ee621e213cfca587a73f0dadfa2808b93e9ad60b). Use this header and the exact D799 actions without its footer; concatenate numbered parts in order and then decompress to append the suffix and new footer. Total 39988 actions, t43021, rules 63617bcd84d17a0f, full SHA256 94eaf077dbcf29f9841cd81bc84d4b5bc17cd453f112cb97c00d06309f408aba.
+D849 six ports invested for 123820; D850 monthly influence 1863 with #86 acquired and #201 rumored. At D896+13 legitimately docked Callao V17, E301 true and #187 held. 115264 gold, 55 crew, 40 supply days, fatigue 8. Still only #149 as a certificate. Independent replay tracked separately.
