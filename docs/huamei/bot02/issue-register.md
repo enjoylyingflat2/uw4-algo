@@ -324,3 +324,15 @@ KB01–03 已收錄 B02-046、047、048 的留股、轉海盜及 E299 開門。K
 釘版 [NpcFleetRules.Tick.cs:340–362](https://github.com/enjoylyingflat2/uw4-game/blob/e63c7e7437531c3182a439eb2e4a905b3454ca9c/src/Uw4.Core/Rules/NpcFleetRules.Tick.cs#L340-L362) 查普通非海盜抵港、對立與首格100；[AutoSiege.cs:105–187](https://github.com/enjoylyingflat2/uw4-game/blob/e63c7e7437531c3182a439eb2e4a905b3454ca9c/src/Uw4.Core/Rules/NpcFleetRules.AutoSiege.cs#L105-L187) 的同刻多輪可觸發提前投降；[AutoSiege.cs:526–565](https://github.com/enjoylyingflat2/uw4-game/blob/e63c7e7437531c3182a439eb2e4a905b3454ca9c/src/Uw4.Core/Rules/NpcFleetRules.AutoSiege.cs#L526-L565) 的模式5另查友港。留 **99／空1** 並不等於 **99／敵1**，前者失去敵方友股，不能假定也擋模式5。
 
 [共用 main 0bbea456](https://github.com/enjoylyingflat2/uw4-algo/commit/0bbea456be165b915a697dd90701d0ea33698e0d) 已採 B02-049 公會價格與「F4 已宣戰、零海戰」的更正；B02-050 是後續新紀錄，非共用已驗。
+
+### B02-051｜戰時首契仍可超過空位：委拉克路斯空14%，正常簽16%
+
+F19 已交戰，主帶 T65 n38173 / D749+14 原我0、對手86、空14。正常公會貨架先以980實買地圖 #172，亦接任務欄類9「圖拉戰士的頭盔」；購買和類9並不互斥。首契16×1,324＝21,184，實擠敵2%且花一天；四次軍事投資20×1,300，總五天 **125,184**，D754+14 / n38227 實達96／4，現役保底4。末4%仍在、財庫尚46,954、區勢力817，#62 未持有；41,000賞金須真尋回且交原港才可入帳。另兩封 T68 同段均 #400，不預算掉股。
+
+[PalaceRules.cs:93–126](https://github.com/enjoylyingflat2/uw4-game/blob/e63c7e7437531c3182a439eb2e4a905b3454ca9c/src/Uw4.Core/Rules/PalaceRules.cs#L93-L126) 的普通首契仍要求空股且有槽，最多20%；敵對時才可把超過空位的部分擠走，不代表零空位也能簽，或可擠穿首都保底。真同盤與其他港不同，價格不照搬。
+
+### B02-052｜綠角 E66 寶物 #93 最早 D1825，不能預列早期現金
+
+釘版 [主角3觸發表第68行](https://github.com/enjoylyingflat2/uw4-game/blob/e63c7e7437531c3182a439eb2e4a905b3454ca9c/data/event_all_triggers_3.json#L68) 是 T32 街道，日期模式3、字 `0x05000000`。按 [日期觸發字段](https://github.com/enjoylyingflat2/uw4-game/blob/e63c7e7437531c3182a439eb2e4a905b3454ca9c/src/Uw4.Core/Events/EventTriggerSpec.cs#L114-L116)、[比較](https://github.com/enjoylyingflat2/uw4-game/blob/e63c7e7437531c3182a439eb2e4a905b3454ca9c/src/Uw4.Core/Events/EventEngine.Trigger.cs#L182-L200)、[日曆](https://github.com/enjoylyingflat2/uw4-game/blob/e63c7e7437531c3182a439eb2e4a905b3454ca9c/src/Uw4.Core/Time/Calendar.cs#L40-L54)，是年索引至少5（5×365＝1,825日），**不是依入隊過五天**。另字 `0x3000FE17` 要求 P23 屬我且不是其他有效艦隊的提督，見 [同行條件](https://github.com/enjoylyingflat2/uw4-game/blob/e63c7e7437531c3182a439eb2e4a905b3454ca9c/src/Uw4.Core/Events/EventConditions.Fleet.cs#L18-L35) 與 [FE 分支](https://github.com/enjoylyingflat2/uw4-game/blob/e63c7e7437531c3182a439eb2e4a905b3454ca9c/src/Uw4.Core/Events/EventConditions.Fleet.cs#L77-L87)。正常選「相信」分支拿裝備，不是非洲任務的 #93 貨箱。這是原碼資格下限，未在本局觸發，不為預估售價提早繞綠角。
+
+[B02-050、051 的正式重播與重建](../../../worklog/bot02/503003-africa-west/README.md)：上面兩段被搶回的同帶續段已涵蓋於 n38227 實驗；B02-052 仍為原碼分析。
