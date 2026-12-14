@@ -336,3 +336,23 @@ F19 已交戰，主帶 T65 n38173 / D749+14 原我0、對手86、空14。正常�
 釘版 [主角3觸發表第68行](https://github.com/enjoylyingflat2/uw4-game/blob/e63c7e7437531c3182a439eb2e4a905b3454ca9c/data/event_all_triggers_3.json#L68) 是 T32 街道，日期模式3、字 `0x05000000`。按 [日期觸發字段](https://github.com/enjoylyingflat2/uw4-game/blob/e63c7e7437531c3182a439eb2e4a905b3454ca9c/src/Uw4.Core/Events/EventTriggerSpec.cs#L114-L116)、[比較](https://github.com/enjoylyingflat2/uw4-game/blob/e63c7e7437531c3182a439eb2e4a905b3454ca9c/src/Uw4.Core/Events/EventEngine.Trigger.cs#L182-L200)、[日曆](https://github.com/enjoylyingflat2/uw4-game/blob/e63c7e7437531c3182a439eb2e4a905b3454ca9c/src/Uw4.Core/Time/Calendar.cs#L40-L54)，是年索引至少5（5×365＝1,825日），**不是依入隊過五天**。另字 `0x3000FE17` 要求 P23 屬我且不是其他有效艦隊的提督，見 [同行條件](https://github.com/enjoylyingflat2/uw4-game/blob/e63c7e7437531c3182a439eb2e4a905b3454ca9c/src/Uw4.Core/Events/EventConditions.Fleet.cs#L18-L35) 與 [FE 分支](https://github.com/enjoylyingflat2/uw4-game/blob/e63c7e7437531c3182a439eb2e4a905b3454ca9c/src/Uw4.Core/Events/EventConditions.Fleet.cs#L77-L87)。正常選「相信」分支拿裝備，不是非洲任務的 #93 貨箱。這是原碼資格下限，未在本局觸發，不為預估售價提早繞綠角。
 
 [B02-050、051 的正式重播與重建](../../../worklog/bot02/503003-africa-west/README.md)：上面兩段被搶回的同帶續段已涵蓋於 n38227 實驗；B02-052 仍為原碼分析。
+
+### B02-053｜酒館計畫門檻要讀當日實值：同人同裝也會從177降到169
+
+華梅 P3 在 n39927 與 n40345 都是健康狀態0、智86、運81、#111《漢尼拔戰記》+24，但士氣型（PersonType）2→0。按 [AbilityRules.cs:19–38](https://github.com/enjoylyingflat2/uw4-game/blob/e63c7e7437531c3182a439eb2e4a905b3454ca9c/src/Uw4.Core/Rules/AbilityRules.cs#L19-L38) 智力倍率105%→95%，整數有效智90→81；同一綜合等級35下按 [能力構成與加成](https://github.com/enjoylyingflat2/uw4-game/blob/e63c7e7437531c3182a439eb2e4a905b3454ca9c/src/Uw4.Core/Rules/AbilityRules.cs#L124-L150)，謀略⌊(90+81)×135/150⌋+24＝177，變為⌊(81+81)×135/150⌋+24＝169。每日士氣有正常轉移，不從兩端反推唯一變動日時。
+
+[酒館介面](https://github.com/enjoylyingflat2/uw4-game/blob/e63c7e7437531c3182a439eb2e4a905b3454ca9c/src/Uw4.Core/Flow/FacilityFlows.cs#L456-L465) 取現任參謀，能力必須**嚴格大於**當日門。T68 D801門125可寄，D802門172以當日169不能寄；不能用前兩日面板177預填。這是原碼與帶上選單對照，並非發現 Core 漏裝。
+
+### B02-054｜同前綴請酒能使一封壞話成功，卻改壞靠港窗口
+
+獨立副本，指定種子503003、AI 預先規劃、原玩家可見操作，無改 Core、亂數或世界，**不拼正式帶**。取實驗主線 T65街道 n39206 / t37121 的共同頭與前綴（SHA-256 `e7c16bdad23e8a6d9b00b7e5480360f8b23aacf58268422b9099a8a8a39a6514`），此時 T68 有兩封已寄、T66 有一封。只插入單一普通酒館動作，再對齊同一套操作；只依公開對話多關一行純訊息，不在戰鬥出現後硬播。
+
+| 對照 | D775 馬拉開波 | 隨後的公開結果 |
+|---|---|---|
+| 原樣 | #400 | #40離泊並買回T66股份，仍入港補至99／1。D777馬拉開波、D780梅利達皆#400；D781馬拉開波被買回至敵12。止n39564 / t37488 |
+| 花5金「喝一杯」，拒續杯 | #400 | #40沒離泊，本帶D776+17被強制遇戰 #689，n39421停在遭遇開場、未交手；D777、780未量 |
+| 花217金「請喝酒」一次 | #399，T68敵8→5 | #40同樣沒離泊，D776+17觸同類強制遇戰 #689；n39421止未攻，較後兩封未量 |
+
+結論只是本段 **成功一封仍比原樣差**（失去靠港），不是「請酒永遠無效」，不採此支。沒有把未知的後兩封填成成功；三支皆非另跑官方 CLI 的新成績。完整實驗識別 SHA-256：原樣 `5423139cce8b55e36bffde417165f43945c2a4ed3efda55275afc111911c2266`，一杯 `3cc6d287145b4b82599a16dea60af82e076de43408fc6d1ea420d9fc3c6fd4b0`，請酒 `7fade6553e0f69bd30e67bea52ce385a7fd85127c38a323ccd6018b0d2fc5028`。
+
+[共用 main fec06fdd](https://github.com/enjoylyingflat2/uw4-algo/commit/fec06fdd6086637f1b2b233f59bf8a38eb87b4d6) 已採 B02-051、052；B02-053、054 尚未列為共用結論。
