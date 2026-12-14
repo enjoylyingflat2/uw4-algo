@@ -312,3 +312,15 @@ F4 已在 D543 n27819 真解散（首都98、全港零、活動F4=0）。同帶 
 ### 共用 KB 採納核對（main `e3080d9149f87d4083a932988afdc7c98107487d`）
 
 KB01–03 已收錄 B02-046、047、048 的留股、轉海盜及 E299 開門。KB01「不打仗解散」在此應讀作「**已宣戰、零海戰**」，不是可全程中立。F4 同帶 D496+12 由正常文書轉為敵對，必要的軍事投資先壓股，最後兩封壞話將唯一倫敦港的英股從 9→4→0；不要把最後兩封信當成省掉宣戰、早段投資或普遍的外交保證。
+
+### B02-050｜馬拉開波滿股被反攻，梅利達留 1% 避開同類攻港但被買回
+
+這裡是新大陸 **F19 埃斯康特（Escante）**，不是非洲 F12 Espinosa。[49c78152](https://github.com/enjoylyingflat2/uw4-algo/commit/49c7815232bbabf637c6ad8ec84e320886999af2) 的英文提交標題誤植，錄帶內的 F19 正確；不重寫歷史。
+
+**同帶實跑，以下兩段的後續官驗尚待。** n37100 官驗時馬拉開波（T68）確實我100／F19零。後來 #47 在 t34992 航行 mode8，月初 t35040 轉 mode4，抵港 t35049 才開攻；同刻公開 #100、#98 投降，我100→88、F19變10、空2，#47轉 mode3 停港。這不是 mode8 本身直接執行攻城，也不是前一段沒有清零；是清零後敵重新得地。
+
+梅利達（T66）D737+26 n37934 用正常投資停在我99／F19 1。#38 真靠港時未攻城、D738及739仍99／1。但 D740+26 #38 離港時反買到我95／F19 5。普通軍事投資四點恢復99／1之後，#40離港再次買回同樣四點。兩者是不同風險：全滿可招抵港攻城，留敵1%仍可被回買與港口堵船。旋即離港前的沒戰況，不能替代離岸數天後的重檢。
+
+釘版 [NpcFleetRules.Tick.cs:340–362](https://github.com/enjoylyingflat2/uw4-game/blob/e63c7e7437531c3182a439eb2e4a905b3454ca9c/src/Uw4.Core/Rules/NpcFleetRules.Tick.cs#L340-L362) 查普通非海盜抵港、對立與首格100；[AutoSiege.cs:105–187](https://github.com/enjoylyingflat2/uw4-game/blob/e63c7e7437531c3182a439eb2e4a905b3454ca9c/src/Uw4.Core/Rules/NpcFleetRules.AutoSiege.cs#L105-L187) 的同刻多輪可觸發提前投降；[AutoSiege.cs:526–565](https://github.com/enjoylyingflat2/uw4-game/blob/e63c7e7437531c3182a439eb2e4a905b3454ca9c/src/Uw4.Core/Rules/NpcFleetRules.AutoSiege.cs#L526-L565) 的模式5另查友港。留 **99／空1** 並不等於 **99／敵1**，前者失去敵方友股，不能假定也擋模式5。
+
+[共用 main 0bbea456](https://github.com/enjoylyingflat2/uw4-algo/commit/0bbea456be165b915a697dd90701d0ea33698e0d) 已採 B02-049 公會價格與「F4 已宣戰、零海戰」的更正；B02-050 是後續新紀錄，非共用已驗。
