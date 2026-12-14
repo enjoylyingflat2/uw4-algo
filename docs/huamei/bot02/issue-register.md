@@ -282,3 +282,5 @@ B02-017 原碼：釘版 `src/Uw4.Core/Rules/DeckRules.cs:539–566、581–606`�
 ### B02-044｜倫敦獨佔不必先動武：E261 借藥歸還有機會給首股（原碼待實跑）
 
 釘版 E261，正常借藥滿30日後歸還，自己倫敦股低於100時 i9 增1。 [EventWorldEffects.cs:462–465](https://github.com/enjoylyingflat2/uw4-game/blob/e63c7e7437531c3182a439eb2e4a905b3454ca9c/src/Uw4.Core/Events/EventWorldEffects.cs#L462-L465) 使用 `applyDiplo:true`，[TownShareRules.cs:261–281](https://github.com/enjoylyingflat2/uw4-game/blob/e63c7e7437531c3182a439eb2e4a905b3454ca9c/src/Uw4.Core/Rules/TownShareRules.cs#L261-L281) 劇情給股與普通簽約不同，可以在中立時擠出高於首都保底的原股，仍須可用持股槽。現行主帶未實抵倫敦、不先當成 F4=99 或已簽。計畫先正常借藥、以原本要做的港務與海搜填30日，歸還前後以同盤確認我0→1/對手100→99。E93 i21 同為劇情變股，另核其前後，不將它當全網自航先決。
+
+- **B02-044 已在本帶驗收。** [同場借藥與歸還重播](../../../worklog/bot02/503003-africa-west/README.md)：E258 D454+24 開始，E261 D484+12 真歸#21與+20,000、倫敦中立我0→1/敵100→99、開遺跡通道。26,396筆全同；後來轉戰會被反買，不能據此直接算永久開口。
