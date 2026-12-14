@@ -386,3 +386,11 @@ E51 在相關小海域19街道掃描，單純海上發現 T64 不算進港。E51
 ### B02-060｜E51 真喚醒第四艦，但它仍在原港；牙買加清股非終局
 
 [同局官驗到第556天](../../../worklog/bot02/503003-early-west/README.md)。在已與F19敵對下第一次進入小海域19的牙買加，E51選0與F18同盟，未和F19停戰。#40 解除休眠（flags1→0）仍在 **T65 (9304,7832), mode3，原現地**，不是喚醒便直接出海，普通首都投資的有效艦保底會變但不替敵方立刻加股。與[共用 main a23c10f](https://github.com/enjoylyingflat2/uw4-algo/commit/a23c10f52efcc3307b6897d1df2d5f91a3aabacb) 可合讀，KB『直接出動』宜讀成變可用而非瞬移。
+
+### B02-061｜盟友與我方合占100%的港，第三方休養能出資卻插不進股份
+
+早進牙買加這條帶 n26070 D480+44 我40／盟F18 60／F19零，仍與 F19 真交戰且 F19 與F18 中立。跨 D485+0 / t23280 時，本區只有我在牙買加有股，F19 #47 fatigue100、mode4 **真派往T64**。D491+22它實泊（mode4、flags0，並非海面旗8）；到D495+22 n26539已觀察四晚，疲100→88，商池957→8,613，差7,656＝4×1,914，武池仍0，**港股仍我40／盟60／F19零**。敵國庫此段總淨減9,147，不將其他得失全歸因於這筆池。這不表示單獨100抗攻，也不表示有空股就能防買回；成功觀察限於沒原股份、兩方共同填滿的港，且未套其他模式／流行商品。另需真觀察下個月是否為我方結算額外勢力，不預記。
+
+釘版 [TownShareRules.cs:42–66](https://github.com/enjoylyingflat2/uw4-game/blob/e63c7e7437531c3182a439eb2e4a905b3454ca9c/src/Uw4.Core/Rules/TownShareRules.cs#L42-L66) 未在場的第三方需要總股<100才取得份額；[NpcFleetRules.Tick.cs:687–702](https://github.com/enjoylyingflat2/uw4-game/blob/e63c7e7437531c3182a439eb2e4a905b3454ca9c/src/Uw4.Core/Rules/NpcFleetRules.Tick.cs#L687-L702) 與 [NpcFleetRules.Trade.cs:132–167](https://github.com/enjoylyingflat2/uw4-game/blob/e63c7e7437531c3182a439eb2e4a905b3454ca9c/src/Uw4.Core/Rules/NpcFleetRules.Trade.cs#L132-L167) 的合資格商業投資仍會花錢入池。派兵交接由實盤驗證，不能把舊帶T70已有敵股的模式4回買混成例外。
+
+[可重播月初指派的基準](../../../worklog/bot02/503003-jamaica-first/README.md)驗至 n26485；靠港與後續池變化為同帶續段，勿當已另官驗。
