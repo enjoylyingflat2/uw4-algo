@@ -356,3 +356,9 @@ F19 已交戰，主帶 T65 n38173 / D749+14 原我0、對手86、空14。正常�
 結論只是本段 **成功一封仍比原樣差**（失去靠港），不是「請酒永遠無效」，不採此支。沒有把未知的後兩封填成成功；三支皆非另跑官方 CLI 的新成績。完整實驗識別 SHA-256：原樣 `5423139cce8b55e36bffde417165f43945c2a4ed3efda55275afc111911c2266`，一杯 `3cc6d287145b4b82599a16dea60af82e076de43408fc6d1ea420d9fc3c6fd4b0`，請酒 `7fade6553e0f69bd30e67bea52ce385a7fd85127c38a323ccd6018b0d2fc5028`。
 
 [共用 main fec06fdd](https://github.com/enjoylyingflat2/uw4-algo/commit/fec06fdd6086637f1b2b233f59bf8a38eb87b4d6) 已採 B02-051、052；B02-053、054 尚未列為共用結論。
+
+### B02-055｜海上風暴扣耐先改 MobileShips，靠泊確認才寫回船籍
+
+同主帶 n40553 / t38688 出現公開 #413 暴風，n40610 / t38736 海上耐久55／30→52／28，逐步在 n40910 / t39024 到46／24。n41156 公開 #72 停靠詢問時，海上船仍46／24但舊船籍顯示55／30；n41157 / t39251 正常確認停靠，兩者才同步成46／24。期間45／10滿員，船首像 #114 與77,246金不變，沒有海戰。查 [SeaHazardRules.cs:208–230](https://github.com/enjoylyingflat2/uw4-game/blob/e63c7e7437531c3182a439eb2e4a905b3454ca9c/src/Uw4.Core/Rules/SeaHazardRules.cs#L208-L230) 與 [SailingRules.cs:711–724](https://github.com/enjoylyingflat2/uw4-game/blob/e63c7e7437531c3182a439eb2e4a905b3454ca9c/src/Uw4.Core/Rules/SailingRules.cs#L711-L724)。寫跑帶診斷時，海面要看當前移動船資料，不能把船籍舊值當即時耐久，也不能說停靠扣耐或遊戲突然壞船。T70沒有船廠，順路再修。
+
+[覆蓋本段的完整官驗與重建](../../../worklog/bot02/503003-africa-west/README.md)：n41215，41,215／41,215 筆全同。
