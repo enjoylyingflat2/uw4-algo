@@ -394,3 +394,12 @@ E51 在相關小海域19街道掃描，單純海上發現 T64 不算進港。E51
 釘版 [TownShareRules.cs:42–66](https://github.com/enjoylyingflat2/uw4-game/blob/e63c7e7437531c3182a439eb2e4a905b3454ca9c/src/Uw4.Core/Rules/TownShareRules.cs#L42-L66) 未在場的第三方需要總股<100才取得份額；[NpcFleetRules.Tick.cs:687–702](https://github.com/enjoylyingflat2/uw4-game/blob/e63c7e7437531c3182a439eb2e4a905b3454ca9c/src/Uw4.Core/Rules/NpcFleetRules.Tick.cs#L687-L702) 與 [NpcFleetRules.Trade.cs:132–167](https://github.com/enjoylyingflat2/uw4-game/blob/e63c7e7437531c3182a439eb2e4a905b3454ca9c/src/Uw4.Core/Rules/NpcFleetRules.Trade.cs#L132-L167) 的合資格商業投資仍會花錢入池。派兵交接由實盤驗證，不能把舊帶T70已有敵股的模式4回買混成例外。
 
 [可重播月初指派的基準](../../../worklog/bot02/503003-jamaica-first/README.md)驗至 n26485；靠港與後續池變化為同帶續段，勿當已另官驗。
+
+**B02-061 續核且納入同帶官驗：** 第516天發展1,914→2,757（+843），武裝1,012不變；依份額計算本港給我方勢力+16，並非把整區+153都算這一港。另兩港+95／+42。看工作紀錄的 n28173。
+
+
+### B02-062｜敵艦不以港為目的地，也會在過境時觸發100%港攻城
+
+早進牙買加帶 n28086–28117 #23 為 T65→T67、mode1、flags8、route91/1；D541+25 已在 (9980,7567)，n28118／t26041／D542+25 結算公開 #100／#98，攻入**路過的 T66**。其後才變 T66→T66、mode3、flags0、route201/7。T66 我100→88／F19 0→10、武裝900→633。勿等『有以本港為目的的敵艦』才讀警示，[NpcFleetRules.Tick.cs:292–306](https://github.com/enjoylyingflat2/uw4-game/blob/e63c7e7437531c3182a439eb2e4a905b3454ca9c/src/Uw4.Core/Rules/NpcFleetRules.Tick.cs#L292-L306) 有路過港的判定；[抵港攻城 347–360](https://github.com/enjoylyingflat2/uw4-game/blob/e63c7e7437531c3182a439eb2e4a905b3454ca9c/src/Uw4.Core/Rules/NpcFleetRules.Tick.cs#L347-L360)。相對地，T64我與盟友合滿100但不是我獨占，已有B02-061的第三方不能進股實驗，兩個100不可混寫。
+
+[過境攻城端 n28173 及重播](../../../worklog/bot02/503003-jamaica-first/README.md)。
