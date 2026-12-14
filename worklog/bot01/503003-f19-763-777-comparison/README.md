@@ -1,0 +1,4 @@
+# Huamei A (503003), two unfinished F19 comparisons, 1/7
+Both extend the exact 34,742-op D748 cape prefix (ff358f74550b1d3ef4de0f862d5e52d328de1b5b; official replay at 91086786b9a26f5a206f1c89b06efd04fbb2e4f3). On reconstruction use the corresponding header, the exact D748 actions (no footer), and the matching decompressed suffix. Neither variant independently verified yet; do not splice them.
+- D763+21, 35258 actions, t36645, 4fff755ca32a9eb4, full SHA256 6c749edccf8350269b655d2b4b7697dd14cd6a6914af893b05706a5d90f6eba2. T65 is the last F19 port, 4%, not dissolved.
+- D777+21, 35440 actions, t37317, 44f200c0fcbb5ac4, full SHA256 e3b59e734cecad78b60710c389708aa78fb38696af9af6029238bac22e1a0589. Capital was cut to 1%, then shares grew again, and F19 gained Havana too. End T65/T70/T61 enemy shares 5/10/5. E127 not reached.
