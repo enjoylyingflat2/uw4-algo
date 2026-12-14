@@ -1,6 +1,6 @@
-# 李華梅 A｜延後再宣，讓月初分派落在中立期（未完賽）
+# 李華梅 A｜延後再宣、解散克利福德軍、北海取證（未完賽 2/7）
 
-種子 503003，核心 e63c7e7437531c3182a439eb2e4a905b3454ca9c，資料指紋 8f495a4803c97ec0fa1136b9。只有地中海 #149，仍是 1/7。北海 #174 是部件，不是證物；D882+4 F4 真解散，仍未達 E124。此處是同一標題起始帶的分支測試，**不是正式交件，也不是遺失的 41736 操作版本**。
+種子 503003，核心 e63c7e7437531c3182a439eb2e4a905b3454ca9c，資料指紋 8f495a4803c97ec0fa1136b9。同一標題帶 D321+28 地中海 #149、D924+47 北海 #148，未完賽 2/7。北海 #174 是部件，不是證物；D882+4 F4 真解散時仍為 1/7。此處是同一標題起始帶的分支測試，**不是正式交件，也不是遺失的 41736 操作版本**。
 
 ## 起點與結果
 
@@ -23,9 +23,21 @@
 * n41992 t42340 退街，F4 首都98、上級26、外交狀態4，無正股。#8／#24／#25／#46 的 NavigationFlags 是17／25／17／1，均已停用；不能以地圖位置當作還能出兵。北海我2039／英313／F5 1188（解散後數字仍可非零），餘2913；雙船耐久55／30，水手70／10，水糧各200／50。尚在布利斯特，倫敦 E124 和北海證物另計。
 * 這一局先一次收掉唯一外港，再讓最後一艘離港，沒有立即回購，留下了等信結算的時間。這不證明所有種子都會收兵，更不代表沒有月初重派。
 
+## 解散之後仍有三個事件、一次海搜
+
+1. D888+4 倫敦碼頭 E124。此刻才讀到指向阿姆斯特丹的信。補給 96，餘 2817。
+2. D899+40 阿姆斯特丹酒館 E125，#181 旗 8→12；碼頭 E126 消耗 #174、#181（兩件 12→8），#155 8→12，#148 8→9，只是開聞。再進碼頭補給花 176。北海狹口原控制器有過點回頭、半帆低速，這些刻數保留在帶內。
+3. D911 月首 #90 加 894，D913+13 到哥本哈根。**沒有達到 D912 靠港軟門**。補給 224，餘 3311；船員 70、10。
+4. 同一 n44124、t44017 海面位置 (21684,3903) 轉向。基準朝 (22432,3568) 直航，航向約46、風向約171，正頂風，t44400 只到 (21976,3772)，沒找到。採用線改經 (22272,3728)、(22288,3576) 後再往東；不是改遊戲速度。原本以 (22568,3536) 作為計畫終點，但接近時已在半徑內。取 n44591 相同前綴，不執行多餘的下一步航行，改在當下正常探險。**沒有把兩條航線狀態接在一起**。
+5. n44592 開探險，n44593 同意，台詞 #2266 報北海證，n44596 關閉後 t44399（D924+47）。實位 (22550,3545) 距圖點 (22552,3512) 約 33.06，搜尋半徑 46；#148 與 #149 均旗 14，北海勢 2084，餘 3311，船耐 55、30，兩艘水糧各 123、39。至此才計北海證。
+
+### 取證後的資金短測（同帶實跑，非另一次官方驗帶）
+
+D932+20 探險取 #32，D933+42 斯德哥爾摩公會標價 56000、實收 45920，補給 320，餘 48911。n45164 退街，仍雙證、兩船滿耐、水糧各 200、50，第二艘兩格空貨艙。這一步用下方航海測試程式獨立重算，整檔逐字相同。此時我方北海勢 2112、新大陸勢 **1258**（2023 是地中海）；新大陸 F19 仍存在，E298 已見、E34 和 E29 尚未見。海域勢力、敵軍是否解散、實際取得證物仍需分開驗證。還差五證和結局。此時 F19 在 T65、T66、T67 各佔 100%，T68 已回補到 25%；單 T68 軍投 25 × 2722 就要 68050，超出現金，不能靠繞回補股解決。後續若回到先前新大陸的時點試驗，該分支沒有這張北海證，不沿用本成績。
+
 ## 重現
 
-在空工作目錄執行（Python 3，勿用 -O；會寫出五個檔，請避開同名舊檔）：
+在空工作目錄執行（Python 3，勿用 -O；會寫出七個檔，請避開同名舊檔）：
 
 ```sh
 algo=/absolute/path/to/uw4-algo
@@ -35,9 +47,10 @@ python3 "$dir/rebuild.py"
 out="$PWD"
 (cd "$game" && dotnet run --project src/Uw4.Bot -c Release -- video-tape --replay "$out/rollover.jsonl")
 (cd "$game" && dotnet run --project src/Uw4.Bot -c Release -- video-tape --replay "$out/dissolved.jsonl")
+(cd "$game" && dotnet run --project src/Uw4.Bot -c Release -- video-tape --replay "$out/north-proof.jsonl")
 ```
 
-腳本依序重建已推前帶 proof.jsonl，再還原 rollover.jsonl（n41737）、limit.jsonl（n41819）、single-port.jsonl（n41872）與 dissolved.jsonl（n41992），逐檔驗 SHA-256。四個 gzip 均含末行 end，**不要額外補 end**。各自以表列的上一帶 n 為前綴，保留 n+1 行再接解壓增量。五個檔均是完整標題帶；無需也不可拼入其他世界狀態。
+腳本依序重建已推前帶 proof.jsonl，再還原 rollover.jsonl（n41737）、limit.jsonl（n41819）、single-port.jsonl（n41872）、dissolved.jsonl（n41992）、north-proof.jsonl（n44596）與 stockholm.jsonl（n45164），逐檔驗 SHA-256。六個 gzip 均含末行 end，**不要額外補 end**。各自以表列的上一帶 n 為前綴，保留 n+1 行再接解壓增量。七個檔均是完整標題帶；無需也不可拼入其他世界狀態。
 
 | 檔案 | 保留至 | 增量（含 end） | 完整帶 SHA-256 |
 |---|---:|---|---|
@@ -45,13 +58,18 @@ out="$PWD"
 | limit.jsonl | n41737 | limit.delta.jsonl.gz（2049 bytes） | 6bba647dc0d3e3e13c40b961f123dd6a664f4eb00b5172111a9352acc040599a |
 | single-port.jsonl | n41819 | single-port.delta.jsonl.gz（1390 bytes） | cda4434e085fc0321c324b05d8f7c766f4c1968cdc352e30e57cfde7bb786ee5 |
 | dissolved.jsonl | n41872 | dissolved.delta.jsonl.gz（2504 bytes） | fa20a5fb0af502b58cdab30ac72b4a2c28497fce8fb3b462e7b65c38224c83b8 |
+| north-proof.jsonl | n41992 | north-proof.delta.jsonl.gz（47287 bytes） | 5da8afc5bd9eb4ac4f8038999bc545103642f3deb36d0750113f2909f132a1e3 |
+| stockholm.jsonl | n44596 | stockholm.delta.jsonl.gz（11102 bytes） | 092913dec130f0809113101937157e980cb65e59ea45ea71a7a179301fc7e2ed |
 
+* north-proof 增量 gzip SHA-256：`a8d14dae19822a92f708e177b4ec563e640331f3ba70fee162bf8bd45ada8f89`，終點 rs `73420c0513707c83`。
+* stockholm 增量 gzip SHA-256：`24373c64894ca7e99f19cc66cad6f6f3d6ad7b0209ddd6c2732362dbe28f45fc`，終點 rs `a486754253db2303`。
 * dissolved 增量 gzip SHA-256：`3684fee6bf5f60c4f0ad58592547d9e331026a892dbd317f4c0e8bfab088638d`，終點 rs `b5f567af319fe6a4`。
 * single-port 增量 gzip SHA-256：`eb6aeec52fdab9aa33cd9b68f1cc730223a9b1c08d7e2b8a9c3e2d28e6557137`，終點 rs `963cf8dd3bb77755`。
 * rollover 增量 gzip SHA-256：`4e070155e5a601ae8b11c1cc4dc0a1f1c74d771a06bf3b85e599b22539d26e9a`，終點 rs `aa6fe67d612749cb`。
 * limit 增量 gzip SHA-256：`985329a352cdf1fa235487d54ba811eac578ddb2699b8c471273bd9f6a844a0a`，終點 rs `04806a281dc10017`。
 * 官驗：無頭自重播：41737/41737 筆一致、終點簽章相同（231.1 秒）
 * dissolved 官驗：無頭自重播：41992/41992 筆一致、終點簽章相同（233.0 秒）
+* north-proof 官驗：無頭自重播：44596/44596 筆一致、終點簽章相同（259.2 秒）
 * limit 與 single-port 由同帶 n41992 涵蓋，未各自另開官驗。
 
 ### 從操作重算
@@ -67,3 +85,14 @@ cmp "$out/regenerated.jsonl" "$out/rollover.jsonl"
 ```
 
 附的 C# 測試器只至 D855 或 D863；D870 和 D882 用 Python 還原操作帶。若要重做 D863 短測，在同一命令最後多加 `--through-863`，改輸出名稱並與 limit.jsonl 比對。前綴相同處檢查刻數與規則簽章，分歧後僅取原帶指令當模板、實際日程和簽章由釘版重新執行。程式遇意外會輸出 STOP，請以完整雜湊與官方 CLI 為準。
+### 用船舵和風向恢復後續測試
+
+下方工具只用同前綴跑 n44596→n45164，不含遊戲內容。原先 n44596 以前的動作按上方增量復原；不能換另一條帶的狀態。依照既有航點調整手動舵輪、帆向與半帆，使用船速公式選帆角，看到詢問才正常答靠岸；不呼叫自動航行測試入口。程式遇未預期提示會中止。請將此測試程式與上面的停戰試驗放在不同專案目錄。
+
+```sh
+p="$algo/tools/bot02-stockholm"
+mkdir -p "$p"
+cp "$algo/tools/video-tape-example/Gen.csproj" "$dir/Pilot/Program.cs" "$p/"
+dotnet run --project "$p/Gen.csproj" -c Release -- "$game" "$out/proof.jsonl" "$out/regenerated-stockholm.jsonl" "$out/north-proof.jsonl"
+cmp "$out/regenerated-stockholm.jsonl" "$out/stockholm.jsonl"
+```

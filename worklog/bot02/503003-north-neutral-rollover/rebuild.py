@@ -48,7 +48,15 @@ z=extend(y,41819,'single-port.delta.jsonl.gz',
     'a33a06f447ec60f1e65c2bf89a7501b8537fc25af7047db0afac5b6ed90f4fa1',
     '532bd9f12ee055fab8eca279dc727733d13d056c99a7e05274929a5caece39af',
     'cda4434e085fc0321c324b05d8f7c766f4c1968cdc352e30e57cfde7bb786ee5','single-port.jsonl')
-extend(z,41872,'dissolved.delta.jsonl.gz',
+u=extend(z,41872,'dissolved.delta.jsonl.gz',
     '07f65cf43bde62578ac00ad0c6835825545d14c4be03aeb73f061a692e35b0c0',
     '1974acd28ec56131d2205aadf85db00fb16597e0d9a43b05c04e51ee2ca0f45a',
     'fa20a5fb0af502b58cdab30ac72b4a2c28497fce8fb3b462e7b65c38224c83b8','dissolved.jsonl')
+v=extend(u,41992,'north-proof.delta.jsonl.gz',
+    'fd692df3987a0b6e7d1e4972bdbf029472fd2bd1ada07c7f64d0a8f2ac54b766',
+    'bfdfd260a8c43ef27c5052a2ec48abc1e78a1d34114bb50d5a00e41e6990afa3',
+    '5da8afc5bd9eb4ac4f8038999bc545103642f3deb36d0750113f2909f132a1e3','north-proof.jsonl')
+extend(v,44596,'stockholm.delta.jsonl.gz',
+    'f74e7b196a7c2c50c217d4bfd4e15caaae6f01033154d1d931d6b64cf445dfc8',
+    '16da579fcfebeb084c55a60acd633cb412d60f1822469f3d42012542d764d9c6',
+    '092913dec130f0809113101937157e980cb65e59ea45ea71a7a179301fc7e2ed','stockholm.jsonl')
