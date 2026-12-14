@@ -1,0 +1,3 @@
+# Huamei A D1303+47, North Sea certificate — 3/7, unfinished
+Seed 503003; D1149 base 51591 actions from 90d8ba4f7cec8eb44610beb8eb81f11912ede46e. Omit original header and footer, use this header, append joined (ascending part numbers) and decompressed suffix. Full 56329 actions, t62591, rules 3a207d97048f097c, SHA256 05ae71f8e3fb2c6993c97c108b0dcfdb56e02eaba61ebde05c68210ef20969da.
+D1271 F4 removed (global shares zero), T0 E124. At D1276 T2 E125/E126, normal parchment map #155. D1303 first normal sea search at larger island's east point (visible landmarks from parchment) found actual #148, joining #149/#154. Five ships, 106 crew, 38 days shortest provisions, 23 cargo including all 12 military deliveries; cash 136044.
