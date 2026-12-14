@@ -403,3 +403,7 @@ E51 在相關小海域19街道掃描，單純海上發現 T64 不算進港。E51
 早進牙買加帶 n28086–28117 #23 為 T65→T67、mode1、flags8、route91/1；D541+25 已在 (9980,7567)，n28118／t26041／D542+25 結算公開 #100／#98，攻入**路過的 T66**。其後才變 T66→T66、mode3、flags0、route201/7。T66 我100→88／F19 0→10、武裝900→633。勿等『有以本港為目的的敵艦』才讀警示，[NpcFleetRules.Tick.cs:292–306](https://github.com/enjoylyingflat2/uw4-game/blob/e63c7e7437531c3182a439eb2e4a905b3454ca9c/src/Uw4.Core/Rules/NpcFleetRules.Tick.cs#L292-L306) 有路過港的判定；[抵港攻城 347–360](https://github.com/enjoylyingflat2/uw4-game/blob/e63c7e7437531c3182a439eb2e4a905b3454ca9c/src/Uw4.Core/Rules/NpcFleetRules.Tick.cs#L347-L360)。相對地，T64我與盟友合滿100但不是我獨占，已有B02-061的第三方不能進股實驗，兩個100不可混寫。
 
 [過境攻城端 n28173 及重播](../../../worklog/bot02/503003-jamaica-first/README.md)。
+
+### B02-063｜同價同工期的艙位選擇，能把返航補給從7日改成27日
+
+同一正常已花費前綴 n36509 在委拉克路斯（T65），比對藍本相同的正常改裝價8,300／3日。原 n36563 只保一方的少量物資、分配120／10員，雙船各50水／食，合100，保守按日耗13算7整日，在港停不出。採用 n36568 D731+35：旗艦保第22號原物資格，第10／16號兩個**原空艙**普通改物資、不挪必要綠色貨；以同一輪招募後在普通畫面「40名水手未配置，可以嗎？」選是，實船80／10。兩船水與食各200＋50，合250，日耗保守9，可27整日，耐55／30。與原案同日、同140,999金；未分配水手不是算主船可用人數。共用物資條件可對照 [FleetDailyRules.cs:119–156](https://github.com/enjoylyingflat2/uw4-game/blob/e63c7e7437531c3182a439eb2e4a905b3454ca9c/src/Uw4.Core/Rules/FleetDailyRules.cs#L119-L156)。自己領軍或上岸支援的容量要另量，不把供給整備算成已戰勝幽靈船。
