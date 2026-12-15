@@ -313,13 +313,29 @@ public static class MainCampaign
     public static void SeatOfficer(TapeSession ts, int personId, int slot, string doing)
     {
         if (ts.World.FlagshipCabinPersonIds[slot] == personId) return;
+        int curSlot = Array.IndexOf(ts.World.FlagshipCabinPersonIds, (byte)personId);
+        if (curSlot >= 0)
+        {
+            ts.SwapCabinSlots(curSlot, slot, doing);
+            return;
+        }
         ts.Submit(new OpenDeck(), $"{doing}：開甲板");
+        ts.ClearDeckEvents();
         ts.Submit(new DeckOp(DeckOpKind.Unassigned), $"{doing}：開待命清單");
         ts.ClearDialogs();
         ts.Submit(new PanelOp(PanelOpKind.Pick, personId), $"{doing}：選 P{personId}");
         ts.Submit(new DeckOp(DeckOpKind.Slot, slot), $"{doing}：放入槽 {slot}");
         ts.ClearDialogs();
-        ts.Submit(new DeckOp(DeckOpKind.Leave), $"{doing}：離開甲板");
+        if (ts.World.DeckHeldPersonId != 236)
+        {
+            ts.Submit(new DeckOp(DeckOpKind.Unassigned), $"{doing}：原佔位者回待命區");
+            ts.ClearDialogs();
+        }
+        while (ts.Session.Pending.Screen is ScreenId.DeckPersonnelView or ScreenId.DeckView)
+        {
+            ts.Submit(new DeckOp(DeckOpKind.Leave), $"{doing}：離開甲板");
+            ts.ClearDialogs();
+        }
     }
 
     private static bool Held(TapeSession ts, int itemId)

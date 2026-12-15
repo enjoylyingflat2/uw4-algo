@@ -215,10 +215,38 @@ public sealed class TapeSession : IDisposable
     public void SwapCabinSlots(int slotA, int slotB, string doing)
     {
         Submit(new OpenDeck(), $"{doing}：開甲板");
+        ClearDeckEvents();
         Submit(new DeckOp(DeckOpKind.Slot, slotA), $"{doing}：選艙位 {slotA}");
         Submit(new DeckOp(DeckOpKind.Slot, slotB), $"{doing}：換至艙位 {slotB}");
         ClearDialogs();
-        Submit(new DeckOp(DeckOpKind.Leave), $"{doing}：離開甲板");
+        // 若 slotB 原本有人，交換後會拿在手上（DeckHeldPersonId != 236）；放回 slotA（若 slotA 不可放則回待命區）
+        if (World.DeckHeldPersonId != 236)
+        {
+            if (Rules.Deck.CheckPlace(World.DeckHeldPersonId, Rules.Deck.RoomTypeOf(slotA)).Ok)
+                Submit(new DeckOp(DeckOpKind.Slot, slotA), $"{doing}：被換出者放回槽 {slotA}");
+            else
+                Submit(new DeckOp(DeckOpKind.Unassigned), $"{doing}：被換出者回待命區");
+            ClearDialogs();
+        }
+        while (Session.Pending.Screen is ScreenId.DeckPersonnelView or ScreenId.DeckView)
+        {
+            Submit(new DeckOp(DeckOpKind.Leave), $"{doing}：離開甲板");
+            ClearDialogs();
+        }
+    }
+
+    public void ClearDeckEvents()
+    {
+        for (int i = 0; i < 40; i++)
+        {
+            ClearDialogs();
+            if (Session.Screen.Panel is DeckPanel dp && dp.EventFlashSlot >= 0)
+            {
+                Submit(new DeckOp(DeckOpKind.EventAdvance), "推進甲板偷懶演出");
+                continue;
+            }
+            break;
+        }
     }
 
     /// <summary>在公會寄送外交文書（menuIdx: 0=宣戰, 3=停戰, 等）。</summary>

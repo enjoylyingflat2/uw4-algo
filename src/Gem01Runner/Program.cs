@@ -36,6 +36,7 @@ public static class Program
             "seg1b" => CampaignMed.RunSeg1B(data, commit, args[2], args[3], args.Length > 4 ? (SailMode)int.Parse(args[4]) : SailMode.LookaheadDeadzoneFullCrew),
             "seg2a" => CampaignNorthLime.RunSeg2A(data, commit, args[2], args[3], args.Length > 4 ? (SailMode)int.Parse(args[4]) : SailMode.LookaheadDeadzoneFullCrew),
             "seg2b1" => CampaignCaribbean.RunSeg2B1(data, commit, args[2], args[3], args.Length > 4 ? (SailMode)int.Parse(args[4]) : SailMode.LookaheadDeadzoneFullCrew),
+            "seg2b2" => CampaignCaribbeanPart2.RunSeg2B2(data, commit, args[2], args[3], args.Length > 4 ? (SailMode)int.Parse(args[4]) : SailMode.LookaheadDeadzoneFullCrew),
             _ => throw new ArgumentException($"未知命令：{cmd}")
         };
     }

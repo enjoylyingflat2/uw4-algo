@@ -1,0 +1,710 @@
+using Uw4.Bot.Harness;
+using Uw4.Bot.Video;
+using Uw4.Core.Flow;
+using Uw4.Core.Prompts;
+using Uw4.Core.Rules;
+using Uw4.Data;
+
+namespace Gem01Runner;
+
+/// <summary>
+/// gem01 分段 2B-2：承接 04-caribbean-f19 (D676+8 哈瓦那 T61，E127/E298 已過、#86 笛子在手、金 192,248)
+/// → 哈瓦那寄放 27 型保大鷲像、買 4 艘 3 型船改雙砲室＋募水手至 ~320 人
+/// → 靠港觸發幽靈船 E34 並以可見船位手航砲沉過 E29 → 哈瓦那 E299 (+65k) / E296 / E102 (#180 +24k)
+/// → 五船改回貨艙退款、取回 27 型大鷲像、用保留的 #86 笛子（免回購省 13.1k！）成立第一地方艦隊 #63 (P18, 4×3型 20貨, T66)
+/// → 南美繞航：伯南布哥 T69 → V2 → V7 → V4 → 喀勞 V17 (E301 #187) → 返伯南布哥 T69 (E128 #161) → 海搜第二證 #154！
+/// → 順路北上 4 天回哈瓦那（#63 三個月已匯 ~18 萬金！）零等日成立第二地方艦隊 #64 (P24, 3～4×3型, T65)，滿狀態直奔北海！
+/// </summary>
+public static class CampaignCaribbeanPart2
+{
+    public static int RunSeg2B2(BotSession.GameData data, string commit, string prefixTapePath, string outDir, SailMode mode = SailMode.LookaheadDeadzoneFullCrew, bool signEveryStep = true)
+    {
+        Directory.CreateDirectory(outDir);
+        string tapePath = Path.Combine(outDir, "run.tape.jsonl");
+        string compPath = Path.Combine(outDir, "a_compliance.csv");
+        string stepsPath = Path.Combine(outDir, "a_steps.md");
+
+        Console.WriteLine($"=== gem01 分段 2B-2：D676+8 哈瓦那 → 幽靈船 E34/E29 → #63 → 南美 #154(2/7) → #64 ===");
+        using var ts = new TapeSession(data, 503003u, tapePath, $"gem01 A版 分段2B2 ({mode})", commit, signEveryStep: signEveryStep);
+        ts.ReplayPrefix(prefixTapePath, limitOps: null, writeToOut: true, verifyEndSig: true);
+        var sail = new SailingEngine(ts);
+
+        void LogM(string tag)
+        {
+            Console.WriteLine($"[2B2] D{ts.Day}+{ts.RemTick} (t={ts.Tick} n={ts.Ops}) {tag} | T{ts.CurrentTown} 金={ts.Gold:N0} 續航={ts.Rules.Pier.SailableDays()}日 船數={ts.Bot.PlayerShips.Count()}");
+        }
+
+        LogM("承接 04-caribbean-f19 起點（哈瓦那 T61）");
+        ts.Phase = "幽靈船與地方艦隊#63";
+        ts.Goal = "目標：哈瓦那組 5 艦擊沉幽靈船過 E29/E299/E102(#180)，成立加勒比第一地方艦隊 #63";
+
+        // 1. 記錄原 27 型僚艦（帶大鷲像 #114）的 ShipId，調水手至旗艦後寄放哈瓦那船塢！
+        int escortShipId = ts.Bot.PlayerFleet.ShipInstanceIds[1];
+        if (ShipyardRules.FigureheadOf(ts.World.Ships[escortShipId]) != 114)
+            throw new InvalidOperationException($"預期僚艦(id={escortShipId})掛大鷲像 #114！");
+
+        ts.Submit(new EnterFacility(3), "寄放27型：進碼頭");
+        ts.ClearDialogs();
+        HandlePierSupplyPrompts(ts);
+        ts.Submit(new SelectPierMenu(1), "進船塢");
+        ts.ClearDialogs();
+        ts.Submit(new SelectDockMenu(0), "船隻交換／水手分配");
+        ts.ClearDialogs();
+        ts.Submit(new OpenDockCrewAlloc(), "開啟水手分配");
+        ts.ClearDialogs();
+        int totalInitCrew = ts.Bot.PlayerShips.Sum(s => s.SailorCount);
+        int flagMaxCrew = ts.Rules.Ships.MaxCrewCapacity(ts.World.Ships[ts.Bot.PlayerFleet.ShipInstanceIds[0]]);
+        ts.Submit(new AdjustCrewAlloc(1, 0), "僚艦水手歸 0");
+        ts.Submit(new AdjustCrewAlloc(0, Math.Min(flagMaxCrew, totalInitCrew)), "水手全移旗艦");
+        ts.Submit(new ConfirmCrewAlloc(), "確認水手分配");
+        ts.ClearDialogs();
+        if (ts.Session.Pending.Kind == PendingKind.YesNo) { ts.Answer(true, "確認多餘水手"); ts.ClearDialogs(); }
+        ts.Submit(new DockShipSwapOp("fleet_to_dock", 1), "寄放 27 型（保大鷲像 #114）");
+        ts.ClearDialogs();
+        ts.Submit(new ConfirmDockShipSwap(), "確認寄放");
+        ts.ClearDialogs();
+        ts.Submit(new SelectDockMenu(6), "退出船塢");
+        ts.ClearDialogs();
+        ts.Submit(new SelectPierMenu(3), "離開碼頭");
+        ts.ClearDialogs();
+        LogM($"27 型僚艦(id={escortShipId}, #114) 已安全寄放哈瓦那船塢");
+
+        // 2. 哈瓦那造船廠買 4 艘 3 型船（各 13,400 金），並將 5 艘船槽 10、17 改裝為砲室(8)（各 2 天）
+        BuyShipsAtCurrentPort(ts, shipTypeId: 3, count: 4, "購4艘3型船(幽靈船+將轉#63)");
+        var combatIds = ts.Bot.PlayerFleet.ShipInstanceIds.Skip(1).Take(4).Select(x => (int)x).ToArray();
+        LogM($"4 艘 3 型船買妥 ids={string.Join(',', combatIds)}");
+
+        RemodelShipsRooms(ts, new[] { 0, 1, 2, 3, 4 }, new[] { (10, 8), (17, 8) }, "五船改雙砲室打幽靈船");
+        LogM("五船改雙砲室完成");
+
+        // 3. 酒館請全場＋募集水手至 ~320 人
+        RecruitToTargetCrew(ts, targetTotal: 315, "幽靈船戰前募水手");
+        ts.SupplyAtPier("幽靈船戰前滿補");
+
+        // 4. 派四位艦長給 1..4 號僚艦（先確保這四人在甲板上有艙位，再進船塢任命艦長！）
+        var capCandidates = new[] { 24, 23, 14, 26, 21, 16, 20, 7, 17, 25, 18 };
+        var appointed = new List<int>();
+        ts.Submit(new OpenDeck(), "派艦長前開甲板確認艙位");
+        ts.ClearDeckEvents();
+        foreach (int pid in capCandidates)
+        {
+            if (appointed.Count >= 4) break;
+            if (!ts.Rules.Deck.CompanionPool().Contains(pid)) continue;
+            if (ts.Rules.Shipyard.CaptainRefusalLine(pid) != null) continue;
+            // 若已在某非關鍵艙或待命區，只要不在槽 14(艦長)/8(舵)/19(主計)/3(瞭望) 就可派
+            int curSlot = Array.IndexOf(ts.World.FlagshipCabinPersonIds, (byte)pid);
+            if (curSlot is 14 or 8 or 19 or 3) continue;
+            if (curSlot < 0)
+            {
+                int freeSlot = Enumerable.Range(0, 31).FirstOrDefault(k =>
+                    ts.World.FlagshipCabinPersonIds[k] == 236
+                    && ts.Rules.Deck.RoomTypeOf(k) < 21
+                    && ts.Rules.Deck.RoomTypeOf(k) is not (0 or 7 or 9 or 10)
+                    && ts.Rules.Deck.CheckPlace(pid, ts.Rules.Deck.RoomTypeOf(k)).Ok, -1);
+                if (freeSlot < 0) continue;
+                ts.Submit(new DeckOp(DeckOpKind.Unassigned), $"開待命選 P{pid}");
+                ts.ClearDialogs();
+                ts.Submit(new PanelOp(PanelOpKind.Pick, pid), $"選 P{pid}");
+                ts.Submit(new DeckOp(DeckOpKind.Slot, freeSlot), $"安插 P{pid} 至槽 {freeSlot}");
+                ts.ClearDialogs();
+            }
+            appointed.Add(pid);
+        }
+        while (ts.Session.Pending.Screen is ScreenId.DeckPersonnelView or ScreenId.DeckView)
+        {
+            ts.Submit(new DeckOp(DeckOpKind.Leave), "離開甲板");
+            ts.ClearDialogs();
+        }
+        if (appointed.Count < 4) throw new InvalidOperationException($"找不到 4 位可任艦長的同伴（僅 {appointed.Count} 位）");
+
+        AppointEscortCaptains(ts, appointed.ToArray(), "任命幽靈船戰四艦長");
+        LogM($"幽靈船 5 艦編組完成（艦長={string.Join(',', appointed)}，總員={ts.Bot.PlayerShips.Sum(s => s.SailorCount)}）");
+
+        // 5. 哈瓦那出港→離港半徑外→返靠哈瓦那觸發 E34（每次約 10% 機率）→ 砲沉幽靈船過 E29！
+        int dockTries = 0;
+        while (!ts.Session.PlayedEvents.Contains(29) && dockTries < 40)
+        {
+            dockTries++;
+            if (ts.CurrentTown == 61 && ts.IsInTownIdle())
+            {
+                ts.DepartManual(true, $"幽靈船試觸發第{dockTries}次：出哈瓦那");
+            }
+            // 先往北駛離哈瓦那靠港圓（距港心 > 55px，到 (10840, 7340) 一帶）
+            SailOutOfHavana(ts, sail, mode);
+            // 轉回哈瓦那靠港：若進港瞬間彈出 NavalBattleView（E34！），立刻開打並砲沉幽靈船！
+            bool fought = SailBackToHavanaOrFightGhost(ts, sail, mode, dockTries);
+            if (fought && ts.Session.PlayedEvents.Contains(29))
+            {
+                LogM($"★★★幽靈船擊沉！E29 完成！(第{dockTries}次靠港觸發)★★★");
+                // 回到哈瓦那靠港進城
+                if (ts.Session.Pending.Screen == ScreenId.OceanSceneView)
+                    sail.SailToPort(61, mode, 15, "擊沉幽靈船後返哈瓦那");
+                break;
+            }
+            // 若還沒觸發或戰敗撤退，確認船隻無大損並繼續嘗試
+            if (ts.CurrentTown == 61 && ts.Bot.PlayerShips.Any(s => s.Durability < ts.Rules.Shipyard.MaxDurabilityOf(s)))
+                RepairAllAtShipyard(ts, "幽靈船戰後修理");
+        }
+        if (!ts.Session.PlayedEvents.Contains(29))
+            throw new InvalidOperationException($"嘗試 {dockTries} 次靠港仍未完成幽靈船 E29！");
+
+        // 6. 哈瓦那劇情：公會 E299 (+65,000金) → 城門 E296 → 遺跡(9) → 街道 E102 (#180 +24,000金)！
+        ts.VisitFacilityForEvent(5, "哈瓦那公會 E299 (+65k)");
+        ts.VisitFacilityForEvent(11, "哈瓦那城門 E296");
+        if (ts.Rules.Town.IsFacilityOpen(61, 9))
+            ts.VisitFacilityForEvent(9, "哈瓦那遺跡 19");
+        ts.ClearDialogs();
+        if (!Held(ts, 180))
+            throw new InvalidOperationException($"哈瓦那 E102 未取得 #180！(E299={ts.Session.PlayedEvents.Contains(299)}, E296={ts.Session.PlayedEvents.Contains(296)})");
+        LogM($"★★★取得 #180 典禮用的小刀！E299/E296/E102 完成！★★★");
+
+        // 7. 哈瓦那整修＋改回貨艙退款＋成立第一支加勒比地方艦隊 #63 (P18 安傑洛, 4×3型 20貨, 委任 T66 梅利達！)
+        RepairAllAtShipyard(ts, "戰後全修5艦");
+        // 旗艦改回 3貨4物資（槽 10,17 → 10），4 艘 3 型船改為 5貨2物資（槽 10,17,11,16 → 10），全數退砲室差價！
+        RemodelShipsRooms(ts, new[] { 0 }, new[] { (10, 10), (17, 10) }, "旗艦改回貨艙退款");
+        RemodelShipsRooms(ts, new[] { 1, 2, 3, 4 }, new[] { (10, 10), (17, 10), (11, 10), (16, 10) }, "4艘3型改5貨2補準備組#63");
+        LogM("5艦改回貨艙退款完成");
+
+        // 進碼頭補給、把 4 艘 3 型船寄放船塢並領回 27 型大鷲像僚艦，主隊設 40/10 水手
+        ts.Submit(new EnterFacility(3), "換船組#63：進碼頭");
+        ts.ClearDialogs();
+        HandlePierSupplyPrompts(ts);
+        ts.Submit(new SelectPierMenu(1), "進船塢");
+        ts.ClearDialogs();
+        ts.Submit(new SelectDockMenu(0), "船隻交換");
+        ts.ClearDialogs();
+        for (int k = 4; k >= 1; k--)
+        {
+            ts.Submit(new DockShipSwapOp("fleet_to_dock", k), $"寄放3型船槽{k}");
+            ts.ClearDialogs();
+        }
+        var dockCard27 = ts.Session.Screen.DockShipSwap!.DockSlots.Single(a => a.ShipId == escortShipId);
+        ts.Submit(new DockShipSwapOp("dock_to_fleet", dockCard27.Slot), "領回27型(帶大鷲像#114)");
+        ts.ClearDialogs();
+        ts.Submit(new OpenDockCrewAlloc(), "調回輕隊水手40/10");
+        ts.ClearDialogs();
+        ts.Submit(new AdjustCrewAlloc(0, 40), "旗艦40水手");
+        ts.Submit(new AdjustCrewAlloc(1, 10), "27型10水手");
+        ts.Submit(new ConfirmCrewAlloc(), "確認40/10水手");
+        ts.ClearDialogs();
+        if (ts.Session.Pending.Kind == PendingKind.YesNo) { ts.Answer(true, "解僱多餘水手"); ts.ClearDialogs(); }
+        ts.Submit(new ConfirmDockShipSwap(), "確認換船");
+        ts.ClearDialogs();
+        ts.Submit(new SelectDockMenu(6), "退出船塢");
+        ts.ClearDialogs();
+        ts.Submit(new SelectPierMenu(3), "離開碼頭");
+        ts.ClearDialogs();
+
+        // 實驗 3 紅利：直接拿保留在身上的 #86 笛子（免 80.3k 回購、省 13.1k 淨損！）給 P18 安傑洛戴上成立 #63！
+        FormLocalFleetWithFlute(ts, commanderId: 18, shipIds: combatIds, targetTownId: 66, "成立加勒比第1地方艦隊#63(P18, 20貨, T66)");
+        LogM($"★★★第一地方艦隊 #63 正式啟航！(舊線 D742+30)★★★");
+
+        // 重整主隊甲板關鍵職位（保主帆槽 0,1,2 留空！）並派 P26 當 27 型僚艦艦長
+        RestoreMainCrewAndEscortCaptain(ts, escortCaptainId: 26);
+
+        // 8. 南美繞航取 #187 → 伯南布哥合 #161 → 海搜第二證 #154！
+        ts.Phase = "南美與第二證#154";
+        ts.Goal = "目標：南美繞航喀勞 V17 取 #187、伯南布哥 E128 合 #161、海搜新大陸第二證 #154";
+        ts.DepartManual(true, "離哈瓦那赴伯南布哥");
+        var legT69a = sail.SailToPort(69, mode, 40, "哈瓦那→伯南布哥(T69)");
+        LogM($"抵伯南布哥補給(耗{legT69a.Ticks}刻)");
+
+        ts.DepartManual(true, "離伯南布哥南下里約V2");
+        var legV2 = sail.SailToVillage(2, mode, restIfAvailable: false, repairIfAvailable: true, maxDays: 25, label: "伯南布哥→里約V2");
+        LogM($"過里約 V2(耗{legV2.Ticks}刻)");
+        var legV7 = sail.SailToVillage(7, mode, restIfAvailable: false, repairIfAvailable: true, maxDays: 25, label: "里約V2→蒙特維多V7");
+        LogM($"過蒙特維多 V7(耗{legV7.Ticks}刻)");
+        var legV4 = sail.SailToVillage(4, mode, restIfAvailable: true, repairIfAvailable: true, maxDays: 35, label: "蒙特維多V7→法耳巴拉索V4");
+        LogM($"過法耳巴拉索 V4(耗{legV4.Ticks}刻)");
+        var legV17 = sail.SailToVillage(17, mode, restIfAvailable: false, repairIfAvailable: true, maxDays: 30, label: "V4→喀勞V17(E301 #187)");
+        if (!Held(ts, 187)) throw new InvalidOperationException($"喀勞 V17 未取得 #187！(E301={ts.Session.PlayedEvents.Contains(301)})");
+        LogM($"★喀勞 V17 E301 取得 #187 太陽圖紋的刀鞘！(耗{legV17.Ticks}刻)");
+
+        // 返程：V17 → V4(宿+補) → V7 → V2(宿+補) → 伯南布哥 T69 (碼頭 E128 合 #161) → 海搜第二證 #154！
+        var legV4b = sail.SailToVillage(4, mode, restIfAvailable: true, repairIfAvailable: true, maxDays: 30, label: "喀勞V17→返V4");
+        LogM($"返 V4(耗{legV4b.Ticks}刻)");
+        var legV7b = sail.SailToVillage(7, mode, restIfAvailable: false, repairIfAvailable: true, maxDays: 35, label: "V4→返V7");
+        LogM($"返 V7(耗{legV7b.Ticks}刻)");
+        var legV2b = sail.SailToVillage(2, mode, restIfAvailable: true, repairIfAvailable: true, maxDays: 25, label: "V7→返V2");
+        LogM($"返 V2(耗{legV2b.Ticks}刻)");
+        var legT69b = sail.SailToPort(69, mode, 25, "V2→返伯南布哥T69(E128)");
+        ts.VisitFacilityForEvent(3, "伯南布哥碼頭 E128 合 #161");
+        if (!Held(ts, 161)) throw new InvalidOperationException($"伯南布哥 E128 未取得 #161！");
+        LogM($"★伯南布哥 E128 取得 #161 新大陸地圖！(耗{legT69b.Ticks}刻)");
+
+        // 若船在南美有受風暴／暗礁微損，修滿再出發
+        if (ts.Bot.PlayerShips.Any(s => s.Durability < ts.Rules.Shipyard.MaxDurabilityOf(s)))
+            RepairAllAtShipyard(ts, "伯南布哥修船");
+
+        ts.DepartManual(true, "離伯南布哥海搜第二證 #154");
+        var leg154 = sail.SailToSearchItem(154, mode, 45, "海搜新大陸第二證 #154");
+        if (!Held(ts, 154)) throw new InvalidOperationException("未取得第二證 #154！");
+        LogM($"★★★第二證 #154 水晶頭蓋骨入手！(2/7，舊線 D886+42，耗{leg154.Ticks}刻)★★★");
+
+        // 9. 順路北上 4 天靠哈瓦那 T61：#63 三個月已匯款 ~18 萬金！零等日直接成立第二地方艦隊 #64 (P24 易安, 3～4×3型, T65 委拉克路斯)！
+        ts.Phase = "成立第二地方艦隊#64";
+        ts.Goal = "目標：順靠哈瓦那零等日成立加勒比第二地方艦隊 #64，滿資金狀態北赴倫敦取第三證 #148";
+        var legHav64 = sail.SailToPort(61, mode, 20, "#154→順靠哈瓦那成立#64");
+        LogM($"順靠哈瓦那 T61 準備成立 #64(耗{legHav64.Ticks}刻)");
+
+        // 若資金 ≥ 220,000 直接組 4 艘 3 型（20 貨！），否則組 3 艘 3 型（15 貨）
+        int ships64Count = ts.Gold >= 220000 ? 4 : 3;
+        // 旗艦＋27型目前佔 2 槽，只能再買最多 3 艘現役；所以若想組 4 艘先寄放 27 型，組 3 艘可直接買！
+        if (ships64Count == 3 && ts.Gold >= 145000)
+        {
+            BuyShipsAtCurrentPort(ts, shipTypeId: 3, count: 3, "購3艘3型組#64(15貨)");
+            var ids64 = ts.Bot.PlayerFleet.ShipInstanceIds.Skip(2).Take(3).Select(x => (int)x).ToArray();
+            RemodelShipsRooms(ts, new[] { 2, 3, 4 }, new[] { (11, 10), (16, 10) }, "3艘3型改5貨2補(0金2天)");
+            // 寄放這 3 艘
+            ts.Submit(new EnterFacility(3), "寄放#64船：進碼頭");
+            ts.ClearDialogs();
+            HandlePierSupplyPrompts(ts);
+            ts.Submit(new SelectPierMenu(1), "進船塢");
+            ts.ClearDialogs();
+            ts.Submit(new SelectDockMenu(0), "船隻交換");
+            ts.ClearDialogs();
+            for (int k = 4; k >= 2; k--) { ts.Submit(new DockShipSwapOp("fleet_to_dock", k), $"寄放3型槽{k}"); ts.ClearDialogs(); }
+            ts.Submit(new ConfirmDockShipSwap(), "確認寄放3艘");
+            ts.ClearDialogs();
+            ts.Submit(new SelectDockMenu(6), "退出船塢");
+            ts.ClearDialogs();
+            ts.Submit(new SelectPierMenu(3), "離開碼頭");
+            ts.ClearDialogs();
+
+            FormLocalFleetWithFlute(ts, commanderId: 24, shipIds: ids64, targetTownId: 65, "成立加勒比第2地方艦隊#64(P24, 15貨, T65)");
+            RestoreMainCrewAndEscortCaptain(ts, escortCaptainId: 26);
+            LogM("★★★第二地方艦隊 #64 (3×3型 15貨, T65) 正式啟航！雙隊合體完成！★★★");
+        }
+        else if (ships64Count == 4)
+        {
+            // 先暫寄 27 型買 4 艘 3 型改 5 貨 2 補（20 貨！），寄放 4 艘再領回 27 型！
+            ts.Submit(new EnterFacility(3), "暫寄27型組4船#64：進碼頭");
+            ts.ClearDialogs();
+            HandlePierSupplyPrompts(ts);
+            ts.Submit(new SelectPierMenu(1), "進船塢");
+            ts.ClearDialogs();
+            ts.Submit(new SelectDockMenu(0), "船隻交換");
+            ts.ClearDialogs();
+            ts.Submit(new OpenDockCrewAlloc(), "水手移旗艦");
+            ts.ClearDialogs();
+            ts.Submit(new AdjustCrewAlloc(1, 0), "27型0人");
+            ts.Submit(new AdjustCrewAlloc(0, 50), "旗艦50人");
+            ts.Submit(new ConfirmCrewAlloc(), "確認水手");
+            ts.ClearDialogs();
+            if (ts.Session.Pending.Kind == PendingKind.YesNo) { ts.Answer(true, "確認"); ts.ClearDialogs(); }
+            ts.Submit(new DockShipSwapOp("fleet_to_dock", 1), "暫寄27型");
+            ts.ClearDialogs();
+            ts.Submit(new ConfirmDockShipSwap(), "確認暫寄");
+            ts.ClearDialogs();
+            ts.Submit(new SelectDockMenu(6), "退船塢");
+            ts.ClearDialogs();
+            ts.Submit(new SelectPierMenu(3), "離碼頭");
+            ts.ClearDialogs();
+
+            BuyShipsAtCurrentPort(ts, shipTypeId: 3, count: 4, "購4艘3型組超強#64(20貨!)");
+            var ids64 = ts.Bot.PlayerFleet.ShipInstanceIds.Skip(1).Take(4).Select(x => (int)x).ToArray();
+            RemodelShipsRooms(ts, new[] { 1, 2, 3, 4 }, new[] { (11, 10), (16, 10) }, "4艘3型改5貨2補(0金2天)");
+
+            ts.Submit(new EnterFacility(3), "寄放4船領回27型：進碼頭");
+            ts.ClearDialogs();
+            HandlePierSupplyPrompts(ts);
+            ts.Submit(new SelectPierMenu(1), "進船塢");
+            ts.ClearDialogs();
+            ts.Submit(new SelectDockMenu(0), "船隻交換");
+            ts.ClearDialogs();
+            for (int k = 4; k >= 1; k--) { ts.Submit(new DockShipSwapOp("fleet_to_dock", k), $"寄放#64槽{k}"); ts.ClearDialogs(); }
+            var card27 = ts.Session.Screen.DockShipSwap!.DockSlots.Single(a => a.ShipId == escortShipId);
+            ts.Submit(new DockShipSwapOp("dock_to_fleet", card27.Slot), "領回27型(#114)");
+            ts.ClearDialogs();
+            ts.Submit(new OpenDockCrewAlloc(), "調回40/10水手");
+            ts.ClearDialogs();
+            ts.Submit(new AdjustCrewAlloc(0, 40), "旗艦40");
+            ts.Submit(new AdjustCrewAlloc(1, 10), "27型10");
+            ts.Submit(new ConfirmCrewAlloc(), "確認40/10");
+            ts.ClearDialogs();
+            if (ts.Session.Pending.Kind == PendingKind.YesNo) { ts.Answer(true, "確認"); ts.ClearDialogs(); }
+            ts.Submit(new ConfirmDockShipSwap(), "確認換船");
+            ts.ClearDialogs();
+            ts.Submit(new SelectDockMenu(6), "退船塢");
+            ts.ClearDialogs();
+            ts.Submit(new SelectPierMenu(3), "離碼頭");
+            ts.ClearDialogs();
+
+            FormLocalFleetWithFlute(ts, commanderId: 24, shipIds: ids64, targetTownId: 65, "成立加勒比超強第2地方艦隊#64(P24, 20貨!, T65)");
+            RestoreMainCrewAndEscortCaptain(ts, escortCaptainId: 26);
+            LogM("★★★超強第二地方艦隊 #64 (4×3型 20貨!, T65) 正式啟航！總貨艙 40 艙(舊線35艙)！★★★");
+        }
+
+        // 若手頭現金 < 110,000，順手把已用完的 #164/#167 賣掉（#86 笛子先留著以備萬一需要第三隊！）
+        foreach (int junkId in new[] { 164, 167 })
+            if (Held(ts, junkId)) ts.SellGuildItem(junkId, $"已用完#{junkId}");
+
+        LogM($"★★★分段 2B-2 完成！(2/7證 #149/#154，#63+#64雙隊運作中，#86保留={Held(ts, 86)}，舊線 D886+42)★★★");
+        var (rs, fs) = ts.Finish($"gem01 分段2B2完成 #154(2/7)+雙隊 D{ts.Day}+{ts.RemTick}", compPath, stepsPath);
+        Console.WriteLine($"=== 分段 2B-2 簽章: n={ts.Ops} D{ts.Day}+{ts.RemTick} (t={ts.Tick}) rs={rs} ===");
+        ts.Dispose();
+        TapeSession.GzipFile(tapePath, tapePath + ".gz");
+        return 0;
+    }
+
+    private static void SailOutOfHavana(TapeSession ts, SailingEngine sail, SailMode mode)
+    {
+        // 從哈瓦那港心 (10840,7452) 往北開出到 y <= 7375（確實在 40px 靠港半徑之外！）
+        for (int t = 0; t < 48; t++)
+        {
+            ts.ClearDialogs();
+            if (ts.Session.Pending.Kind == PendingKind.YesNo)
+            {
+                ts.Answer(false, "出港暫不回靠");
+                ts.ClearDialogs();
+                continue;
+            }
+            if (ts.Session.Pending.Screen == ScreenId.NavalBattleView) return;
+            var pf = ts.Bot.PlayerFleet;
+            if (pf.PosY <= 7375) break;
+            if (ts.Rules.Sailing.IsHalfSail) ts.Submit(new ToggleHalfSail(false), "出哈瓦那全帆", sea: true);
+            var ocean = ts.Session.Screen.Ocean!;
+            if ((ocean.Rudder ?? ocean.Heading) != 0) ts.Submit(new SteerRudder(0), "出哈瓦那向北", sea: true);
+            ts.SeaStep(1, "駛離哈瓦那靠港區");
+        }
+    }
+
+    private static bool SailBackToHavanaOrFightGhost(TapeSession ts, SailingEngine sail, SailMode mode, int attempt)
+    {
+        var (cx, cy, _) = sail.PortTarget(61);
+        for (int t = 0; t < 160; t++)
+        {
+            ts.ClearDialogs();
+            if (ts.Session.Pending.Screen == ScreenId.NavalBattleView)
+            {
+                Console.WriteLine($"  [幽靈船 E34 觸發!!] 第 {attempt} 次靠港 D{ts.Day}+{ts.RemTick} 進入海戰！");
+                FightGhostShip(ts);
+                return true;
+            }
+            if (ts.Session.Pending.Screen == ScreenId.TownSceneView && ts.CurrentTown == 61)
+                return false;
+            if (ts.Session.Pending.Kind == PendingKind.YesNo)
+            {
+                int msgId = ts.Session.Pending.MsgId ?? -1;
+                if (msgId >= 70 && msgId <= 76)
+                {
+                    ts.Answer(true, $"第{attempt}次嘗試靠哈瓦那觸發E34");
+                    ts.ClearDialogs();
+                    continue;
+                }
+                if (msgId is 54 or 958 or 951 or 957 or 962)
+                {
+                    ts.Answer(msgId != 962, "進港補給");
+                    ts.ClearDialogs();
+                    continue;
+                }
+            }
+            if (ts.Session.Pending.Screen != ScreenId.OceanSceneView)
+            {
+                if (ts.Session.Pending.Screen == ScreenId.PierMenu) { ts.Submit(new SelectPierMenu(3), "離碼頭"); ts.ClearDialogs(); return false; }
+                continue;
+            }
+            var pf = ts.Bot.PlayerFleet;
+            int desiredH = ts.Rules.Sailing.DirectionTo(pf.PosX, pf.PosY, cx, cy);
+            var ocean = ts.Session.Screen.Ocean!;
+            bool half = Math.Abs(SailingEngine.SignedAngle(desiredH - ocean.Heading)) > 32;
+            if (ts.Rules.Sailing.IsHalfSail != half) ts.Submit(new ToggleHalfSail(half), "回靠哈瓦那調帆", sea: true);
+            if ((ocean.Rudder ?? ocean.Heading) != desiredH) ts.Submit(new SteerRudder(desiredH), "回靠哈瓦那轉舵", sea: true);
+            ts.SeaStep(1, "回靠哈瓦那");
+        }
+        return false;
+    }
+
+    /// <summary>僅用可見海戰畫面座標 (NavalBattle.Ships) 繞圈側舷砲沉幽靈船 (FleetId=62) 直到 E29 成立。</summary>
+    private static void FightGhostShip(TapeSession ts)
+    {
+        int around = 0;
+        int lastCmd = -999;
+        for (int n = 0; n < 900; n++)
+        {
+            ts.ClearDialogs();
+            if (ts.Session.Pending.Screen == ScreenId.BoardingView)
+            {
+                ts.Submit(new ContinueBoarding(), "幽靈船白兵");
+                ts.ClearDialogs();
+                continue;
+            }
+            if (ts.Session.Pending.Screen == ScreenId.DuelView)
+            {
+                ts.Submit(new ContinueDuel(), "幽靈船一騎討");
+                ts.ClearDialogs();
+                continue;
+            }
+            if (ts.Session.Pending.Screen != ScreenId.NavalBattleView || ts.Session.PlayedEvents.Contains(29))
+                break;
+
+            var nb = ts.Session.Screen.NavalBattle;
+            if (nb == null) break;
+            var lead = nb.Ships.FirstOrDefault(x => x.FleetId == ts.World.PlayerFleetId && x.MobileSlot == 0);
+            var ghost = nb.Ships.FirstOrDefault(x => x.FleetId == 62);
+            if (lead == null || ghost == null) break;
+
+            if (n % 4 == 0)
+            {
+                int dx = (int)Math.Round(ghost.FineX - lead.FineX);
+                int dy = (int)Math.Round(ghost.FineY - lead.FineY);
+                double dist = Math.Sqrt((double)dx * dx + (double)dy * dy);
+                int bearing = ts.Rules.Sailing.Atan256(dx, dy);
+                if (around == 0) around = SailingEngine.SignedAngle(lead.Heading - bearing) < 0 ? -1 : 1;
+                int h = (bearing + around * (int)Math.Clamp(64 - 0.75 * (dist - 52), 16, 97)) & 255;
+                // 避免撞進哈瓦那南側古巴海岸（FineY > 7400）
+                if (lead.FineY > 7400 && Math.Abs(SailingEngine.SignedAngle(h - 128)) < 62)
+                    h = lead.FineX < ghost.FineX ? 48 : 208;
+                if (lastCmd == -999 || Math.Abs(SailingEngine.SignedAngle(h - lastCmd)) > 6)
+                {
+                    int wx = (int)Math.Round(30 * Math.Sin(h * Math.PI / 128.0));
+                    int wy = -(int)Math.Round(30 * Math.Cos(h * Math.PI / 128.0));
+                    ts.Submit(new SteerWheel(wx, wy), $"幽靈船側舷繞射 h={h} d={dist:F0} ghostHP={ghost.Durability}", sea: true);
+                    lastCmd = ts.Rules.Sailing.Atan256(wx, wy);
+                }
+                if (n % 40 == 0)
+                    Console.WriteLine($"    [幽靈船戰] step={n} D{ts.Day}+{ts.RemTick} ghostHP={ghost.Durability} leadHP={lead.Durability} dist={dist:F0}");
+            }
+            ts.SeaStep(1, "幽靈船砲戰步");
+        }
+        ts.ClearDialogs();
+    }
+
+    public static void BuyShipsAtCurrentPort(TapeSession ts, int shipTypeId, int count, string doing)
+    {
+        ts.Submit(new EnterFacility(2), $"{doing}：進造船廠");
+        ts.ClearDialogs();
+        if (ts.Session.Pending.Kind == PendingKind.YesNo) { ts.Answer(true, "進廠修理"); ts.ClearDialogs(); }
+        ts.Submit(new SelectShipyardMenu(0), $"{doing}：選買船");
+        ts.ClearDialogs();
+        for (int i = 0; i < count; i++)
+        {
+            ts.Submit(new SelectShipyardBuyMenu(0), $"{doing}：標準船體({i + 1}/{count})");
+            ts.ClearDialogs();
+            var list = ts.Rules.Shipyard.StandardShipChoices(ts.CurrentTown).ToList();
+            int row = list.FindIndex(z => z.ShipTypeId == shipTypeId);
+            if (row < 0) throw new InvalidOperationException($"{doing}：T{ts.CurrentTown} 買不到船型 {shipTypeId}");
+            ts.Submit(new SelectShipSlot(row), $"{doing}：選型{shipTypeId} ({i + 1}/{count})");
+            ts.ClearDialogs();
+            ts.Answer(true, $"{doing}：確認付款買第{i + 1}艘");
+            ts.ClearDialogs();
+            ts.Submit(new ConfirmShipName(), $"{doing}：確認預設船名");
+            ts.ClearDialogs();
+            if (ts.Session.Pending.Kind == PendingKind.YesNo) { ts.Answer(true, "確認船名"); ts.ClearDialogs(); }
+        }
+        ts.Submit(new SelectShipyardBuyMenu(2), $"{doing}：退買船選單");
+        ts.ClearDialogs();
+        ts.Submit(new SelectShipyardMenu(5), $"{doing}：離造船廠");
+        ts.ClearDialogs();
+    }
+
+    public static void RemodelShipsRooms(TapeSession ts, int[] shipSlots, (int CabinPos, int TargetRoom)[] edits, string doing)
+    {
+        ts.Submit(new EnterFacility(2), $"{doing}：進造船廠");
+        ts.ClearDialogs();
+        if (ts.Session.Pending.Kind == PendingKind.YesNo) { ts.Answer(true, "進廠修理"); ts.ClearDialogs(); }
+        ts.Submit(new SelectShipyardMenu(3), $"{doing}：選改造");
+        ts.ClearDialogs();
+        foreach (int k in shipSlots)
+        {
+            ts.Submit(new SelectShipSlot(k), $"{doing}：選船槽{k}");
+            ts.ClearDialogs();
+            foreach (var (pos, targetRoom) in edits)
+            {
+                for (int tries = 0; tries < 8 && ts.Session.Screen.Remodel!.Rooms[pos] != targetRoom; tries++)
+                    ts.Submit(new RemodelAction(pos), $"{doing}：船{k}槽{pos}→{targetRoom}");
+                if (ts.Session.Screen.Remodel!.Rooms[pos] != targetRoom)
+                    throw new InvalidOperationException($"{doing}：船{k}槽{pos}無法改為{targetRoom}（現為{ts.Session.Screen.Remodel.Rooms[pos]}）");
+            }
+            ts.Submit(new ConfirmRemodel(), $"{doing}：確認改造船{k}");
+            ts.ClearDialogs();
+            if (ts.Session.Pending.Kind == PendingKind.YesNo) { ts.Answer(true, $"{doing}：確認改造付款"); ts.ClearDialogs(); }
+        }
+        ts.Submit(new SelectShipSlot(-1), $"{doing}：退改造選單");
+        ts.ClearDialogs();
+        ts.Submit(new SelectShipyardMenu(5), $"{doing}：離造船廠");
+        ts.ClearDialogs();
+    }
+
+    public static void RepairAllAtShipyard(TapeSession ts, string doing)
+    {
+        ts.Submit(new EnterFacility(2), $"{doing}：進造船廠");
+        ts.ClearDialogs();
+        if (ts.Session.Pending.Kind == PendingKind.YesNo)
+        {
+            ts.Answer(true, $"{doing}：確認全修");
+            ts.ClearDialogs();
+        }
+        if (ts.Session.Pending.Screen == ScreenId.ShipyardMenu)
+        {
+            ts.Submit(new SelectShipyardMenu(5), $"{doing}：離造船廠");
+            ts.ClearDialogs();
+        }
+    }
+
+    private static void RecruitToTargetCrew(TapeSession ts, int targetTotal, string doing)
+    {
+        ts.Submit(new EnterFacility(4), $"{doing}：進酒館");
+        ts.ClearDialogs();
+        ts.Submit(new SelectTavernMenu(1), $"{doing}：請全場提高募兵效率");
+        ts.ClearDialogs();
+        if (ts.Session.Pending.Kind == PendingKind.YesNo) { ts.Answer(true, "確認請全場"); ts.ClearDialogs(); }
+        ts.Submit(new SelectTavernMenu(2), $"{doing}：選募集水手");
+        ts.ClearDialogs();
+        int initSum = ts.Bot.PlayerShips.Sum(s => s.SailorCount);
+        for (int day = 0; day < 8 && ts.Session.Pending.Kind == PendingKind.YesNo; day++)
+        {
+            int curTotal = initSum + ts.Rules.Tavern.LastRecruited;
+            bool cont = day == 0 || curTotal < targetTotal;
+            ts.Answer(cont, cont ? $"{doing}：續募(現{curTotal})" : $"{doing}：足夠停募({curTotal})");
+            ts.ClearDialogs();
+            if (!cont) break;
+        }
+        if (ts.Session.Pending.Screen == ScreenId.CrewAllocView)
+        {
+            int avail = ts.Session.Screen.CrewAlloc!.Target;
+            var ships = ts.Bot.PlayerShips.ToList();
+            var caps = ships.Select(s => ts.Rules.Ships.MaxCrewCapacity(s)).ToArray();
+            var alloc = new int[ships.Count];
+            int rem = avail;
+            for (int k = 0; k < ships.Count; k++)
+            {
+                int want = k == 0 ? Math.Min(caps[k], Math.Min(80, rem)) : Math.Min(caps[k], rem / (ships.Count - k));
+                alloc[k] = want;
+                rem -= want;
+            }
+            for (int k = 0; k < ships.Count && rem > 0; k++)
+            {
+                int add = Math.Min(caps[k] - alloc[k], rem);
+                alloc[k] += add;
+                rem -= add;
+            }
+            for (int k = 0; k < ships.Count; k++)
+                ts.Submit(new AdjustCrewAlloc(k, alloc[k]), $"配員船{k}={alloc[k]}");
+            ts.Submit(new ConfirmCrewAlloc(), "確認配員");
+            ts.ClearDialogs();
+            if (ts.Session.Pending.Kind == PendingKind.YesNo) { ts.Answer(true, "解僱餘員"); ts.ClearDialogs(); }
+        }
+        if (ts.Session.Pending.Screen == ScreenId.TavernMenu)
+        {
+            ts.Submit(new SelectTavernMenu(4), $"{doing}：離酒館");
+            ts.ClearDialogs();
+        }
+    }
+
+    private static void AppointEscortCaptains(TapeSession ts, int[] captainIds, string doing)
+    {
+        ts.Submit(new EnterFacility(3), $"{doing}：進碼頭");
+        ts.ClearDialogs();
+        HandlePierSupplyPrompts(ts);
+        ts.Submit(new SelectPierMenu(1), "進船塢");
+        ts.ClearDialogs();
+        ts.Submit(new SelectDockMenu(1), "選任命艦長");
+        ts.ClearDialogs();
+        for (int i = 0; i < captainIds.Length; i++)
+        {
+            ts.Submit(new SelectShipSlot(i), $"選僚艦{i}");
+            ts.ClearDialogs();
+            ts.Submit(new SelectPerson(captainIds[i]), $"任命 P{captainIds[i]}");
+            ts.ClearDialogs();
+        }
+        if (ts.Session.Pending.Screen == ScreenId.ShipSelectView)
+        {
+            ts.Submit(new SelectShipSlot(-1), "退任命艦長");
+            ts.ClearDialogs();
+        }
+        ts.Submit(new SelectDockMenu(6), "退船塢");
+        ts.ClearDialogs();
+        ts.Submit(new SelectPierMenu(3), "離碼頭");
+        ts.ClearDialogs();
+    }
+
+    /// <summary>借戴 #86 笛子（+35 統率）成立地方艦隊，派往 targetTownId 海域委任，再把 #86 卸回背包！</summary>
+    public static void FormLocalFleetWithFlute(TapeSession ts, int commanderId, int[] shipIds, int targetTownId, string doing)
+    {
+        // 先確認該提督在甲板上有位子（部分版本要求在甲板/同伴名單且裝 #86 後統率 ≥ 150）
+        if (Array.IndexOf(ts.World.FlagshipCabinPersonIds, (byte)commanderId) < 0)
+        {
+            int freeSlot = Enumerable.Range(0, 31).FirstOrDefault(k =>
+                ts.World.FlagshipCabinPersonIds[k] == 236
+                && ts.Rules.Deck.RoomTypeOf(k) < 21
+                && ts.Rules.Deck.RoomTypeOf(k) is not (0 or 7 or 9 or 10)
+                && ts.Rules.Deck.CheckPlace(commanderId, ts.Rules.Deck.RoomTypeOf(k)).Ok, -1);
+            if (freeSlot >= 0)
+                MainCampaign.SeatOfficer(ts, commanderId, freeSlot, $"安排 P{commanderId} 上甲板準備任提督");
+        }
+        bool equippedFlute = false;
+        if (ts.Rules.Proxy.Leadership(commanderId) < 150 && Held(ts, 86))
+        {
+            ts.EquipItemOnPerson(commanderId, 86, $"P{commanderId} 借戴 #86 笛子達統率150");
+            equippedFlute = true;
+        }
+        if (ts.Rules.Proxy.Leadership(commanderId) < 150)
+            throw new InvalidOperationException($"{doing}：P{commanderId} 統率={ts.Rules.Proxy.Leadership(commanderId)} < 150！");
+
+        ts.Submit(new EnterFacility(3), $"{doing}：進碼頭");
+        ts.ClearDialogs();
+        HandlePierSupplyPrompts(ts);
+        ts.Submit(new SelectPierMenu(1), $"{doing}：進船塢");
+        ts.ClearDialogs();
+        ts.Submit(new SelectDockMenu(3), $"{doing}：成立地方艦隊");
+        ts.ClearDialogs();
+        ts.Submit(new SelectPerson(commanderId), $"{doing}：選提督 P{commanderId}");
+        ts.ClearDialogs();
+        if (ts.Session.Pending.Kind == PendingKind.YesNo) { ts.Answer(true, $"{doing}：確認任命提督"); ts.ClearDialogs(); }
+        foreach (int sid in shipIds)
+        {
+            var card = ts.Session.Screen.DockShipSwap!.DockSlots.Single(a => a.ShipId == sid);
+            ts.Submit(new DockShipSwapOp("dock_to_fleet", card.Slot), $"{doing}：加入船 id={sid}");
+            ts.ClearDialogs();
+        }
+        ts.Submit(new ConfirmDockShipSwap(), $"{doing}：確認艦隊編制");
+        ts.ClearDialogs();
+        if (ts.Session.Pending.Kind == PendingKind.YesNo) { ts.Answer(true, $"{doing}：確認花10萬成立"); ts.ClearDialogs(); }
+        ts.Submit(new ChooseMenuItem(0), $"{doing}：選海域委任");
+        ts.ClearDialogs();
+        ts.Submit(new SelectProxyTown(targetTownId), $"{doing}：指定目標港 T{targetTownId}");
+        ts.ClearDialogs();
+        ts.Submit(new SelectDockMenu(6), $"{doing}：退船塢");
+        ts.ClearDialogs();
+        ts.Submit(new SelectPierMenu(3), $"{doing}：離碼頭");
+        ts.ClearDialogs();
+
+        if (equippedFlute)
+            ts.UnequipItemFromPerson(commanderId, 86, $"卸回 #86 笛子（P{commanderId}仍為地方提督！）");
+    }
+
+    private static void RestoreMainCrewAndEscortCaptain(TapeSession ts, int escortCaptainId)
+    {
+        // 確保關鍵艙室：槽8=P15舵手, 槽19=P22主計, 槽15=P23副官(若不在則P24), 槽3=P13瞭望（且主帆槽 0,1,2 保持 236 留空！）
+        if (ts.Rules.Deck.CompanionPool().Contains(15)) MainCampaign.SeatOfficer(ts, 15, 8, "復位行久舵手");
+        if (ts.Rules.Deck.CompanionPool().Contains(22)) MainCampaign.SeatOfficer(ts, 22, 19, "復位科魯羅主計");
+        int vice = ts.Rules.Deck.CompanionPool().Contains(23) ? 23 : 24;
+        if (ts.Rules.Deck.CompanionPool().Contains(vice)) MainCampaign.SeatOfficer(ts, vice, 15, $"復位P{vice}副官");
+        if (ts.Rules.Deck.CompanionPool().Contains(13)) MainCampaign.SeatOfficer(ts, 13, 3, "復位希恩瞭望");
+
+        // 安排 P26 上甲板並任命為 27 型僚艦艦長
+        int capSlot = Array.IndexOf(ts.World.FlagshipCabinPersonIds, (byte)escortCaptainId);
+        if (capSlot < 0)
+        {
+            int freeSlot = Enumerable.Range(0, 31).FirstOrDefault(k =>
+                ts.World.FlagshipCabinPersonIds[k] == 236
+                && ts.Rules.Deck.RoomTypeOf(k) < 21
+                && ts.Rules.Deck.RoomTypeOf(k) is not (0 or 7 or 9 or 10)
+                && ts.Rules.Deck.CheckPlace(escortCaptainId, ts.Rules.Deck.RoomTypeOf(k)).Ok, -1);
+            if (freeSlot >= 0) MainCampaign.SeatOfficer(ts, escortCaptainId, freeSlot, $"派P{escortCaptainId}上甲板");
+        }
+        AppointEscortCaptains(ts, new[] { escortCaptainId }, $"任命P{escortCaptainId}接管27型僚艦");
+    }
+
+    private static void HandlePierSupplyPrompts(TapeSession ts)
+    {
+        while (ts.Session.Pending.Kind == PendingKind.YesNo && ts.Session.Pending.MsgId is 54 or 958 or 951 or 957 or 962)
+        {
+            ts.Answer(ts.Session.Pending.MsgId != 962, $"碼頭補給(q{ts.Session.Pending.MsgId})");
+            ts.ClearDialogs();
+        }
+    }
+
+    private static bool Held(TapeSession ts, int id) => (ts.World.Items[id].Flags & DeckRules.PlayerHeldFlag) != 0;
+}

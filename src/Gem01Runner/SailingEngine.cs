@@ -372,6 +372,12 @@ public sealed class SailingEngine
             _ts.ClearDialogs();
 
             // 靠港詢問處理
+            if (!acceptDock && (W.Towns[targetTownId].TownFlags & 2) != 0 && _ts.Session.Pending.Screen == ScreenId.OceanSceneView && _ts.Session.Pending.Kind != PendingKind.YesNo)
+            {
+                return new LegStats(label, mode, startTick, (int)_ts.Tick, (int)_ts.Tick - startTick,
+                    blockedTicks, halfSailTicks, turnSailOps, deadzoneTicks, startX, startY, _ts.Bot.PlayerFleet.PosX, _ts.Bot.PlayerFleet.PosY);
+            }
+
             if (_ts.Session.Pending.Kind == PendingKind.YesNo)
             {
                 int msgId = _ts.Session.Pending.MsgId ?? -1;
@@ -1038,6 +1044,18 @@ public sealed class SailingEngine
         for (int step = 0; step < 300; step++)
         {
             _ts.ClearDialogs();
+            if (_ts.Session.Pending.Screen == ScreenId.BoardingView)
+            {
+                _ts.Submit(new ContinueBoarding(), "撤退中處理白兵畫面", sea: true);
+                _ts.ClearDialogs();
+                continue;
+            }
+            if (_ts.Session.Pending.Screen == ScreenId.DuelView)
+            {
+                _ts.Submit(new ContinueDuel(), "撤退中處理一騎討畫面", sea: true);
+                _ts.ClearDialogs();
+                continue;
+            }
             if (_ts.Session.Pending.Screen != ScreenId.NavalBattleView)
             {
                 Console.WriteLine($"    [海戰撤退完成] D{_ts.Day}+{_ts.RemTick} 耗 {step} 步，回到 {_ts.Session.Pending.Screen}");
