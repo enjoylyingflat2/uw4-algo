@@ -1,0 +1,8 @@
+tape=huamei-b-hangzhou-94.jsonl
+total=29021
+matched=29021
+end_ok=True
+end_rule=1a0a19e93eb49ccd
+end_flow=e1|pMenu/PlazaMenu|m4:0,1,2,7|tPlazaMenu/PlazaMenu|dq0|aw0|ev1|bp1
+first_diff=none 
+seconds=111.3

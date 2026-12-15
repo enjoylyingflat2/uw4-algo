@@ -1,0 +1,15 @@
+pool 23,94,170
+PREDICT 4658 item23 n50 clicks0 t0 rng1610479942 sig05cbfea0e93c9c96 cash40000 #23 8@54 e1|pMenu/PlazaMenu|m4:0,1,2,7|tPlazaMenu/PlazaMenu|dq0|aw0|ev1|bp1
+WON 23 n9367 clicks4658 t0 rng1790156773 sig12a1f9345e47ac20 cash40000 #23 8@54 e1|pMenu/PlazaMenu|m4:0,1,2,7|tPlazaMenu/PlazaMenu|dq0|aw0|ev1|bp1
+pool 94,170
+PREDICT 9167 item94 n9367 clicks4658 t0 rng1790156773 sig12a1f9345e47ac20 cash40000 #23 8@54 e1|pMenu/PlazaMenu|m4:0,1,2,7|tPlazaMenu/PlazaMenu|dq0|aw0|ev1|bp1
+WON 94 n27702 clicks13825 t0 rng1444842 sig91a2485c260ccd39 cash40000 #23 12@98 e1|pMenu/PlazaMenu|m4:0,1,2,7|tPlazaMenu/PlazaMenu|dq0|aw0|ev1|bp1
+QUOTE 嗯，那個就４００００枚金幣好了，怎麼樣？
+SOLD 1 n27711 clicks13825 t0 rng325982677 siga5c044bbe070210a cash80000 #23 8@54 e1|pItem/ItemSelectView|tItemSelectView/ItemSelectView|dq0|aw0|ev1|bp1
+REENTER 1 n27714 clicks13825 t0 rng2452684535 siga814f4dfbde541f1 cash80000 #23 8@54 e1|pMenu/PlazaMenu|m4:0,1,2,7|tPlazaMenu/PlazaMenu|dq0|aw0|ev1|bp1
+pool 94,170
+PREDICT 653 item170 n27714 clicks13825 t0 rng2452684535 siga814f4dfbde541f1 cash80000 #23 8@54 e1|pMenu/PlazaMenu|m4:0,1,2,7|tPlazaMenu/PlazaMenu|dq0|aw0|ev1|bp1
+WON 170 n29021 clicks14478 t0 rng2460443296 sig1a0a19e93eb49ccd cash80000 #23 8@54 e1|pMenu/PlazaMenu|m4:0,1,2,7|tPlazaMenu/PlazaMenu|dq0|aw0|ev1|bp1
+pool 94
+PREDICT 0 item-1 n29021 clicks14478 t0 rng2460443296 sig1a0a19e93eb49ccd cash80000 #23 8@54 e1|pMenu/PlazaMenu|m4:0,1,2,7|tPlazaMenu/PlazaMenu|dq0|aw0|ev1|bp1
+SUCCESS n29021 clicks14478 t0 rng2460443296 sig1a0a19e93eb49ccd cash80000 #23 8@54 e1|pMenu/PlazaMenu|m4:0,1,2,7|tPlazaMenu/PlazaMenu|dq0|aw0|ev1|bp1
