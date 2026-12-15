@@ -30,6 +30,9 @@ public sealed class R2Options
     // Seg2B1：僅持股加勒比近港（不買南美遠港 T71/T69），把 #63/#64 鎖在黃金三角高頻印鈔！
     public bool CaribOnlyPorts { get; init; } = false;
 
+    // Seg4：印度洋出巴斯拉後戰時順搶荷姆茲(T41)/馬斯喀特(T40)雙向反超 F13
+    public bool GulfIndia { get; init; } = false;
+
     // Seg5：5A 全程和平破 SEA≥1000（不開戰燒乾國庫餓死雙地方艦隊，改買便宜空股＋單月破千）
     public bool Peace5A { get; init; } = false;
 
@@ -51,6 +54,7 @@ public sealed class R2Options
         bool sell86 = true;
         bool singleIndia = false;
         bool caribOnly = false;
+        bool gulfIndia = false;
         bool peace5a = false;
         double f16Factor = 0.88;
         int f16Min = 340000;
@@ -70,6 +74,7 @@ public sealed class R2Options
             else if (a.StartsWith("--sell86=")) sell86 = a[9..] != "0";
             else if (a.StartsWith("--singleindia=")) singleIndia = a[14..] != "0";
             else if (a.StartsWith("--caribonly=")) caribOnly = a[12..] != "0";
+            else if (a.StartsWith("--gulfindia=")) gulfIndia = a[12..] != "0";
             else if (a.StartsWith("--peace5a=")) peace5a = a[10..] != "0";
             else if (a.StartsWith("--f16factor=")) f16Factor = double.Parse(a[12..]);
             else if (a.StartsWith("--f16min=")) f16Min = int.Parse(a[9..]);
@@ -88,6 +93,7 @@ public sealed class R2Options
             Sell86After64 = sell86,
             SinglePassIndia = singleIndia,
             CaribOnlyPorts = caribOnly,
+            GulfIndia = gulfIndia,
             Peace5A = peace5a,
             F16CostFactor = f16Factor,
             F16WarChestMin = f16Min,

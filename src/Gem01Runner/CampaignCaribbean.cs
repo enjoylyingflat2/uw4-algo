@@ -643,8 +643,43 @@ public static class CampaignCaribbean
             }
         }
 
-        // 8f. 補新大陸勢力 ≥ 2,000：精算 100% 獨佔低開發港（T70 特盧希優、T67 波多韋羅、T66 梅利達）之月結增量，
-        //     只花最低必要投資額（約 6–9 萬金，絕不超投 19 萬！）單月破 2,000，留足 26–30 萬現金讓幽靈船後當場同步開 4+4 雙地方艦隊！
+        // 8f. 補新大陸勢力 ≥ 2,000：
+        //     ★Wave 10G：若此刻已在哈瓦那(T61)且離 2,000 僅差 ≤ 150、哈瓦那有空股且現金充裕(≥165k)，直接於哈瓦那原地買空股即時破 2,000（0 天航行，省掉 T61→T67→T61 22 天來回！）；
+        //     否則精算 100% 獨佔低開發港（T67/T70/T66）單月破 2,000，留足現金讓幽靈船後當場同步開 4+4 雙地方艦隊！
+        if (ts.World.Forces[3].SeaAreaInfluence[6] < 2000)
+        {
+            if (opt.Round2 && ts.CurrentTown == 61 && EmptyPct(ts.World, 61) > 0 && ts.Gold >= 165000)
+            {
+                int gapNow = 2000 - ts.World.Forces[3].SeaAreaInfluence[6];
+                if (gapNow <= 150)
+                {
+                    int ecoMil61 = ts.World.Towns[61].EconomyDev + ts.World.Towns[61].MilitaryDev;
+                    int estNeedPct = Math.Min(EmptyPct(ts.World, 61), Math.Max(1, (gapNow * 2000 + Math.Max(1, ecoMil61) - 1) / Math.Max(1, ecoMil61) + 2));
+                    int shareCost61 = Math.Max(100, (ts.World.Towns[61].EconomyDev + ts.World.Towns[61].MilitaryDev) / 4);
+                    // 只有花費合理（買完後留金 ≥ 190k 足夠幽靈船＋雙艦隊）才就地買空股直破 2,000！
+                    if (ts.Gold - (long)estNeedPct * shareCost61 >= 190000)
+                    {
+                        for (int r = 0; r < 6 && ts.World.Forces[3].SeaAreaInfluence[6] < 2000 && EmptyPct(ts.World, 61) > 0 && ts.Gold >= 190000; r++)
+                        {
+                            int gLeft = 2000 - ts.World.Forces[3].SeaAreaInfluence[6];
+                            int wantBags = Math.Clamp((gLeft * 2000 + Math.Max(1, ecoMil61) - 1) / Math.Max(1, ecoMil61) + 1, 1, Math.Min(20, EmptyPct(ts.World, 61)));
+                            if (Pct(ts.World, 61, 3) == 0)
+                                ts.SignContract(wantBags, $"哈瓦那原地買空股{wantBags}%零航程直破NW2000");
+                            else
+                            {
+                                int cStep = (int)ts.Rules.Investment.CalcInvestRange(61, 0);
+                                int mStep = ts.Rules.Palace.MilitaryStep(61);
+                                bool useMil = mStep > 0 && (cStep <= 0 || mStep <= cStep);
+                                if (useMil) ts.InvestMilitary(wantBags, $"哈瓦那原地軍投{wantBags}袋吃空股直破NW2000");
+                                else ts.InvestCommercial(wantBags, $"哈瓦那原地商投{wantBags}袋吃空股直破NW2000");
+                            }
+                        }
+                        if (ts.World.Forces[3].SeaAreaInfluence[6] >= 2000)
+                            LogM($"★★★Wave10G 哈瓦那原地買空股 0 航程直破 NW={ts.World.Forces[3].SeaAreaInfluence[6]}（省 22 天來回！）★★★");
+                    }
+                }
+            }
+        }
         if (ts.World.Forces[3].SeaAreaInfluence[6] < 2000)
         {
             static int SimPoolGain(int curDev, long addedGold, bool fullOwner)

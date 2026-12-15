@@ -647,6 +647,7 @@ public sealed class TapeSession : IDisposable
     /// <summary>進碼頭純補給後退回街道。</summary>
     public void SupplyAtPier(string doing = "碼頭補給")
     {
+        CampaignCaribbeanPart2.ReviveStuckLocalFleets(this);
         if (AutoRepairBeforeDepart && IsInTownIdle() && Rules.Town.IsFacilityOpen(CurrentTown, 4) && Gold > 2000)
         {
             var ships = Bot.PlayerShips.ToList();
