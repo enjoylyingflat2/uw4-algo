@@ -747,37 +747,38 @@ public static class CampaignCaribbean
                     ts.RestAtInn("哈瓦那宿至月初結算衝NW2000");
                 if (ts.World.Forces[3].SeaAreaInfluence[6] >= 2000) break;
                 // 注意：絕不在此提早賣掉 #86 笛子（Seg2B2 組 #63/#64 必須靠 #86 +35 統率讓 P18 達 150！）
-                // 先檢查看加勒比近港（T61/T64/T65/T66/T67/T68/T70）有無廉價空股可即時買（不須等跨月！）
-                long emRes = safeGuard <= 2 ? 108000L : (safeGuard <= 4 ? 65000L : 12000L);
-                int empNwPort = new[] { 61, 64, 66, 65, 70, 67, 68 }
-                    .Where(p => EmptyPct(ts.World, p) >= 12 && (ts.World.Towns[p].TownFlags & 2) != 0)
-                    .OrderByDescending(p => EmptyPct(ts.World, p))
+                // 先檢查看新大陸已開放(TownFlags&1)港口（近加勒比優先，若仍缺口再補 T71 卡恩內 / T69 伯南布哥 100% 空股 Band-1 港！）有無廉價空股可即時買！
+                long emRes = safeGuard <= 2 ? 105000L : (safeGuard <= 4 ? 55000L : 8000L);
+                int empNwPort = new[] { 61, 64, 62, 63, 86, 66, 65, 70, 67, 68, 96, 71, 69 }
+                    .Where(p => (ts.World.Towns[p].TownFlags & 1) != 0 && EmptyPct(ts.World, p) >= 12)
+                    .OrderBy(p => p is 71 or 69 ? 1 : 0)
+                    .ThenByDescending(p => EmptyPct(ts.World, p))
                     .FirstOrDefault(-1);
-                if (empNwPort >= 0 && ts.Gold > emRes + 8000)
+                if (empNwPort >= 0 && ts.Gold > emRes + 6000)
                 {
                     if (ts.CurrentTown != empNwPort)
                     {
                         ts.DepartManual(true, $"赴T{empNwPort}買廉價空股即時補NW2000");
-                        sail.SailToPort(empNwPort, mode, 35, $"→T{empNwPort}買空股衝NW2000");
+                        sail.SailToPort(empNwPort, mode, 45, $"→T{empNwPort}買空股衝NW2000");
                     }
                     CampaignMed.BuyAllEmptySharesCheapest(ts, empNwPort, reserveGold: emRes);
                     if (ts.World.Forces[3].SeaAreaInfluence[6] >= 2000)
                     {
-                        if (ts.CurrentTown != 61) { ts.DepartManual(true, "NW2000達標返哈瓦那"); sail.SailToPort(61, mode, 35, "→哈瓦那E298"); }
+                        if (ts.CurrentTown != 61) { ts.DepartManual(true, "NW2000達標返哈瓦那"); sail.SailToPort(61, mode, 45, "→哈瓦那E298"); }
                         break;
                     }
                 }
-                // 按精確每點勢力成本 NwCostPerInfl 挑加勒比最划算港補投！
-                int bestNwPort = new[] { 66, 65, 70, 67, 68, 64, 61 }
-                    .Where(p => Pct(ts.World, p, 3) >= 40 && (ts.World.Towns[p].TownFlags & 2) != 0)
+                // 按精確每點勢力成本 NwCostPerInfl 挑新大陸最划算港補投（含 100% Band-1 的 T71/T69/T62/T63）！
+                int bestNwPort = new[] { 62, 63, 86, 96, 66, 65, 70, 67, 68, 64, 61, 71, 69 }
+                    .Where(p => (ts.World.Towns[p].TownFlags & 1) != 0 && Pct(ts.World, p, 3) >= 40 && (ts.World.Towns[p].TownFlags & 2) != 0)
                     .OrderBy(NwCostPerInfl)
                     .FirstOrDefault(65);
                 if (ts.World.Forces[3].SeaAreaInfluence[6] < 2000 && ts.Gold > emRes + 3000 && Pct(ts.World, bestNwPort, 3) >= 60)
                 {
                     if (ts.CurrentTown != bestNwPort)
                     {
-                        ts.DepartManual(true, $"赴加勒比近港T{bestNwPort}便宜補投衝NW2000");
-                        sail.SailToPort(bestNwPort, mode, 35, $"哈瓦那→T{bestNwPort}衝NW2000");
+                        ts.DepartManual(true, $"赴新大陸省金港T{bestNwPort}便宜補投衝NW2000");
+                        sail.SailToPort(bestNwPort, mode, 45, $"→T{bestNwPort}衝NW2000");
                     }
                     int mStepB = ts.Rules.Palace.MilitaryStep(bestNwPort);
                     int cStepB = (int)ts.Rules.Investment.CalcInvestRange(bestNwPort, 0);
@@ -790,7 +791,7 @@ public static class CampaignCaribbean
                         int sp = doMil ? mStepB : cStepB;
                         int bd = doMil ? ts.World.Towns[bestNwPort].MilitaryDev : ts.World.Towns[bestNwPort].EconomyDev;
                         if (sp <= 0 || ts.Gold <= emRes + sp) continue;
-                        int maxAff = Math.Min(50, (int)((ts.Gold - emRes) / sp));
+                        int maxAff = Math.Min(200, (int)((ts.Gold - emRes) / sp));
                         int pickB = 0;
                         for (int b = 1; b <= maxAff; b++)
                         {
@@ -808,7 +809,7 @@ public static class CampaignCaribbean
                     if (ts.CurrentTown != 61)
                     {
                         ts.DepartManual(true, $"T{bestNwPort}補投完返哈瓦那");
-                        sail.SailToPort(61, mode, 35, $"T{bestNwPort}→哈瓦那E298");
+                        sail.SailToPort(61, mode, 45, $"T{bestNwPort}→哈瓦那E298");
                     }
                 }
                 else if (ts.Gold > emRes + 3000)

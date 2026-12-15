@@ -323,10 +323,19 @@ public sealed class TapeSession : IDisposable
         ClearDialogs();
         for (int k = 0; k < count; k++)
         {
+            if (Session.Pending.Screen == ScreenId.GuildMenu || Session.Pending.MenuOptions?.Any(m => m.Index == letterMenuIdx && m.Enabled) != true) break;
             Submit(new ChooseMenuItem(letterMenuIdx), $"{purposeLabel}：選文書項目 ({k + 1}/{count})");
             ClearDialogs();
-            var opt = Session.Pending.MenuOptions?.SingleOrDefault(m => m.Enabled && m.Text.Contains(forceName))
-                ?? throw new InvalidOperationException($"找不到目標勢力 {targetForceId}({forceName})：{string.Join('|', Session.Pending.MenuOptions?.Select(m => m.Text) ?? [])}");
+            var opt = Session.Pending.MenuOptions?.SingleOrDefault(m => m.Enabled && m.Text.Contains(forceName));
+            if (opt == null)
+            {
+                if (Session.Pending.MenuOptions?.Any(m => m.Index == -1) == true || Session.Pending.Screen != ScreenId.GuildMenu)
+                {
+                    Submit(new ChooseMenuItem(-1), "取消選外交目標");
+                    ClearDialogs();
+                }
+                break;
+            }
             Submit(new ChooseMenuItem(opt.Index), $"{purposeLabel}：指定 {forceName}");
             ClearDialogs();
             if (Session.Pending.Kind != PendingKind.YesNo)
@@ -334,10 +343,16 @@ public sealed class TapeSession : IDisposable
             Answer(true, $"{purposeLabel}：確認寄出第 {k + 1} 封");
             ClearDialogs();
         }
-        Submit(new ChooseMenuItem(6), $"{purposeLabel}：退出文書選單");
-        ClearDialogs();
-        Submit(new SelectGuildMenu(5), $"{purposeLabel}：離開公會");
-        ClearDialogs();
+        if (Session.Pending.Screen != ScreenId.GuildMenu && Session.Pending.MenuOptions?.Any(m => m.Index == 6 && m.Enabled) == true)
+        {
+            Submit(new ChooseMenuItem(6), $"{purposeLabel}：退出文書選單");
+            ClearDialogs();
+        }
+        if (Session.Pending.Screen == ScreenId.GuildMenu)
+        {
+            Submit(new SelectGuildMenu(5), $"{purposeLabel}：離開公會");
+            ClearDialogs();
+        }
     }
 
     /// <summary>在公會購買指定寶物；若不在櫃檯（被運送委託占用，如 #165/#164/#172/#168）且 allowRequest=true 則自動改從委託清單接下取得。</summary>
@@ -1004,6 +1019,16 @@ public sealed class TapeSession : IDisposable
             ClearDialogs();
             if (Session.Pending.Screen != ScreenId.PlanMenu)
             {
+                if (Session.Pending.Screen == ScreenId.TavernMenu) { Submit(new LeaveFacility(), "離開酒館"); ClearDialogs(); }
+                break;
+            }
+            if (Session.Pending.MenuOptions?.Any(m => m.Index == 8 && m.Enabled) != true)
+            {
+                if (Session.Pending.MenuOptions?.Any(m => m.Index == 10 && m.Enabled) == true)
+                {
+                    Submit(new ChooseMenuItem(10), $"{doing}：無說壞話選項離開計畫");
+                    ClearDialogs();
+                }
                 if (Session.Pending.Screen == ScreenId.TavernMenu) { Submit(new LeaveFacility(), "離開酒館"); ClearDialogs(); }
                 break;
             }

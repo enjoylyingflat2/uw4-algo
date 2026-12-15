@@ -437,6 +437,12 @@ public sealed class SailingEngine
                     _ts.ClearDialogs();
                     continue;
                 }
+                if (txt.Contains("支援") || txt.Contains("交戰"))
+                {
+                    _ts.Answer(false, "航行中婉拒介入他國交戰支援");
+                    _ts.ClearDialogs();
+                    continue;
+                }
                 throw new InvalidOperationException($"海上遇到未處理 YesNo msgId={msgId}: {txt}");
             }
 
@@ -821,6 +827,13 @@ public sealed class SailingEngine
                 if (msgId >= 70 && msgId <= 76)
                 {
                     _ts.Answer(false, "海搜途中略過靠港詢問");
+                    _ts.ClearDialogs();
+                    continue;
+                }
+                string stxt = _ts.Session.Screen.YesNo?.Text ?? "";
+                if (stxt.Contains("支援") || stxt.Contains("交戰"))
+                {
+                    _ts.Answer(false, "海搜途中婉拒介入他國交戰支援");
                     _ts.ClearDialogs();
                     continue;
                 }

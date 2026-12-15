@@ -417,7 +417,7 @@ public static class CampaignSeaEastEnd
                     CampaignMed.BuyAllEmptySharesCheapest(ts, np, reserveGold: 48000);
                     LogM($"5A 保底空股 T{np} 完 SEA={ts.World.Forces[3].SeaAreaInfluence[4]}");
                 }
-                for (int r = 0; r < 6 && ts.World.Forces[3].SeaAreaInfluence[4] < 1000; r++)
+                for (int r = 0; r < 12 && ts.World.Forces[3].SeaAreaInfluence[4] < 1000; r++)
                 {
                     int bestSeaPort = SeaPorts
                         .Where(p => Pct(ts.World, p, 3) >= 40 && (ts.World.Towns[p].TownFlags & 2) != 0)
@@ -1190,10 +1190,10 @@ public static class CampaignSeaEastEnd
                 for (int d = 0; d < 32 && Uw4.Core.Time.Calendar.At(ts.Tick).MonthIndex == cmEa && ts.Gold < 45000; d++)
                     ts.RestAtInn("杭州等月結湊款掃東亞空股港");
             }
-            foreach (int eaPort in new[] { 55, 58, 57, 59, 85 })
+            foreach (int eaPort in new[] { 55, 60, 89, 58, 57, 59, 85, 94, 95 })
             {
                 if (CampaignAfricaIndia.IsAreaFirst(ts, 5)) break;
-                if (EmptyPct(ts.World, eaPort) < 12) continue;
+                if ((ts.World.Towns[eaPort].TownFlags & 1) == 0 || EmptyPct(ts.World, eaPort) < 12) continue;
                 if (ts.Gold < 22000) break;
                 ts.DepartManual(true, $"赴東亞空股港T{eaPort}補東亞第一");
                 sail.SailToPort(eaPort, mode, 25, $"→T{eaPort}({ts.World.TownStatics[eaPort].Name})");

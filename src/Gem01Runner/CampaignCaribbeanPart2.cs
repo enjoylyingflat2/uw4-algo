@@ -557,7 +557,7 @@ public static class CampaignCaribbeanPart2
                 if (nb != null && nb.Ships.Any(x => x.FleetId == 62))
                 {
                     Console.WriteLine($"  [幽靈船 E34 觸發!!] 第 {attempt} 次靠港 D{ts.Day}+{ts.RemTick} 進入海戰！");
-                    FightGhostShip(ts);
+                    FightGhostShip(ts, sail);
                     return true;
                 }
                 Console.WriteLine($"  [哈瓦那外海非幽靈船遭遇] 第 {attempt} 次靠港 D{ts.Day}+{ts.RemTick}，撤退避戰！");
@@ -600,11 +600,11 @@ public static class CampaignCaribbeanPart2
     }
 
     /// <summary>僅用可見海戰畫面座標 (NavalBattle.Ships) 繞圈側舷砲沉幽靈船 (FleetId=62) 直到 E29 成立。</summary>
-    private static void FightGhostShip(TapeSession ts)
+    private static void FightGhostShip(TapeSession ts, SailingEngine sail)
     {
         int around = 0;
         int lastCmd = -999;
-        for (int n = 0; n < 1600; n++)
+        for (int n = 0; n < 2800; n++)
         {
             ts.ClearDialogs();
             if (ts.Session.Pending.Screen == ScreenId.BoardingView)
@@ -646,6 +646,7 @@ public static class CampaignCaribbeanPart2
                     ts.Submit(new SteerWheel(wx, wy), $"幽靈船側舷繞射 h={h} d={dist:F0} ghostHP={ghost.Durability}", sea: true);
                     lastCmd = ts.Rules.Sailing.Atan256(wx, wy);
                 }
+                sail.TrimBattleSails(lead.Heading, allowDeadzone: true);
                 if (n % 40 == 0)
                     Console.WriteLine($"    [幽靈船戰] step={n} D{ts.Day}+{ts.RemTick} ghostHP={ghost.Durability} leadHP={lead.Durability} dist={dist:F0}");
             }

@@ -304,14 +304,12 @@ public static class CampaignNorthProof
                     if (canPlan && Pct(ts.World, 1, 3) == 0 && EmptyPct(ts.World, 1) == 0
                         && ts.World.SchemeSlots.Count(s => s.ForceA == 3 && s.ForceB == 4 && s.Kind == 8 && s.TargetTownId == 1) < 3)
                     {
-                        ts.SendTavernBadmouth(4, 1, 1, "布利斯特補發本地壞話開空");
-                        continue;
+                        if (ts.SendTavernBadmouth(4, 1, 1, "布利斯特補發本地壞話開空") > 0) continue;
                     }
                     if (canPlan && Pct(ts.World, 0, 4) > 0
                         && ts.World.SchemeSlots.Count(s => s.ForceA == 3 && s.ForceB == 4 && s.Kind == 8 && s.TargetTownId == 0) < 3)
                     {
-                        ts.SendTavernBadmouth(4, 0, 1, "布利斯特空窗補倫敦壞話");
-                        continue;
+                        if (ts.SendTavernBadmouth(4, 0, 1, "布利斯特空窗補倫敦壞話") > 0) continue;
                     }
                     ts.RestAtInn("布利斯特等開空簽約與對F4再宣戰生效");
                 }
