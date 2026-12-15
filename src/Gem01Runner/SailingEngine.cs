@@ -311,12 +311,13 @@ public sealed class SailingEngine
     {
         int dx = PassMap.WrapDx(bx - ax), dy = by - ay;
         double dist = Math.Sqrt((double)dx * dx + (double)dy * dy);
-        int steps = Math.Max(1, (int)Math.Ceiling(dist / 6.0));
+        int steps = Math.Max(1, (int)Math.Ceiling(dist / 2.0));
         for (int k = 1; k < steps; k++)
         {
             int px = ((ax + dx * k / steps) % WorldPxW + WorldPxW) % WorldPxW;
             int py = ay + dy * k / steps;
             if (Sail.IsBlocked(px * FineScale, py * FineScale)) return false;
+            if (Map.LevelAtPixel(px, py) == 0) return false;
         }
         return true;
     }
@@ -369,6 +370,12 @@ public sealed class SailingEngine
         int prevFineX = -1, prevFineY = -1;
         double bestWpDist = double.MaxValue;
         int noProgTicks = 0;
+        double bestGoalDist = double.MaxValue;
+        int noGoalProgTicks = 0;
+        int suppressAvoidTicks = 0;
+        int escapeLockTicks = 0;
+        int escapeLockH = 0;
+        int escapeRetry = 0;
         uint deadlineTick = _ts.Tick + (uint)(maxDays * 48);
 
         while (_ts.Tick <= deadlineTick)
@@ -449,6 +456,15 @@ public sealed class SailingEngine
                 }
                 RetreatFromNavalBattle(allowDeadzone);
                 retreatCount++;
+                // 撤退回海面後位置已大變，立即重算 A* 航點！
+                if (_ts.Session.Pending.Screen == ScreenId.OceanSceneView)
+                {
+                    var pfAfter = _ts.Bot.PlayerFleet;
+                    path = FindWindOptimalPath(pfAfter.PosX, pfAfter.PosY, goalX, goalY, allowDeadzone);
+                    wpIdx = path.Count > 1 ? 1 : 0;
+                    bestWpDist = double.MaxValue;
+                    noProgTicks = 0;
+                }
                 if (maxRetreats > 0 && retreatCount >= maxRetreats && _ts.Session.Pending.Screen == ScreenId.OceanSceneView)
                 {
                     var pf2 = _ts.Bot.PlayerFleet;
@@ -458,12 +474,38 @@ public sealed class SailingEngine
                 }
                 continue;
             }
+            if (_ts.Session.Pending.Screen == ScreenId.DuelView)
+            {
+                _ts.Submit(new ContinueDuel(), "海上處理一騎討", sea: true);
+                _ts.ClearDialogs();
+                continue;
+            }
+            if (_ts.Session.Pending.Screen == ScreenId.BoardingView)
+            {
+                _ts.Submit(new ContinueBoarding(), "海上處理白兵戰", sea: true);
+                _ts.ClearDialogs();
+                continue;
+            }
+            if (_ts.Session.Pending.Screen == ScreenId.MutinyMenu)
+            {
+                var opts = _ts.Session.Pending.MenuOptions;
+                int pick = opts?.FirstOrDefault(o => o.Index == 1 && o.Enabled)?.Index
+                    ?? opts?.FirstOrDefault(o => o.Enabled)?.Index ?? 0;
+                _ts.Submit(new ChooseMenuItem(pick), $"海上處理叛亂選單({pick})", sea: true);
+                _ts.ClearDialogs();
+                continue;
+            }
             if (_ts.Session.Pending.Screen != ScreenId.OceanSceneView)
                 throw new InvalidOperationException($"航行中離開海上畫面：{_ts.Session.Pending.Screen} / {Uw4.Bot.Video.VideoTape.FlowSig(_ts.Session)}");
 
             var fleet = _ts.Bot.PlayerFleet;
             var flag = W.MobileShips[fleet.MobileShipIds[0]];
             int fxNow = fleet.PosX, fyNow = fleet.PosY;
+            double curGoalDist = PassMap.PixelDistance(fxNow, fyNow, cx, cy);
+            if (curGoalDist < bestGoalDist - 8) { bestGoalDist = curGoalDist; noGoalProgTicks = 0; }
+            else noGoalProgTicks++;
+            if (noGoalProgTicks >= 96) { suppressAvoidTicks = 144; noGoalProgTicks = 0; }
+            if (suppressAvoidTicks > 0) suppressAvoidTicks--;
             if (prevFineX == flag.FinePosX && prevFineY == flag.FinePosY)
             {
                 blockedTicks++;
@@ -505,9 +547,10 @@ public sealed class SailingEngine
                     break;
             }
 
-            // 最後逼近港區：若尚未發現該港，先靠近觸發發現；已發現就直接切入靠港半徑
+            // 最後逼近港區：若尚未發現該港，先靠近觸發發現；已發現且直線無陸地阻擋才直接切入靠港半徑
             var targetPt = path[wpIdx];
-            if (wpIdx == path.Count - 1 && PassMap.PixelDistance(fxNow, fyNow, cx, cy) <= dockR + 80)
+            if (wpIdx == path.Count - 1 && PassMap.PixelDistance(fxNow, fyNow, cx, cy) <= dockR + 80
+                && LineClearStrict(fxNow, fyNow, goalX, goalY))
                 targetPt = (goalX, goalY);
 
             int dx = PassMap.WrapDx(targetPt.X - fxNow);
@@ -575,17 +618,36 @@ public sealed class SailingEngine
                 }
 
                 // 檢查：如果保持全帆照當前航向走 1 刻（再轉舵），以及接下來 4 刻內會不會撞岸？
-                // 先避開海面可見交戰敵艦／海盜（僅用可見位置，不用任何內部 AI 目標；距港很近進港時不避讓）
-                int steerGoalH = desiredH;
-                if (PassMap.PixelDistance(fxNow, fyNow, cx, cy) > dockR + 50)
+                // 若卡岸 >= 2 刻，鎖定朝精確不撞岸的開闊海脫困航向持續轉出（杜絕 41<->34 或 63<->56 貼岸震盪！）
+                if (stuckTicks >= 2 && escapeLockTicks == 0)
                 {
-                    var avoidH = FindVisibleThreatAvoidHeading(fxNow, fyNow, desiredH);
-                    if (avoidH.HasValue) steerGoalH = avoidH.Value;
+                    escapeLockH = PickOpenSeaEscapeHeading(flag.FinePosX, flag.FinePosY, (desiredH + escapeRetry * 40) & 255, ship, power, sea, fleet.Fatigue, hasEagle, hasDevil, allowDeadzone);
+                    escapeLockTicks = 10;
+                    escapeRetry++;
                 }
-                // 挑出不撞岸的最佳指令航向（微調搶風或避岸）
-                (cmdH, wantHalf) = ChooseSteerAndHalfSail(
-                    flag.FinePosX, flag.FinePosY, curH, steerGoalH, targetPt.X, targetPt.Y,
-                    ship, power, sea, fleet.Fatigue, hasEagle, hasDevil, allowDeadzone);
+                if (stuckTicks == 0 && escapeLockTicks == 0) escapeRetry = 0;
+                if (escapeLockTicks > 0)
+                {
+                    escapeLockTicks--;
+                    cmdH = escapeLockH;
+                    wantHalf = true;
+                    if (stuckTicks == 0 && escapeLockTicks < 5 && Map.LevelAtPixel(fxNow, fyNow) >= 2)
+                        escapeLockTicks = 0;
+                }
+                else
+                {
+                    // 先避開海面可見交戰敵艦／海盜（僅用可見位置；靠近目標港或卡住時暫停避讓，避免被永遠擋在港口外！）
+                    int steerGoalH = desiredH;
+                    if (suppressAvoidTicks == 0 && curGoalDist > dockR + 120)
+                    {
+                        var avoidH = FindVisibleThreatAvoidHeading(fxNow, fyNow, desiredH);
+                        if (avoidH.HasValue) steerGoalH = avoidH.Value;
+                    }
+                    // 挑出不撞岸的最佳指令航向（微調搶風或避岸）
+                    (cmdH, wantHalf) = ChooseSteerAndHalfSail(
+                        flag.FinePosX, flag.FinePosY, curH, steerGoalH, targetPt.X, targetPt.Y,
+                        ship, power, sea, fleet.Fatigue, hasEagle, hasDevil, allowDeadzone, allowThreatAvoid: false);
+                }
 
                 if (Sail.IsHalfSail != wantHalf)
                     _ts.Submit(new ToggleHalfSail(wantHalf), wantHalf ? "避岸／精準切半帆" : "全速開帆", sea: true);
@@ -622,6 +684,9 @@ public sealed class SailingEngine
 
             if (Sail.IsHalfSail) halfSailTicks++;
             if (W.PlayerFleetSailAngle >= 64 && W.PlayerFleetSailAngle <= 192) deadzoneTicks++;
+
+            if (_ts.Tick - startTick > 480 && _ts.Tick % 240 == 0)
+                Console.WriteLine($"    [航行 {label}] D{_ts.Day}+{_ts.RemTick} pos=({fxNow},{fyNow}) wp={wpIdx}/{path.Count}({targetPt.X},{targetPt.Y}) goal=({goalX},{goalY}) d={curGoalDist:F0} h={curH} rud={ocean.Rudder} cmd={cmdH} mt={Sail.MaxTurn()} anch={Sail.IsAnchored} auto={Sail.IsAutoSailing} st={W.PlayerFleetStatus} spd={Sail.LastSpeed} half={wantHalf} sa={W.PlayerFleetSailAngle} blk={blockedTicks}");
 
             _ts.SeaStep(1, $"{label} ({fxNow},{fyNow})");
         }
@@ -801,6 +866,27 @@ public sealed class SailingEngine
             RetreatFromNavalBattle(allowDeadzone);
             return;
         }
+        if (_ts.Session.Pending.Screen == ScreenId.DuelView)
+        {
+            _ts.Submit(new ContinueDuel(), "海上處理一騎討", sea: true);
+            _ts.ClearDialogs();
+            return;
+        }
+        if (_ts.Session.Pending.Screen == ScreenId.BoardingView)
+        {
+            _ts.Submit(new ContinueBoarding(), "海上處理白兵戰", sea: true);
+            _ts.ClearDialogs();
+            return;
+        }
+        if (_ts.Session.Pending.Screen == ScreenId.MutinyMenu)
+        {
+            var opts = _ts.Session.Pending.MenuOptions;
+            int pick = opts?.FirstOrDefault(o => o.Index == 1 && o.Enabled)?.Index
+                ?? opts?.FirstOrDefault(o => o.Enabled)?.Index ?? 0;
+            _ts.Submit(new ChooseMenuItem(pick), $"海上處理叛亂選單({pick})", sea: true);
+            _ts.ClearDialogs();
+            return;
+        }
         if (_ts.Session.Pending.Screen != ScreenId.OceanSceneView)
             throw new InvalidOperationException($"航行中離開海上畫面：{_ts.Session.Pending.Screen} / {Uw4.Bot.Video.VideoTape.FlowSig(_ts.Session)}");
 
@@ -850,9 +936,20 @@ public sealed class SailingEngine
         bool hasEagle = fleetShips.Any(s => s.SpecialFlags == 0);
         bool hasDevil = fleetShips.Any(s => s.SpecialFlags == 7);
 
-        var (cmdH, wantHalf) = ChooseSteerAndHalfSail(
-            flag.FinePosX, flag.FinePosY, curH, desiredH, targetPt.X, targetPt.Y,
-            ship, power, sea, fleet.Fatigue, hasEagle, hasDevil, allowDeadzone);
+        double distToDest = PassMap.PixelDistance(fxNow, fyNow, cx, cy);
+        int cmdH; bool wantHalf;
+        if (stuckTicks >= 2)
+        {
+            cmdH = PickOpenSeaEscapeHeading(flag.FinePosX, flag.FinePosY, desiredH, ship, power, sea, fleet.Fatigue, hasEagle, hasDevil, allowDeadzone);
+            wantHalf = true;
+        }
+        else
+        {
+            (cmdH, wantHalf) = ChooseSteerAndHalfSail(
+                flag.FinePosX, flag.FinePosY, curH, desiredH, targetPt.X, targetPt.Y,
+                ship, power, sea, fleet.Fatigue, hasEagle, hasDevil, allowDeadzone,
+                allowThreatAvoid: distToDest > arriveR + 120 && noProgTicks < 20);
+        }
 
         if (Sail.IsHalfSail != wantHalf)
             _ts.Submit(new ToggleHalfSail(wantHalf), wantHalf ? "避岸切半帆" : "全速開帆", sea: true);
@@ -914,15 +1011,15 @@ public sealed class SailingEngine
     private (int CmdHeading, bool WantHalf) ChooseSteerAndHalfSail(
         int fineX, int fineY, int curH, int desiredH, int wpX, int wpY,
         Ship ship, SailPower power, SeaConditions sea, int fatigue,
-        bool hasEagle, bool hasDevil, bool allowDeadzone)
+        bool hasEagle, bool hasDevil, bool allowDeadzone, bool allowThreatAvoid = true)
     {
         // 開闊海微搶風＋可見敵艦／海盜主動避讓（僅看可見座標與交戰／海盜標誌，不讀內部命令）
         int maxTurn = Sail.MaxTurn();
         int pxNow = fineX / FineScale, pyNow = fineY / FineScale;
         double wpDist = PassMap.PixelDistance(pxNow, pyNow, wpX, wpY);
 
-        // 檢查半徑 165px 內有沒有在海上的敵對艦隊或海盜（進 96px 內可能強制遇敵）
-        int? threatAvoidH = FindVisibleThreatAvoidHeading(pxNow, pyNow, desiredH);
+        // 檢查半徑 165px 內有沒有在海上的敵對艦隊或海盜（僅在允許避讓時啟用，避免被擋在目標港門口！）
+        int? threatAvoidH = allowThreatAvoid ? FindVisibleThreatAvoidHeading(pxNow, pyNow, desiredH) : null;
         if (threatAvoidH is int avoidH)
         {
             foreach (int off in new[] { 0, 16, -16, 32, -32, 48, -48 })
@@ -991,6 +1088,35 @@ public sealed class SailingEngine
 
         // 最後保底：順時針大幅掉頭離岸
         return ((curH + 64) & 255, true);
+    }
+
+    /// <summary>當船卡岸不動時，以實際 1 刻步進與逐 1px 精確掃描 32 個方位，挑出保證能立刻脫離岸邊的開闊海航向。</summary>
+    private int PickOpenSeaEscapeHeading(
+        int fineX, int fineY, int desiredH,
+        Ship ship, SailPower power, SeaConditions sea, int fatigue,
+        bool hasEagle, bool hasDevil, bool allowDeadzone)
+    {
+        int bestH = (desiredH + 128) & 255;
+        double bestScore = -1.0;
+        for (int h = 0; h < 256; h += 8)
+        {
+            var (_, fullSpd) = FindBestSailAngle(ship, power, h, sea, fatigue, hasEagle, hasDevil, allowDeadzone, 0);
+            int halfSpd = Math.Max(48, fullSpd / 2);
+            // 必須先驗證半帆 1 刻實步不撞岸（同 Core MoveFlagship 精確判定）
+            var (sx1, sy1) = SimStep(fineX, fineY, h, halfSpd);
+            if (Sail.IsBlocked(sx1, sy1)) continue;
+            int open = 1;
+            for (int probe = 1; probe <= 96; probe += (probe < 12 ? 1 : 3))
+            {
+                var (tx, ty) = SimStep(fineX, fineY, h, probe * FineScale);
+                if (Sail.IsBlocked(tx, ty)) break;
+                open = probe;
+            }
+            double align = 0.5 + 0.5 * Math.Cos(SignedAngle(h - desiredH) * Math.PI / 128.0);
+            double score = open * 10.0 + align * 12.0;
+            if (score > bestScore) { bestScore = score; bestH = h; }
+        }
+        return bestH;
     }
 
     /// <summary>當目前船頭正貼岸時，模擬先就地轉舵（最多 4 刻）再前進 2 刻，確認能否順利脫困。</summary>
@@ -1188,8 +1314,10 @@ public sealed class SailingEngine
                 }
                 if (openDist < 12) continue;
                 var (_, spd) = FindBestSailAngle(ship, power, c, sea, pf.Fatigue, hasEagle, hasDevil, allowDeadzone, W.PlayerFleetSailAngle & 3);
-                double awayFactor = 0.8 + 0.6 * Math.Cos(off * Math.PI / 128.0);
-                double openBonus = openDist >= 192 ? 3.0 : (openDist >= 96 ? 1.5 : (openDist / 128.0));
+                // 絕不往敵艦砲口直衝（cos < 0 重罰），同時優先遠離死胡同港灣（openDist >= 160 大幅加分）
+                double cosAway = Math.Cos(off * Math.PI / 128.0);
+                double awayFactor = step >= 50 ? (0.6 + 0.4 * cosAway) : (cosAway >= 0 ? (1.0 + 0.6 * cosAway) : (0.15 + 0.25 * (1.0 + cosAway)));
+                double openBonus = openDist >= 192 ? 5.0 : (openDist >= 160 ? 3.5 : (openDist >= 96 ? 1.8 : (openDist / 128.0)));
                 double score = spd * awayFactor * openBonus;
                 if (score > bestRetreatScore) { bestRetreatScore = score; cmdH = c; }
             }

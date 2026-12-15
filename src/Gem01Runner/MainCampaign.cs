@@ -198,9 +198,10 @@ public static class MainCampaign
 
         if (Held(ts, 114))
         {
-            EquipFigurehead(ts, shipSlot: 1, itemId: 114, "27型僚艦裝大鷲像#114");
-            var escort = ts.Bot.PlayerShips.ElementAt(1);
-            Console.WriteLine($"  [大鷲像確認] escort ShipType={escort.ShipTypeId} Figurehead={ShipyardRules.FigureheadOf(escort)} SpecialFlags={escort.SpecialFlags}");
+            int targetSlot = ts.Bot.PlayerShips.Count() >= 2 ? 1 : 0;
+            EquipFigurehead(ts, shipSlot: targetSlot, itemId: 114, targetSlot == 1 ? "27型僚艦裝大鷲像#114" : "旗艦裝大鷲像#114");
+            var escort = ts.Bot.PlayerShips.ElementAt(targetSlot);
+            Console.WriteLine($"  [大鷲像確認] slot={targetSlot} ShipType={escort.ShipTypeId} Figurehead={ShipyardRules.FigureheadOf(escort)} SpecialFlags={escort.SpecialFlags}");
         }
 
         LogM($"★分段 1A 完成！(舊線 D98+17 金 92,873)");
@@ -379,6 +380,11 @@ public static class MainCampaign
         if (ts.Session.Pending.Kind == PendingKind.YesNo)
         {
             ts.Answer(true, $"{doing}：確認");
+            ts.ClearDialogs();
+        }
+        if (ts.Session.Pending.Screen == ScreenId.DeckRemodelView)
+        {
+            ts.Submit(new CancelRemodel(), $"{doing}：退出改造畫面");
             ts.ClearDialogs();
         }
         if (ts.Session.Pending.Screen == ScreenId.ShipSelectView)

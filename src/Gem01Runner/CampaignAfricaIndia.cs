@@ -105,17 +105,17 @@ public static class CampaignAfricaIndia
             CampaignCaribbean.SeatBestSpareInStaffRoom(ts);
             LogM($"對 F11 宣戰生效！(rel11={SchemeRules.State(ts.World, 3, 11)}，聖喬治預發壞話={sgBad}封)");
 
-            // 戰時搶光聖喬治 T29（保留 65k 給極便宜高 CP 值的聖多美 T73，絕不把錢花乾在貴港！）
-            long sgRes = opt.Round2 ? 65000L : 40000L;
+            // 戰時搶聖喬治 T29（保留 95k 給極便宜高 CP 值的聖多美 T73＋希拉雷奧湟 T72，絕不把錢花乾在貴港！）
+            long sgRes = opt.Round2 ? 95000L : 40000L;
             CampaignCaribbean.EnsureEmptyAndBuyOut(ts, 29, 11, reserveGold: sgRes);
-            if (opt.Round2 && Pct(ts.World, 29, 3) >= 80 && ts.World.Forces[3].SeaAreaInfluence[2] < 1000 && ts.Gold > 110000)
+            if (opt.Round2 && Pct(ts.World, 29, 3) >= 80 && ts.World.Forces[3].SeaAreaInfluence[2] < 1000 && ts.Gold > 140000)
             {
                 int cStep = (int)ts.Rules.Investment.CalcInvestRange(29, 0);
                 int mStep = ts.Rules.Palace.MilitaryStep(29);
-                if (cStep > 0 && ts.Gold > 75000 + cStep * 5L)
-                    ts.InvestCommercial(Math.Min(40, (int)((ts.Gold - 75000) / cStep)), "R2聖喬治商投(保留T73資金)");
-                if (mStep > 0 && ts.Gold > 75000 + mStep * 5L)
-                    ts.InvestMilitary(Math.Min(40, (int)((ts.Gold - 75000) / mStep)), "R2聖喬治軍投(保留T73資金)");
+                if (cStep > 0 && ts.Gold > 95000 + cStep * 5L)
+                    ts.InvestCommercial(Math.Min(40, (int)((ts.Gold - 95000) / cStep)), "R2聖喬治商投(保留T73資金)");
+                if (mStep > 0 && ts.Gold > 95000 + mStep * 5L)
+                    ts.InvestMilitary(Math.Min(40, (int)((ts.Gold - 95000) / mStep)), "R2聖喬治軍投(保留T73資金)");
             }
             LogM($"戰時搶下聖喬治 T29 後：T29我={Pct(ts.World, 29, 3)}%/F11={Pct(ts.World, 29, 11)}%");
 
@@ -152,10 +152,17 @@ public static class CampaignAfricaIndia
                     sail.SailToPort(29, mode, 25, "返聖喬治(T29)");
                 }
             }
-            // 若還差一點到 1,000，在聖喬治補搶剩餘股＋雙池投資並跨月至達標（最多 4 個月，確保絕不卡 998！）
-            for (int mRound = 0; mRound < 4 && ts.World.Forces[3].SeaAreaInfluence[2] < 1000; mRound++)
+            // 返聖喬治後立刻對 F11 寄停戰信（避免等跨月時 F11 趁戰時偷買我方 T73/T72 股導致非洲勢力不增反降！）
+            if (ts.World.Forces[11].CapitalTownId != 98 && SchemeRules.State(ts.World, 3, 11) == 2 && ts.World.Forces[3].SeaAreaInfluence[2] < 1000)
             {
-                if (Pct(ts.World, 29, 11) > 0 && ts.Gold > 25000)
+                for (int d = 0; d < 8 && ts.Rules.Schemes.FreePlayerSlot() < 0; d++) ts.RestAtInn("等槽寄F11停戰");
+                if (ts.Rules.Schemes.FreePlayerSlot() >= 0)
+                    ts.SendDiplomacyLetter(3, 11, 2, "聖喬治寄F11停戰保衛西非持股");
+            }
+            // 若還差一點到 1,000，在聖喬治補搶剩餘股＋雙池投資並跨月至達標（最多 6 個月，確保絕不卡 998！）
+            for (int mRound = 0; mRound < 6 && ts.World.Forces[3].SeaAreaInfluence[2] < 1000; mRound++)
+            {
+                if (SchemeRules.State(ts.World, 3, 11) == 2 && Pct(ts.World, 29, 11) > 0 && ts.Gold > 25000)
                     CampaignCaribbean.EnsureEmptyAndBuyOut(ts, 29, 11, reserveGold: 15000);
                 if (Pct(ts.World, 29, 3) > 0)
                 {
@@ -171,7 +178,7 @@ public static class CampaignAfricaIndia
             }
         }
         if (ts.World.Forces[3].SeaAreaInfluence[2] < 1000)
-            EnsureAreaFirst(ts, areaIdx: 2, "非洲", minTarget: 1000, ignoreRivals: true, maxRounds: 5);
+            EnsureAreaFirst(ts, areaIdx: 2, "非洲", minTarget: 1000, ignoreRivals: true, maxRounds: 8);
         if (ts.World.Forces[3].SeaAreaInfluence[2] < 1000)
             throw new InvalidOperationException($"非洲勢力不足 1,000（目前 {ts.World.Forces[3].SeaAreaInfluence[2]}）！");
 
@@ -836,11 +843,28 @@ public static class CampaignAfricaIndia
             if (ts.Session.Pending.Screen != ScreenId.OceanSceneView) ts.DepartManual(true, "赴卡利亥特(T42)過E116/E117");
             sail.SailToPort(42, mode, 35, "→卡利亥特(T42)");
         }
-        EnsureAreaFirst(ts, areaIdx: 3, "印度洋");
+        EnsureAreaFirst(ts, areaIdx: 3, "印度洋", maxRounds: 10);
         ts.VisitFacilityForEvent(4, "卡利亥特酒館 E116 (#177)");
         if (!Held(ts, 177))
         {
-            EnsureAreaFirst(ts, areaIdx: 3, "印度洋", forceBoost: true);
+            // 若仍未拿第一（例如對手勢力 > 1,900 且卡利亥特開發高）：飛往我方高持股低開發印度洋港（如 T77/T43/T44/T78/T79/T45/T46）便宜雙池補投！
+            int bestInPort = new[] { 77, 43, 44, 78, 79, 45, 46, 39, 40, 41, 42 }
+                .Where(p => Pct(ts.World, p, 3) >= 60 && (ts.World.Towns[p].TownFlags & 2) != 0)
+                .OrderByDescending(p => Pct(ts.World, p, 3) >= 95 ? 1 : 0)
+                .ThenBy(p => Math.Min(ts.World.Towns[p].EconomyDev, ts.World.Towns[p].MilitaryDev))
+                .FirstOrDefault(42);
+            if (bestInPort != 42)
+            {
+                ts.DepartManual(true, $"赴低開發印度洋港T{bestInPort}補登第一");
+                sail.SailToPort(bestInPort, mode, 30, $"卡利亥特→T{bestInPort}補第一");
+                EnsureAreaFirst(ts, areaIdx: 3, "印度洋", forceBoost: true, maxRounds: 10);
+                ts.DepartManual(true, "印度洋登第一返卡利亥特拿#177");
+                sail.SailToPort(42, mode, 30, $"T{bestInPort}→卡利亥特#177");
+            }
+            else
+            {
+                EnsureAreaFirst(ts, areaIdx: 3, "印度洋", forceBoost: true, maxRounds: 10);
+            }
             ts.VisitFacilityForEvent(4, "補勢力後卡利亥特酒館 E116 (#177)");
         }
         if (!Held(ts, 177))
@@ -937,7 +961,7 @@ public static class CampaignAfricaIndia
             int target = ignoreRivals ? minTarget : Math.Max(minTarget, MaxRivalInfluence(ts, areaIdx));
             if (ts.World.Forces[3].SeaAreaInfluence[areaIdx] >= target && !(forceBoost && round == 0)) return;
             Console.WriteLine($"  [{areaName}第一檢查#{round + 1}] 我={ts.World.Forces[3].SeaAreaInfluence[areaIdx]} 目標={target} 金={ts.Gold:N0}，於 T{ts.CurrentTown} 補股與投資...");
-            long keepGold = (areaIdx is 3 or 5) ? 18000L : 30000L;
+            long keepGold = (areaIdx is 2 or 3 or 4 or 5) ? 15000L : 30000L;
             if (EmptyPct(ts.World, ts.CurrentTown) > 0)
                 CampaignMed.BuyAllEmptySharesCheapest(ts, ts.CurrentTown, reserveGold: keepGold);
             if ((ts.World.Forces[3].SeaAreaInfluence[areaIdx] < target || (forceBoost && round == 0)) && Pct(ts.World, ts.CurrentTown, 3) > 0)

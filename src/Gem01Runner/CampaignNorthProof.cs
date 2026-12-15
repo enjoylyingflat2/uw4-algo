@@ -289,7 +289,7 @@ public static class CampaignNorthProof
 
             // 和平航向布利斯特 T1（零封鎖、約 3.6 天抵達！）
             ts.DepartManual(true, "停戰和平過境倫敦→布利斯特T1");
-            var legBris = sail.SailToPort(1, mode, 20, "和平過境倫敦→布利斯特(T1)");
+            var legBris = sail.SailToPort(1, mode, 35, "和平過境倫敦→布利斯特(T1)");
             LogM($"★零阻礙抵布利斯特 T1！(耗{legBris.Ticks}刻)");
 
             // 在布利斯特 T1 等開空股（若有壞話在途）並簽約，同時等先寄出的再宣戰文書到期生效！

@@ -669,18 +669,32 @@ public static class CampaignCaribbeanPart2
         ts.ClearDialogs();
         foreach (int k in shipSlots)
         {
+            if (k < 0 || k >= ts.Bot.PlayerShips.Count()) continue;
             ts.Submit(new SelectShipSlot(k), $"{doing}：選船槽{k}");
             ts.ClearDialogs();
+            if (ts.Session.Pending.Screen != ScreenId.DeckRemodelView) continue;
+            bool changed = false;
             foreach (var (pos, targetRoom) in edits)
             {
+                if (ts.Session.Screen.Remodel!.Rooms[pos] == targetRoom) continue;
+                changed = true;
                 for (int tries = 0; tries < 8 && ts.Session.Screen.Remodel!.Rooms[pos] != targetRoom; tries++)
                     ts.Submit(new RemodelAction(pos), $"{doing}：船{k}槽{pos}→{targetRoom}");
                 if (ts.Session.Screen.Remodel!.Rooms[pos] != targetRoom)
                     throw new InvalidOperationException($"{doing}：船{k}槽{pos}無法改為{targetRoom}（現為{ts.Session.Screen.Remodel.Rooms[pos]}）");
             }
-            ts.Submit(new ConfirmRemodel(), $"{doing}：確認改造船{k}");
-            ts.ClearDialogs();
-            if (ts.Session.Pending.Kind == PendingKind.YesNo) { ts.Answer(true, $"{doing}：確認改造付款"); ts.ClearDialogs(); }
+            if (changed)
+            {
+                ts.Submit(new ConfirmRemodel(), $"{doing}：確認改造船{k}");
+                ts.ClearDialogs();
+                if (ts.Session.Pending.Kind == PendingKind.YesNo) { ts.Answer(true, $"{doing}：確認改造付款"); ts.ClearDialogs(); }
+            }
+            // 若無實際更動或現金不足導致改造未成交仍停留在 DeckRemodelView，必須 CancelRemodel 乾淨退出！
+            if (ts.Session.Pending.Screen == ScreenId.DeckRemodelView)
+            {
+                ts.Submit(new CancelRemodel(), $"{doing}：退出未成交改造船{k}");
+                ts.ClearDialogs();
+            }
         }
         ts.Submit(new SelectShipSlot(-1), $"{doing}：退改造選單");
         ts.ClearDialogs();
@@ -721,6 +735,11 @@ public static class CampaignCaribbeanPart2
             ts.Answer(cont, cont ? $"{doing}：續募(現{curTotal})" : $"{doing}：足夠停募({curTotal})");
             ts.ClearDialogs();
             if (!cont) break;
+        }
+        while (ts.Session.Pending.Kind == PendingKind.YesNo)
+        {
+            ts.Answer(false, $"{doing}：停募餘問(q{ts.Session.Pending.MsgId})");
+            ts.ClearDialogs();
         }
         if (ts.Session.Pending.Screen == ScreenId.CrewAllocView)
         {

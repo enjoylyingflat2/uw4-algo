@@ -106,6 +106,7 @@ public static class CampaignSeaEastEnd
             ts.Submit(new ConfirmRemodel(), "確認加裝裝甲");
             ts.ClearDialogs();
             if (ts.Session.Pending.Kind == PendingKind.YesNo) { ts.Answer(true, "付款強化裝甲"); ts.ClearDialogs(); }
+            if (ts.Session.Pending.Screen == ScreenId.DeckRemodelView) { ts.Submit(new CancelRemodel(), "退出裝甲改造畫面"); ts.ClearDialogs(); }
             ts.Submit(new SelectShipSlot(-1), "退改造");
             ts.ClearDialogs();
             ts.Submit(new SelectShipyardMenu(5), "離造船廠");
@@ -432,15 +433,15 @@ public static class CampaignSeaEastEnd
             // 若此時離 1,000 只差一點（如 T51 買滿後已有 950+），直接小補投 1 次就過千；絕不花 99 天搶第一！
             if (ts.World.Forces[3].SeaAreaInfluence[4] < 1000)
             {
-                // 優先由近到遠掃便宜中立空股港（T80阿鎮/T81吉阿丁/T82/T48/T49）
-                foreach (int np in new[] { 80, 81, 82, 48, 49 })
+                // 優先由近到遠掃便宜中立空股港（T80阿鎮/T81吉阿丁/T82/T48/T49/T51/T84）
+                foreach (int np in new[] { 80, 81, 82, 48, 49, 51, 84 })
                 {
                     if (ts.World.Forces[3].SeaAreaInfluence[4] >= 1000) break;
                     if (EmptyPct(ts.World, np) <= 10) continue;
-                    for (int d = 0; d < 35 && ts.Gold < 55000; d++) ts.RestAtInn($"等月結湊款買中立港T{np}衝SEA≥1000");
+                    for (int d = 0; d < 35 && ts.Gold < 45000; d++) ts.RestAtInn($"等月結湊款買中立港T{np}衝SEA≥1000");
                     ts.DepartManual(true, $"赴中立港T{np}買空股衝SEA≥1000");
                     sail.SailToPort(np, mode, 25, $"→中立港T{np}({ts.World.TownStatics[np].Name})");
-                    CampaignMed.BuyAllEmptySharesCheapest(ts, np, reserveGold: 25000);
+                    CampaignMed.BuyAllEmptySharesCheapest(ts, np, reserveGold: 15000);
                     LogM($"中立港 T{np} 補股完 SEA={ts.World.Forces[3].SeaAreaInfluence[4]}");
                 }
                 if (ts.World.Forces[3].SeaAreaInfluence[4] < 1000)
@@ -454,7 +455,7 @@ public static class CampaignSeaEastEnd
                         ts.DepartManual(true, $"赴低開發滿股港T{bestSeaPort}補投過SEA1000");
                         sail.SailToPort(bestSeaPort, mode, 25, $"→T{bestSeaPort}");
                     }
-                    CampaignAfricaIndia.EnsureAreaFirst(ts, areaIdx: 4, "東南亞", minTarget: 1000, ignoreRivals: true, maxRounds: 12);
+                    CampaignAfricaIndia.EnsureAreaFirst(ts, areaIdx: 4, "東南亞", minTarget: 1000, ignoreRivals: true, maxRounds: 15);
                 }
                 if (ts.CurrentTown != 47)
                 {

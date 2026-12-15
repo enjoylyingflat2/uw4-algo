@@ -2,3 +2,8 @@
 **/obj/
 *.tape.jsonl
 *.tmp
+worklog/gem01/colab_pkg/*.tar.xz
+worklog/gem01/colab_pkg/chunks/
+worklog/gem01/colab_pkg/chunks_*/
+worklog/gem01/colab_pkg/bin_*/
+worklog/gem01/_dbg_*/
