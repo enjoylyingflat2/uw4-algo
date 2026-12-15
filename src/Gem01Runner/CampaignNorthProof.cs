@@ -44,13 +44,18 @@ public static class CampaignNorthProof
 
         LogM("承接 05-caribbean-proof-154 起點（哈瓦那 T61）");
 
-        // 1. 哈瓦那(T61) → 亞速爾(V13，順路 1 刻免費滿補防暴風斷糧) → 倫敦(T0)
+        // 1. 哈瓦那(T61) → 亞速爾(V13，順路 1 刻免費滿補防暴風斷糧) → 順路海上發現布利斯特(T1，0 額外繞路！) → 倫敦(T0)
         ts.Phase = "北海借藥與雙大寶";
-        ts.Goal = "目標：橫渡大西洋抵倫敦借出萊姆藥 E258，等待期間搜雙大寶 #69/#74 並開布利斯特情報";
+        ts.Goal = "目標：橫渡大西洋順路發現布利斯特抵倫敦借出萊姆藥 E258，等待期間搜雙大寶 #69/#74";
         ts.DepartManual(true, "離哈瓦那橫渡大西洋赴倫敦");
         var legV13 = sail.SailToVillage(13, mode, restIfAvailable: false, repairIfAvailable: true, maxDays: 35, label: "哈瓦那→亞速爾V13");
         LogM($"過亞速爾 V13(耗{legV13.Ticks}刻, 續航={ts.Rules.Pier.SailableDays()}日)");
-        var legLon1 = sail.SailToPort(0, mode, 30, "亞速爾V13→倫敦(T0)");
+        if ((ts.World.Towns[1].TownFlags & 2) == 0)
+        {
+            sail.SailToPort(1, mode, 25, "亞速爾→順路發現布利斯特T1(不入港)", acceptDock: false);
+            LogM("已順路海上發現布利斯特 T1");
+        }
+        var legLon1 = sail.SailToPort(0, mode, 25, "布利斯特外海→倫敦(T0)");
         LogM($"抵倫敦 T0(耗{legLon1.Ticks}刻)");
 
         if (ts.Bot.PlayerShips.Any(s => s.Durability < ts.Rules.Shipyard.MaxDurabilityOf(s)))
@@ -82,7 +87,7 @@ public static class CampaignNorthProof
         }
         LogM($"哥本哈根完成(耗{legCop.Ticks}刻) E214={ts.Session.EventRecordState(214).Completed} #69flags={ts.World.Items[69].Flags} #74flags={ts.World.Items[74].Flags}");
 
-        // 順路檢查是否可搜 #74 與 #69
+        // 順路檢查是否可搜 #74 與 #69，撈完直返倫敦還藥（略過非必要之漢堡／布魯日，省 ~14 天！）
         ts.DepartManual(true, "離哥本哈根海搜北海大寶");
         if (Heard(ts, 74) && !Held(ts, 74))
         {
@@ -95,50 +100,15 @@ public static class CampaignNorthProof
             LogM($"★取得 #69！(耗{leg69.Ticks}刻)");
         }
 
-        // 順路發現奧斯陸 T8（不入港，為稍後壞話開空股準備）
-        if ((ts.World.Towns[8].TownFlags & 2) == 0)
-        {
-            sail.SailToPort(8, mode, 20, "路過發現奧斯陸T8(不入港)", acceptDock: false);
-            LogM("已海上發現奧斯陸 T8");
-        }
-
-        // 漢堡(T5) E61 收格爾哈特 P19（若尚未完成）
-        if (!ts.Session.EventRecordState(61).Completed)
-        {
-            var legHam = sail.SailToPort(5, mode, 25, "→漢堡(T5) E61");
-            ts.ClearDialogs();
-            if (!ts.Session.EventRecordState(61).Completed) ts.VisitFacilityForEvent(0, "漢堡廣場 E61");
-            if (!Heard(ts, 69) && !Held(ts, 69)) ts.TreatTavern("漢堡酒館試開 #69");
-            LogM($"漢堡完成(耗{legHam.Ticks}刻) E61={ts.Session.EventRecordState(61).Completed} 同伴數={ts.Rules.Deck.CompanionPool().Count}");
-            ts.DepartManual(true, "離漢堡");
-        }
-
-        // 若剛剛在漢堡開到 #69 立刻順手撈掉
-        if (Heard(ts, 69) && !Held(ts, 69))
-        {
-            var leg69b = sail.SailToSearchItem(69, mode, 25, "海搜 #69 艾提拉套裝(+147.6k)");
-            LogM($"★取得 #69！(耗{leg69b.Ticks}刻)");
-        }
-
-        // 布魯日(T3) E70（順便若離借藥滿 30 天還有餘裕就靠港補滿）
-        if (!ts.Session.EventRecordState(70).Completed)
-        {
-            var legBru = sail.SailToPort(3, mode, 25, "→布魯日(T3) E70");
-            ts.ClearDialogs();
-            if (!ts.Session.EventRecordState(70).Completed) ts.VisitFacilityForEvent(0, "布魯日廣場 E70");
-            LogM($"布魯日完成(耗{legBru.Ticks}刻) E70={ts.Session.EventRecordState(70).Completed}");
-            ts.DepartManual(true, "離布魯日");
-        }
-
-        // 發現所有 F4 目前佔股且未發現的港（特別是布利斯特 T1），不入港！
+        // 發現所有 F4 目前佔股且未發現的港（不入港）
         foreach (int f4p in nsPorts.Where(p => p != 0 && Pct(ts.World, p, 4) > 0 && (ts.World.Towns[p].TownFlags & 2) == 0))
         {
             sail.SailToPort(f4p, mode, 20, $"路過發現F4外港T{f4p}(不入港)", acceptDock: false);
             LogM($"已海上發現 F4 外港 T{f4p}");
         }
 
-        // 返抵倫敦(T0)
-        var legLon2 = sail.SailToPort(0, mode, 25, "返倫敦還藥 E261");
+        // 直返倫敦(T0) 還藥 E261！
+        var legLon2 = sail.SailToPort(0, mode, 25, "#69→直返倫敦還藥 E261");
         LogM($"返抵倫敦 T0(耗{legLon2.Ticks}刻，離借藥已過 {ts.Day - e258Day} 天)");
 
         // 4. 倫敦(T0)：等滿 30 天 → E261 還藥(+20k+T0 1%股) → 賣 #69/#74 → 宣戰 F4 → 城門 E255(裝死)→遺跡→E90 (#174)！
@@ -223,114 +193,162 @@ public static class CampaignNorthProof
             throw new InvalidOperationException($"倫敦未取得 #174！(E255={ts.Session.EventRecordState(255).Completed}, E90={ts.Session.EventRecordState(90).Completed})");
         LogM($"★★★取得 #174 老舊的羊皮紙！預發壞話={preBadmouthSent}封，F4關係={SchemeRules.State(ts.World, 3, 4)}★★★");
 
-        // 5. 戰時壓倫敦 T0 到保底，進入萬用「雙港同步絕殺」解散 F4！
+        // 5. 戰時壓倫敦 T0 到保底 → 在倫敦發 4 封本地壞話＋2 封停戰信，讓 F4 同意停戰(rel=0)和平過境進布利斯特(T1)避開 4 支英艦封鎖！
         if (ts.World.Forces[4].CapitalTownId != 98)
         {
             CampaignCaribbean.WartimeBuyOutPort(ts, 0, 4, reserveGold: 40000);
             LogM("倫敦 T0 首輪壓到底");
         }
 
-        int rounds = 0;
-        while (ts.World.Forces[4].CapitalTownId != 98 && rounds < 14)
+        // 策略關鍵：在倫敦(T0)送 4 封倫敦壞話（清掉 T0 剩餘 4% 保底）並送 2 封停戰信（讓 rel4=0 和平航行過海峽進布利斯特 T1！）
+        if (ts.World.Forces[4].CapitalTownId != 98 && nsPorts.Any(p => p != 0 && Pct(ts.World, p, 4) > 0))
         {
-            rounds++;
-            int cap = ts.World.Forces[4].CapitalTownId;
-            var dirtyOuters = nsPorts.Where(p => p != cap && Pct(ts.World, p, 4) > 0).ToList();
-            int capEnemy = Pct(ts.World, cap, 4);
-            int inflightToCap = ts.World.SchemeSlots.Count(s => s.ForceA == 3 && s.ForceB == 4 && s.Kind == 8 && s.TargetTownId == cap);
+            // 用高說服副官（華梅短暫換到副官槽 15 或用 P23）寄 2 封停戰信給 F4
+            ts.SwapCabinSlots(14, 15, "發F4停戰信前換華梅至副官");
+            ts.SendDiplomacyLetter(3, 4, 2, "對F4停戰以和平進布利斯特");
+            ts.SwapCabinSlots(15, 14, "發F4停戰信後還原副官");
 
-            // 若還有 >= 2 個外港未清：先清一個非首都外港
-            if (dirtyOuters.Count >= 2)
-            {
-                int target = dirtyOuters.First();
-                if (ts.CurrentTown != target)
-                {
-                    ts.DepartManual(true, $"清F4多餘外港T{target}");
-                    sail.SailToPort(target, mode, 25, $"清 F4 外港→T{target}");
-                }
-                CampaignCaribbean.EnsureEmptyAndBuyOut(ts, target, 4, reserveGold: 20000);
-                LogM($"第{rounds}輪清外港 T{target} 完");
-                continue;
-            }
-
-            // 只剩首都 cap（以及至多 1 個外港 lastOuter）
-            if (capEnemy > 8 && inflightToCap < 3)
-            {
-                if (ts.CurrentTown != cap)
-                {
-                    ts.DepartManual(true, $"赴F4首都T{cap}壓保底");
-                    sail.SailToPort(cap, mode, 25, $"赴 F4 首都→T{cap}");
-                }
-                CampaignCaribbean.EnsureEmptyAndBuyOut(ts, cap, 4, reserveGold: 20000);
-                if (ts.World.Forces[4].CapitalTownId == 98) break;
-                cap = ts.World.Forces[4].CapitalTownId;
-            }
-
-            // 就地發 4～5 封瞄準首都 cap 的絕殺壞話
-            inflightToCap = ts.World.SchemeSlots.Count(s => s.ForceA == 3 && s.ForceB == 4 && s.Kind == 8 && s.TargetTownId == cap);
-            if (inflightToCap < 4)
-            {
-                int sentNow = 0;
-                CampaignCaribbean.WithHuameiAsStaff(ts, () =>
-                {
-                    for (int d = 0; d < 16 && ts.World.Forces[4].CapitalTownId != 98; d++)
-                    {
-                        int curCap = ts.World.Forces[4].CapitalTownId;
-                        if (ts.CurrentTown == curCap && Pct(ts.World, curCap, 4) > 8 && ts.Gold > 20000)
-                            CampaignCaribbean.WartimeBuyOutPort(ts, curCap, 4, reserveGold: 15000);
-                        int curIn = ts.World.SchemeSlots.Count(s => s.ForceA == 3 && s.ForceB == 4 && s.Kind == 8 && s.TargetTownId == curCap);
-                        if (curIn >= 5 || (sentNow >= 4 && !CampaignCaribbean.CanPlanToday(ts, ts.CurrentTown))) break;
-                        if (CampaignCaribbean.CanPlanToday(ts, ts.CurrentTown) && ts.Rules.Schemes.FreePlayerSlot() >= 0)
-                        {
-                            int s = ts.SendTavernBadmouth(4, curCap, 1, $"第{rounds}輪發F4首都T{curCap}絕殺壞話({sentNow + 1})");
-                            if (s > 0) { sentNow += s; continue; }
-                        }
-                        if (sentNow >= 4) break;
-                        ts.RestAtInn($"等酒館門值對F4首都T{curCap}發壞話");
-                    }
-                });
-                CampaignCaribbean.SeatBestSpareInStaffRoom(ts);
-                LogM($"第{rounds}輪已發首都 T{cap} 絕殺壞話 {sentNow} 封（在途={ts.World.SchemeSlots.Count(s => s.ForceA == 3 && s.ForceB == 4 && s.Kind == 8)}）");
-                if (ts.World.Forces[4].CapitalTownId == 98) break;
-            }
-
-            // 趁壞話在途，飛去最後外港清 100/0 並原地守港迎接結算（若無外港就在首都守候！）
-            cap = ts.World.Forces[4].CapitalTownId;
-            dirtyOuters = nsPorts.Where(p => p != cap && Pct(ts.World, p, 4) > 0).ToList();
-            if (dirtyOuters.Count > 0)
-            {
-                int lastOuter = dirtyOuters[0];
-                if (ts.CurrentTown != lastOuter)
-                {
-                    ts.DepartManual(true, $"趁壞話在途快封F4最後外港T{lastOuter}");
-                    sail.SailToPort(lastOuter, mode, 25, $"快封 F4 最後外港→T{lastOuter}");
-                }
-                CampaignCaribbean.EnsureEmptyAndBuyOut(ts, lastOuter, 4, reserveGold: 10000);
-                LogM($"第{rounds}輪已封最後外港 T{lastOuter}，原地等壞話結算解散！");
-            }
-            if (ts.World.Forces[4].CapitalTownId == 98) break;
-
-            // 華梅坐鎮參謀室原地迎壞話結算，若首都敵股回升也隨時補發壞話！
+            int lonBadSent = 0;
+            int brisBadSent = 0;
             CampaignCaribbean.WithHuameiAsStaff(ts, () =>
             {
                 for (int d = 0; d < 16 && ts.World.Forces[4].CapitalTownId != 98; d++)
                 {
-                    int curCap = ts.World.Forces[4].CapitalTownId;
-                    if (ts.CurrentTown != curCap && Pct(ts.World, ts.CurrentTown, 4) > 0 && ts.Gold > 10000)
-                        CampaignCaribbean.WartimeBuyOutPort(ts, ts.CurrentTown, 4, reserveGold: 5000);
-                    else if (ts.CurrentTown == curCap && Pct(ts.World, curCap, 4) > 8 && ts.Gold > 10000)
-                        CampaignCaribbean.WartimeBuyOutPort(ts, curCap, 4, reserveGold: 5000);
-                    if (ts.World.Forces[4].CapitalTownId == 98) break;
-                    // 若敵艦趁機反買首都且我們不在首都，邊守外港邊補發 1～2 封首都壞話！
-                    int curIn = ts.World.SchemeSlots.Count(s => s.ForceA == 3 && s.ForceB == 4 && s.Kind == 8 && s.TargetTownId == curCap);
-                    if (curIn < 4 && Pct(ts.World, curCap, 4) > 0 && Pct(ts.World, curCap, 4) <= 18
-                        && CampaignCaribbean.CanPlanToday(ts, ts.CurrentTown) && ts.Rules.Schemes.FreePlayerSlot() >= 0)
+                    if (SchemeRules.State(ts.World, 3, 4) == 2 && Pct(ts.World, 0, 4) > 4 && ts.Gold > 30000)
+                        CampaignCaribbean.WartimeBuyOutPort(ts, 0, 4, reserveGold: 25000);
+                    bool canPlan = CampaignCaribbean.CanPlanToday(ts, 0) && ts.Rules.Schemes.FreePlayerSlot() >= 0;
+                    if (canPlan && lonBadSent < 4 && Pct(ts.World, 0, 4) > 0)
                     {
-                        ts.SendTavernBadmouth(4, curCap, 1, $"守港補發F4首都T{curCap}壞話");
+                        int s = ts.SendTavernBadmouth(4, 0, 1, $"倫敦發本地壞話清0%({lonBadSent + 1})");
+                        if (s > 0) { lonBadSent += s; continue; }
+                    }
+                    if (canPlan && brisBadSent < 3 && EmptyPct(ts.World, 1) == 0 && Pct(ts.World, 1, 3) == 0)
+                    {
+                        int s = ts.SendTavernBadmouth(4, 1, 1, $"倫敦順發布利斯特開空壞話({brisBadSent + 1})");
+                        if (s > 0) { brisBadSent += s; continue; }
+                    }
+                    if (SchemeRules.State(ts.World, 3, 4) == 0 && (lonBadSent >= 3 || Pct(ts.World, 0, 4) == 0) && brisBadSent >= 2) break;
+                    ts.RestAtInn("倫敦等F4停戰生效與發壞話");
+                }
+            });
+            CampaignCaribbean.SeatBestSpareInStaffRoom(ts);
+            LogM($"倫敦停戰過境準備完（倫敦壞話={lonBadSent}封，布利斯特壞話={brisBadSent}封，rel4={SchemeRules.State(ts.World, 3, 4)}）");
+
+            // 若 F4 尚未同意停戰，補發 2 封再等至停戰（避免 4 支英艦封鎖布利斯特海峽！）
+            if (SchemeRules.State(ts.World, 3, 4) == 2)
+            {
+                ts.SwapCabinSlots(14, 15, "補發F4停戰信換華梅");
+                ts.SendDiplomacyLetter(3, 4, 2, "補發F4停戰信");
+                ts.SwapCabinSlots(15, 14, "補發後還原");
+                for (int d = 0; d < 12 && SchemeRules.State(ts.World, 3, 4) == 2; d++)
+                    ts.RestAtInn("等補發F4停戰生效");
+            }
+            // 趁還沒離港，把倫敦剩下的空股吃成 100%（若已歸零）
+            if (Pct(ts.World, 0, 4) == 0 && EmptyPct(ts.World, 0) > 0)
+                CampaignMed.BuyAllEmptySharesCheapest(ts, 0, reserveGold: 150000);
+
+            // 關鍵：布利斯特(T1)無公會！必須趁還在倫敦(T0)且已停戰(rel=0)時立刻寄出再宣戰文書（9天後生效），
+            // 先確認有空謀略槽（FreePlayerSlot >= 0）與副官在位，並趁這 9 天和平視窗（只需 3.6 天航程！）零阻礙衝進布利斯特！
+            if (SchemeRules.State(ts.World, 3, 4) != 2 && ts.World.Forces[4].CapitalTownId != 98)
+            {
+                for (int d = 0; d < 12 && ts.Rules.Schemes.FreePlayerSlot() < 0; d++)
+                    ts.RestAtInn("倫敦等空出文書槽以寄再宣戰信");
+                if (ts.Rules.Crew.FindFlagshipRolePerson(1) == 236)
+                    MainCampaign.SeatOfficer(ts, ts.Rules.Deck.CompanionPool().Contains(23) ? 23 : 13, 15, "確認副官在位");
+                ts.SendDiplomacyLetter(4, 4, 1, "離倫敦前先寄對F4再宣戰(9天後在布利斯特生效!)");
+            }
+
+            // 和平航向布利斯特 T1（零封鎖、約 3.6 天抵達！）
+            ts.DepartManual(true, "停戰和平過境倫敦→布利斯特T1");
+            var legBris = sail.SailToPort(1, mode, 20, "和平過境倫敦→布利斯特(T1)");
+            LogM($"★零阻礙抵布利斯特 T1！(耗{legBris.Ticks}刻)");
+
+            // 在布利斯特 T1 等開空股（若有壞話在途）並簽約，同時等先寄出的再宣戰文書到期生效！
+            CampaignCaribbean.WithHuameiAsStaff(ts, () =>
+            {
+                for (int d = 0; d < 14 && ts.World.Forces[4].CapitalTownId != 98; d++)
+                {
+                    if (Pct(ts.World, 1, 3) == 0 && EmptyPct(ts.World, 1) > 0)
+                        CampaignMed.BuyAllEmptySharesCheapest(ts, 1, reserveGold: 150000);
+                    if (SchemeRules.State(ts.World, 3, 4) == 2 && (Pct(ts.World, 1, 3) > 0 || EmptyPct(ts.World, 1) > 0)) break;
+                    bool canPlan = CampaignCaribbean.CanPlanToday(ts, 1) && ts.Rules.Schemes.FreePlayerSlot() >= 0;
+                    if (canPlan && Pct(ts.World, 1, 3) == 0 && EmptyPct(ts.World, 1) == 0
+                        && ts.World.SchemeSlots.Count(s => s.ForceA == 3 && s.ForceB == 4 && s.Kind == 8 && s.TargetTownId == 1) < 3)
+                    {
+                        ts.SendTavernBadmouth(4, 1, 1, "布利斯特補發本地壞話開空");
                         continue;
                     }
-                    if (!ts.World.SchemeSlots.Any(s => s.ForceA == 3 && s.ForceB == 4 && s.Kind == 8)) break;
-                    ts.RestAtInn("原地守株待兔迎壞話解散F4");
+                    if (canPlan && Pct(ts.World, 0, 4) > 0
+                        && ts.World.SchemeSlots.Count(s => s.ForceA == 3 && s.ForceB == 4 && s.Kind == 8 && s.TargetTownId == 0) < 3)
+                    {
+                        ts.SendTavernBadmouth(4, 0, 1, "布利斯特空窗補倫敦壞話");
+                        continue;
+                    }
+                    ts.RestAtInn("布利斯特等開空簽約與對F4再宣戰生效");
+                }
+            });
+            CampaignCaribbean.SeatBestSpareInStaffRoom(ts);
+            LogM($"布利斯特再宣戰完成 rel4={SchemeRules.State(ts.World, 3, 4)}");
+        }
+
+        // 進入萬用「雙港同步絕殺」解散 F4 迴圈（停在布利斯特把布利斯特壓保底＋發滿壞話清掉所有剩餘敵股！）
+        int rounds = 0;
+        while (ts.World.Forces[4].CapitalTownId != 98 && rounds < 12)
+        {
+            rounds++;
+            int cap = ts.World.Forces[4].CapitalTownId;
+            var dirtyOuters = nsPorts.Where(p => p != cap && Pct(ts.World, p, 4) > 0).ToList();
+
+            // 先把當前所在港壓到底（若為布利斯特 T1 或倫敦 T0）
+            if (Pct(ts.World, ts.CurrentTown, 4) > 0)
+            {
+                CampaignCaribbean.EnsureEmptyAndBuyOut(ts, ts.CurrentTown, 4, reserveGold: 20000);
+                if (ts.World.Forces[4].CapitalTownId == 98) break;
+            }
+
+            // 檢查目前有哪些港還有 F4 敵股（通常只剩當前港 T1 的保底 <=4% 與偶爾反買的 T0）
+            cap = ts.World.Forces[4].CapitalTownId;
+            var allEnemyPorts = nsPorts.Where(p => Pct(ts.World, p, 4) > 0).ToList();
+            if (allEnemyPorts.Count == 0) break;
+
+            // 若有其他港敵股 > 18%（壞話一次打不完），才過去清；否則原地對所有剩餘敵港（含本港與首都）連發絕殺壞話！
+            var bigRemote = allEnemyPorts.FirstOrDefault(p => p != ts.CurrentTown && Pct(ts.World, p, 4) > 18, -1);
+            if (bigRemote >= 0)
+            {
+                ts.DepartManual(true, $"赴 F4 大股港 T{bigRemote} 壓股");
+                sail.SailToPort(bigRemote, mode, 25, $"清 F4 港→T{bigRemote}");
+                CampaignCaribbean.EnsureEmptyAndBuyOut(ts, bigRemote, 4, reserveGold: 20000);
+                LogM($"第{rounds}輪清 T{bigRemote} 完");
+                continue;
+            }
+
+            // 原地（布利斯特或倫敦）由華梅坐鎮參謀室：對本港＋所有剩餘小股敵港補發壞話並守株待兔迎接同步歸零解散！
+            CampaignCaribbean.WithHuameiAsStaff(ts, () =>
+            {
+                for (int d = 0; d < 16 && ts.World.Forces[4].CapitalTownId != 98; d++)
+                {
+                    if (Pct(ts.World, ts.CurrentTown, 4) > 4 && ts.Gold > 15000)
+                        CampaignCaribbean.WartimeBuyOutPort(ts, ts.CurrentTown, 4, reserveGold: 10000);
+                    if (ts.World.Forces[4].CapitalTownId == 98) break;
+
+                    // 優先對還有敵股且在途壞話不足的港發壞話（先打非本港的遠端殘股，再打本港首都保底！）
+                    var targets = nsPorts.Where(p => Pct(ts.World, p, 4) > 0)
+                        .OrderBy(p => p == ts.CurrentTown ? 1 : 0)
+                        .ThenByDescending(p => Pct(ts.World, p, 4))
+                        .ToList();
+                    bool sentAny = false;
+                    foreach (int tgt in targets)
+                    {
+                        int inFlight = ts.World.SchemeSlots.Count(s => s.ForceA == 3 && s.ForceB == 4 && s.Kind == 8 && s.TargetTownId == tgt);
+                        int needSlots = Math.Clamp((Pct(ts.World, tgt, 4) + 3) / 4 + 1, 2, 4);
+                        if (inFlight < needSlots && CampaignCaribbean.CanPlanToday(ts, ts.CurrentTown) && ts.Rules.Schemes.FreePlayerSlot() >= 0)
+                        {
+                            int s = ts.SendTavernBadmouth(4, tgt, 1, $"第{rounds}輪絕殺F4港T{tgt}(敵{Pct(ts.World, tgt, 4)}%)");
+                            if (s > 0) { sentAny = true; break; }
+                        }
+                    }
+                    if (sentAny) continue;
+                    ts.RestAtInn($"第{rounds}輪原地守港迎壞話解散F4");
                 }
             });
             CampaignCaribbean.SeatBestSpareInStaffRoom(ts);
@@ -397,8 +415,13 @@ public static class CampaignNorthProof
             LogM($"布魯日補洋槍後：洋槍(90)={CountCargo(ts, 90)}");
         }
 
-        // 哥本哈根(T9)：補買 2 大砲(若倫敦沒買到)，並對滿股的奧斯陸(T8)預發 3 封壞話開空股（趁我們去波羅的海撈 #148 剛好 10 天結算！）
+        // 哥本哈根(T9)：補買 2 大砲(若倫敦沒買到)，先順路海上發現奧斯陸 T8（若未發現），再對滿股的奧斯陸(T8)預發 3 封壞話開空股（趁我們去波羅的海撈 #148 剛好 10 天結算！）
         ts.DepartManual(true, "赴哥本哈根發奧斯陸壞話並往波羅的海搜 #148");
+        if ((ts.World.Towns[8].TownFlags & 2) == 0)
+        {
+            sail.SailToPort(8, mode, 20, "順路海上發現奧斯陸T8(不入港)", acceptDock: false);
+            LogM("已海上發現奧斯陸 T8");
+        }
         var legCop2 = sail.SailToPort(9, mode, 20, "→哥本哈根(T9)");
         if (CountCargo(ts, 91) < 2)
         {
@@ -406,19 +429,19 @@ public static class CampaignNorthProof
             if (Pct(ts.World, 9, 3) > 0) BuyCommodityQty(ts, 91, 2 - CountCargo(ts, 91), "哥本哈根補2大砲(#91)");
         }
         int osloOwner = DominantEnemyAt(ts.World, 8);
-        if (Pct(ts.World, 8, 3) == 0 && EmptyPct(ts.World, 8) == 0 && osloOwner >= 0)
+        if (Pct(ts.World, 8, 3) < 16 && EmptyPct(ts.World, 8) < 16 && osloOwner >= 0)
         {
             int osloSent = 0;
             CampaignCaribbean.WithHuameiAsStaff(ts, () =>
             {
-                for (int d = 0; d < 12 && osloSent < 3; d++)
+                for (int d = 0; d < 14 && osloSent < 5; d++)
                 {
                     if (CampaignCaribbean.CanPlanToday(ts, 9) && ts.Rules.Schemes.FreePlayerSlot() >= 0)
                     {
-                        int s = ts.SendTavernBadmouth(osloOwner, 8, 1, $"哥本哈根對奧斯陸T8(F{osloOwner})發壞話開空({osloSent + 1})");
+                        int s = ts.SendTavernBadmouth(osloOwner, 8, 1, $"哥本哈根對奧斯陸T8(F{osloOwner})發壞話開16%空({osloSent + 1})");
                         if (s > 0) { osloSent += s; continue; }
                     }
-                    if (osloSent >= 2) break;
+                    if (osloSent >= 4) break;
                     ts.RestAtInn("等哥本哈根門值發奧斯陸壞話");
                 }
             });
@@ -453,10 +476,37 @@ public static class CampaignNorthProof
             });
             CampaignCaribbean.SeatBestSpareInStaffRoom(ts);
         }
-        if (Pct(ts.World, 8, 3) == 0 && EmptyPct(ts.World, 8) > 0)
-            ts.SignContract(1, "奧斯陸簽1%買甲冑");
+        // 在奧斯陸買滿可用空股（需約 ≥16% 佔有率才夠當月正常配額買齊 5 箱甲冑！），若還差幾箱則就地補發壞話加股立刻解鎖配額！
+        if (EmptyPct(ts.World, 8) > 0)
+            CampaignMed.BuyAllEmptySharesCheapest(ts, 8, reserveGold: 80000);
         if (Pct(ts.World, 8, 3) > 0)
-            BuyCommodityQty(ts, 93, 5 - CountCargo(ts, 93), "奧斯陸買5甲冑(#93)");
+            BuyCommodityQty(ts, 93, 5 - CountCargo(ts, 93), "奧斯陸買甲冑(#93)");
+        if (CountCargo(ts, 93) < 5)
+        {
+            CampaignCaribbean.WithHuameiAsStaff(ts, () =>
+            {
+                for (int d = 0; d < 25 && CountCargo(ts, 93) < 5; d++)
+                {
+                    if (EmptyPct(ts.World, 8) > 0)
+                    {
+                        CampaignMed.BuyAllEmptySharesCheapest(ts, 8, reserveGold: 50000);
+                        BuyCommodityQty(ts, 93, 5 - CountCargo(ts, 93), "奧斯陸增股後補買甲冑(#93)");
+                        if (CountCargo(ts, 93) >= 5) break;
+                    }
+                    int owner = DominantEnemyAt(ts.World, 8);
+                    int inF = ts.World.SchemeSlots.Count(s => s.ForceA == 3 && s.TargetTownId == 8 && s.Kind == 8);
+                    if (inF < 3 && owner >= 0 && CampaignCaribbean.CanPlanToday(ts, 8) && ts.Rules.Schemes.FreePlayerSlot() >= 0)
+                    {
+                        ts.SendTavernBadmouth(owner, 8, 1, "奧斯陸補發壞話拉高佔有率解鎖5甲冑");
+                        continue;
+                    }
+                    ts.RestAtInn($"奧斯陸等壞話結算增股買齊5甲冑(現{CountCargo(ts, 93)}/5,股{Pct(ts.World, 8, 3)}%)");
+                }
+            });
+            CampaignCaribbean.SeatBestSpareInStaffRoom(ts);
+        }
+        if (CountCargo(ts, 93) < 5)
+            throw new InvalidOperationException($"奧斯陸僅買到 {CountCargo(ts, 93)}/5 甲冑！(我股={Pct(ts.World, 8, 3)}%)");
 
         LogM($"★★★分段 3 完成！(3/7證 #149/#154/#148，F4已滅，軍貨 甲冑={CountCargo(ts, 93)} 洋槍={CountCargo(ts, 90)} 大砲={CountCargo(ts, 91)}，耗奧斯陸{legOslo.Ticks}刻)★★★");
         var (rs, fs) = ts.Finish($"gem01 分段3完成 #148(3/7)+12軍貨 D{ts.Day}+{ts.RemTick}", compPath, stepsPath);
@@ -496,16 +546,20 @@ public static class CampaignNorthProof
         int curHolds = ts.Bot.PlayerShips.Sum(s => s.RoomTypes.Count(r => r == 10));
         if (curHolds >= 12) return;
         int startCount = ts.Bot.PlayerShips.Count();
-        // 倫敦造船廠買 2 艘 3 型船（或當地可買的最多貨艙便宜船，3 型在倫敦標準船體清單裡）
+        // 挑選當地可買、預設貨艙數最多（≥4 貨艙免改裝省天數！）的船型（優先 10/11/12/7/4/3），買到艦隊總貨艙 ≥ 12！
         var choices = ts.Rules.Shipyard.StandardShipChoices(ts.CurrentTown).ToList();
-        int shipType = choices.Any(c => c.ShipTypeId == 3) ? 3 : choices[0].ShipTypeId;
-        int buyCount = 2;
+        int[] preferTypes = { 10, 11, 12, 7, 4, 8, 3, 5, 6 };
+        int shipType = preferTypes.FirstOrDefault(t => choices.Any(c => c.ShipTypeId == t), choices[0].ShipTypeId);
+        int perShipCargo = shipType switch { 10 or 11 or 12 or 7 or 4 or 8 => 4, 3 or 5 or 6 => 3, _ => 2 };
+        int buyCount = Math.Min(5 - startCount, Math.Max(2, (12 - curHolds + perShipCargo - 1) / perShipCargo));
+        Console.WriteLine($"  [軍貨選船] 倫敦清單=[{string.Join(',', choices.Select(c => c.ShipTypeId))}] 選型={shipType}(每艘{perShipCargo}貨)×{buyCount}艘");
         CampaignCaribbeanPart2.BuyShipsAtCurrentPort(ts, shipType, buyCount, $"購{buyCount}艘{shipType}型軍貨運輸船");
-        // 若是 3 型船，把槽 11,16 改為貨艙(10)（0金2天 → 5貨2補）
-        if (shipType == 3)
+        // 若買完後總貨艙仍 < 12，把新船的物資艙/砲室改為貨艙(10)
+        int holdsAfterBuy = ts.Bot.PlayerShips.Sum(s => s.RoomTypes.Count(r => r == 10));
+        if (holdsAfterBuy < 12 && shipType is 3 or 10 or 11 or 12)
         {
             var newSlots = Enumerable.Range(startCount, buyCount).ToArray();
-            CampaignCaribbeanPart2.RemodelShipsRooms(ts, newSlots, new[] { (11, 10), (16, 10) }, "運輸船改5貨2補");
+            CampaignCaribbeanPart2.RemodelShipsRooms(ts, newSlots, new[] { (16, 10) }, "運輸船補改貨艙");
         }
         // 配足最低需求水手（旗艦 40，27型 10，兩艘新船各 15）並指派兩位待命同伴當艦長
         int totalNow = ts.Bot.PlayerShips.Count();
@@ -622,7 +676,8 @@ public static class CampaignNorthProof
             if (ts.Session.Pending.Screen == ScreenId.TradeMenu) { ts.Submit(new SelectTradeMenu(3), $"{doing}：離交易所"); ts.ClearDialogs(); }
             return 0;
         }
-        int want = Math.Min(qty, offer.Remaining);
+        // 注意：不要預先用 offer.Remaining 截斷 want，因為買滿正常配額後會自動切換雙倍價並解鎖 OverbuyAllowance！
+        int want = qty;
         int shipCount = ts.Bot.PlayerShips.Count();
         int bought = 0;
         for (int s = 0; s < shipCount && bought < want; s++)

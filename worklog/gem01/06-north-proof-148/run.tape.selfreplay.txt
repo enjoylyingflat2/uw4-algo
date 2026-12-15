@@ -1,0 +1,7 @@
+tape=D:\UW4_ALGO\_gem\worklog\gem01\06-north-proof-148\run.tape.jsonl
+total=92341
+matched=92341
+end_ok=True
+end_rule=fee0c8dc48820333
+seconds=817.5
+exit_code=0

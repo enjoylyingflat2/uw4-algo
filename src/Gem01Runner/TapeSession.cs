@@ -170,6 +170,11 @@ public sealed class TapeSession : IDisposable
                 Answer(false, "婉拒支援他國海戰");
                 continue;
             }
+            if (Session.Pending.Kind == PendingKind.YesNo && Session.Pending.MsgId == 382)
+            {
+                Answer(false, "拒絕敵國求和(續打至解散)");
+                continue;
+            }
             if (Session.Pending.Screen == ScreenId.EventChoiceMenu && Session.Pending.MenuOptions != null)
             {
                 int pick = onEventChoice?.Invoke(Session.Pending.MenuOptions) ?? Session.Pending.MenuOptions[0].Index;
@@ -255,6 +260,11 @@ public sealed class TapeSession : IDisposable
         string forceName = Rules.Schemes.ForceName(targetForceId);
         Submit(new EnterFacility(5), $"{purposeLabel}：進公會");
         ClearDialogs();
+        if (Session.Pending.Screen == ScreenId.TownSceneView)
+        {
+            Submit(new EnterFacility(5), $"{purposeLabel}：劇情後重進公會");
+            ClearDialogs();
+        }
         Submit(new SelectGuildMenu(2), $"{purposeLabel}：選外交文書");
         ClearDialogs();
         for (int k = 0; k < count; k++)
