@@ -1,0 +1,59 @@
+PROGRESS 10000 84.1
+PROGRESS 20000 163.3
+PROGRESS 30000 237.8
+PROGRESS 40000 307.4
+PROGRESS 50000 385.6
+PROGRESS 60000 460.0
+MONTH SAMPLE n68609 t75839→75849, F16 2364199→2365217, capital T50; actual net change adjacent tape records, not pure income.
+MONTH SAMPLE n69331 t77327→77336, F16 2371814→2372565, capital T52; actual net change adjacent tape records, not pure income.
+END_OPS 69348 tick 77336 sig a6627817255f9824 seconds 533.6 town T47 cash 217036 E263 True E264 False E266 False E112 False #4 8 #178 8 fatigue 0 and regional F3/F15/F16=1077/1087/1446
+F16 capital 52 treasury 2372565 leader 51 rel 2 overlord 26
+FLEET 20 F16 commander P51 flags=8 mode=1 pos=33722,10723 town=T83 target=T53 ships=170:P236:half133100,106:P236:half57700,172:P236:half121600,108:P236:half45800,107:P236:half12000 eligibleDonate=False
+FLEET 35 F16 commander P67 flags=8 mode=4 pos=31954,10652 town=T50 target=T51 ships=172:P236:half121600,172:P236:half121600,108:P236:half45800,171:P236:half33000,107:P236:half12000 eligibleDonate=True
+FLEET 36 F16 commander P68 flags=8 mode=1 pos=32845,10701 town=T84 target=T83 ships=182:P236:half226700,183:P236:half226800,152:P236:half81200,114:P236:half22300,177:P236:half5850 eligibleDonate=True
+REBUILD slot170 configHalf133100 cutoff134100
+REBUILD slot106 configHalf57700 cutoff58700
+REBUILD slot172 configHalf121600 cutoff122600
+REBUILD slot108 configHalf45800 cutoff46800
+REBUILD slot107 configHalf12000 cutoff13000
+REBUILD min no-original-purchase if treasury≤13000
+LOCAL_SHIP 9 hull7 cap3 capGun157 crew55 minimum70 water150 food150 durability55 guns2 flags1 sail13,13,13 rooms0,0,0,1,2,2,2,3,4,9,8,9,19,13,5,6,10,8,24,20,14,15,9,9,21,24,24,24,24,24,24
+LOCAL_SHIP 20 hull3 cap236 capGun0 crew0 minimum59 water0 food0 durability50 guns1 flags0 sail7,5,0 rooms0,0,24,1,2,2,2,3,4,10,8,9,12,13,5,6,9,8,24,20,14,15,9,9,21,24,24,24,24,24,24
+LOCAL_SHIP 21 hull3 cap236 capGun0 crew0 minimum59 water0 food0 durability50 guns1 flags0 sail7,5,0 rooms0,0,24,1,2,2,2,3,4,10,8,9,12,13,5,6,9,8,24,20,14,15,9,9,21,24,24,24,24,24,24
+LOCAL_SHIP 22 hull3 cap236 capGun0 crew0 minimum19 water0 food0 durability50 guns1 flags0 sail7,5,0 rooms0,0,24,1,2,2,2,3,4,10,10,9,12,13,5,6,9,10,24,20,14,15,9,9,21,24,24,24,24,24,24
+LOCAL_SHIP 23 hull3 cap236 capGun0 crew0 minimum19 water0 food0 durability50 guns1 flags0 sail7,5,0 rooms0,0,24,1,2,2,2,3,4,10,10,9,12,13,5,6,9,10,24,20,14,15,9,9,21,24,24,24,24,24,24
+PERSON P3 Sea12361 Trade23547 gun157 sail145 survey159
+PERSON P7 Sea1603 Trade1158 gun94 sail79 survey113
+PERSON P13 Sea7155 Trade5315 gun111 sail128 survey116
+PERSON P14 Sea3070 Trade3813 gun113 sail105 survey121
+PERSON P15 Sea6892 Trade6764 gun105 sail151 survey116
+PERSON P16 Sea5358 Trade2913 gun108 sail87 survey126
+PERSON P17 Sea1238 Trade2964 gun114 sail112 survey79
+PERSON P18 Sea10262 Trade14683 gun124 sail140 survey135
+PERSON P19 Sea9589 Trade8519 gun127 sail136 survey139
+PERSON P20 Sea2711 Trade5149 gun85 sail135 survey84
+PERSON P21 Sea6474 Trade5607 gun121 sail87 survey138
+PERSON P22 Sea5281 Trade9337 gun101 sail126 survey100
+PERSON P23 Sea6849 Trade8813 gun136 sail121 survey122
+PERSON P24 Sea8427 Trade11614 gun123 sail124 survey138
+PERSON P25 Sea2890 Trade2752 gun125 sail89 survey115
+PERSON P26 Sea5072 Trade3359 gun113 sail92 survey127
+CURRENT CABINS 236,236,236,3,20,25,236,236,15,236,236,236,236,236,236,23,236,236,236,22,236,236,236,236,236,236,236,236,236,236,236
+PORT T38 巴斯拉 flags3 yardTrue our0 enemy0 cap=T52 commercial4038 military3788 build [1,20,21,22,23,24,25,26] cannonShop True
+PORT T39 亞丁 flags3 yardTrue our0 enemy0 cap=T52 commercial4064 military3532 build [1,20,21,22,23,24,25,26] cannonShop True
+PORT T40 馬斯喀特 flags3 yardTrue our99 enemy0 cap=T52 commercial4112 military4728 build [1,20,21,22,23,24,25,26] cannonShop True
+PORT T42 卡利亥特 flags3 yardTrue our99 enemy0 cap=T52 commercial5027 military4520 build [1,20,21,22,23,24,25,26] cannonShop True
+PORT T44 錫蘭 flags1 yardTrue our0 enemy0 cap=T52 commercial3412 military2745 build [1,20,21,22,24,25,26] cannonShop True
+PORT T47 麻六甲 flags3 yardTrue our0 enemy0 cap=T52 commercial4513 military3349 build [3,7,24,27] cannonShop True
+PORT T49 馬尼拉 flags1 yardFalse our0 enemy0 cap=T52 commercial200 military300 build [] cannonShop False
+PORT T50 雅加達 flags3 yardTrue our97 enemy0 cap=T52 commercial4461 military5834 build [3,7,24,27] cannonShop True
+PORT T51 巴鄰旁 flags3 yardFalse our99 enemy0 cap=T52 commercial3921 military5017 build [] cannonShop False
+PORT T52 德爾納特 flags1 yardTrue our0 enemy100 cap=T52 commercial3731 military2495 build [3,7,24,27] cannonShop True
+PORT T53 安勃那 flags1 yardFalse our0 enemy100 cap=T52 commercial4070 military2418 build [] cannonShop False
+PORT T76 索哥德拉 flags3 yardFalse our1 enemy0 cap=T52 commercial1466 military1061 build [] cannonShop False
+PORT T80 阿鎮 flags3 yardFalse our20 enemy0 cap=T52 commercial1794 military1453 build [] cannonShop False
+PORT T83 馬加撒 flags1 yardFalse our0 enemy100 cap=T52 commercial1743 military1012 build [] cannonShop False
+PORT T84 泗水 flags1 yardFalse our0 enemy100 cap=T52 commercial2334 military1099 build [] cannonShop False
+PORT T93 馬納多 flags1 yardFalse our0 enemy5 cap=T52 commercial200 military200 build [] cannonShop False
+PROXY 0 last 79220-20881-0, current 0-35-0
+PROXY 1 last 38250-17708-218, current 0-18-0
