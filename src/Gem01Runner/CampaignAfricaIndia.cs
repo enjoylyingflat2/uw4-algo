@@ -949,11 +949,22 @@ public static class CampaignAfricaIndia
                 CampaignMed.BuyAllEmptySharesCheapest(ts, ep, reserveGold: 48000);
             }
             if (ts.World.Forces[3].SeaAreaInfluence[3] < 1000)
-                EnsureAreaFirst(ts, areaIdx: 3, "印度洋", minTarget: 1000, ignoreRivals: true, maxRounds: 8);
+            {
+                int cheapIn = new[] { 39, 40, 41, 77, 43, 42, 38 }
+                    .Where(p => Pct(ts.World, p, 3) >= 30 && (ts.World.Towns[p].TownFlags & 2) != 0)
+                    .OrderBy(p => (Pct(ts.World, p, 3) >= 100 ? 10.0 : 20.0) * (Math.Min(ts.World.Towns[p].EconomyDev, ts.World.Towns[p].MilitaryDev) / 1000 + 1) * 2000.0 / Math.Max(1, Pct(ts.World, p, 3)))
+                    .FirstOrDefault(ts.CurrentTown);
+                if (cheapIn != ts.CurrentTown)
+                {
+                    ts.DepartManual(true, $"赴低檔港T{cheapIn}衝IN≥1000");
+                    sail.SailToPort(cheapIn, mode, 35, $"→T{cheapIn}衝IN1000");
+                }
+                EnsureAreaFirst(ts, areaIdx: 3, "印度洋", minTarget: 1000, ignoreRivals: true, maxRounds: 16);
+            }
             if (ts.CurrentTown != 38)
             {
                 ts.DepartManual(true, "IN≥1000返巴斯拉過E274/E276");
-                sail.SailToPort(38, mode, 25, "→巴斯拉(T38)");
+                sail.SailToPort(38, mode, 35, "→巴斯拉(T38)");
             }
         }
         ts.VisitFacilityForEvent(2, "巴斯拉造船廠 E274");
@@ -1076,10 +1087,10 @@ public static class CampaignAfricaIndia
                         if (ts.CurrentTown != rp || !ts.IsInTownIdle())
                         {
                             if (ts.IsInTownIdle()) ts.DepartManual(true, $"赴T{rp}搶F{topRival}港登印度洋第一");
-                            var legRp = sail.SailToPort(rp, mode, 35, $"搶印度洋第一→T{rp}", maxRetreats: 3);
+                            var legRp = sail.SailToPort(rp, mode, 45, $"搶印度洋第一→T{rp}", maxRetreats: 3);
                             if (legRp.AbortedByBlockade)
                             {
-                                sail.SailToPort(42, mode, 35, $"T{rp}封鎖返卡利亥特(T42)");
+                                sail.SailToPort(42, mode, 55, $"T{rp}封鎖返卡利亥特(T42)");
                                 continue;
                             }
                         }
@@ -1088,11 +1099,11 @@ public static class CampaignAfricaIndia
                         LogM($"搶 F{topRival} 港 T{rp} 完 | IN={ts.World.Forces[3].SeaAreaInfluence[3]} vs MaxRival={MaxRivalInfluence(ts, 3)}");
                     }
                     if (ts.Session.Pending.Screen == ScreenId.OceanSceneView)
-                        sail.SailToPort(42, mode, 35, "搶港後返卡利亥特(T42)");
+                        sail.SailToPort(42, mode, 55, "搶港後返卡利亥特(T42)");
                     else if (ts.CurrentTown != 42)
                     {
                         ts.DepartManual(true, "搶港完返卡利亥特(T42)");
-                        sail.SailToPort(42, mode, 35, "→卡利亥特(T42)");
+                        sail.SailToPort(42, mode, 55, "→卡利亥特(T42)");
                     }
                     if (SchemeRules.State(ts.World, 3, topRival) == 2 && ts.Rules.Town.IsFacilityOpen(ts.CurrentTown, 5))
                     {
@@ -1146,7 +1157,7 @@ public static class CampaignAfricaIndia
 
         // 海搜第五證 #151 雷格·貝達！
         ts.DepartManual(true, "離卡利亥特海搜印度洋第五證 #151");
-        var leg151 = sail.SailToSearchItem(151, mode, 30, "海搜印度洋第五證 #151");
+        var leg151 = sail.SailToSearchItem(151, mode, 45, "海搜印度洋第五證 #151");
         if (!Held(ts, 151)) throw new InvalidOperationException("未取得印度洋第五證 #151！");
         LogM($"★★★第五證 #151 雷格·貝達入手！(5/7，耗{leg151.Ticks}刻)★★★");
 
