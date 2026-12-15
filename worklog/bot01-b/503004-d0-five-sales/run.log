@@ -1,0 +1,28 @@
+PREFIX VERIFIED n29021 t0 D0+0 rs1a0a19e93eb49ccd xy33480,6632 T54 gold80000 f0 crew57,57 hp0 supply0 hold142/105/171 False/False/False E132/134/100 False/False/False e1|pMenu/PlazaMenu|m4:0,1,2,7|tPlazaMenu/PlazaMenu|dq0|aw0|ev1|bp1
+NEXT 2 13556 n29021 rng2460443296
+PAYOUT 2 n56143 t0 D0+0 rs547d67fa833ee395 xy33480,6632 T54 gold120000 f0 crew57,57 hp0 supply0 hold142/105/171 False/False/False E132/134/100 False/False/False e1|pItem/ItemSelectView|tItemSelectView/ItemSelectView|dq0|aw0|ev1|bp1
+NEXT 3 22660 n56146 rng6621580
+PAYOUT 3 n101476 t0 D0+0 rs8adb2553d94370b8 xy33480,6632 T54 gold160000 f0 crew57,57 hp0 supply0 hold142/105/171 False/False/False E132/134/100 False/False/False e1|pItem/ItemSelectView|tItemSelectView/ItemSelectView|dq0|aw0|ev1|bp1
+NEXT 4 7323 n101479 rng2404095960
+PAYOUT 4 n116135 t0 D0+0 rsd37c19d94d4a23fb xy33480,6632 T54 gold200000 f0 crew57,57 hp0 supply0 hold142/105/171 False/False/False E132/134/100 False/False/False e1|pItem/ItemSelectView|tItemSelectView/ItemSelectView|dq0|aw0|ev1|bp1
+NEXT 5 2445 n116138 rng3660747594
+PAYOUT 5 n121038 t0 D0+0 rsbf8f69650c0fb892 xy33480,6632 T54 gold240000 f0 crew57,57 hp0 supply0 hold142/105/171 False/False/False E132/134/100 False/False/False e1|pItem/ItemSelectView|tItemSelectView/ItemSelectView|dq0|aw0|ev1|bp1
+HULL QUOTE 15000
+HULL QUOTE 15000
+HULL QUOTE 15000
+STOP System.InvalidOperationException: no cargo room
+   at Program.<<Main>$>g__Must|0_0(Boolean yes, String why) in /tmp/uw4-bsea.vFxV7e/Program.cs:line 8
+   at Program.<>c__DisplayClass0_0.<<Main>$>g__Prep|28() in /tmp/uw4-bsea.vFxV7e/Program.cs:line 175
+   at Program.<Main>$(String[] args) in /tmp/uw4-bsea.vFxV7e/Program.cs:line 201
+STOP n121068 t0 D0+0 rsc90b788667cc4b61 xy33480,6632 T54 gold195000 f0 crew57,57,0,0,0 hp0 supply0 hold142/105/171 False/False/False E132/134/100 False/False/False e1|pRemodel/DeckRemodelView|tDeckRemodelView/DeckRemodelView|dq0|aw0|ev1|bp1
+SHIP 0 type28 crew57/100 cannon1 rooms0,0,24,1,2,2,2,3,4,10,10,7,12,13,5,6,9,10,24,12,14,15,9,9,21,24,24,24,24,24,24 w0 f0 hp50
+SHIP 8 type28 crew57/100 cannon1 rooms0,0,24,1,2,2,2,3,4,10,10,7,12,13,5,6,9,10,24,12,14,15,9,9,21,24,24,24,24,24,24 w0 f0 hp50
+SHIP 9 type28 crew0/100 cannon1 rooms0,0,24,1,2,2,2,3,4,10,10,7,12,13,5,6,9,10,24,20,14,15,9,9,21,24,24,24,24,24,24 w0 f0 hp50
+SHIP 10 type28 crew0/100 cannon1 rooms0,0,24,1,2,2,2,3,4,10,10,7,12,13,5,6,9,10,24,20,14,15,9,9,21,24,24,24,24,24,24 w0 f0 hp50
+SHIP 11 type28 crew0/100 cannon1 rooms0,0,24,1,2,2,2,3,4,10,10,7,12,13,5,6,9,10,24,20,14,15,9,9,21,24,24,24,24,24,24 w0 f0 hp50
+GLOBAL fleet20:1/0/31960,10680 fleet35:1/0/31960,10680 fleet36:3/1/31960,10680
+F16 cap50 treasury100000 inf0,0,0,0,1090,0,0 player 0,0,0,0,0,175,0
+T47 C3000 M2800 15:70 26:0 26:0
+T51 C2500 M2600 16:30 26:0 26:0
+T52 C2600 M1800 16:20 26:0 26:0
+T83 C300 M300 16:10 26:0 26:0
