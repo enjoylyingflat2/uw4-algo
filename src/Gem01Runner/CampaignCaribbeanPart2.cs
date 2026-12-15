@@ -28,7 +28,16 @@ public static class CampaignCaribbeanPart2
         using var ts = new TapeSession(data, 503003u, tapePath, $"gem01 A版 分段2B2 ({mode})", commit, signEveryStep: signEveryStep);
         ts.ReplayPrefix(prefixTapePath, limitOps: null, writeToOut: true, verifyEndSig: true);
         var sail = new SailingEngine(ts);
+        ExecuteSeg2B2(ts, sail, mode, R2Options.Baseline);
+        var (rs, fs) = ts.Finish($"gem01 分段2B2完成 #154(2/7)+雙隊 D{ts.Day}+{ts.RemTick}", compPath, stepsPath);
+        Console.WriteLine($"=== 分段 2B-2 簽章: n={ts.Ops} D{ts.Day}+{ts.RemTick} (t={ts.Tick}) rs={rs} ===");
+        ts.Dispose();
+        TapeSession.GzipFile(tapePath, tapePath + ".gz");
+        return 0;
+    }
 
+    public static void ExecuteSeg2B2(TapeSession ts, SailingEngine sail, SailMode mode, R2Options opt)
+    {
         void LogM(string tag)
         {
             Console.WriteLine($"[2B2] D{ts.Day}+{ts.RemTick} (t={ts.Tick} n={ts.Ops}) {tag} | T{ts.CurrentTown} 金={ts.Gold:N0} 續航={ts.Rules.Pier.SailableDays()}日 船數={ts.Bot.PlayerShips.Count()}");
@@ -122,7 +131,7 @@ public static class CampaignCaribbeanPart2
 
         // 5. 哈瓦那出港→離港半徑外→返靠哈瓦那觸發 E34（每次約 10% 機率）→ 砲沉幽靈船過 E29！
         int dockTries = 0;
-        while (!ts.Session.PlayedEvents.Contains(29) && dockTries < 40)
+        while (!ts.Session.PlayedEvents.Contains(29) && dockTries < 60)
         {
             dockTries++;
             if (ts.CurrentTown == 61 && ts.IsInTownIdle())
@@ -197,9 +206,136 @@ public static class CampaignCaribbeanPart2
         ts.Submit(new SelectPierMenu(3), "離開碼頭");
         ts.ClearDialogs();
 
-        // 實驗 3 紅利：直接拿保留在身上的 #86 笛子（免 80.3k 回購、省 13.1k 淨損！）給 P18 安傑洛戴上成立 #63！
-        FormLocalFleetWithFlute(ts, commanderId: 18, shipIds: aliveCombatIds, targetTownId: 66, $"成立加勒比第1地方艦隊#63(P18, {aliveEscorts * 5}貨, T66)");
-        LogM($"★★★第一地方艦隊 #63 正式啟航！(舊線 D742+30)★★★");
+        // 實驗 3 紅利：直接拿保留在身上的 #86 笛子（免 80.3k 回購、省 13.1k 淨損！）成立雙地方艦隊！
+        // ★R2 大招：在哈瓦那當場同步成立 #63 + #64 雙地方艦隊（提早 4.5 個月開賺 +20 萬金，且南美拿證 #154 後直奔北海省 17.6 天！）
+        // 策略：依手頭現金動態決定 #63 與 #64 船數配比（4+4 / 4+3 / 3+3 / 3+2 / 2+2），優先直接分拆幽靈船存活的 4 艘已改裝 3 型船，最低僅需 200,500 金即可零等待雙隊齊發！
+        bool formed64Early = false;
+        if (opt.Round2 && opt.SimultaneousDualFleets)
+        {
+            // 先賣已無用且可售的 #164（+1,230g），確認精確可用現金
+            if (Held(ts, 164)) ts.SellGuildItem(164, "已用完#164");
+        }
+
+        int[] idsFor63 = aliveCombatIds;
+        int[] leftoverFor64 = Array.Empty<int>();
+        int extraBuyFor64 = 0;
+        if (opt.Round2 && opt.SimultaneousDualFleets && aliveCombatIds.Length >= 3)
+        {
+            long g = ts.Gold;
+            int shipPrice = 13500;
+            // ★實測黃金法則：只當能湊出至少「3+3 (30貨)」(g >= 227,500) 才當場雙開！
+            // 絕不可縮成 2+2 (20貨)——20貨月收過低會在東南亞 F16 斷鏈崩潰！
+            // 現金不足 227.5k 時，先讓 #63 滿編 4 船 (20貨) 出海狂賺，南美後靠哈瓦那再補滿 4 船 #64 → 組成 4+4 (40貨超級印鈔機!)！
+            if (g >= 200500 + 4 * shipPrice)
+            {
+                idsFor63 = aliveCombatIds; leftoverFor64 = Array.Empty<int>(); extraBuyFor64 = 4; // 4+4 (40貨!)
+            }
+            else if (g >= 200500 + 3 * shipPrice)
+            {
+                idsFor63 = aliveCombatIds; leftoverFor64 = Array.Empty<int>(); extraBuyFor64 = 3; // 4+3 (35貨!)
+            }
+            else if (aliveCombatIds.Length >= 4 && g >= 200500 + 2 * shipPrice)
+            {
+                idsFor63 = aliveCombatIds.Take(3).ToArray(); leftoverFor64 = aliveCombatIds.Skip(3).ToArray(); extraBuyFor64 = 2; // 3+3 (30貨!)
+            }
+        }
+
+        FormLocalFleetWithFlute(ts, commanderId: 18, shipIds: idsFor63, targetTownId: 66, $"成立加勒比第1地方艦隊#63(P18, {idsFor63.Length}×3型, T66)");
+        LogM($"★★★第一地方艦隊 #63 正式啟航！({idsFor63.Length}艦，餘金={ts.Gold:N0}，預留給#64存活船={leftoverFor64.Length}，預計新購={extraBuyFor64})★★★");
+
+        if (opt.Round2 && opt.SimultaneousDualFleets && (leftoverFor64.Length > 0 || extraBuyFor64 > 0))
+        {
+            int[] newlyBought = Array.Empty<int>();
+            if (extraBuyFor64 == 4)
+            {
+                ts.Submit(new EnterFacility(3), "R2暫寄27型組4船#64：進碼頭");
+                ts.ClearDialogs();
+                HandlePierSupplyPrompts(ts);
+                ts.Submit(new SelectPierMenu(1), "進船塢");
+                ts.ClearDialogs();
+                ts.Submit(new SelectDockMenu(0), "船隻交換");
+                ts.ClearDialogs();
+                ts.Submit(new OpenDockCrewAlloc(), "水手移旗艦");
+                ts.ClearDialogs();
+                ts.Submit(new AdjustCrewAlloc(1, 0), "27型0人");
+                ts.Submit(new AdjustCrewAlloc(0, 50), "旗艦50人");
+                ts.Submit(new ConfirmCrewAlloc(), "確認水手");
+                ts.ClearDialogs();
+                if (ts.Session.Pending.Kind == PendingKind.YesNo) { ts.Answer(true, "確認"); ts.ClearDialogs(); }
+                ts.Submit(new DockShipSwapOp("fleet_to_dock", 1), "暫寄27型");
+                ts.ClearDialogs();
+                ts.Submit(new ConfirmDockShipSwap(), "確認暫寄");
+                ts.ClearDialogs();
+                ts.Submit(new SelectDockMenu(6), "退船塢");
+                ts.ClearDialogs();
+                ts.Submit(new SelectPierMenu(3), "離碼頭");
+                ts.ClearDialogs();
+
+                BuyShipsAtCurrentPort(ts, shipTypeId: 3, count: 4, "R2同步購4艘3型組#64");
+                newlyBought = ts.Bot.PlayerFleet.ShipInstanceIds.Skip(1).Take(4).Select(x => (int)x).ToArray();
+                if (!opt.Fleet64NoRemodel)
+                    RemodelShipsRooms(ts, new[] { 1, 2, 3, 4 }, new[] { (11, 10), (16, 10) }, "4艘3型改5貨2補");
+
+                ts.Submit(new EnterFacility(3), "寄放#64領回27型：進碼頭");
+                ts.ClearDialogs();
+                HandlePierSupplyPrompts(ts);
+                ts.Submit(new SelectPierMenu(1), "進船塢");
+                ts.ClearDialogs();
+                ts.Submit(new SelectDockMenu(0), "船隻交換");
+                ts.ClearDialogs();
+                for (int k = 4; k >= 1; k--) { ts.Submit(new DockShipSwapOp("fleet_to_dock", k), $"寄放#64槽{k}"); ts.ClearDialogs(); }
+                var card27 = ts.Session.Screen.DockShipSwap!.DockSlots.Single(a => a.ShipId == escortShipId);
+                ts.Submit(new DockShipSwapOp("dock_to_fleet", card27.Slot), "領回27型(#114)");
+                ts.ClearDialogs();
+                ts.Submit(new OpenDockCrewAlloc(), "調回40/10水手");
+                ts.ClearDialogs();
+                ts.Submit(new AdjustCrewAlloc(0, 40), "旗艦40");
+                ts.Submit(new AdjustCrewAlloc(1, 10), "27型10");
+                ts.Submit(new ConfirmCrewAlloc(), "確認40/10");
+                ts.ClearDialogs();
+                if (ts.Session.Pending.Kind == PendingKind.YesNo) { ts.Answer(true, "確認"); ts.ClearDialogs(); }
+                ts.Submit(new ConfirmDockShipSwap(), "確認換船");
+                ts.ClearDialogs();
+                ts.Submit(new SelectDockMenu(6), "退船塢");
+                ts.ClearDialogs();
+                ts.Submit(new SelectPierMenu(3), "離碼頭");
+                ts.ClearDialogs();
+            }
+            else if (extraBuyFor64 >= 1 && extraBuyFor64 <= 3)
+            {
+                BuyShipsAtCurrentPort(ts, shipTypeId: 3, count: extraBuyFor64, $"R2同步購{extraBuyFor64}艘3型組#64");
+                newlyBought = ts.Bot.PlayerFleet.ShipInstanceIds.Skip(2).Take(extraBuyFor64).Select(x => (int)x).ToArray();
+                if (!opt.Fleet64NoRemodel)
+                    RemodelShipsRooms(ts, Enumerable.Range(2, extraBuyFor64).ToArray(), new[] { (11, 10), (16, 10) }, $"{extraBuyFor64}艘3型改5貨2補");
+
+                ts.Submit(new EnterFacility(3), $"寄放{extraBuyFor64}船#64：進碼頭");
+                ts.ClearDialogs();
+                HandlePierSupplyPrompts(ts);
+                ts.Submit(new SelectPierMenu(1), "進船塢");
+                ts.ClearDialogs();
+                ts.Submit(new SelectDockMenu(0), "船隻交換");
+                ts.ClearDialogs();
+                for (int k = 1 + extraBuyFor64; k >= 2; k--) { ts.Submit(new DockShipSwapOp("fleet_to_dock", k), $"寄放#64槽{k}"); ts.ClearDialogs(); }
+                ts.Submit(new ConfirmDockShipSwap(), $"確認寄放{extraBuyFor64}艘");
+                ts.ClearDialogs();
+                ts.Submit(new SelectDockMenu(6), "退船塢");
+                ts.ClearDialogs();
+                ts.Submit(new SelectPierMenu(3), "離碼頭");
+                ts.ClearDialogs();
+            }
+
+            var ids64 = leftoverFor64.Concat(newlyBought).ToArray();
+            if (ts.Gold >= 100000 && ids64.Length >= 1)
+            {
+                FormLocalFleetWithFlute(ts, commanderId: 24, shipIds: ids64, targetTownId: 65, $"R2同步成立第2地方艦隊#64(P24, {ids64.Length}×3型, T65)");
+                formed64Early = true;
+                if (opt.Sell86After64 && Held(ts, 86))
+                {
+                    ts.SellGuildItem(86, "雙隊已齊變現#86笛子(+67.2k)");
+                }
+                LogM($"★★★R2 哈瓦那同步雙隊 #63({idsFor63.Length}艦)+#64({ids64.Length}艦) 啟航！！(提前4.5月收錢，#86保留={Held(ts, 86)})★★★");
+            }
+        }
 
         // 重整主隊甲板關鍵職位（保主帆槽 0,1,2 留空！）並派 P26 當 27 型僚艦艦長
         RestoreMainCrewAndEscortCaptain(ts, escortCaptainId: 26);
@@ -241,7 +377,13 @@ public static class CampaignCaribbeanPart2
         ts.DepartManual(true, "離伯南布哥海搜第二證 #154");
         var leg154 = sail.SailToSearchItem(154, mode, 45, "海搜新大陸第二證 #154");
         if (!Held(ts, 154)) throw new InvalidOperationException("未取得第二證 #154！");
-        LogM($"★★★第二證 #154 水晶頭蓋骨入手！(2/7，舊線 D886+42，耗{leg154.Ticks}刻)★★★");
+        LogM($"★★★第二證 #154 水晶頭蓋骨入手！(2/7，舊線 D886+42，耗{leg154.Ticks}刻，剩續航={ts.Rules.Pier.SailableDays()}日)★★★");
+
+        if (formed64Early)
+        {
+            LogM("★★★R2 已於南美前組完 #63+#64，直接省掉 17.6 天回哈瓦那折返，海上直奔亞速爾→倫敦！！★★★");
+            return;
+        }
 
         // 9. 順路北上 4 天靠哈瓦那 T61：#63 三個月已匯款 ~18 萬金！零等日直接成立第二地方艦隊 #64 (P24 易安, 3～4×3型, T65 委拉克路斯)！
         ts.Phase = "成立第二地方艦隊#64";
@@ -337,16 +479,11 @@ public static class CampaignCaribbeanPart2
             LogM("★★★超強第二地方艦隊 #64 (4×3型 20貨!, T65) 正式啟航！總貨艙 40 艙(舊線35艙)！★★★");
         }
 
-        // 若手頭現金 < 110,000，順手把已用完的 #164/#167 賣掉（#86 笛子先留著以備萬一需要第三隊！）
-        foreach (int junkId in new[] { 164, 167 })
-            if (Held(ts, junkId)) ts.SellGuildItem(junkId, $"已用完#{junkId}");
+        if (Held(ts, 164)) ts.SellGuildItem(164, "已用完#164");
+        if (opt.Round2 && opt.Sell86After64 && Held(ts, 86))
+            ts.SellGuildItem(86, "雙隊皆成賣#86笛子(+67.2k)");
 
         LogM($"★★★分段 2B-2 完成！(2/7證 #149/#154，#63+#64雙隊運作中，#86保留={Held(ts, 86)}，舊線 D886+42)★★★");
-        var (rs, fs) = ts.Finish($"gem01 分段2B2完成 #154(2/7)+雙隊 D{ts.Day}+{ts.RemTick}", compPath, stepsPath);
-        Console.WriteLine($"=== 分段 2B-2 簽章: n={ts.Ops} D{ts.Day}+{ts.RemTick} (t={ts.Tick}) rs={rs} ===");
-        ts.Dispose();
-        TapeSession.GzipFile(tapePath, tapePath + ".gz");
-        return 0;
     }
 
     private static void SailOutOfHavana(TapeSession ts, SailingEngine sail, SailMode mode)
@@ -488,6 +625,12 @@ public static class CampaignCaribbeanPart2
             if (row < 0) throw new InvalidOperationException($"{doing}：T{ts.CurrentTown} 買不到船型 {shipTypeId}");
             ts.Submit(new SelectShipSlot(row), $"{doing}：選型{shipTypeId} ({i + 1}/{count})");
             ts.ClearDialogs();
+            if (ts.Session.Pending.Kind != PendingKind.YesNo)
+            {
+                // 現金不足無法購買：乾淨退回買船選單
+                if (ts.Session.Pending.Screen == ScreenId.ShipSelectView) { ts.Submit(new SelectShipSlot(-1), $"{doing}：餘額不足取消買船"); ts.ClearDialogs(); }
+                break;
+            }
             ts.Answer(true, $"{doing}：確認付款買第{i + 1}艘");
             ts.ClearDialogs();
             ts.Submit(new ConfirmShipName(), $"{doing}：確認預設船名");

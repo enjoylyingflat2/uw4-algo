@@ -33,7 +33,16 @@ public static class CampaignSeaEastEnd
         using var ts = new TapeSession(data, 503003u, tapePath, $"gem01 A版 分段5 全程完賽 ({mode})", commit, signEveryStep: signEveryStep);
         ts.ReplayPrefix(prefixTapePath, limitOps: null, writeToOut: true, verifyEndSig: true);
         var sail = new SailingEngine(ts);
+        bool ok = ExecuteSeg5(ts, sail, mode, R2Options.Baseline);
+        var (rs, fs) = ts.Finish($"gem01 李華梅A版全程完賽 D{ts.Day}+{ts.RemTick} (ok={ok})", compPath, stepsPath);
+        Console.WriteLine($"=== 全程完賽簽章: n={ts.Ops} D{ts.Day}+{ts.RemTick} (t={ts.Tick}) rs={rs} ===");
+        ts.Dispose();
+        TapeSession.GzipFile(tapePath, tapePath + ".gz");
+        return ok ? 0 : 2;
+    }
 
+    public static bool ExecuteSeg5(TapeSession ts, SailingEngine sail, SailMode mode, R2Options opt)
+    {
         void LogM(string tag)
         {
             int pCnt = Enumerable.Range(148, 7).Count(id => Held(ts, id));
@@ -125,9 +134,14 @@ public static class CampaignSeaEastEnd
                 ts.ClearDialogs();
                 ts.Submit(new OpenDockCrewAlloc(), "配10名水手給27型");
                 ts.ClearDialogs();
-                int total = ts.Bot.PlayerShips.Sum(s => s.SailorCount);
-                ts.Submit(new AdjustCrewAlloc(0, Math.Max(20, total - 10)), "旗艦留水手");
-                ts.Submit(new AdjustCrewAlloc(1, 10), "27型設10人");
+                var fleetShips = ts.Bot.PlayerShips.ToList();
+                int total = fleetShips.Sum(s => s.SailorCount);
+                int maxFlag = ts.Rules.Ships.MaxCrewCapacity(fleetShips[0]);
+                int put1 = Math.Min(10, Math.Max(0, total - 20));
+                int put0 = Math.Min(maxFlag, Math.Max(20, total - put1));
+                // 必先降槽1（或設槽1=10）再調高槽0，否則瞬間總和超過 total 會被 CrewAllocView 拒絕！
+                ts.Submit(new AdjustCrewAlloc(1, put1), $"27型設{put1}人");
+                ts.Submit(new AdjustCrewAlloc(0, put0), $"旗艦留{put0}水手");
                 ts.Submit(new ConfirmCrewAlloc(), "確認配員");
                 ts.ClearDialogs();
                 if (ts.Session.Pending.Kind == PendingKind.YesNo) { ts.Answer(true, "確認"); ts.ClearDialogs(); }
@@ -231,10 +245,63 @@ public static class CampaignSeaEastEnd
                 }
                 ts.BuyGuildItem(168, "神聖的香油#168");
             }
-            // 和平蓄滿 32 萬軍費再一次開戰，確保 45 天閃電清光全 6 港不給 F16 任何反攻時間！
-            for (int d = 0; d < 185 && ts.Gold < 320000; d++)
-                ts.RestAtInn($"雅加達和平蓄閃電戰軍費({ts.Gold:N0}/320,000)");
-            LogM($"和平探港完 #168={Held(ts, 168)} F16港={string.Join(',', AllF16Ports().Select(p => $"T{p}:{Pct(ts.World, p, 16)}%"))}");
+            // ★★二輪核彈級突破：和平削血融化期（rel16=0，零敵艦干擾、零反買！）★★
+            // 絕不在雅加達乾等 200 天不動！趁 rel16=0 蓄款期間，每天免費（1,000金）對最貴的 T50 雅加達／T51 巴鄰旁／T52／T53 狂射壞話！
+            // 每 30 天 F16 總買斷費暴跌 -20 萬（T50 由 100% 融化至 ≤15% 省 35 萬金！），現金反增 +5 萬，約 70–90 天直接達標單波 40 天全清！
+            int CalcF16BuyoutCost() => AllF16Ports().Sum(p =>
+            {
+                int ep = Pct(ts.World, p, 16);
+                int emp = EmptyPct(ts.World, p);
+                int invUnit = Math.Min(ts.World.Towns[p].EconomyDev, ts.World.Towns[p].MilitaryDev);
+                int shareUnit = (ts.World.Towns[p].EconomyDev + ts.World.Towns[p].MilitaryDev) / 4;
+                return ep * invUnit / 2 + emp * shareUnit;
+            });
+
+            if (opt.Round2)
+            {
+                // ★精準集中火力：和平期間（rel16=0）先集中 5 格壞話爆破最貴首都 T50（降到 ≤15%），再順打第 2 貴的 T51 巴鄰旁（降到 ≤35%）與 T52/T53，
+                // 同時蓄滿 34~38 萬軍費 → 開戰當天一口氣單波 50 天橫掃全部殘港，徹底消滅任何拉鋸與停戰重打！
+                CampaignCaribbean.WithHuameiAsStaff(ts, () =>
+                {
+                    for (int d = 0; d < 185 && ts.World.Forces[16].CapitalTownId != 98 && SchemeRules.State(ts.World, 3, 16) == 0; d++)
+                    {
+                        int t50Pct = Pct(ts.World, 50, 16);
+                        int t51Pct = Pct(ts.World, 51, 16);
+                        int curCost = CalcF16BuyoutCost();
+                        if (ts.Gold >= opt.F16WarChestCap && t50Pct <= 15 && t51Pct <= 40) break;
+                        if (ts.Gold >= 280000 && curCost <= (ts.Gold - 45000) * 1.25) break;
+
+                        // 優先單點爆破首都 T50（至 ≤10%）→ 第二貴 T51（至 ≤25%）→ T52（至 ≤45%）→ 其餘按總價由高到低
+                        var targets = AllF16Ports()
+                            .Where(p => (ts.World.Towns[p].TownFlags & 2) != 0 && Pct(ts.World, p, 16) > 6)
+                            .OrderBy(p => (p == 50 && Pct(ts.World, 50, 16) > 10) ? 0
+                                : (p == 51 && Pct(ts.World, 51, 16) > 25) ? 1
+                                : (p == 52 && Pct(ts.World, 52, 16) > 45) ? 2 : 3)
+                            .ThenByDescending(p => Pct(ts.World, p, 16) * Math.Min(ts.World.Towns[p].EconomyDev, ts.World.Towns[p].MilitaryDev))
+                            .ToList();
+                        bool sent = false;
+                        foreach (int bt in targets)
+                        {
+                            int maxSlot = (bt == 50 || bt == 51 || bt == 52) ? 5 : 3;
+                            int inF = ts.World.SchemeSlots.Count(s => s.ForceA == 3 && s.ForceB == 16 && s.Kind == 8 && s.TargetTownId == bt);
+                            if (inF < maxSlot && CampaignCaribbean.CanPlanToday(ts, ts.CurrentTown) && ts.Rules.Schemes.FreePlayerSlot() >= 0)
+                            {
+                                int s = ts.SendTavernBadmouth(16, bt, 1, $"和平集中融化F16→T{bt}({Pct(ts.World, bt, 16)}%)");
+                                if (s > 0) { sent = true; break; }
+                            }
+                        }
+                        if (sent) continue;
+                        ts.RestAtInn($"雅加達集中融化F16兼蓄款(T50={t50Pct}% T51={t51Pct}% 金={ts.Gold:N0})");
+                    }
+                });
+                CampaignCaribbean.SeatBestSpareInStaffRoom(ts);
+            }
+            else
+            {
+                for (int d = 0; d < 240 && ts.Gold < 320000; d++)
+                    ts.RestAtInn($"雅加達和平蓄閃電戰軍費({ts.Gold:N0}/320,000)");
+            }
+            LogM($"和平探港＋融化完 #168={Held(ts, 168)} 估餘費={CalcF16BuyoutCost():N0} F16港={string.Join(',', AllF16Ports().Select(p => $"T{p}:{Pct(ts.World, p, 16)}%"))}");
         }
 
         // ════════════════════════════════════════════════════════════════════════
@@ -281,12 +348,21 @@ public static class CampaignSeaEastEnd
                 for (int d = 0; d < 10 && ts.Rules.Schemes.FreePlayerSlot() < 0; d++)
                     ts.RestAtInn("等槽宣戰F16");
                 ts.SendDiplomacyLetter(4, 16, 1, "單波總攻宣戰F16庫恩");
-                EnsureAtWarAndOpenGap(AllF16Ports().OrderBy(BestInvCost).Take(4), maxWaitDays: 14);
+                // 只對「最便宜的 4 個非首都港」開缺（絕不把最貴的首都 T50 開缺排到最前面！）
+                int capInit = ts.World.Forces[16].CapitalTownId;
+                var cheapGapTargets = AllF16Ports()
+                    .Where(p => p != capInit)
+                    .OrderBy(BestInvCost)
+                    .Take(4)
+                    .ToList();
+                if (cheapGapTargets.Count == 0) cheapGapTargets = AllF16Ports().Take(4).ToList();
+                EnsureAtWarAndOpenGap(cheapGapTargets, maxWaitDays: 14);
                 LogM($"宣戰 F16 生效！(rel16={SchemeRules.State(ts.World, 3, 16)}) F16=[{string.Join(',', AllF16Ports().Select(p => $"T{p}:{Pct(ts.World, p, 16)}%"))}]");
             }
 
             // ★徹底買斷至 F16=0%（100% 我股，完全封死 F16 隔月 AI 異地反買！）
-            void BuyOutF16Complete(int pId, int reserveGold = 8000)
+            // 關鍵：保留 ≥ 35,000 金週轉金給雙地方艦隊買貨，絕不可耗乾國庫導致 #63/#64 斷鏈停擺！
+            void BuyOutF16Complete(int pId, int reserveGold = 35000)
             {
                 if (ts.World.Forces[16].CapitalTownId == 98) return;
                 if (Pct(ts.World, pId, 3) == 0 && EmptyPct(ts.World, pId) == 0)
@@ -320,7 +396,7 @@ public static class CampaignSeaEastEnd
                         }
                     }
 
-                    if (ep > 0)
+                    if (ep > 0 || (emp > 0 && Pct(ts.World, pId, 3) > 0 && ts.Gold > reserveGold + BestInvCost(pId) * 2))
                     {
                         int unit = Math.Max(100, BestInvCost(pId));
                         int avail = (int)Math.Max(0, ts.Gold - reserveGold);
@@ -332,6 +408,7 @@ public static class CampaignSeaEastEnd
                             else ts.InvestMilitary(bags, $"買斷F16(軍) T{pId}");
                             continue;
                         }
+                        if (ep <= 0) break;
                         // 現金不夠買斷最後一點：留在港內等月結，期間順手射壞話壓大港＆絕殺本港！
                         int needGold = Math.Min(180000, Math.Max(unit * 2, ep * unit / 2 + reserveGold));
                         CampaignCaribbean.WithHuameiAsStaff(ts, () =>
@@ -383,13 +460,17 @@ public static class CampaignSeaEastEnd
                     if (!ts.IsInTownIdle() || ts.CurrentTown != pId) return false;
                 }
                 RepairIfNeeded($"抵T{pId}修船");
-                BuyOutF16Complete(pId, reserveGold: 8000);
+                BuyOutF16Complete(pId, reserveGold: 40000);
                 LogM($"清港 T{pId}({ts.World.TownStatics[pId].Name}) 完 | F16=[{string.Join(',', AllF16Ports().Select(p => $"T{p}:{Pct(ts.World, p, 16)}%"))}]");
                 return true;
             }
 
-            // 主解散迴圈：掃描全圖所有 F16 持股港（含印度/東亞溢出的 T46 等！），由便宜到貴逐港買斷至 0%！
+            // 主解散迴圈：掃描全圖所有 F16 持股港，由便宜到貴逐港買斷至 0%；
+            // ★關鍵突破（根絕 600 天打地鼠！）：若開戰清完數港後現金見底 (<105k) 且仍有 ≥2 個大港 (>20%)，
+            //   立刻對 F16 寄停戰信切回 rel16=0（凍結 SectionAttackSoutheastAsia，F16 絕對無法反買我方 100% 港！），
+            //   和平蓄款 2 個月兼每日免費壞話削弱首都 T50，滿血第二波 20 天直接收光解散！！
             int f16Rounds = 0;
+            int truceWavesUsed = 0;
             var skipUntil = new Dictionary<int, int>();
             while (ts.World.Forces[16].CapitalTownId != 98 && f16Rounds < 25)
             {
@@ -397,19 +478,93 @@ public static class CampaignSeaEastEnd
                 var allEnemy = AllF16Ports();
                 if (allEnemy.Count == 0) break;
 
-                // 絕不一開始就把軍費砸在最貴的首都雅加達(T50)！只有當前港是剩餘最便宜港（或只剩最後 1 港）才就地買斷！
-                int cheapestEnemy = allEnemy.OrderBy(BestInvCost).First();
-                if (Pct(ts.World, ts.CurrentTown, 16) > 0 && (ts.CurrentTown == cheapestEnemy || allEnemy.Count == 1 || BestInvCost(ts.CurrentTown) <= BestInvCost(cheapestEnemy) + 200))
+                // 若現金低於 95k 且還有 ≥3 個 >25% 的大敵港：最多觸發 1 次停戰凍港（上限 70 天），絕不重複空等！
+                var bigRem = allEnemy.Where(p => Pct(ts.World, p, 16) > 25).ToList();
+                if (opt.Round2 && truceWavesUsed < 1 && SchemeRules.State(ts.World, 3, 16) == 2 && ts.Gold < 95000 && bigRem.Count >= 3)
                 {
-                    BuyOutF16Complete(ts.CurrentTown, reserveGold: 8000);
+                    truceWavesUsed++;
+                    // 先找最近的公會港（T50/T51/T47）寄停戰信
+                    if (!ts.Rules.Town.IsFacilityOpen(ts.CurrentTown, 5))
+                    {
+                        int guildPort = new[] { 51, 50, 47 }
+                            .Where(p => (ts.World.Towns[p].TownFlags & 2) != 0 && Pct(ts.World, p, 16) < 100)
+                            .OrderBy(p => Math.Abs(ts.World.TownStatics[ts.CurrentTown].SeaEntryX - ts.World.TownStatics[p].SeaEntryX) + Math.Abs(ts.World.TownStatics[ts.CurrentTown].SeaEntryY - ts.World.TownStatics[p].SeaEntryY))
+                            .FirstOrDefault(47);
+                        if (ts.CurrentTown != guildPort)
+                        {
+                            if (ts.Session.Pending.Screen != ScreenId.OceanSceneView) ts.DepartManual(true, $"赴公會港T{guildPort}對F16停戰凍港");
+                            sail.SailToPort(guildPort, mode, 30, $"停戰凍港→T{guildPort}");
+                        }
+                    }
+                    if (ts.Rules.Town.IsFacilityOpen(ts.CurrentTown, 5) && SchemeRules.State(ts.World, 3, 16) == 2)
+                    {
+                        for (int w = 0; w < 2 && SchemeRules.State(ts.World, 3, 16) == 2; w++)
+                        {
+                            for (int d = 0; d < 6 && ts.Rules.Schemes.FreePlayerSlot() < 0; d++) ts.RestAtInn("等槽寄F16停戰凍港");
+                            ts.SwapCabinSlots(14, 15, "寄F16停戰換華梅");
+                            ts.SendDiplomacyLetter(3, 16, 4, $"對F16停戰凍結我方已清港口(第{truceWavesUsed}波)");
+                            ts.SwapCabinSlots(15, 14, "還原副官");
+                            for (int d = 0; d < 14 && SchemeRules.State(ts.World, 3, 16) == 2; d++)
+                                ts.RestAtInn("等F16停戰凍結生效");
+                        }
+                        if (SchemeRules.State(ts.World, 3, 16) == 0)
+                        {
+                            int rechargeTarget = 210000;
+                            LogM($"★F16停戰凍港成功！(rel16=0) 和平蓄款至 {rechargeTarget:N0} 兼免費壞話削殘港！F16=[{string.Join(',', AllF16Ports().Select(p => $"T{p}:{Pct(ts.World, p, 16)}%"))}]");
+                            CampaignCaribbean.WithHuameiAsStaff(ts, () =>
+                            {
+                                for (int d = 0; d < 70 && ts.Gold < rechargeTarget && ts.World.Forces[16].CapitalTownId != 98; d++)
+                                {
+                                    int c16 = ts.World.Forces[16].CapitalTownId;
+                                    var bts = AllF16Ports()
+                                        .Where(p => (ts.World.Towns[p].TownFlags & 2) != 0 && Pct(ts.World, p, 16) > 5)
+                                        .OrderBy(p => p == c16 ? 0 : 1)
+                                        .ThenByDescending(p => Pct(ts.World, p, 16)).ToList();
+                                    bool sent = false;
+                                    foreach (int bt in bts)
+                                    {
+                                        int inF = ts.World.SchemeSlots.Count(s => s.ForceA == 3 && s.ForceB == 16 && s.Kind == 8 && s.TargetTownId == bt);
+                                        if (inF < 3 && CampaignCaribbean.CanPlanToday(ts, ts.CurrentTown) && ts.Rules.Schemes.FreePlayerSlot() >= 0)
+                                        {
+                                            int s = ts.SendTavernBadmouth(16, bt, 1, $"和平蓄款免費削F16→T{bt}({Pct(ts.World, bt, 16)}%)");
+                                            if (s > 0) { sent = true; break; }
+                                        }
+                                    }
+                                    if (sent) continue;
+                                    ts.RestAtInn($"和平蓄款迎第二波總攻F16({ts.Gold:N0}/{rechargeTarget:N0})");
+                                }
+                            });
+                            CampaignCaribbean.SeatBestSpareInStaffRoom(ts);
+                            if (ts.World.Forces[16].CapitalTownId == 98) break;
+                            if (SchemeRules.State(ts.World, 3, 16) != 2)
+                            {
+                                for (int d = 0; d < 10 && ts.Rules.Schemes.FreePlayerSlot() < 0; d++) ts.RestAtInn("等槽再宣戰F16");
+                                ts.SendDiplomacyLetter(4, 16, 1, "第二波滿血再宣戰F16收官");
+                                var reopen = AllF16Ports().Where(p => Pct(ts.World, p, 16) >= 100).OrderBy(BestInvCost).Take(4).ToList();
+                                EnsureAtWarAndOpenGap(reopen, maxWaitDays: 14);
+                            }
+                            LogM($"★F16第二波滿血再開戰！F16=[{string.Join(',', AllF16Ports().Select(p => $"T{p}:{Pct(ts.World, p, 16)}%"))}]");
+                            skipUntil.Clear();
+                            continue;
+                        }
+                    }
+                }
+
+                // 絕不花 29 萬現金去買最貴的首都 T50！只有當前港「不是首都且便宜」或「只剩最後 1 港」才就地買斷；首都 T50 交給免費壞話融到 0%！
+                int cap16 = ts.World.Forces[16].CapitalTownId;
+                int cheapestEnemy = allEnemy.OrderBy(p => p == cap16 ? 1 : 0).ThenBy(BestInvCost).First();
+                if (Pct(ts.World, ts.CurrentTown, 16) > 0 && (ts.CurrentTown == cheapestEnemy || allEnemy.Count == 1 || (ts.CurrentTown != cap16 && BestInvCost(ts.CurrentTown) <= BestInvCost(cheapestEnemy) + 200)))
+                {
+                    BuyOutF16Complete(ts.CurrentTown, reserveGold: 40000);
                     if (ts.World.Forces[16].CapitalTownId == 98) break;
                 }
 
                 allEnemy = AllF16Ports();
-                // 優先清所有 >12% 的港（便宜優先）；若全部 ≤12% 且已探索，原地狂射壞話一回合絕殺！
+                cap16 = ts.World.Forces[16].CapitalTownId;
+                // ★嚴格先清最便宜的非首都港（絕不因 T50 < 100% 就先砸錢打最貴的雅加達！）；全部 ≤16% 且已探索則原地壞話一次收光！
                 var nextTarget = allEnemy
-                    .Where(p => p != ts.CurrentTown && Pct(ts.World, p, 16) > 12 && (!skipUntil.TryGetValue(p, out int sr) || f16Rounds >= sr))
-                    .OrderBy(p => Pct(ts.World, p, 16) >= 100 ? 1 : 0)
+                    .Where(p => p != ts.CurrentTown && Pct(ts.World, p, 16) > 16 && (!skipUntil.TryGetValue(p, out int sr) || f16Rounds >= sr))
+                    .OrderBy(p => p == cap16 ? 1 : 0)
                     .ThenBy(BestInvCost)
                     .FirstOrDefault(-1);
 
@@ -417,8 +572,29 @@ public static class CampaignSeaEastEnd
                 if (nextTarget < 0)
                     nextTarget = allEnemy.FirstOrDefault(p => p != ts.CurrentTown && (ts.World.Towns[p].TownFlags & 2) == 0, -1);
 
+                // 若非首都只剩 ≤16% 但本港還有 >16%（例如我們剛好在首都 T50 且只剩 T50 >16%），就地清光！
+                if (nextTarget < 0 && Pct(ts.World, ts.CurrentTown, 16) > 16)
+                {
+                    BuyOutF16Complete(ts.CurrentTown, reserveGold: 40000);
+                    if (ts.World.Forces[16].CapitalTownId == 98) break;
+                    continue;
+                }
+
                 if (nextTarget >= 0)
                 {
+                    // 啟航去清便宜港前，若首都 T50 還高（>20%）且今天有空槽，順手朝首都丟 1 封壞話免費削血（省 3~4 萬買斷費！）
+                    if (ts.IsInTownIdle() && cap16 < 97 && cap16 != nextTarget && Pct(ts.World, cap16, 16) > 20
+                        && (ts.World.Towns[cap16].TownFlags & 2) != 0
+                        && ts.World.SchemeSlots.Count(s => s.ForceA == 3 && s.ForceB == 16 && s.Kind == 8 && s.TargetTownId == cap16) < 2
+                        && ts.Rules.Schemes.FreePlayerSlot() >= 0)
+                    {
+                        CampaignCaribbean.WithHuameiAsStaff(ts, () =>
+                        {
+                            if (CampaignCaribbean.CanPlanToday(ts, ts.CurrentTown) && ts.Rules.Schemes.FreePlayerSlot() >= 0)
+                                ts.SendTavernBadmouth(16, cap16, 1, $"清外港順手削F16首都T{cap16}({Pct(ts.World, cap16, 16)}%)");
+                        });
+                        CampaignCaribbean.SeatBestSpareInStaffRoom(ts);
+                    }
                     if (!TrySailAndClearPort(nextTarget))
                     {
                         skipUntil[nextTarget] = f16Rounds + 2;
@@ -432,13 +608,13 @@ public static class CampaignSeaEastEnd
                     else continue;
                 }
 
-                // 剩餘全為已探索的 ≤12% 殘港：原地連發壞話一次收光解散 F16！
+                // 剩餘全為已探索的 ≤16% 殘港：原地連發壞話一次收光解散 F16！
                 CampaignCaribbean.WithHuameiAsStaff(ts, () =>
                 {
                     for (int d = 0; d < 16 && ts.World.Forces[16].CapitalTownId != 98; d++)
                     {
-                        if (Pct(ts.World, ts.CurrentTown, 16) > 0 && ts.Gold > 12000)
-                            BuyOutF16Complete(ts.CurrentTown, reserveGold: 6000);
+                        if (Pct(ts.World, ts.CurrentTown, 16) > 0 && ts.Gold > 42000)
+                            BuyOutF16Complete(ts.CurrentTown, reserveGold: 35000);
                         if (ts.World.Forces[16].CapitalTownId == 98) break;
                         var targets = AllF16Ports()
                             .Where(p => (ts.World.Towns[p].TownFlags & 2) != 0)
@@ -471,6 +647,30 @@ public static class CampaignSeaEastEnd
         // ════════════════════════════════════════════════════════════════════════
         ts.Phase = "東南亞第六證#152與東亞第七證#153";
         ts.Goal = "目標：F16解散後和平過 E263/獵鯊/#178/#185/#159 海搜第六證 #152，北上東亞解鎖 #179/#186/#160 海搜第七證 #153 返杭過 E54→E56 回標題！";
+        // 若剛解散 F16 後東南亞勢力還差一點沒過第一（因為 T50 雅加達靠壞話融光沒買股）：
+        // 絕不在昂貴港等跨月燒 75 天！直接買廉價空股中立港（T47 麻六甲 / T80 阿鎮 / T50 空股，1 天直加 +300~500 SEA！）
+        if (!CampaignAfricaIndia.IsAreaFirst(ts, 4))
+        {
+            if (EmptyPct(ts.World, ts.CurrentTown) > 5)
+                CampaignMed.BuyAllEmptySharesCheapest(ts, ts.CurrentTown, reserveGold: 35000);
+            if (!CampaignAfricaIndia.IsAreaFirst(ts, 4))
+            {
+                // 直赴麻六甲(T47)買廉價空股（本就必須回 T47 過 E263！）
+                if (ts.CurrentTown != 47)
+                {
+                    ts.DepartManual(true, "赴麻六甲買廉價空股衝SEA第一");
+                    sail.SailToPort(47, mode, 30, "→麻六甲(T47)");
+                }
+                if (EmptyPct(ts.World, 47) > 0)
+                    CampaignMed.BuyAllEmptySharesCheapest(ts, 47, reserveGold: 35000);
+                if (!CampaignAfricaIndia.IsAreaFirst(ts, 4) && EmptyPct(ts.World, 80) > 10)
+                {
+                    ts.DepartManual(true, "順赴阿鎮T80買空股補SEA第一");
+                    sail.SailToPort(80, mode, 15, "→阿鎮(T80)");
+                    CampaignMed.BuyAllEmptySharesCheapest(ts, 80, reserveGold: 35000);
+                }
+            }
+        }
         CampaignAfricaIndia.EnsureAreaFirst(ts, areaIdx: 4, "東南亞");
 
         if (ts.CurrentTown != 47 && SeaPorts.Contains(ts.CurrentTown))
@@ -480,13 +680,16 @@ public static class CampaignSeaEastEnd
         }
         if (!ts.Session.EventRecordState(112).Completed)
         {
-            if (ts.CurrentTown != 51)
+            int e112Port = EmptyPct(ts.World, 80) > 0 ? 80 : 51;
+            if (ts.CurrentTown != e112Port)
             {
-                ts.DepartManual(true, "赴巴鄰旁觸發E112");
-                sail.SailToPort(51, mode, 25, "→巴鄰旁(T51)");
+                ts.DepartManual(true, $"赴T{e112Port}觸發E112");
+                sail.SailToPort(e112Port, mode, 25, $"→T{e112Port}");
             }
-            CampaignAfricaIndia.EnsureAreaFirst(ts, areaIdx: 4, "東南亞", forceBoost: true);
-            ts.VisitFacilityForEvent(3, "巴鄰旁碼頭 E112");
+            if (EmptyPct(ts.World, e112Port) > 0 && !CampaignAfricaIndia.IsAreaFirst(ts, 4))
+                CampaignMed.BuyAllEmptySharesCheapest(ts, e112Port, reserveGold: 35000);
+            CampaignAfricaIndia.EnsureAreaFirst(ts, areaIdx: 4, "東南亞", forceBoost: !CampaignAfricaIndia.IsAreaFirst(ts, 4));
+            ts.VisitFacilityForEvent(3, $"T{e112Port}碼頭 E112");
         }
         if (ts.CurrentTown != 47)
         {
@@ -501,9 +704,9 @@ public static class CampaignSeaEastEnd
             throw new InvalidOperationException($"麻六甲未觸發 E263！(SEA={ts.World.Forces[3].SeaAreaInfluence[4]})");
         LogM("★★★麻六甲 E263 完成（SEA 已滿且無敵艦干擾！）立即組 5×7 型獵鯊！★★★");
 
-        for (int d = 0; d < 125 && ts.Gold < 185000; d++)
-            ts.RestAtInn($"麻六甲等月結湊7型獵鯊砲艦費({ts.Gold:N0}/185,000)");
-        HuntSharkAtMalaccaAndAceh(ts, sail, mode);
+        for (int d = 0; d < 380 && ts.Gold < 260000; d++)
+            ts.RestAtInn($"麻六甲等月結湊7型獵鯊砲艦費({ts.Gold:N0}/260,000)");
+        HuntSharkAtMalaccaAndAceh(ts, sail, mode, opt);
         LogM($"★★★和平獵鯊擊沉！#4 幼魚持有={Held(ts, 4)}，赴泗水(我100%持股)換魚翅！★★★");
 
         if (CampaignNorthProof.CountCargo(ts, 21) < 1 && !ts.Session.EventRecordState(264).Completed)
@@ -657,15 +860,10 @@ public static class CampaignSeaEastEnd
         Console.WriteLine($"  最終成績: D{ts.Day}+{ts.RemTick} (tick={ts.Tick}, n={ts.Ops})");
         Console.WriteLine($"  終點現金: {ts.Gold:N0}｜E42={ts.Session.EventRecordState(42).Completed} E44={ts.Session.EventRecordState(44).Completed}");
         Console.WriteLine($"==========================================================");
-
-        var (rs, fs) = ts.Finish($"gem01 李華梅A版全程完賽 D{ts.Day}+{ts.RemTick} (all7={all7}, E56={e56}, AtTitle={atTitle})", compPath, stepsPath);
-        Console.WriteLine($"=== 全程完賽簽章: n={ts.Ops} D{ts.Day}+{ts.RemTick} (t={ts.Tick}) rs={rs} ===");
-        ts.Dispose();
-        TapeSession.GzipFile(tapePath, tapePath + ".gz");
-        return (all7 && e56 && atTitle) ? 0 : 2;
+        return all7 && e56 && atTitle;
     }
 
-    private static void HuntSharkAtMalaccaAndAceh(TapeSession ts, SailingEngine sail, SailMode mode)
+    private static void HuntSharkAtMalaccaAndAceh(TapeSession ts, SailingEngine sail, SailMode mode, R2Options opt)
     {
         if (Held(ts, 4)) return;
         var std = ts.Rules.Shipyard.StandardShipChoices(ts.CurrentTown).ToList();
@@ -688,7 +886,7 @@ public static class CampaignSeaEastEnd
             ts.ClearDialogs();
             var rooms = ts.Session.Screen.Remodel!.Rooms;
             var targets = new List<int>();
-            int wantGuns = (k == 0 && ts.Gold > 110000) ? 3 : 2;
+            int wantGuns = 3;
             foreach (int candPos in new[] { 10, 17, 11, 16, 12, 18, 9, 13 })
             {
                 if (targets.Count >= wantGuns) break;
@@ -705,30 +903,54 @@ public static class CampaignSeaEastEnd
             {
                 if ((ts.Session.Screen.Remodel!.Hull & (1 << 2)) == 0)
                     ts.Submit(new RemodelAction(98), $"船{k}裝裝甲板");
-                if (ts.Session.Screen.Remodel!.DoubleArmorUnlocked && (ts.Session.Screen.Remodel!.Hull & (1 << 2)) != 0 && (ts.Session.Screen.Remodel!.Hull & (1 << 3)) == 0)
-                    ts.Submit(new RemodelAction(99), $"船{k}裝二層裝甲");
             }
             var avail = ts.Session.Screen.Remodel!.Cannons.Select(c => c.CannonId).ToHashSet();
             int origCannon = ts.Session.Screen.Remodel!.CannonId;
-            int targetCannon = avail.Contains(5) && ts.Gold > 180000 ? 5
-                : avail.Contains(4) && ts.Gold > 150000 ? 4
-                : avail.Contains(3) && ts.Gold > 95000 ? 3
-                : avail.Contains(2) && ts.Gold > 80000 ? 2
+            int targetCannon = (avail.Contains(3) && ts.Gold > 22000) ? 3
+                : (avail.Contains(2) && ts.Gold > 16000) ? 2
                 : avail.Contains(1) ? 1 : origCannon;
             if (ts.Session.Screen.Remodel!.CannonId != targetCannon && avail.Contains(targetCannon))
             {
                 ts.Submit(new OpenCannonSelect(), $"船{k}開換砲選單");
                 ts.Submit(new SelectCannon(targetCannon), $"船{k}換裝大砲id={targetCannon}");
-                if (ts.Session.Screen.Remodel!.Cost > ts.Gold - 15000 && targetCannon != origCannon)
+                if (ts.Session.Screen.Remodel!.Cost > ts.Gold - 8000 && targetCannon != origCannon)
                 {
-                    ts.Submit(new OpenCannonSelect(), $"船{k}超支退回原砲");
-                    ts.Submit(new SelectCannon(origCannon), $"船{k}還原大砲id={origCannon}");
+                    int fbCannon = avail.Contains(3) ? 3 : avail.Contains(2) ? 2 : origCannon;
+                    ts.Submit(new OpenCannonSelect(), $"船{k}超支降級大砲");
+                    ts.Submit(new SelectCannon(fbCannon), $"船{k}改裝大砲id={fbCannon}");
+                    if (ts.Session.Screen.Remodel!.Cost > ts.Gold - 8000)
+                    {
+                        ts.Submit(new OpenCannonSelect(), $"船{k}仍超支退回原砲");
+                        ts.Submit(new SelectCannon(origCannon), $"船{k}還原大砲id={origCannon}");
+                    }
                 }
             }
             if (k == 0) chosenCannonId = ts.Session.Screen.Remodel!.CannonId;
-            ts.Submit(new ConfirmRemodel(), $"確認改造船{k}");
-            ts.ClearDialogs();
-            if (ts.Session.Pending.Kind == PendingKind.YesNo) { ts.Answer(true, "付款改造"); ts.ClearDialogs(); }
+            // 安全鎖：保留 ≥ 10,000 金供阿鎮出港補給（杜絕餘額不足彈出 q961！）
+            if (ts.Session.Screen.Remodel!.Cost > ts.Gold - 10000)
+            {
+                if (ts.Session.Screen.Remodel!.CannonId != origCannon)
+                {
+                    ts.Submit(new OpenCannonSelect(), $"船{k}總費超支退原砲");
+                    ts.Submit(new SelectCannon(origCannon), $"船{k}還原大砲id={origCannon}");
+                }
+            }
+            if (ts.Session.Screen.Remodel!.Cost > ts.Gold - 8000)
+            {
+                ts.Submit(new CancelRemodel(), $"船{k}現金不足取消本次改造(費={ts.Session.Screen.Remodel!.Cost},金={ts.Gold})");
+                ts.ClearDialogs();
+            }
+            else
+            {
+                ts.Submit(new ConfirmRemodel(), $"確認改造船{k}");
+                ts.ClearDialogs();
+                if (ts.Session.Pending.Kind == PendingKind.YesNo) { ts.Answer(true, "付款改造"); ts.ClearDialogs(); }
+                if (ts.Session.Pending.Screen == ScreenId.DeckRemodelView)
+                {
+                    ts.Submit(new CancelRemodel(), $"船{k}改造失敗退出");
+                    ts.ClearDialogs();
+                }
+            }
         }
         Console.WriteLine($"  [獵鯊艦隊整備] 艦數={ts.Bot.PlayerShips.Count()} 船型={sType} 旗艦砲室數={flagGunSlots.Count} 大砲id={chosenCannonId} 餘金={ts.Gold:N0}");
         ts.Submit(new SelectShipSlot(-1), "退改造");
@@ -775,7 +997,7 @@ public static class CampaignSeaEastEnd
         int initCrew = ts.Bot.PlayerShips.Sum(s => s.SailorCount);
         for (int day = 0; day < 8 && ts.Session.Pending.Kind == PendingKind.YesNo; day++)
         {
-            bool cont = day == 0 || (initCrew + ts.Rules.Tavern.LastRecruited < 300);
+            bool cont = day == 0 || (initCrew + ts.Rules.Tavern.LastRecruited < 360);
             ts.Answer(cont, cont ? "續募獵鯊水手" : "足夠停募");
             ts.ClearDialogs();
             if (!cont) break;
@@ -828,6 +1050,9 @@ public static class CampaignSeaEastEnd
         sail.SailToPort(80, mode, 15, "麻六甲→阿鎮(T80)");
 
         int tries = 0;
+        sail.FightSharkOnEncounter = true;
+        try
+        {
         while (!Held(ts, 4) && tries < 60)
         {
             tries++;
@@ -839,10 +1064,102 @@ public static class CampaignSeaEastEnd
                 Console.WriteLine($"  [鯊魚 E105 觸發!!] 第 {tries} 次出港 D{ts.Day}+{ts.RemTick} 開打！");
                 FightSharkAndAdopt(ts, sail);
                 if (Held(ts, 4)) break;
+                // 若該次未擊沉且受損或損船，先返麻六甲修船（且若少於 5 艘則補齊艦隊！）再戰確保 100% 擊殺！
+                if (ts.Session.Pending.Screen == ScreenId.OceanSceneView && (ts.Bot.PlayerShips.Count() < 5 || ts.Bot.PlayerShips.Any(s => s.Durability < s.MaxDurability * 7 / 10)))
+                {
+                    sail.SailToPort(47, mode, 15, "獵鯊未克返麻六甲修船");
+                    CampaignCaribbeanPart2.RepairAllAtShipyard(ts, "獵鯊重整修船");
+                    int lost = Math.Max(0, 5 - ts.Bot.PlayerShips.Count());
+                    if (lost > 0 && ts.Gold > 85000)
+                    {
+                        int curCnt = ts.Bot.PlayerShips.Count();
+                        CampaignCaribbeanPart2.BuyShipsAtCurrentPort(ts, sType, lost, $"麻六甲補購{lost}艘{sType}型重整獵鯊");
+                        ts.Submit(new EnterFacility(2), "補購船改砲室裝甲");
+                        ts.ClearDialogs();
+                        if (ts.Session.Pending.Kind == PendingKind.YesNo) { ts.Answer(true, "修理"); ts.ClearDialogs(); }
+                        ts.Submit(new SelectShipyardMenu(3), "選改造");
+                        ts.ClearDialogs();
+                        for (int k = curCnt; k < ts.Bot.PlayerShips.Count(); k++)
+                        {
+                            ts.Submit(new SelectShipSlot(k), $"補船{k}改砲室");
+                            ts.ClearDialogs();
+                            var rm = ts.Session.Screen.Remodel!.Rooms;
+                            int added = 0;
+                            foreach (int cp in new[] { 10, 17, 11, 16, 12, 18 })
+                            {
+                                if (added >= 3) break;
+                                if (cp < rm.Count && (rm[cp] == 10 || rm[cp] == 9))
+                                {
+                                    for (int tr = 0; tr < 8 && ts.Session.Screen.Remodel!.Rooms[cp] != 8; tr++)
+                                        ts.Submit(new RemodelAction(cp), $"補船{k}槽{cp}→砲室");
+                                    added++;
+                                }
+                            }
+                            if ((ts.Session.Screen.Remodel!.Hull & (1 << 2)) == 0) ts.Submit(new RemodelAction(98), $"補船{k}裝甲板");
+                            var av = ts.Session.Screen.Remodel!.Cannons.Select(c => c.CannonId).ToHashSet();
+                            int origC = ts.Session.Screen.Remodel!.CannonId;
+                            int tc = av.Contains(3) && ts.Gold > 30000 ? 3 : av.Contains(2) ? 2 : origC;
+                            if (tc != origC)
+                            {
+                                ts.Submit(new OpenCannonSelect(), "換砲");
+                                ts.Submit(new SelectCannon(tc), $"補船{k}裝大砲{tc}");
+                                if (ts.Session.Screen.Remodel!.Cost > ts.Gold - 3000)
+                                {
+                                    ts.Submit(new OpenCannonSelect(), "超支退原砲");
+                                    ts.Submit(new SelectCannon(origC), $"補船{k}還原大砲{origC}");
+                                }
+                            }
+                            if (ts.Session.Screen.Remodel!.Cost > ts.Gold - 2000)
+                            {
+                                ts.Submit(new CancelRemodel(), "補船現金不足取消改造");
+                                ts.ClearDialogs();
+                            }
+                            else
+                            {
+                                ts.Submit(new ConfirmRemodel(), "確認補船改造");
+                                ts.ClearDialogs();
+                                if (ts.Session.Pending.Kind == PendingKind.YesNo) { ts.Answer(true, "付款"); ts.ClearDialogs(); }
+                                if (ts.Session.Pending.Screen == ScreenId.DeckRemodelView) { ts.Submit(new CancelRemodel(), "補船改造失敗退出"); ts.ClearDialogs(); }
+                            }
+                        }
+                        ts.Submit(new SelectShipSlot(-1), "退改造"); ts.ClearDialogs();
+                        ts.Submit(new SelectShipyardMenu(5), "離造船廠"); ts.ClearDialogs();
+                        // 補任命艦長（直接從 CaptainSelectView 實際可選清單挑選，絕不指定不在視窗內的人物！）
+                        var noCapIdx = ts.Bot.PlayerShips.Select((s, idx) => (s, idx)).Where(x => x.idx > 0 && x.s.CaptainPersonId == 236).Select(x => x.idx - 1).ToList();
+                        if (noCapIdx.Count > 0)
+                        {
+                            ts.Submit(new EnterFacility(3), "補船任命艦長"); ts.ClearDialogs();
+                            while (ts.Session.Pending.Kind == PendingKind.YesNo && ts.Session.Pending.MsgId is 54 or 958 or 951 or 957 or 962) { ts.Answer(ts.Session.Pending.MsgId != 962, "補給"); ts.ClearDialogs(); }
+                            ts.Submit(new SelectPierMenu(1), "進船塢"); ts.ClearDialogs();
+                            ts.Submit(new SelectDockMenu(1), "任命艦長"); ts.ClearDialogs();
+                            foreach (int slotIdx in noCapIdx)
+                            {
+                                ts.Submit(new SelectShipSlot(slotIdx), $"選補船{slotIdx}"); ts.ClearDialogs();
+                                if (ts.Session.Pending.Screen == ScreenId.CaptainSelectView && ts.Session.Screen.CaptainSelect?.Rows is { Count: > 0 } persons)
+                                {
+                                    var pick = persons.FirstOrDefault(p => p.PersonId is not (3 or 15 or 22 or 25 or 20 or 18 or 24) && ts.Rules.Shipyard.CaptainRefusalLine(p.PersonId) == null)
+                                        ?? persons.FirstOrDefault(p => p.PersonId != 3 && ts.Rules.Shipyard.CaptainRefusalLine(p.PersonId) == null);
+                                    if (pick != null) ts.Submit(new SelectPerson(pick.PersonId), $"任命P{pick.PersonId}");
+                                    else ts.Submit(new SelectPerson(-1), "無合適人選取消");
+                                    ts.ClearDialogs();
+                                }
+                            }
+                            if (ts.Session.Pending.Screen == ScreenId.ShipSelectView) { ts.Submit(new SelectShipSlot(-1), "退任命"); ts.ClearDialogs(); }
+                            ts.Submit(new SelectDockMenu(6), "退船塢"); ts.ClearDialogs();
+                            ts.Submit(new SelectPierMenu(3), "離碼頭"); ts.ClearDialogs();
+                        }
+                    }
+                    ts.SupplyAtPier("獵鯊重整滿補");
+                    ts.DepartManual(true, "修船完再赴阿鎮(T80)獵鯊");
+                    sail.SailToPort(80, mode, 15, "麻六甲→阿鎮(T80)");
+                    continue;
+                }
             }
-            if (ts.Session.Pending.Screen == ScreenId.OceanSceneView)
+            if (ts.Session.Pending.Screen == ScreenId.OceanSceneView && !Held(ts, 4))
                 sail.SailToPort(80, mode, 10, "未觸發鯊魚返靠阿鎮(T80)");
         }
+        }
+        finally { sail.FightSharkOnEncounter = false; }
         if (!Held(ts, 4))
             throw new InvalidOperationException($"嘗試 {tries} 次出港仍未取得 #4 幼魚！");
 
@@ -922,7 +1239,7 @@ public static class CampaignSeaEastEnd
         ts.SupplyAtPier("獵鯊完單艦滿補");
     }
 
-    private static void FightSharkAndAdopt(TapeSession ts, SailingEngine sail)
+    internal static void FightSharkAndAdopt(TapeSession ts, SailingEngine sail)
     {
         int around = 0;
         int lastCmd = -999;
@@ -952,12 +1269,12 @@ public static class CampaignSeaEastEnd
                 if (around == 0) around = SailingEngine.SignedAngle(lead.Heading - bearing) < 0 ? -1 : 1;
 
                 int flagCannon = ts.World.Ships[ts.Bot.PlayerFleet.ShipInstanceIds[0]].CannonId;
-                int optDist = flagCannon is 1 or 5 ? 58 : 50;
+                int optDist = flagCannon is 1 or 5 ? 62 : 54;
                 int h;
-                if (dist > 100) h = bearing;
-                else if (dist > 72) h = (bearing + around * 38) & 255;
-                else if (dist < 38) h = (bearing + around * 94) & 255;
-                else h = (bearing + around * (int)Math.Clamp(64 - 0.9 * (dist - optDist), 38, 94)) & 255;
+                if (dist > 95) h = bearing;
+                else if (dist > 68) h = (bearing + around * 42) & 255;
+                else if (dist < 46) h = (bearing + around * 100) & 255;
+                else h = (bearing + around * (int)Math.Clamp(64 - 1.1 * (dist - optDist), 42, 98)) & 255;
 
                 int fx = (int)Math.Round(lead.FineX);
                 int fy = (int)Math.Round(lead.FineY);

@@ -29,7 +29,16 @@ public static class CampaignNorthProof
         using var ts = new TapeSession(data, 503003u, tapePath, $"gem01 A版 分段3 ({mode})", commit, signEveryStep: signEveryStep);
         ts.ReplayPrefix(prefixTapePath, limitOps: null, writeToOut: true, verifyEndSig: true);
         var sail = new SailingEngine(ts);
+        ExecuteSeg3(ts, sail, mode, R2Options.Baseline);
+        var (rs, fs) = ts.Finish($"gem01 分段3完成 #148(3/7)+12軍貨 D{ts.Day}+{ts.RemTick}", compPath, stepsPath);
+        Console.WriteLine($"=== 分段 3 簽章: n={ts.Ops} D{ts.Day}+{ts.RemTick} (t={ts.Tick}) rs={rs} ===");
+        ts.Dispose();
+        TapeSession.GzipFile(tapePath, tapePath + ".gz");
+        return 0;
+    }
 
+    public static void ExecuteSeg3(TapeSession ts, SailingEngine sail, SailMode mode, R2Options opt)
+    {
         int[] nsPorts = { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 };
         void LogM(string tag)
         {
@@ -42,13 +51,25 @@ public static class CampaignNorthProof
             Console.WriteLine($"[Seg3] D{ts.Day}+{ts.RemTick} (t={ts.Tick} n={ts.Ops}) {tag} | T{ts.CurrentTown} 金={ts.Gold:N0} NS={ns3}(F5={f5Inf}) F4(cap={f4Cap},rel={rel4}) [{f4Shares}]");
         }
 
-        LogM("承接 05-caribbean-proof-154 起點（哈瓦那 T61）");
+        LogM(ts.IsInTownIdle() ? $"Seg3起點（T{ts.CurrentTown}）" : $"Seg3海上直轉起點（續航={ts.Rules.Pier.SailableDays()}日）");
 
-        // 1. 哈瓦那(T61) → 亞速爾(V13，順路 1 刻免費滿補防暴風斷糧) → 順路海上發現布利斯特(T1，0 額外繞路！) → 倫敦(T0)
+        // 1. 加勒比 → 亞速爾(V13，順路 1 刻免費滿補防暴風斷糧) → 順路海上發現布利斯特(T1，0 額外繞路！) → 倫敦(T0)
         ts.Phase = "北海借藥與雙大寶";
         ts.Goal = "目標：橫渡大西洋順路發現布利斯特抵倫敦借出萊姆藥 E258，等待期間搜雙大寶 #69/#74";
-        ts.DepartManual(true, "離哈瓦那橫渡大西洋赴倫敦");
-        var legV13 = sail.SailToVillage(13, mode, restIfAvailable: false, repairIfAvailable: true, maxDays: 35, label: "哈瓦那→亞速爾V13");
+        if (ts.IsInTownIdle())
+            ts.DepartManual(true, "離港橫渡大西洋赴倫敦");
+        else if (ts.Rules.Pier.SailableDays() < 26)
+        {
+            // #154 位於委內瑞拉/哥倫比亞外海 (10921,8998)：往東北順路最近港為牙買加 T64（絕不可繞西去委拉克路斯 T65！）
+            int resupplyPort = new[] { 64, 68, 61 }
+                .Where(p => (ts.World.Towns[p].TownFlags & 2) != 0)
+                .OrderBy(p => Math.Abs(ts.Bot.PlayerFleet.PosX - ts.World.TownStatics[p].SeaEntryX)
+                            + Math.Abs(ts.Bot.PlayerFleet.PosY - ts.World.TownStatics[p].SeaEntryY))
+                .First();
+            sail.SailToPort(resupplyPort, mode, 15, $"#154外海→順路T{resupplyPort}({ts.World.TownStatics[resupplyPort].Name})滿補");
+            ts.DepartManual(true, $"離T{resupplyPort}橫渡大西洋赴倫敦");
+        }
+        var legV13 = sail.SailToVillage(13, mode, restIfAvailable: false, repairIfAvailable: true, maxDays: 38, label: "加勒比→亞速爾V13");
         LogM($"過亞速爾 V13(耗{legV13.Ticks}刻, 續航={ts.Rules.Pier.SailableDays()}日)");
         if ((ts.World.Towns[1].TownFlags & 2) == 0)
         {
@@ -509,11 +530,6 @@ public static class CampaignNorthProof
             throw new InvalidOperationException($"奧斯陸僅買到 {CountCargo(ts, 93)}/5 甲冑！(我股={Pct(ts.World, 8, 3)}%)");
 
         LogM($"★★★分段 3 完成！(3/7證 #149/#154/#148，F4已滅，軍貨 甲冑={CountCargo(ts, 93)} 洋槍={CountCargo(ts, 90)} 大砲={CountCargo(ts, 91)}，耗奧斯陸{legOslo.Ticks}刻)★★★");
-        var (rs, fs) = ts.Finish($"gem01 分段3完成 #148(3/7)+12軍貨 D{ts.Day}+{ts.RemTick}", compPath, stepsPath);
-        Console.WriteLine($"=== 分段 3 簽章: n={ts.Ops} D{ts.Day}+{ts.RemTick} (t={ts.Tick}) rs={rs} ===");
-        ts.Dispose();
-        TapeSession.GzipFile(tapePath, tapePath + ".gz");
-        return 0;
     }
 
     private static void EnsureNorthSeaFirst(TapeSession ts, bool forceBoost = false)

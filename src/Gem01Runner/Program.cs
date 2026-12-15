@@ -41,20 +41,27 @@ public static class Program
             "seg4" => CampaignAfricaIndia.RunSeg4(data, commit, args[2], args[3], args.Length > 4 ? (SailMode)int.Parse(args[4]) : SailMode.LookaheadDeadzoneFullCrew),
             "seg5" => CampaignSeaEastEnd.RunSeg5(data, commit, args[2], args[3], args.Length > 4 ? (SailMode)int.Parse(args[4]) : SailMode.LookaheadDeadzoneFullCrew),
             "early-bench" => EarlyBench.Run(data, commit),
+            "r2" => CampaignRound2.RunFull(data, commit, outDir, R2Options.ParseArgs(args, 3)),
             _ => throw new ArgumentException($"未知命令：{cmd}")
         };
     }
 
     private static string GitHead(string dir)
     {
-        var p = Process.Start(new ProcessStartInfo("git", $"-C \"{dir}\" rev-parse HEAD")
+        try
         {
-            RedirectStandardOutput = true,
-            UseShellExecute = false
-        })!;
-        string s = p.StandardOutput.ReadToEnd().Trim();
-        p.WaitForExit();
-        return s;
+            var p = Process.Start(new ProcessStartInfo("git", $"-C \"{dir}\" rev-parse HEAD")
+            {
+                RedirectStandardOutput = true,
+                RedirectStandardError = true,
+                UseShellExecute = false
+            });
+            if (p == null) return "nogit";
+            string s = p.StandardOutput.ReadToEnd().Trim();
+            p.WaitForExit();
+            return string.IsNullOrWhiteSpace(s) ? "nogit" : s;
+        }
+        catch { return "nogit"; }
     }
 
     /// <summary>

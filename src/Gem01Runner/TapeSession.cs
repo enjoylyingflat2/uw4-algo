@@ -35,6 +35,8 @@ public sealed class TapeSession : IDisposable
 
     public string Phase { get; set; } = "開局";
     public string Goal { get; set; } = "目標：從標題開局";
+    public bool AutoRepairBeforeDepart { get; set; } = false;
+    public int? ActiveDeliveryQuestItemId { get; set; }
 
     private readonly TapeWriter? _writer;
     private readonly bool _signEveryStep;
@@ -175,6 +177,16 @@ public sealed class TapeSession : IDisposable
                 Answer(false, "拒絕敵國求和(續打至解散)");
                 continue;
             }
+            if (Session.Pending.Kind == PendingKind.YesNo && Session.Pending.MsgId == 2878)
+            {
+                Answer(false, "婉拒公會委託地圖報酬改領現金");
+                continue;
+            }
+            if (Session.Pending.Kind == PendingKind.YesNo && Session.Pending.MsgId == 376)
+            {
+                Answer(false, "拒絕他國聯合對抗提案");
+                continue;
+            }
             if (Session.Pending.Screen == ScreenId.EventChoiceMenu && Session.Pending.MenuOptions != null)
             {
                 int pick = onEventChoice?.Invoke(Session.Pending.MenuOptions) ?? Session.Pending.MenuOptions[0].Index;
@@ -219,6 +231,8 @@ public sealed class TapeSession : IDisposable
 
     public void SwapCabinSlots(int slotA, int slotB, string doing)
     {
+        if (World.FlagshipCabinPersonIds[slotA] == 236 && World.FlagshipCabinPersonIds[slotB] == 236) return;
+        if (World.FlagshipCabinPersonIds[slotA] == 236) (slotA, slotB) = (slotB, slotA);
         Submit(new OpenDeck(), $"{doing}：開甲板");
         ClearDeckEvents();
         Submit(new DeckOp(DeckOpKind.Slot, slotA), $"{doing}：選艙位 {slotA}");
@@ -304,8 +318,8 @@ public sealed class TapeSession : IDisposable
         ClearDialogs();
     }
 
-    /// <summary>在公會購買指定寶物；若不在櫃檯（被運送委託占用，如 #165/#164/#172/#168）則自動改從委託清單接下取得。</summary>
-    public void BuyGuildItem(int itemId, string itemName)
+    /// <summary>在公會購買指定寶物；若不在櫃檯（被運送委託占用，如 #165/#164/#172/#168）且 allowRequest=true 則自動改從委託清單接下取得。</summary>
+    public bool BuyGuildItem(int itemId, string itemName, bool allowRequest = true)
     {
         Submit(new EnterFacility(5), $"取得 {itemName}：進公會");
         ClearDialogs();
@@ -329,11 +343,16 @@ public sealed class TapeSession : IDisposable
         }
         else
         {
-            // 不在櫃檯 → 查委託清單是否有運送該寶物的委託（kb/03：接下當場持有）
+            // 不在櫃檯 → 若 allowRequest=false 則暫緩接委託（避免長期占住公會委託欄卡死哈瓦那 #84 委託 +96k！）
             if (Session.Pending.Screen == ScreenId.ItemSelectView)
             {
-                Submit(new CancelItemSelect(), $"{itemName}不在架上，改查委託");
+                Submit(new CancelItemSelect(), $"{itemName}不在架上");
                 ClearDialogs();
+            }
+            if (!allowRequest)
+            {
+                if (Session.Pending.Screen == ScreenId.GuildMenu) { Submit(new SelectGuildMenu(5), "離開公會"); ClearDialogs(); }
+                return false;
             }
             string realName = Data.Texts.ItemName(itemId);
             Submit(new SelectGuildMenu(3), $"查委託清單找 {realName}");
@@ -358,6 +377,8 @@ public sealed class TapeSession : IDisposable
                             ClearDialogs();
                         }
                         got = true;
+                        ActiveDeliveryQuestItemId = itemId;
+                        Console.WriteLine($"  [公會委託] 透過委託取得 #{itemId} ({realName})");
                         break;
                     }
                     // 不是這件，取消回委託清單
@@ -382,6 +403,7 @@ public sealed class TapeSession : IDisposable
             Submit(new SelectGuildMenu(5), "離開公會");
             ClearDialogs();
         }
+        return (World.Items[itemId].Flags & DeckRules.PlayerHeldFlag) != 0;
     }
 
     /// <summary>在公會出售指定寶物。</summary>
@@ -392,11 +414,14 @@ public sealed class TapeSession : IDisposable
         if (Session.Pending.Screen == ScreenId.TownSceneView) { Submit(new EnterFacility(5), $"賣 {itemName}：再進公會"); ClearDialogs(); }
         Submit(new SelectGuildMenu(1), $"賣 {itemName}：選賣寶物");
         ClearDialogs();
-        Submit(new SelectItemSlot(itemId), $"選取賣出 #{itemId} {itemName}");
-        ClearDialogs();
-        if (Session.Pending.Kind == PendingKind.YesNo)
-            Answer(true, $"確認賣出 #{itemId} {itemName}");
-        ClearDialogs();
+        if (Session.Screen.ItemSelect?.Items.Any(i => i.ItemId == itemId) == true)
+        {
+            Submit(new SelectItemSlot(itemId), $"選取賣出 #{itemId} {itemName}");
+            ClearDialogs();
+            if (Session.Pending.Kind == PendingKind.YesNo)
+                Answer(true, $"確認賣出 #{itemId} {itemName}");
+            ClearDialogs();
+        }
         if (Session.Pending.Screen == ScreenId.ItemSelectView)
         {
             Submit(new CancelItemSelect(), "離開寶物清單");
@@ -409,11 +434,70 @@ public sealed class TapeSession : IDisposable
     /// <summary>進碼頭（可選是否自動補給）並手動出港。</summary>
     public void DepartManual(bool acceptAutoSupply = true, string doing = "出港")
     {
+        if (AutoRepairBeforeDepart && IsInTownIdle() && Rules.Town.IsFacilityOpen(CurrentTown, 2) && Gold > 5000
+            && Bot.PlayerShips.Any(s => s.Durability < s.MaxDurability * 80 / 100))
+        {
+            Submit(new EnterFacility(2), $"{doing}：出港前0天自動修船");
+            ClearDialogs();
+            while (Session.Pending.Kind == PendingKind.YesNo && Session.Pending.MsgId == 947)
+            {
+                Answer(true, $"{doing}：同意0天修船");
+                ClearDialogs();
+            }
+            if (Session.Pending.Screen == ScreenId.ShipyardMenu)
+            {
+                Submit(new SelectShipyardMenu(5), $"{doing}：修船完離造船廠");
+                ClearDialogs();
+            }
+        }
+        if (AutoRepairBeforeDepart && IsInTownIdle() && Rules.Town.IsFacilityOpen(CurrentTown, 4) && Gold > 2000)
+        {
+            var ships = Bot.PlayerShips.ToList();
+            int totalReq = ships.Sum(s => Rules.Ships.RequiredCrew(s));
+            int totalCur = ships.Sum(s => s.SailorCount);
+            if (totalCur < totalReq + 4 || ships.Any(s => s.SailorCount < Rules.Ships.RequiredCrew(s)))
+            {
+                Submit(new EnterFacility(4), $"{doing}：補齊最低水手({totalCur}/{totalReq})進酒館");
+                ClearDialogs();
+                if (Session.Pending.Screen == ScreenId.TavernMenu)
+                {
+                    Submit(new SelectTavernMenu(2), "募水手補最低需求");
+                    ClearDialogs();
+                    for (int d = 0; d < 6 && Session.Pending.Kind == PendingKind.YesNo; d++)
+                    {
+                        bool cont = d < 4 && (d == 0 || (totalCur + Rules.Tavern.LastRecruited < totalReq + 12));
+                        Answer(cont, cont ? "續募水手" : "足夠停募");
+                        ClearDialogs();
+                        if (!cont) break;
+                    }
+                    while (Session.Pending.Kind == PendingKind.YesNo) { Answer(false, "停募水手"); ClearDialogs(); }
+                    if (Session.Pending.Screen == ScreenId.CrewAllocView)
+                    {
+                        int avail = Session.Screen.CrewAlloc!.Target;
+                        int rem = avail;
+                        for (int k = ships.Count - 1; k >= 0; k--) Submit(new AdjustCrewAlloc(k, 0), $"歸零船{k}");
+                        for (int k = 0; k < ships.Count; k++)
+                        {
+                            int req = Rules.Ships.RequiredCrew(ships[k]);
+                            int cap = Rules.Ships.MaxCrewCapacity(ships[k]);
+                            int want = k == 0 ? Math.Min(cap, Math.Max(req + 10, 40)) : Math.Min(cap, Math.Max(req, 10));
+                            int put = Math.Min(rem, want);
+                            Submit(new AdjustCrewAlloc(k, put), $"補水手船{k}={put}");
+                            rem -= put;
+                        }
+                        Submit(new ConfirmCrewAlloc(), "確認補員");
+                        ClearDialogs();
+                        while (Session.Pending.Kind == PendingKind.YesNo) { Answer(true, "解僱多餘水手"); ClearDialogs(); }
+                    }
+                    if (Session.Pending.Screen == ScreenId.TavernMenu) { Submit(new LeaveFacility(), "離酒館"); ClearDialogs(); }
+                }
+            }
+        }
         Submit(new EnterFacility(3), $"{doing}：進碼頭");
         ClearDialogs();
-        while (Session.Pending.Kind == PendingKind.YesNo && Session.Pending.MsgId is 54 or 958 or 951 or 957 or 962)
+        while (Session.Pending.Kind == PendingKind.YesNo && Session.Pending.MsgId is 54 or 958 or 951 or 957 or 961 or 962)
         {
-            bool ans = Session.Pending.MsgId == 962 ? false : acceptAutoSupply;
+            bool ans = Session.Pending.MsgId is 961 or 962 ? false : acceptAutoSupply;
             Answer(ans, ans ? $"{doing}：確認碼頭自動補給(q{Session.Pending.MsgId})" : $"{doing}：略過(q{Session.Pending.MsgId})");
             ClearDialogs();
         }
@@ -426,11 +510,55 @@ public sealed class TapeSession : IDisposable
     /// <summary>進碼頭純補給後退回街道。</summary>
     public void SupplyAtPier(string doing = "碼頭補給")
     {
+        if (AutoRepairBeforeDepart && IsInTownIdle() && Rules.Town.IsFacilityOpen(CurrentTown, 4) && Gold > 2000)
+        {
+            var ships = Bot.PlayerShips.ToList();
+            int totalReq = ships.Sum(s => Rules.Ships.RequiredCrew(s));
+            int totalCur = ships.Sum(s => s.SailorCount);
+            if (totalCur < totalReq + 4 || ships.Any(s => s.SailorCount < Rules.Ships.RequiredCrew(s)))
+            {
+                Submit(new EnterFacility(4), $"{doing}：補齊最低水手({totalCur}/{totalReq})進酒館");
+                ClearDialogs();
+                if (Session.Pending.Screen == ScreenId.TavernMenu)
+                {
+                    Submit(new SelectTavernMenu(2), "募水手補最低需求");
+                    ClearDialogs();
+                    for (int d = 0; d < 6 && Session.Pending.Kind == PendingKind.YesNo; d++)
+                    {
+                        bool cont = d < 4 && (d == 0 || (totalCur + Rules.Tavern.LastRecruited < totalReq + 12));
+                        Answer(cont, cont ? "續募水手" : "足夠停募");
+                        ClearDialogs();
+                        if (!cont) break;
+                    }
+                    while (Session.Pending.Kind == PendingKind.YesNo) { Answer(false, "停募水手"); ClearDialogs(); }
+                    if (Session.Pending.Screen == ScreenId.CrewAllocView)
+                    {
+                        int avail = Session.Screen.CrewAlloc!.Target;
+                        int rem = avail;
+                        for (int k = ships.Count - 1; k >= 0; k--) Submit(new AdjustCrewAlloc(k, 0), $"歸零船{k}");
+                        for (int k = 0; k < ships.Count; k++)
+                        {
+                            int req = Rules.Ships.RequiredCrew(ships[k]);
+                            int cap = Rules.Ships.MaxCrewCapacity(ships[k]);
+                            int want = k == 0 ? Math.Min(cap, Math.Max(req + 10, 40)) : Math.Min(cap, Math.Max(req, 10));
+                            int put = Math.Min(rem, want);
+                            Submit(new AdjustCrewAlloc(k, put), $"補水手船{k}={put}");
+                            rem -= put;
+                        }
+                        Submit(new ConfirmCrewAlloc(), "確認補員");
+                        ClearDialogs();
+                        while (Session.Pending.Kind == PendingKind.YesNo) { Answer(true, "解僱多餘水手"); ClearDialogs(); }
+                    }
+                    if (Session.Pending.Screen == ScreenId.TavernMenu) { Submit(new LeaveFacility(), "離酒館"); ClearDialogs(); }
+                }
+            }
+        }
         Submit(new EnterFacility(3), $"{doing}：進碼頭");
         ClearDialogs();
-        while (Session.Pending.Kind == PendingKind.YesNo && Session.Pending.MsgId is 54 or 958 or 951 or 957)
+        while (Session.Pending.Kind == PendingKind.YesNo && Session.Pending.MsgId is 54 or 958 or 951 or 957 or 961 or 962)
         {
-            Answer(true, $"{doing}：同意自動補給(q{Session.Pending.MsgId})");
+            bool ans = Session.Pending.MsgId is not (961 or 962);
+            Answer(ans, ans ? $"{doing}：同意自動補給(q{Session.Pending.MsgId})" : $"{doing}：略過(q{Session.Pending.MsgId})");
             ClearDialogs();
         }
         if (Session.Pending.Screen == ScreenId.PierMenu)
@@ -472,9 +600,9 @@ public sealed class TapeSession : IDisposable
     {
         Submit(new EnterFacility(facilityId), doing);
         ClearDialogs(onEventChoice: onEventChoice);
-        while (Session.Pending.Kind == PendingKind.YesNo && Session.Pending.MsgId is 54 or 958 or 951 or 957 or 947 or 962)
+        while (Session.Pending.Kind == PendingKind.YesNo && Session.Pending.MsgId is 54 or 958 or 951 or 957 or 947 or 961 or 962)
         {
-            bool ans = Session.Pending.MsgId != 962;
+            bool ans = Session.Pending.MsgId is not (961 or 962);
             Answer(ans, $"{doing}：設施詢問(q{Session.Pending.MsgId})");
             ClearDialogs(onEventChoice: onEventChoice);
         }

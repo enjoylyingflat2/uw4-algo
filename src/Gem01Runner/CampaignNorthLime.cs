@@ -29,7 +29,16 @@ public static class CampaignNorthLime
         using var ts = new TapeSession(data, 503003u, tapePath, $"gem01 A版 分段2A ({mode})", commit, signEveryStep: signEveryStep);
         ts.ReplayPrefix(prefixTapePath, limitOps: null, writeToOut: true, verifyEndSig: true);
         var sail = new SailingEngine(ts);
+        ExecuteSeg2A(ts, sail, mode, R2Options.Baseline);
+        var (rs, fs) = ts.Finish($"gem01 分段2A完成 卡恩內T71+萊姆#21 D{ts.Day}+{ts.RemTick}", compPath, stepsPath);
+        Console.WriteLine($"=== 分段 2A 簽章: n={ts.Ops} D{ts.Day}+{ts.RemTick} (t={ts.Tick}) rs={rs} ===");
+        ts.Dispose();
+        TapeSession.GzipFile(tapePath, tapePath + ".gz");
+        return 0;
+    }
 
+    public static void ExecuteSeg2A(TapeSession ts, SailingEngine sail, SailMode mode, R2Options opt)
+    {
         void LogM(string tag)
         {
             int ns3 = ts.World.Forces[3].SeaAreaInfluence[0];
@@ -90,18 +99,31 @@ public static class CampaignNorthLime
         var leg95 = sail.SailToSearchItem(95, mode, 25, "海搜北海大寶 #95");
         LogM($"★取得 #95！(耗{leg95.Ticks}刻)");
 
-        var legLon2 = sail.SailToPort(0, mode, 25, "#95→倫敦變現");
-        ts.SellGuildItem(95, "#95");
-        ts.DrinkInTavern("倫敦酒館認瑪麗/F4");
-        LogM($"倫敦賣 #95 完成(耗{legLon2.Ticks}刻)");
+        if (opt.Round2 && opt.SkipDuplicateLondonStop)
+        {
+            // ★R2 省 6–8 天：海搜 #95 後直奔阿姆斯特丹(T2)賣 #95＋買 #162/#128＋投 NS≥700，省掉倫敦多餘一次停靠！
+            var legAms = sail.SailToPort(2, mode, 25, "#95→直赴阿姆斯特丹變現");
+            ts.SellGuildItem(95, "#95");
+            ts.BuyGuildItem(162, "北海地圖#162");
+            ts.BuyGuildItem(128, "瑪麗禮物#128");
+            BuySharesUntilNsTarget(ts, 2, targetNs: 700, reserveGold: 120000);
+            LogM($"★R2直赴阿姆斯特丹賣#95完成 T2股={Pct(ts.World, 2, 3)}% #162={Held(ts, 162)} #128={Held(ts, 128)}(耗{legAms.Ticks}刻)");
+        }
+        else
+        {
+            var legLon2 = sail.SailToPort(0, mode, 25, "#95→倫敦變現");
+            ts.SellGuildItem(95, "#95");
+            ts.DrinkInTavern("倫敦酒館認瑪麗/F4");
+            LogM($"倫敦賣 #95 完成(耗{legLon2.Ticks}刻)");
 
-        // 4. 倫敦(T0) → 阿姆斯特丹(T2)：買 #162/#128，投資到北海勢力 ≥ 700（若 T2 空股不夠，再補布魯日 T3 / 漢堡 T5）
-        ts.DepartManual(true, "離倫敦→阿姆斯特丹");
-        var legAms = sail.SailToPort(2, mode, 15, "倫敦→阿姆斯特丹");
-        ts.BuyGuildItem(162, "北海地圖#162");
-        ts.BuyGuildItem(128, "瑪麗禮物#128");
-        BuySharesUntilNsTarget(ts, 2, targetNs: 700, reserveGold: 120000);
-        LogM($"阿姆斯特丹完成 T2股={Pct(ts.World, 2, 3)}% #162={Held(ts, 162)} #128={Held(ts, 128)}(耗{legAms.Ticks}刻)");
+            // 4. 倫敦(T0) → 阿姆斯特丹(T2)：買 #162/#128，投資到北海勢力 ≥ 700（若 T2 空股不夠，再補布魯日 T3 / 漢堡 T5）
+            ts.DepartManual(true, "離倫敦→阿姆斯特丹");
+            var legAms = sail.SailToPort(2, mode, 15, "倫敦→阿姆斯特丹");
+            ts.BuyGuildItem(162, "北海地圖#162");
+            ts.BuyGuildItem(128, "瑪麗禮物#128");
+            BuySharesUntilNsTarget(ts, 2, targetNs: 700, reserveGold: 120000);
+            LogM($"阿姆斯特丹完成 T2股={Pct(ts.World, 2, 3)}% #162={Held(ts, 162)} #128={Held(ts, 128)}(耗{legAms.Ticks}刻)");
+        }
 
         int[] fallbackNsTowns = { 3, 5, 7 }; // 布魯日、漢堡、奧斯陸
         foreach (int fb in fallbackNsTowns)
@@ -165,12 +187,6 @@ public static class CampaignNorthLime
         ts.TreatTavern("卡恩內請全場聞 #54");
         var rivals = ts.Rules.Schemes.RegionRivals(71);
         LogM($"卡恩內完成！認識勢力={string.Join(',', rivals)} #54flags={ts.World.Items[54].Flags} E51={ts.Session.EventRecordState(51).Completed}");
-
-        var (rs, fs) = ts.Finish($"gem01 分段2A完成 卡恩內T71+萊姆#21 D{ts.Day}+{ts.RemTick}", compPath, stepsPath);
-        Console.WriteLine($"=== 分段 2A 簽章: n={ts.Ops} D{ts.Day}+{ts.RemTick} (t={ts.Tick}) rs={rs} ===");
-        ts.Dispose();
-        TapeSession.GzipFile(tapePath, tapePath + ".gz");
-        return 0;
     }
 
     private static void BuySharesUntilNsTarget(TapeSession ts, int townId, int targetNs, long reserveGold)

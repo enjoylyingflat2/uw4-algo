@@ -49,6 +49,7 @@ public sealed class SailingEngine
     private const int FineScale = Uw4Constants.FINE_SCALE;
 
     private readonly TapeSession _ts;
+    public bool FightSharkOnEncounter { get; set; } = false;
     private World W => _ts.World;
     private SailingRules Sail => _ts.Rules.Sailing;
     private PassMap Map => PassMap.Shared(Sail);
@@ -434,6 +435,18 @@ public sealed class SailingEngine
 
             if (_ts.Session.Pending.Screen == ScreenId.NavalBattleView)
             {
+                if (FightSharkOnEncounter && _ts.Session.Screen.NavalBattle?.Ships.Any(x => x.FleetId == 62) == true)
+                {
+                    Console.WriteLine($"  [鯊魚 E105 海上直接觸發!!] D{_ts.Day}+{_ts.RemTick} 開打！");
+                    CampaignSeaEastEnd.FightSharkAndAdopt(_ts, this);
+                    if ((_ts.World.Items[4].Flags & DeckRules.PlayerHeldFlag) != 0)
+                    {
+                        var pfShark = _ts.Bot.PlayerFleet;
+                        return new LegStats(label, mode, startTick, (int)_ts.Tick, (int)_ts.Tick - startTick,
+                            blockedTicks, halfSailTicks, turnSailOps, deadzoneTicks, startX, startY, pfShark.PosX, pfShark.PosY);
+                    }
+                    continue;
+                }
                 RetreatFromNavalBattle(allowDeadzone);
                 retreatCount++;
                 if (maxRetreats > 0 && retreatCount >= maxRetreats && _ts.Session.Pending.Screen == ScreenId.OceanSceneView)
@@ -1070,9 +1083,44 @@ public sealed class SailingEngine
                 _ts.ClearDialogs();
                 continue;
             }
+            if (_ts.Session.Pending.Screen == ScreenId.CrewAllocView)
+            {
+                var ships = _ts.Bot.PlayerShips.ToList();
+                int avail = _ts.Session.Screen.CrewAlloc?.Target ?? ships.Sum(s => s.SailorCount);
+                // 先保每艘船至少 1 名水手（避免 PierRules 拒出港），再優先填滿最低需求與旗艦！
+                var alloc = new int[ships.Count];
+                int rem = avail;
+                for (int k = 0; k < ships.Count && rem > 0; k++) { alloc[k] = 1; rem--; }
+                for (int k = 0; k < ships.Count && rem > 0; k++)
+                {
+                    int req = _ts.Rules.Ships.RequiredCrew(ships[k]);
+                    int add = Math.Min(rem, Math.Max(0, req - alloc[k]));
+                    alloc[k] += add;
+                    rem -= add;
+                }
+                for (int k = 0; k < ships.Count && rem > 0; k++)
+                {
+                    int cap = _ts.Rules.Ships.MaxCrewCapacity(ships[k]);
+                    int add = Math.Min(rem, Math.Max(0, cap - alloc[k]));
+                    alloc[k] += add;
+                    rem -= add;
+                }
+                for (int k = ships.Count - 1; k >= 0; k--)
+                    _ts.Submit(new AdjustCrewAlloc(k, 0), $"戰後歸零船{k}", sea: true);
+                for (int k = 0; k < ships.Count; k++)
+                    _ts.Submit(new AdjustCrewAlloc(k, alloc[k]), $"戰後配員船{k}={alloc[k]}", sea: true);
+                _ts.Submit(new ConfirmCrewAlloc(), "海戰後確認水手配置", sea: true);
+                _ts.ClearDialogs();
+                while (_ts.Session.Pending.Kind == PendingKind.YesNo)
+                {
+                    _ts.Answer(true, "海戰後確認對話");
+                    _ts.ClearDialogs();
+                }
+                continue;
+            }
             if (_ts.Session.Pending.Screen != ScreenId.NavalBattleView)
             {
-                Console.WriteLine($"    [海戰撤退完成] D{_ts.Day}+{_ts.RemTick} 耗 {step} 步，回到 {_ts.Session.Pending.Screen}");
+                Console.WriteLine($"    [海戰撤退完成] D{_ts.Day}+{_ts.RemTick} 耗 {step} 步，回到 {_ts.Session.Pending.Screen} (艦數={_ts.Bot.PlayerShips.Count()}, 鷲={_ts.Bot.PlayerShips.Any(s => s.SpecialFlags == 0)})");
                 return;
             }
             var pf = _ts.Bot.PlayerFleet;
@@ -1085,22 +1133,39 @@ public sealed class SailingEngine
                 lastCheckX = fx; lastCheckY = fy;
             }
 
-            // 從可見參戰槽找 Side == 2 敵方旗艦座標，朝遠離它的開闊海面全速脫離（拉開單軸 ≥192px 即脫離戰線）
-            int baseAwayH = flag.Heading;
-            for (int p = 0; p < W.BattleParticipantSlots.Length; p++)
+            // 優先讀取 NavalBattle 即時快照（避免 MobileShips 座標落後或找錯敵船），並計算各方向實際可逃出距離（最遠探測 224px 避開死胡同港灣！）
+            var nb = _ts.Session.Screen.NavalBattle;
+            var nbLead = nb?.Ships.FirstOrDefault(s => s.Side == 0 && s.Durability > 0);
+            var nbEnemy = nb?.Ships.FirstOrDefault(s => s.Side == 2 && s.Durability > 0);
+            if (nbLead != null) { fx = (int)Math.Round(nbLead.FineX); fy = (int)Math.Round(nbLead.FineY); }
+
+            int baseAwayH = nbLead?.Heading ?? flag.Heading;
+            int enemyDx = 0, enemyDy = 0;
+            if (nbEnemy != null)
             {
-                var slot = W.BattleParticipantSlots[p];
-                if (slot.Side == 2 && p * 5 < W.MobileShips.Length)
+                enemyDx = PassMap.WrapDx(fx - (int)Math.Round(nbEnemy.FineX));
+                enemyDy = fy - (int)Math.Round(nbEnemy.FineY);
+                if (enemyDx != 0 || enemyDy != 0) baseAwayH = Sail.Atan256(enemyDx, enemyDy);
+                if (step > 0 && step % 30 == 0)
+                    Console.WriteLine($"      [撤退#{step}] my=({fx},{fy}) hp={nbLead?.Durability} en=({(int)nbEnemy.FineX},{(int)nbEnemy.FineY}) d=({enemyDx},{enemyDy}) h={nbLead?.Heading}");
+            }
+            else
+            {
+                for (int p = 0; p < W.BattleParticipantSlots.Length; p++)
                 {
-                    var ef = W.MobileShips[p * 5];
-                    int dx = PassMap.WrapDx(fx - ef.FinePosX / FineScale);
-                    int dy = fy - ef.FinePosY / FineScale;
-                    if (dx != 0 || dy != 0) baseAwayH = Sail.Atan256(dx, dy);
-                    break;
+                    var slot = W.BattleParticipantSlots[p];
+                    if (slot.Side == 2 && p * 5 < W.MobileShips.Length)
+                    {
+                        var ef = W.MobileShips[p * 5];
+                        enemyDx = PassMap.WrapDx(fx - ef.FinePosX / FineScale);
+                        enemyDy = fy - ef.FinePosY / FineScale;
+                        if (enemyDx != 0 || enemyDy != 0) baseAwayH = Sail.Atan256(enemyDx, enemyDy);
+                        break;
+                    }
                 }
             }
 
-            // 挑最遠離敵艦且前方 128px 開闊不撞岸的航向
+            // 挑「前方開闊距離夠長(優先 ≥192px 能直接拉出戰線!) ＋ 遠離敵艦 ＋ 船速快」的脫離航向
             var ship = W.Ships[pf.ShipInstanceIds[0]];
             var power = _ts.Rules.Ships.SailPower(ship);
             var sea = Sail.ConditionsAt(fx, fy);
@@ -1110,34 +1175,23 @@ public sealed class SailingEngine
             int awayH = (baseAwayH + stuckRotate) & 255;
             int cmdH = awayH;
             double bestRetreatScore = double.NegativeInfinity;
-            for (int off = -128; off < 128; off += 16)
+            for (int off = -128; off < 128; off += 8)
             {
                 int c = (awayH + off) & 255;
-                bool clear = true;
-                foreach (int probe in new[] { 24, 48, 80, 112 })
+                int openDist = 0;
+                foreach (int probe in new[] { 4, 8, 12, 16, 24, 36, 52, 72, 96, 128, 160, 192, 224 })
                 {
                     int tx = fx + Sail.Dir(c) * probe / 256;
                     int ty = fy - Sail.Dir((c + 64) & 255) * probe / 256;
-                    if (Sail.IsBlocked(tx * FineScale, ty * FineScale)) { clear = false; break; }
+                    if (Sail.IsBlocked(tx * FineScale, ty * FineScale)) break;
+                    openDist = probe;
                 }
-                if (!clear) continue;
+                if (openDist < 12) continue;
                 var (_, spd) = FindBestSailAngle(ship, power, c, sea, pf.Fatigue, hasEagle, hasDevil, allowDeadzone, W.PlayerFleetSailAngle & 3);
-                double score = spd * (1.2 + Math.Cos(off * Math.PI / 128.0));
+                double awayFactor = 0.8 + 0.6 * Math.Cos(off * Math.PI / 128.0);
+                double openBonus = openDist >= 192 ? 3.0 : (openDist >= 96 ? 1.5 : (openDist / 128.0));
+                double score = spd * awayFactor * openBonus;
                 if (score > bestRetreatScore) { bestRetreatScore = score; cmdH = c; }
-            }
-            if (double.IsNegativeInfinity(bestRetreatScore))
-            {
-                // 若 112px 內全有岸，退而求其次找 32px 不撞岸且最快方向
-                for (int off = -128; off < 128; off += 16)
-                {
-                    int c = (awayH + off) & 255;
-                    int tx = fx + Sail.Dir(c) * 32 / 256;
-                    int ty = fy - Sail.Dir((c + 64) & 255) * 32 / 256;
-                    if (Sail.IsBlocked(tx * FineScale, ty * FineScale)) continue;
-                    var (_, spd) = FindBestSailAngle(ship, power, c, sea, pf.Fatigue, hasEagle, hasDevil, allowDeadzone, W.PlayerFleetSailAngle & 3);
-                    double score = spd * (1.2 + Math.Cos(off * Math.PI / 128.0));
-                    if (score > bestRetreatScore) { bestRetreatScore = score; cmdH = c; }
-                }
             }
 
             if (Sail.IsHalfSail) _ts.Submit(new ToggleHalfSail(false), "海戰撤退全開帆", sea: true);

@@ -22,13 +22,22 @@ public static class MainCampaign
 
         using var ts = new TapeSession(data, 503003u, tapePath, $"gem01 A版 分段1A ({mode})", commit, signEveryStep: signEveryStep);
         var sail = new SailingEngine(ts);
+        ExecuteSeg1A(ts, sail, mode, R2Options.Baseline);
+        var (rs, fs) = ts.Finish($"gem01 分段1A完成 D{ts.Day}+{ts.RemTick}", compPath, stepsPath);
+        Console.WriteLine($"=== 分段 1A 簽章: n={ts.Ops} D{ts.Day}+{ts.RemTick} (t={ts.Tick}) rs={rs} ===");
+        ts.Dispose();
+        TapeSession.GzipFile(tapePath, tapePath + ".gz");
+        return 0;
+    }
 
+    public static void ExecuteSeg1A(TapeSession ts, SailingEngine sail, SailMode mode, R2Options opt)
+    {
         void LogM(string tag)
         {
             Console.WriteLine($"[1A] D{ts.Day}+{ts.RemTick} (t={ts.Tick} n={ts.Ops}) {tag} | T{ts.CurrentTown} 金={ts.Gold:N0} 關係17={SchemeRules.State(ts.World, 3, 17)} 續航={ts.Rules.Pier.SailableDays()}日");
         }
 
-        // 1. 標題開局 → 杭州發 4 封停戰信給來島(F17) → 京城買 #142 青瓷碗
+        // 1. 標題開局 → 杭州發 4 封停戰信給來島(F17) → (R2 V4: 賣2船+旗艦28型改帆[13,13,0]+D0排艙!) → 京城買 #142 (+0天收乙鳳)
         ts.StartHuameiFromTitle();
         ts.Phase = "東亞開局";
         ts.Goal = "目標：杭州發來島停戰信，赴京城買 #142 並南下麻六甲換裝 7 型旗艦";
@@ -36,18 +45,87 @@ public static class MainCampaign
         ts.SendDiplomacyLetter(3, 17, 4, "對來島停戰");
         ts.SwapCabinSlots(15, 14, "發信後還原副官");
 
+        if (opt.Round2 && opt.UseV4Opening)
+        {
+            // ★V4 開局大突破（實測省 15.23 天、現金反多 +1,950 金！）：
+            // D0 賣第 2 艘 28 型 (+7,500g, 0天) + 旗艦 28 型改兩桅三角帆 [13,13,0] (2天, ~5,500g, 三角帆 0→68!) + D0 排艙(P15舵手/P13瞭望/P24副官/P14木工，主帆留空！)
+            ts.Submit(new EnterFacility(3), "D0賣2船前調水手：進碼頭");
+            ts.ClearDialogs();
+            while (ts.Session.Pending.Kind == PendingKind.YesNo) { ts.Answer(true, "補"); ts.ClearDialogs(); }
+            ts.Submit(new SelectPierMenu(1), "進船塢");
+            ts.ClearDialogs();
+            ts.Submit(new SelectDockMenu(0), "船隻交換／水手分配");
+            ts.ClearDialogs();
+            ts.Submit(new OpenDockCrewAlloc(), "開調員");
+            ts.ClearDialogs();
+            ts.Submit(new AdjustCrewAlloc(1, 0), "2號28型水手歸0");
+            ts.Submit(new AdjustCrewAlloc(0, 50), "旗艦28型設50人(麻六甲免募水手即40+10)");
+            ts.Submit(new ConfirmCrewAlloc(), "確認配員");
+            ts.ClearDialogs();
+            if (ts.Session.Pending.Kind == PendingKind.YesNo) { ts.Answer(true, "解僱餘員"); ts.ClearDialogs(); }
+            ts.Submit(new ConfirmDockShipSwap(), "確認");
+            ts.ClearDialogs();
+            ts.Submit(new SelectDockMenu(6), "退船塢");
+            ts.ClearDialogs();
+            ts.Submit(new SelectPierMenu(3), "離碼頭");
+            ts.ClearDialogs();
+
+            ts.Submit(new EnterFacility(2), "D0賣2船兼旗艦改帆[13,13,0]：進造船廠");
+            ts.ClearDialogs();
+            if (ts.Session.Pending.Kind == PendingKind.YesNo) { ts.Answer(false, "不修2號船"); ts.ClearDialogs(); }
+            ts.Submit(new SelectShipyardMenu(1), "選賣船");
+            ts.ClearDialogs();
+            ts.Submit(new SelectShipSlot(0), "賣第2艘28型(+7,500金)");
+            ts.ClearDialogs();
+            if (ts.Session.Pending.Kind == PendingKind.YesNo) { ts.Answer(true, "確認賣出"); ts.ClearDialogs(); }
+            if (ts.Session.Pending.Screen == ScreenId.ShipSelectView) { ts.Submit(new SelectShipSlot(-1), "退賣船"); ts.ClearDialogs(); }
+
+            ts.Submit(new SelectShipyardMenu(3), "選改造");
+            ts.ClearDialogs();
+            ts.Submit(new SelectShipSlot(0), "選旗艦28型");
+            ts.ClearDialogs();
+            for (int mast = 0; mast < 2; mast++)
+            {
+                var rv = ts.Session.Screen.Remodel!;
+                int cur = rv.Sail[mast];
+                if ((cur & 2) != 0) ts.Submit(new RemodelAction(60 + mast), $"桅{mast}改三角帆");
+                if ((cur & 4) == 0) ts.Submit(new RemodelAction(63 + mast), $"桅{mast}裝頂帆");
+                if ((cur & 8) == 0) ts.Submit(new RemodelAction(66 + mast), $"桅{mast}裝大三角帆");
+            }
+            ts.Submit(new ConfirmRemodel(), "確認旗艦改帆[13,13,0]");
+            ts.ClearDialogs();
+            if (ts.Session.Pending.Kind == PendingKind.YesNo) { ts.Answer(true, "付款改帆(2天)"); ts.ClearDialogs(); }
+            ts.Submit(new SelectShipSlot(-1), "退改造");
+            ts.ClearDialogs();
+            ts.Submit(new SelectShipyardMenu(5), "離造船廠");
+            ts.ClearDialogs();
+
+            // D0 排艙（0 天！保留主帆槽 0,1 空置保死區）
+            SeatOfficer(ts, 15, 8, "D0派行久任舵手");
+            SeatOfficer(ts, 13, 3, "D0派希恩任瞭望");
+            SeatOfficer(ts, 24, 15, "D0派易安任副官");
+            if (ts.Rules.Deck.RoomTypeOf(13) < 21 && ts.Rules.Deck.CheckPlace(14, ts.Rules.Deck.RoomTypeOf(13)).Ok)
+                SeatOfficer(ts, 14, 13, "D0派詹姆任測量/木工");
+            LogM("★V4開局整備完（賣2船+改[13,13,0]+D0排艙）");
+        }
+
         ts.DepartManual(true, "離杭州→京城");
         var legSeoul = sail.SailToPort(57, mode, 30, "杭州→京城");
         ts.BuyGuildItem(142, "青瓷碗");
-        LogM($"京城買 #142 完成(耗{legSeoul.Ticks}刻)");
+        if (opt.Round2 && opt.UseV4Opening)
+            ts.VisitFacilityForEvent(0, "京城廣場 0 天收 #28 乙鳳 (E142)");
+        LogM($"京城買 #142 完成(耗{legSeoul.Ticks}刻，乙鳳={ts.Rules.Deck.CompanionPool().Contains(28)})");
 
-        // 2. 京城 → 泉州 → 吉阿丁 → 麻六甲（同實驗 4 最快路線）
-        ts.DepartManual(true, "離京城→泉州");
-        var legQz = sail.SailToPort(55, mode, 30, "京城→泉州");
-        LogM($"抵泉州補給(耗{legQz.Ticks}刻)");
+        // 2. 京城 → (V4 跳泉州直下吉阿丁!) → 麻六甲
+        if (!(opt.Round2 && opt.UseV4Opening))
+        {
+            ts.DepartManual(true, "離京城→泉州");
+            var legQz = sail.SailToPort(55, mode, 30, "京城→泉州");
+            LogM($"抵泉州補給(耗{legQz.Ticks}刻)");
+        }
 
-        ts.DepartManual(true, "離泉州→吉阿丁");
-        var legGd = sail.SailToPort(81, mode, 45, "泉州→吉阿丁");
+        ts.DepartManual(true, "離東亞→吉阿丁");
+        var legGd = sail.SailToPort(81, mode, 45, "→吉阿丁");
         LogM($"抵吉阿丁補給(耗{legGd.Ticks}刻)");
 
         ts.DepartManual(true, "離吉阿丁→麻六甲");
@@ -123,11 +201,6 @@ public static class MainCampaign
         }
 
         LogM($"★分段 1A 完成！(舊線 D98+17 金 92,873)");
-        var (rs, fs) = ts.Finish($"gem01 分段1A完成 D{ts.Day}+{ts.RemTick}", compPath, stepsPath);
-        Console.WriteLine($"=== 分段 1A 簽章: n={ts.Ops} D{ts.Day}+{ts.RemTick} (t={ts.Tick}) rs={rs} ===");
-        ts.Dispose();
-        TapeSession.GzipFile(tapePath, tapePath + ".gz");
-        return 0;
     }
 
     public static void SellAllCargo(TapeSession ts, string doing)
@@ -186,38 +259,41 @@ public static class MainCampaign
         ts.Answer(true, "確認預設船名");
         ts.Submit(new SelectShipyardBuyMenu(2), "退出買船選單");
 
-        // 2. 改造 7 型（槽位 2）：[13,13,13] + 船首帆 + 4 物資艙（7,000 金 / 4 天）
+        // 2. 改造新買的 7 型（槽位為目前最後一艘，V4 單船開局為槽 1、原雙船為槽 2！）：[13,13,13] + 船首帆 + 4 物資艙
+        int new7Slot = ts.Bot.PlayerShips.Count() - 1;
         ts.Submit(new SelectShipyardMenu(3), "改造");
         ts.ClearDialogs();
-        ts.Submit(new SelectShipSlot(2), "選擇新 7 型改造");
-        foreach (int cid in new[] { 60, 61, 66, 67, 68, 9, 9, 9 })
+        ts.Submit(new SelectShipSlot(new7Slot), $"選擇新 7 型改造(槽{new7Slot})");
+        foreach (int cid in new[] { 60, 61, 66, 67, 68, 9, 9, 9, 98 })
             ts.Submit(new RemodelAction(cid), $"7型改造 ctrl={cid}");
         ts.Submit(new ConfirmRemodel(), "確認 7 型改造");
-        ts.Answer(true, "付款 7,000 / 4 天開始改造");
+        ts.Answer(true, "付款改造開始");
         ts.ClearDialogs();
         ts.Submit(new SelectShipSlot(-1), "退出改造選單");
 
-        // 3. 船塢調整編組：把新 7 型設為旗艦（槽 0）
+        // 3. 船塢調整編組：把新 7 型設為旗艦（槽 0），其餘舊 28 型退後待售
         ts.Submit(new SelectShipyardMenu(4), "船塢");
         ts.Submit(new SelectDockMenu(2), "調整編組順序");
         ts.Submit(new DockReorderOp("fleet_to_reserve", 0), "舊旗艦移預備");
-        ts.Submit(new DockReorderOp("reserve_to_fleet", 2), "新 7 型設為旗艦");
+        ts.Submit(new DockReorderOp("reserve_to_fleet", new7Slot), "新 7 型設為旗艦");
         ts.Submit(new DockReorderOp("reserve_to_fleet", 0), "移回舊船待售");
-        ts.Submit(new DockReorderOp("reserve_to_fleet", 1), "移回舊船待售");
+        if (new7Slot == 2)
+            ts.Submit(new DockReorderOp("reserve_to_fleet", 1), "移回舊船待售");
         ts.Submit(new ConfirmDockReorder(), "確認編組");
         ts.ClearDialogs();
         ts.Answer(true, "確認新旗艦");
         ts.Submit(new SelectDockMenu(6), "退出船塢");
 
-        // 4. 賣掉兩艘舊 28 型船（各得 7,500）
+        // 4. 賣掉所有舊 28 型船（V4 僅剩 1 艘、原線 2 艘）
         ts.Submit(new SelectShipyardMenu(1), "賣船");
         ts.ClearDialogs();
-        ts.Submit(new SelectShipSlot(0), "賣舊船 1");
-        ts.Answer(true, "確認賣出舊船 1");
-        ts.ClearDialogs();
-        ts.Submit(new SelectShipSlot(0), "賣舊船 2");
-        ts.Answer(true, "確認賣出舊船 2");
-        ts.ClearDialogs();
+        while (ts.Bot.PlayerShips.Count() > 1)
+        {
+            ts.Submit(new SelectShipSlot(0), "賣舊 28 型船");
+            ts.Answer(true, "確認賣出舊船");
+            ts.ClearDialogs();
+        }
+        if (ts.Session.Pending.Screen == ScreenId.ShipSelectView) { ts.Submit(new SelectShipSlot(-1), "退賣船"); ts.ClearDialogs(); }
 
         // 5. 買 1 艘 27 型小中國帆船當僚艦（掛大鷲像用，Index 3，1,700 金）
         ts.Submit(new SelectShipyardMenu(0), "買船");
@@ -232,8 +308,11 @@ public static class MainCampaign
         ts.Submit(new SelectShipyardMenu(4), "船塢調水手");
         ts.Submit(new SelectDockMenu(0), "船隻交換／水手分配");
         ts.Submit(new OpenDockCrewAlloc(), "開啟水手分配");
-        ts.Submit(new AdjustCrewAlloc(0, crewFlag), $"旗艦設 {crewFlag} 水手");
-        ts.Submit(new AdjustCrewAlloc(1, crewEscort), $"僚艦設 {crewEscort} 水手");
+        int availCrew = ts.Session.Screen.CrewAlloc!.Target;
+        int putEscort = Math.Min(crewEscort, Math.Max(0, availCrew - 14));
+        int putFlag = Math.Min(crewFlag, Math.Max(0, availCrew - putEscort));
+        ts.Submit(new AdjustCrewAlloc(0, putFlag), $"旗艦設 {putFlag} 水手");
+        ts.Submit(new AdjustCrewAlloc(1, putEscort), $"僚艦設 {putEscort} 水手");
         ts.Submit(new ConfirmCrewAlloc(), "確認水手分配");
         ts.ClearDialogs();
         if (ts.Session.Pending.Kind == PendingKind.YesNo)

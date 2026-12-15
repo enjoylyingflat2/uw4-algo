@@ -25,7 +25,16 @@ public static class CampaignMed
         using var ts = new TapeSession(data, 503003u, tapePath, $"gem01 A版 分段1B ({mode})", commit, signEveryStep: signEveryStep);
         ts.ReplayPrefix(prefixTapePath, limitOps: null, writeToOut: true, verifyEndSig: true);
         var sail = new SailingEngine(ts);
+        ExecuteSeg1B(ts, sail, mode, R2Options.Baseline);
+        var (rs, fs) = ts.Finish($"gem01 分段1B完成 #149 D{ts.Day}+{ts.RemTick}", compPath, stepsPath);
+        Console.WriteLine($"=== 分段 1B 簽章: n={ts.Ops} D{ts.Day}+{ts.RemTick} (t={ts.Tick}) rs={rs} ===");
+        ts.Dispose();
+        TapeSession.GzipFile(tapePath, tapePath + ".gz");
+        return 0;
+    }
 
+    public static void ExecuteSeg1B(TapeSession ts, SailingEngine sail, SailMode mode, R2Options opt)
+    {
         void LogM(string tag)
         {
             int med3 = ts.World.Forces[3].SeaAreaInfluence[1];
@@ -104,6 +113,10 @@ public static class CampaignMed
         LogM($"抵熱那亞(耗{legGen.Ticks}刻)");
         ts.BuyGuildItem(136, "天鵝絨披肩#136");
         LogM($"熱那亞買 #136={Held(ts, 136)}");
+        // 若 #136 在此種子被運送委託佔用（沒有扣錢）無法贈送給內莉，順手買任何架上禮物備用！
+        int backupMedGift = -1;
+        if ((ts.World.Items[136].Flags & 0x20) != 0 || !Held(ts, 136))
+            backupMedGift = TryBuyAnyCounterGift(ts, "熱那亞備買架上禮物");
 
         // 4. 熱那亞(T15) → 威尼斯(T18 交易所 E210 開 #106) → 拉古札(T23 進港 E80 開 #102) → 海搜 #106 & #102 → 亞力山卓(T25)
         ts.DepartManual(true, "離熱那亞→威尼斯");
@@ -158,6 +171,21 @@ public static class CampaignMed
         ts.DrinkInTavern("亞力山卓認識內莉");
         MainCampaign.GiftItemInTavern(ts, 136, "天鵝絨披肩#136");
         ts.VisitFacilityForEvent(4, "亞力山卓酒館 E221 開金字塔");
+        if (!ts.Rules.Town.IsFacilityOpen(25, 9))
+        {
+            // 若 #136 被運送委託佔用而無法贈送，用熱那亞備買或亞力山卓公會架上禮物（127..147）補送給內莉開 E221！
+            int boughtGift = (backupMedGift > 0 && Held(ts, backupMedGift)) ? backupMedGift : TryBuyAnyCounterGift(ts, "亞力山卓補買禮物開E221");
+            if (boughtGift > 0)
+            {
+                MainCampaign.GiftItemInTavern(ts, boughtGift, $"補買禮物#{boughtGift}");
+                ts.VisitFacilityForEvent(4, "亞力山卓酒館補觸發 E221");
+            }
+            if (!ts.Rules.Town.IsFacilityOpen(25, 9))
+            {
+                ts.TreatTavern("亞力山卓請全場補好感");
+                ts.VisitFacilityForEvent(4, "亞力山卓酒館再試 E221");
+            }
+        }
         if (ts.Rules.Town.IsFacilityOpen(25, 9))
             ts.VisitFacilityForEvent(9, "探索金字塔遺跡");
         // 街上 E89 取 #27 轉賣
@@ -185,7 +213,41 @@ public static class CampaignMed
                 ts.BuyGuildItem(164, "神殿地圖#164");
             }
 
-            BuyAllEmptySharesCheapest(ts, tId, reserveGold: 80000);
+            if (opt.Round2 && tId == 18 && !IsMedFirst(ts.World))
+            {
+                // ★R2 威尼斯精準買股：只買剛好超過第一名 +20 勢力的份額，避免多買貴股浪費 2.5～3.5 萬現金（留給 D743 同步 3+3 雙艦隊！）
+                int med3 = ts.World.Forces[3].SeaAreaInfluence[1];
+                int medTop = Enumerable.Range(0, 24).Where(f => f != 3 && ts.World.Forces[f].CapitalTownId != 98).Max(f => (int)ts.World.Forces[f].SeaAreaInfluence[1]);
+                int needPts = Math.Max(15, medTop - med3 + 22);
+                var t18 = ts.World.Towns[18];
+                double inflPerPct = (t18.EconomyDev + t18.MilitaryDev + 1000) / 2000.0;
+                int needPct = Math.Min(EmptyPct(ts.World, 18), Math.Max(5, (int)Math.Ceiling(needPts / Math.Max(1.0, inflPerPct))));
+                if (Pct(ts.World, 18, 3) == 0 && needPct > 0)
+                {
+                    int cPrice = (t18.EconomyDev + t18.MilitaryDev) / 4;
+                    int q = Math.Min(20, Math.Min(needPct, (int)Math.Max(0, (ts.Gold - 80000) / Math.Max(1, cPrice))));
+                    if (q > 0) ts.SignContract(q, "威尼斯精準簽約");
+                }
+                int remNeed = Math.Max(0, needPct - Pct(ts.World, 18, 3));
+                int emp18 = EmptyPct(ts.World, 18);
+                if (remNeed > 0 && emp18 > 0 && Pct(ts.World, 18, 3) > 0)
+                {
+                    int cStep = (int)ts.Rules.Investment.CalcInvestRange(18, 0);
+                    int mStep = ts.Rules.Palace.MilitaryStep(18);
+                    bool useMil = mStep > 0 && (cStep <= 0 || mStep <= cStep) && (ts.Rules.Town.IsFacilityOpen(18, 6) || ts.Rules.Town.IsFacilityOpen(18, 7));
+                    int step = useMil ? mStep : cStep;
+                    int bags = Math.Min(Math.Min(remNeed, emp18), (int)Math.Max(0, (ts.Gold - 80000) / Math.Max(1, step)));
+                    if (bags > 0)
+                    {
+                        if (useMil) ts.InvestMilitary(bags, "威尼斯精準軍投登第一");
+                        else ts.InvestCommercial(bags, "威尼斯精準商投登第一");
+                    }
+                }
+            }
+            else
+            {
+                BuyAllEmptySharesCheapest(ts, tId, reserveGold: 80000);
+            }
             if (tId == 20 && ts.World.Forces[3].SeaAreaInfluence[1] >= 1000 && !ts.Session.EventRecordState(268).Completed)
             {
                 ts.VisitFacilityForEvent(4, "克里特酒館 E183/E268");
@@ -270,12 +332,6 @@ public static class CampaignMed
         ts.DepartManual(true, "離伊斯坦堡海搜 #149");
         var leg149 = sail.SailToSearchItem(149, mode, 25, "海搜第一證 #149");
         LogM($"★★★第一證 #149 入手！(舊線 D321+28 金 185,843，耗{leg149.Ticks}刻)★★★");
-
-        var (rs, fs) = ts.Finish($"gem01 分段1B完成 #149 D{ts.Day}+{ts.RemTick}", compPath, stepsPath);
-        Console.WriteLine($"=== 分段 1B 簽章: n={ts.Ops} D{ts.Day}+{ts.RemTick} (t={ts.Tick}) rs={rs} ===");
-        ts.Dispose();
-        TapeSession.GzipFile(tapePath, tapePath + ".gz");
-        return 0;
     }
 
     public static void BuyAllEmptySharesCheapest(TapeSession ts, int townId, long reserveGold)
@@ -312,6 +368,44 @@ public static class CampaignMed
             if (f < 3 ? my <= oth : my < oth) return false;
         }
         return my > 0;
+    }
+
+    public static int TryBuyAnyCounterGift(TapeSession ts, string doing)
+    {
+        if (!ts.Rules.Town.IsFacilityOpen(ts.CurrentTown, 5)) return -1;
+        ts.Submit(new EnterFacility(5), $"{doing}：進公會");
+        ts.ClearDialogs();
+        ts.Submit(new SelectGuildMenu(0), $"{doing}：查買寶物清單");
+        ts.ClearDialogs();
+        int pick = -1;
+        var items = ts.Session.Screen.ItemSelect?.Items;
+        if (items != null)
+        {
+            // 酒館可贈送禮物編號位於 127..147（避開任務品 142 碗）
+            var cand = items.FirstOrDefault(i => i.ItemId >= 127 && i.ItemId <= 147 && i.ItemId != 142);
+            if (cand != null)
+            {
+                pick = cand.ItemId;
+                ts.Submit(new SelectItemSlot(pick), $"選取禮物 #{pick}");
+                ts.ClearDialogs();
+                ts.Submit(new ConfirmItemInfo(), $"確認購買禮物 #{pick}");
+                ts.ClearDialogs();
+                if (ts.Session.Pending.Kind == PendingKind.YesNo)
+                    ts.Answer(true, $"付款買禮物 #{pick}");
+                ts.ClearDialogs();
+            }
+        }
+        if (ts.Session.Pending.Screen == ScreenId.ItemSelectView)
+        {
+            ts.Submit(new CancelItemSelect(), "離開寶物清單");
+            ts.ClearDialogs();
+        }
+        if (ts.Session.Pending.Screen == ScreenId.GuildMenu)
+        {
+            ts.Submit(new LeaveFacility(), "離開公會");
+            ts.ClearDialogs();
+        }
+        return pick;
     }
 
     private static int Pct(World w, int town, int f) => w.Towns[town].ForceShares.Where(z => z.ForceId == f).Sum(z => (int)z.SharePercent);
