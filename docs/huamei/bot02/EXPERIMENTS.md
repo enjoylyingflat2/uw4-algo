@@ -22,6 +22,9 @@
 | 12/15 | 第953～1072天 | 去程先開布利斯特，提早還萊姆、照原停戰後清尾 | 還款和雙售早18天14刻、多96,605；第1000天現金530,224；第1072天官驗3/7，晚21刻但多103,628 | 續；資金門已過，時間要從非洲追回 | [雙隊北海](https://github.com/enjoylyingflat2/uw4-algo/tree/b21dda6420d3a140ab071b752efe58aaada66c87/worklog/bot02/503003-dual-london) |
 | 12/15 | 第1099～1187天 | 裝齊12箱，提早到綠角，只在聖喬治與聖多美集中投資 | 第1185天1,012；第1187天交貨及上半石板，比舊早59天12刻、多217,530 | 採用；不用繞盧安達等兩次月結 | [雙隊交貨](https://github.com/enjoylyingflat2/uw4-algo/tree/e8bdd7f2a7768606e48b76dd8361fa1ea1d4c373/worklog/bot02/503003-dual-cargo) |
 | 12/15 | 第1220～1385天 | 正常開港；索法拉尾港只用信清，不花125,112買空股 | 第1372天未散；第1379天真解散，第1385天官驗4/7，較單隊早93天40刻、多65,450；現金292,459，#71未取 | 繼續，不為軟門盲花現金。另驗第1400天是否達400k | [兩港中段](https://github.com/enjoylyingflat2/uw4-algo/tree/2d865b42a0f365ef1867238290a346ac43cb3d09/worklog/bot02/503003-dual-mozambique)、[雙隊非洲第四證](https://github.com/enjoylyingflat2/uw4-algo/tree/fac94718dbbae6cbea93eb6b4b94191c70572dc9/worklog/bot02/503003-dual-sofala) |
+| 12/15 | 第1400～1424天 | 用真現金檢查非洲出場，再取紅海寶物 | 第1400天409,478，未計#71，通過400k門；第1424天到卡利亥特實賣180,400，補給後620,244 | 續。未入帳的寶物沒有拿來墊第1400天門檻 | [後續錄帶](https://github.com/enjoylyingflat2/uw4-algo/tree/97c903d3cca84b38ae4f881e0973001aa46a9cda/worklog/bot02/503003-dual-india) |
+| 12/15 | 第1461～1507天 | 跳過敵艦追來的 T76，先壓卡利亥特與 T40／41，再到 T38 | 第1483天達千，第1501天首次第一；第1507天拿#184、現金389,333，65,679筆官驗一致。比單隊同道具早85天6刻 | 採續走 T42 合圖，不將#184算成證 | [雙隊印度前置](https://github.com/enjoylyingflat2/uw4-algo/tree/97c903d3cca84b38ae4f881e0973001aa46a9cda/worklog/bot02/503003-dual-india) |
+| 12/15 | 第1517～1530天 | 停戰返卡利亥特，保第一名合圖並海搜 | 第1530天16刻同局5/7，現金460,190，66,871筆官驗一致。較單隊早99天45刻、多412,139 | 續。東南亞有錢先投西側兩港，不照舊線只寄信；仍未過F16與鯊魚 | [雙隊第五證](https://github.com/enjoylyingflat2/uw4-algo/tree/8fb6d8403710fe5ea1eb64ad770ba1b204cc692e/worklog/bot02/503003-dual-veda) |
 
 ## 為什麼換
 
