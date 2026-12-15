@@ -1,0 +1,8 @@
+tape=run.tape.jsonl
+total=85571
+matched=85571
+end_ok=True
+end_rule=fe6a55452ffa1ffe
+end_flow=e1|pMenu/TitleView|m9:0,1,2,3,4,5,6,7,8|tTitleView/TitleView|dq0|aw0|ev186|bp1
+first_diff=none
+seconds=665.9
