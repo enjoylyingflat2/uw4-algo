@@ -1,0 +1,60 @@
+{
+  "hero": 3,
+  "version": "A",
+  "days": 1960,
+  "tick": 94082,
+  "seed": 503003,
+  "game_repo_commit": "e63c7e7437531c3182a439eb2e4a905b3454ca9c",
+  "rules_commit": "20e6694debadd3404d6cff7c8889d62b432ae3ad",
+  "rules_commit_evidence": "BOT01 continuation kickoff main; offline starter checkout was f080656552071dbd78c560bff6421528de5dc1d3",
+  "data_fingerprint": "8f495a4803c97ec0fa1136b9",
+  "tape": "run.tape.jsonl.gz",
+  "ops": 85571,
+  "dice_ops": 0,
+  "proofs": {
+    "149": {
+      "op": 17227,
+      "day": 321,
+      "tick": 15436
+    },
+    "154": {
+      "op": 44039,
+      "day": 886,
+      "tick": 42570
+    },
+    "148": {
+      "op": 51614,
+      "day": 1072,
+      "tick": 51460
+    },
+    "150": {
+      "op": 61640,
+      "day": 1385,
+      "tick": 66521
+    },
+    "151": {
+      "op": 66870,
+      "day": 1530,
+      "tick": 73456
+    },
+    "152": {
+      "op": 78943,
+      "day": 1838,
+      "tick": 88224
+    },
+    "153": {
+      "op": 85017,
+      "day": 1951,
+      "tick": 93681
+    }
+  },
+  "compute": "Dot Linux cloud, .NET 10.0.404; .NET runtime per leg recorded, aggregate CPU-hours not measured, excludes BOT02 inherited computation",
+  "author": "bot01/huamei-a (derivative of BOT02 Title503003 prefix, not an independent BOT01 opening)",
+  "reference_prefix": {
+    "commit": "f17a7b636f2f57894aed8d93ed6281abfe75a626",
+    "ops": 76459,
+    "rule_sig": "10d89d00fe4c6c79"
+  },
+  "tape_sha256": "063afa0100ed54acf39bf69f43cb78d33fc12796717198e959f67be0d59a94c1",
+  "end_rule": "fe6a55452ffa1ffe"
+}
