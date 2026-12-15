@@ -453,15 +453,15 @@ public static class CampaignAfricaIndia
             if (leg.AbortedByBlockade) return false;
             if (ts.World.Forces[12].CapitalTownId != 98 && (Pct(ts.World, pId, 12) > 0 || EmptyPct(ts.World, pId) > 0))
             {
-                // 優先立刻把本港壓到底（保留 45k 給雙地方艦隊買貨週轉，絕不餓死 #63/#64！）
-                CampaignCaribbean.EnsureEmptyAndBuyOut(ts, pId, 12, reserveGold: 45000);
+                // 優先立刻把本港壓到底（保留 32k 給雙地方艦隊買貨週轉，確保 T36 等東非港一次清光不留 33% 尾巴！）
+                CampaignCaribbean.EnsureEmptyAndBuyOut(ts, pId, 12, reserveGold: 32000);
                 // 若敵股仍 > 20% 且現金真的見底，最多等 1 次月結（≤31天）補壓一次！
                 if (Pct(ts.World, pId, 12) > 20 && ts.World.Forces[12].CapitalTownId != 98 && ts.Gold < 75000)
                 {
                     for (int d = 0; d < 32 && ts.Gold < 85000 && ts.World.Forces[12].CapitalTownId != 98; d++)
                         ts.RestAtInn($"T{pId}等月結補壓剩餘敵股({Pct(ts.World, pId, 12)}%)");
                     if (ts.World.Forces[12].CapitalTownId != 98 && Pct(ts.World, pId, 12) > 0)
-                        CampaignCaribbean.EnsureEmptyAndBuyOut(ts, pId, 12, reserveGold: 45000);
+                        CampaignCaribbean.EnsureEmptyAndBuyOut(ts, pId, 12, reserveGold: 32000);
                 }
             }
             LogM($"東非清港 T{pId}({ts.World.TownStatics[pId].Name}) 完 | F12=[{string.Join(',', AllAfricaSafePorts.Where(p => Pct(ts.World, p, 12) > 0).Select(p => $"T{p}:{Pct(ts.World, p, 12)}%"))}]");
@@ -624,10 +624,10 @@ public static class CampaignAfricaIndia
                 LogM($"已於海上遠距發現 T{unk}(known={(ts.World.Towns[unk].TownFlags & 2) != 0}, E42={ts.Session.EventRecordState(42).Completed})，改用壞話清零！");
             }
 
-            // 先把當前所在港壓到底（保留 45k 營運金給兩支地方艦隊，絕不可跌破 40k 餓死 #63/#64！）
+            // 先把當前所在港壓到底（保留 32k 營運金給兩支地方艦隊，確保 T36 等港一次買穿不磨百日！）
             if (Pct(ts.World, ts.CurrentTown, 12) > 0)
             {
-                CampaignCaribbean.EnsureEmptyAndBuyOut(ts, ts.CurrentTown, 12, reserveGold: 45000);
+                CampaignCaribbean.EnsureEmptyAndBuyOut(ts, ts.CurrentTown, 12, reserveGold: 32000);
                 if (ts.World.Forces[12].CapitalTownId == 98) break;
             }
 
@@ -692,11 +692,11 @@ public static class CampaignAfricaIndia
             {
                 for (int d = 0; d < 14 && ts.World.Forces[12].CapitalTownId != 98; d++)
                 {
-                    if (Pct(ts.World, ts.CurrentTown, 12) > 4 && ts.Gold > 52000)
-                        CampaignCaribbean.WartimeBuyOutPort(ts, ts.CurrentTown, 12, reserveGold: 45000);
+                    if (Pct(ts.World, ts.CurrentTown, 12) > 4 && ts.Gold > 38000)
+                        CampaignCaribbean.WartimeBuyOutPort(ts, ts.CurrentTown, 12, reserveGold: 32000);
                     if (ts.World.Forces[12].CapitalTownId == 98) break;
                     var targets = AllF12Ports().Where(p => (ts.World.Towns[p].TownFlags & 2) != 0)
-                        .OrderBy(p => p == ts.CurrentTown ? 1 : 0)
+                        .OrderBy(p => Pct(ts.World, p, 12) <= 10 ? 0 : (p == ts.CurrentTown ? 2 : 1))
                         .ThenByDescending(p => Pct(ts.World, p, 12)).ToList();
                     bool sentAny = false;
                     if (ts.Gold > 42000)
@@ -842,15 +842,16 @@ public static class CampaignAfricaIndia
             CampaignCaribbean.EnsureEmptyAndBuyOut(ts, 42, 14, reserveGold: 45000);
             LogM($"★卡利亥特 T42 搶股完！T42我={Pct(ts.World, 42, 3)}%/F14={Pct(ts.World, 42, 14)}% IN={ts.World.Forces[3].SeaAreaInfluence[3]} F14={ts.World.Forces[14].SeaAreaInfluence[3]}");
 
-            // 立刻寄 3 封停戰給 F14（保證回卡利亥特過 E116/E117 零阻礙！）
+            // 立刻寄 4 封停戰給 F14（保證回卡利亥特過 E116/E117 零阻礙！）
             for (int d = 0; d < 6 && ts.Rules.Schemes.FreePlayerSlot() < 0; d++) ts.RestAtInn("等槽寄F14停戰");
             ts.SwapCabinSlots(14, 15, "寄F14停戰換華梅");
-            ts.SendDiplomacyLetter(3, 14, 3, "對F14停戰以便和平返卡利亥特");
+            ts.SendDiplomacyLetter(3, 14, 4, "對F14停戰以便和平返卡利亥特");
             ts.SwapCabinSlots(15, 14, "還原副官");
         }
 
-        // 5B. 和平直進波斯灣底巴斯拉(T38)（先不對 F13 宣戰，徹底杜絕荷姆茲海峽 15 連攔截斷糧風險！），
-        //     進巴斯拉後再於城內對 F13 宣戰搶光巴斯拉(T38)直接破 1,000 過 E274/E276(#184) → 停戰出灣順收喀拉蚩(T77)/哥亞(T43) 直返卡利亥特(T42) 登頂第一！
+        // ★Wave 8d（零封鎖＋零繞東印度極速印度洋！）：
+        // 保持 rel13=0 和平直入波斯灣底巴斯拉(T38)（徹底杜絕荷姆茲海峽 F13 艦隊 6 連攔截沉船！）
+        // 進 T38 後再宣戰買斷 T38 破 IN≥1000＋停戰 F13＋過 E274/E276(#184) → 沿直線回程只靠 T77(喀拉蚩)/T43(哥亞) 廉價空股＋單日全額投資 1 個月登頂，完全免繞錫蘭/加爾各答/安曼省 100 天！
         ts.DepartManual(true, "和平直航巴斯拉(T38)");
         sail.SailToPort(38, mode, 35, "卡利亥特→和平直抵巴斯拉(T38)");
         LogM($"★零阻礙抵巴斯拉 T38！F13={ts.World.Forces[13].SeaAreaInfluence[3]} F14={ts.World.Forces[14].SeaAreaInfluence[3]} IN={ts.World.Forces[3].SeaAreaInfluence[3]}");
@@ -1019,13 +1020,13 @@ public static class CampaignAfricaIndia
             }
         }
 
-        // 若仍未達印度洋第一：按地理「由西向東零折返」和平收購 喀拉蚩(T77) → 哥亞(T43) → 錫蘭(T44) → 馬德拉斯(T78) → 馬斯利巴丹(T79) → 加爾各答(T45) → 安曼(T46) 廉價空股補登第一！
+        // ★Wave 8e：零封鎖、零折返和平掃空股登頂（僅停靠空股 >15% 的高價值港，杜絕為了 4% 繞路；高持股低開發港順手單日補投，跨月瞬間登頂！）
         if (!IsAreaFirst(ts, 3))
         {
             foreach (int pId in new[] { 77, 43, 44, 78, 79, 45, 46 })
             {
                 if (IsAreaFirst(ts, 3)) break;
-                if (EmptyPct(ts.World, pId) <= 5) continue;
+                if (EmptyPct(ts.World, pId) <= 15) continue;
                 if (ts.Gold < 55000)
                 {
                     for (int d = 0; d < 32 && ts.Gold < 75000; d++)
@@ -1034,15 +1035,21 @@ public static class CampaignAfricaIndia
                 if (ts.Session.Pending.Screen != ScreenId.OceanSceneView)
                     ts.DepartManual(true, $"和平赴 T{pId}({ts.World.TownStatics[pId].Name})買空股登印度洋第一");
                 sail.SailToPort(pId, mode, 30, $"→T{pId}({ts.World.TownStatics[pId].Name})");
-                CampaignMed.BuyAllEmptySharesCheapest(ts, pId, reserveGold: 35000);
-                if (!IsAreaFirst(ts, 3) && Pct(ts.World, pId, 3) >= 75 && ts.Gold > 60000 && ts.World.Towns[pId].EconomyDev < 3000)
+                CampaignMed.BuyAllEmptySharesCheapest(ts, pId, reserveGold: 48000);
+                // 若在 ≥80% 低開發港且現金充裕、差距不大，順手單日補投（航行途中自然跨月結算＝0 額外等待！）
+                if (!IsAreaFirst(ts, 3) && Pct(ts.World, pId, 3) >= 80 && ts.Gold > 140000 && ts.World.Towns[pId].EconomyDev < 3000)
                 {
+                    int gap = MaxRivalInfluence(ts, 3) - ts.World.Forces[3].SeaAreaInfluence[3] + 60;
+                    int band = Math.Min(ts.World.Towns[pId].EconomyDev, ts.World.Towns[pId].MilitaryDev) / 1000 + 1;
+                    double cpi = (Pct(ts.World, pId, 3) >= 100 ? 10.0 : 20.0) * band * 2000.0 / Math.Max(1, Pct(ts.World, pId, 3));
+                    long estGold = Math.Min(ts.Gold - 75000, Math.Max(40000L, (long)(gap * cpi * 1.15)));
                     int cStep = (int)ts.Rules.Investment.CalcInvestRange(pId, 0);
                     int mStep = ts.Rules.Palace.MilitaryStep(pId);
-                    if (cStep > 0 && ts.Gold > 35000 + cStep * 5L)
-                        ts.InvestCommercial(Math.Min(40, (int)((ts.Gold - 35000) / cStep)), $"印度洋T{pId}廉價商投");
-                    if (mStep > 0 && ts.Gold > 35000 + mStep * 5L)
-                        ts.InvestMilitary(Math.Min(40, (int)((ts.Gold - 35000) / mStep)), $"印度洋T{pId}廉價軍投");
+                    long half = estGold / 2;
+                    if (cStep > 0 && half >= cStep)
+                        ts.InvestCommercial(Math.Min(180, (int)(half / cStep)), $"印度洋T{pId}單日廉價商投");
+                    if (mStep > 0 && ts.Gold > 75000 + mStep)
+                        ts.InvestMilitary(Math.Min(180, (int)(Math.Min(estGold - half, ts.Gold - 75000) / mStep)), $"印度洋T{pId}單日廉價軍投");
                 }
                 LogM($"★和平買空股 T{pId}({ts.World.TownStatics[pId].Name}) 完！我={Pct(ts.World, pId, 3)}% IN={ts.World.Forces[3].SeaAreaInfluence[3]} MaxRival={MaxRivalInfluence(ts, 3)} 第一={IsAreaFirst(ts, 3)}");
             }
@@ -1062,12 +1069,12 @@ public static class CampaignAfricaIndia
                 .OrderByDescending(f => ts.World.Forces[f].SeaAreaInfluence[3])
                 .FirstOrDefault(-1);
             int gapIn = MaxRivalInfluence(ts, 3) - ts.World.Forces[3].SeaAreaInfluence[3];
-            if (topRival is 13 or 14 && gapIn > 180)
+            // 絕不回頭進波斯灣(T41/T40/T39) 撞 F13 封鎖！僅在印度本土/孟加拉灣鄰港搶股，且若現金 ≥ 220k 且差距 ≤ 600 直接用單日廉價投資和平登頂！
+            if (topRival is 13 or 14 && gapIn > 180 && !(ts.Gold >= 220000 && gapIn <= 650))
             {
-                // 優先挑選卡利亥特鄰近、較少紅海封鎖的港口（T43 哥亞 / T44 錫蘭 / T77 喀拉蚩 / T41 荷姆茲 / T78 / T79 / T45 / T46），把常遇封鎖的 T39/T40 放後！
-                var rivalPorts = new[] { 43, 44, 77, 41, 78, 79, 45, 46, 39, 40 }
+                var rivalPorts = new[] { 43, 44, 77, 78, 79, 45, 46 }
                     .Where(p => Pct(ts.World, p, topRival) >= 40)
-                    .OrderByDescending(p => Pct(ts.World, p, topRival) * (p is 39 or 40 ? 1 : 2))
+                    .OrderByDescending(p => Pct(ts.World, p, topRival))
                     .Take(2).ToList();
                 if (rivalPorts.Count > 0)
                 {

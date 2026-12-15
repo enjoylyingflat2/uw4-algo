@@ -27,10 +27,13 @@ public sealed class R2Options
     // Seg4：印度洋先卡利亥特搶F14停戰 → 和平進巴斯拉一次破千拿#184 → 順搶荷姆玆/馬斯喀特雙向反超F13登頂 → 返卡利亥特#151！
     public bool SinglePassIndia { get; init; } = false;
 
-    // Seg5：對齊 brain/15 帶足 34–46 萬軍費（兼和平壞話融港）一波 60–90 天絕殺 F16，絕不過早開戰陷入千日打地鼠！
-    public double F16CostFactor { get; init; } = 0.90;
+    // Seg2B1：僅持股加勒比近港（不買南美遠港 T71/T69），把 #63/#64 鎖在黃金三角高頻印鈔！
+    public bool CaribOnlyPorts { get; init; } = false;
+
+    // Seg5：對齊 brain/15 帶足 34–44 萬真實軍費（兼集火單港融到 0%）一波 60–90 天絕殺 F16，零停戰波！
+    public double F16CostFactor { get; init; } = 0.88;
     public int F16WarChestMin { get; init; } = 340000;
-    public int F16WarChestCap { get; init; } = 460000;
+    public int F16WarChestCap { get; init; } = 440000;
     public bool SharkDual3Gun { get; init; } = true;
 
     public static R2Options ParseArgs(string[] args, int startIdx)
@@ -44,9 +47,10 @@ public sealed class R2Options
         bool f64NoRem = false;
         bool sell86 = true;
         bool singleIndia = false;
-        double f16Factor = 0.90;
+        bool caribOnly = false;
+        double f16Factor = 0.88;
         int f16Min = 340000;
-        int f16Cap = 460000;
+        int f16Cap = 440000;
 
         for (int i = startIdx; i < args.Length; i++)
         {
@@ -61,6 +65,7 @@ public sealed class R2Options
             else if (a.StartsWith("--f64norem=")) f64NoRem = a[11..] != "0";
             else if (a.StartsWith("--sell86=")) sell86 = a[9..] != "0";
             else if (a.StartsWith("--singleindia=")) singleIndia = a[14..] != "0";
+            else if (a.StartsWith("--caribonly=")) caribOnly = a[12..] != "0";
             else if (a.StartsWith("--f16factor=")) f16Factor = double.Parse(a[12..]);
             else if (a.StartsWith("--f16min=")) f16Min = int.Parse(a[9..]);
             else if (a.StartsWith("--f16cap=")) f16Cap = int.Parse(a[9..]);
@@ -77,6 +82,7 @@ public sealed class R2Options
             Fleet64NoRemodel = f64NoRem,
             Sell86After64 = sell86,
             SinglePassIndia = singleIndia,
+            CaribOnlyPorts = caribOnly,
             F16CostFactor = f16Factor,
             F16WarChestMin = f16Min,
             F16WarChestCap = f16Cap,

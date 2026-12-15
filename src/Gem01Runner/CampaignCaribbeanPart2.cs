@@ -86,7 +86,9 @@ public static class CampaignCaribbeanPart2
         LogM($"{curFleetCnt - 1} 艘 3 型船買妥 ids={string.Join(',', combatIds)}");
 
         RemodelShipsRooms(ts, Enumerable.Range(0, curFleetCnt).ToArray(), new[] { (10, 8), (17, 8) }, $"{curFleetCnt}船改雙砲室打幽靈船");
-        LogM($"{curFleetCnt}船改雙砲室完成");
+        // ★Wave 8：若哈瓦那造船廠有售曲射砲 #1 (射程 98!) 且資金寬裕，給 5 艦換裝曲射砲，拉 64px 遠距無傷砲沉幽靈船，4 艘 3 型船 100% 存活！
+        bool ghostCulverin = TryEquipCulverinAtHavana(ts, curFleetCnt);
+        LogM($"{curFleetCnt}船改雙砲室完成 (曲射砲#1={ghostCulverin})");
 
         // 3. 酒館請全場＋募集水手至 ~320 人（留足補給費）
         RecruitToTargetCrew(ts, targetTotal: Math.Min(315, curFleetCnt * 65), "幽靈船戰前募水手");
@@ -144,7 +146,7 @@ public static class CampaignCaribbeanPart2
             // 先往北駛離哈瓦那靠港圓（距港心 > 55px，到 (10840, 7340) 一帶）
             SailOutOfHavana(ts, sail, mode);
             // 轉回哈瓦那靠港：若進港瞬間彈出 NavalBattleView（E34！），立刻開打並砲沉幽靈船！
-            bool fought = SailBackToHavanaOrFightGhost(ts, sail, mode, dockTries);
+            bool fought = SailBackToHavanaOrFightGhost(ts, sail, mode, dockTries, ghostCulverin);
             if (fought && ts.Session.PlayedEvents.Contains(29))
             {
                 LogM($"★★★幽靈船擊沉！E29 完成！(第{dockTries}次靠港觸發)★★★");
@@ -233,7 +235,7 @@ public static class CampaignCaribbeanPart2
         {
             long g = ts.Gold;
             int shipPrice = 13400;
-            // ★實測黃金法則：能湊出 4+4 / 4+3 / 3+3 / 3+2（25–40貨）皆當場同步雙開！提早 5.5 個月雙隊狂印鈔兼省 17.6 天回哈瓦那折返！
+            // ★Wave 8 黃金法則（對齊 bot02 4+3=35貨月入 70k–118k!）：優先給 #63 滿 4 艦，若餘金夠立即買 3–4 艘組 #64（最低 200,500+3*13,400=240,700，組完即賣 #86 +67.2k！）當場 4+3/4+4 齊發！
             if (g >= 200100 + 4 * shipPrice)
             {
                 idsFor63 = aliveCombatIds; leftoverFor64 = Array.Empty<int>(); extraBuyFor64 = 4; // 4+4 (40貨!)
@@ -259,13 +261,12 @@ public static class CampaignCaribbeanPart2
         FormLocalFleetWithFlute(ts, commanderId: 18, shipIds: idsFor63, targetTownId: 66, $"成立加勒比第1地方艦隊#63(P18, {idsFor63.Length}×3型, T66)");
         LogM($"★★★第一地方艦隊 #63 正式啟航！({idsFor63.Length}艦，餘金={ts.Gold:N0}，預留給#64存活船={leftoverFor64.Length}，預計新購={extraBuyFor64})★★★");
 
-        // ★若只差 1 次月結就能同步開 #64（剛組完 #63 餘金 ≥ 105k）：最多等 1 個月收 #63 匯款即開 #64；
-        //   若餘金 < 105k（#63 首月尚未回款），絕不空等 62 天，立刻啟航南美並在順靠哈瓦那時零等日開出 4×3 型滿編 #64！
-        if (opt.Round2 && opt.SimultaneousDualFleets && leftoverFor64.Length == 0 && extraBuyFor64 == 0 && ts.Gold >= 105000)
+        // ★Wave 8：若剛組完 #63 餘金 ≥ 75k（只需等 1 次月結收 #63 匯款就能衝破 141k 立即組出 4+3=35貨雙隊、省 18 天回哈瓦那兼提前 5 個月印鈔！），最多等 35 天！
+        if (opt.Round2 && opt.SimultaneousDualFleets && leftoverFor64.Length == 0 && extraBuyFor64 == 0 && ts.Gold >= 75000)
         {
-            for (int d = 0; d < 35 && ts.Gold < 142000; d++)
-                ts.RestAtInn($"哈瓦那等#63匯款提早同步開#64({ts.Gold:N0}/142,000)");
-            if (ts.Gold >= 142000)
+            for (int d = 0; d < 35 && ts.Gold < 141000; d++)
+                ts.RestAtInn($"哈瓦那等#63匯款提早同步開#64({ts.Gold:N0}/141,000)");
+            if (ts.Gold >= 141000)
             {
                 extraBuyFor64 = ts.Gold >= 156000 ? 4 : 3;
                 LogM($"★等 #63 匯款到位 ({ts.Gold:N0})，立即同步成立 #64 ({extraBuyFor64}×3型)！");
@@ -420,10 +421,15 @@ public static class CampaignCaribbeanPart2
         var legHav64 = sail.SailToPort(61, mode, 20, "#154→順靠哈瓦那成立#64");
         LogM($"順靠哈瓦那 T61 準備成立 #64(耗{legHav64.Ticks}刻)");
 
+        // ★Wave 8 雙隊保底：若返哈瓦那時尚不足 141k，最多等 1–2 次月結湊滿 141k 必開 #64（絕不單隊裸奔後半局！）
+        for (int d = 0; d < 62 && ts.Gold < 141000; d++)
+            ts.RestAtInn($"哈瓦那等#63匯款必組#64雙隊({ts.Gold:N0}/141,000)");
+
+        bool formed64Fallback = false;
         // 若資金 ≥ 220,000 直接組 4 艘 3 型（20 貨！），否則組 3 艘 3 型（15 貨）
         int ships64Count = ts.Gold >= 220000 ? 4 : 3;
         // 旗艦＋27型目前佔 2 槽，只能再買最多 3 艘現役；所以若想組 4 艘先寄放 27 型，組 3 艘可直接買！
-        if (ships64Count == 3 && ts.Gold >= 145000)
+        if (ships64Count == 3 && ts.Gold >= 140500)
         {
             BuyShipsAtCurrentPort(ts, shipTypeId: 3, count: 3, "購3艘3型組#64(15貨)");
             var ids64 = ts.Bot.PlayerFleet.ShipInstanceIds.Skip(2).Take(3).Select(x => (int)x).ToArray();
@@ -445,6 +451,7 @@ public static class CampaignCaribbeanPart2
             ts.ClearDialogs();
 
             FormLocalFleetWithFlute(ts, commanderId: 24, shipIds: ids64, targetTownId: 65, "成立加勒比第2地方艦隊#64(P24, 15貨, T65)");
+            formed64Fallback = true;
             RestoreMainCrewAndEscortCaptain(ts, escortCaptainId: 26);
             LogM("★★★第二地方艦隊 #64 (3×3型 15貨, T65) 正式啟航！雙隊合體完成！★★★");
         }
@@ -504,12 +511,13 @@ public static class CampaignCaribbeanPart2
             ts.ClearDialogs();
 
             FormLocalFleetWithFlute(ts, commanderId: 24, shipIds: ids64, targetTownId: 65, "成立加勒比超強第2地方艦隊#64(P24, 20貨!, T65)");
+            formed64Fallback = true;
             RestoreMainCrewAndEscortCaptain(ts, escortCaptainId: 26);
             LogM("★★★超強第二地方艦隊 #64 (4×3型 20貨!, T65) 正式啟航！總貨艙 40 艙(舊線35艙)！★★★");
         }
 
         if (Held(ts, 164)) ts.SellGuildItem(164, "已用完#164");
-        if (opt.Round2 && opt.Sell86After64 && Held(ts, 86))
+        if (opt.Round2 && opt.Sell86After64 && Held(ts, 86) && formed64Fallback)
             ts.SellGuildItem(86, "雙隊皆成賣#86笛子(+67.2k)");
 
         LogM($"★★★分段 2B-2 完成！(2/7證 #149/#154，#63+#64雙隊運作中，#86保留={Held(ts, 86)}，舊線 D886+42)★★★");
@@ -545,7 +553,54 @@ public static class CampaignCaribbeanPart2
         }
     }
 
-    private static bool SailBackToHavanaOrFightGhost(TapeSession ts, SailingEngine sail, SailMode mode, int attempt)
+    private static bool TryEquipCulverinAtHavana(TapeSession ts, int curFleetCnt)
+    {
+        if (ts.Gold < 28000) return false;
+        ts.Submit(new EnterFacility(2), "幽靈船檢視曲射砲：進造船廠");
+        ts.ClearDialogs();
+        if (ts.Session.Pending.Kind == PendingKind.YesNo) { ts.Answer(true, "進廠修理"); ts.ClearDialogs(); }
+        ts.Submit(new SelectShipyardMenu(3), "選改造裝曲射砲");
+        ts.ClearDialogs();
+        bool anyEquipped = false;
+        for (int k = 0; k < curFleetCnt && k < ts.Bot.PlayerShips.Count(); k++)
+        {
+            ts.Submit(new SelectShipSlot(k), $"選船{k}裝曲射砲");
+            ts.ClearDialogs();
+            if (ts.Session.Pending.Screen != ScreenId.DeckRemodelView) continue;
+            var rem = ts.Session.Screen.Remodel!;
+            var avail = rem.Cannons.Select(c => c.CannonId).ToHashSet();
+            if (avail.Contains(1) && rem.CannonId != 1)
+            {
+                int orig = rem.CannonId;
+                ts.Submit(new OpenCannonSelect(), $"船{k}開砲選單");
+                ts.Submit(new SelectCannon(1), $"船{k}試裝曲射砲#1");
+                if (ts.Session.Screen.Remodel!.Cost <= ts.Gold - 12000)
+                {
+                    ts.Submit(new ConfirmRemodel(), $"船{k}確認裝曲射砲#1");
+                    ts.ClearDialogs();
+                    if (ts.Session.Pending.Kind == PendingKind.YesNo) { ts.Answer(true, "確認曲射砲付款"); ts.ClearDialogs(); }
+                    anyEquipped = true;
+                }
+                else
+                {
+                    ts.Submit(new OpenCannonSelect(), "曲射砲超支退回");
+                    ts.Submit(new SelectCannon(orig), "還原原砲");
+                }
+            }
+            if (ts.Session.Pending.Screen == ScreenId.DeckRemodelView)
+            {
+                ts.Submit(new CancelRemodel(), $"退出船{k}改造");
+                ts.ClearDialogs();
+            }
+        }
+        ts.Submit(new SelectShipSlot(-1), "退改造選單");
+        ts.ClearDialogs();
+        ts.Submit(new SelectShipyardMenu(5), "離造船廠");
+        ts.ClearDialogs();
+        return anyEquipped;
+    }
+
+    private static bool SailBackToHavanaOrFightGhost(TapeSession ts, SailingEngine sail, SailMode mode, int attempt, bool hasCulverin = false)
     {
         var (cx, cy, _) = sail.PortTarget(61);
         for (int t = 0; t < 160; t++)
@@ -556,8 +611,8 @@ public static class CampaignCaribbeanPart2
                 var nb = ts.Session.Screen.NavalBattle;
                 if (nb != null && nb.Ships.Any(x => x.FleetId == 62))
                 {
-                    Console.WriteLine($"  [幽靈船 E34 觸發!!] 第 {attempt} 次靠港 D{ts.Day}+{ts.RemTick} 進入海戰！");
-                    FightGhostShip(ts, sail);
+                    Console.WriteLine($"  [幽靈船 E34 觸發!!] 第 {attempt} 次靠港 D{ts.Day}+{ts.RemTick} 進入海戰！(culverin={hasCulverin})");
+                    FightGhostShip(ts, sail, hasCulverin);
                     return true;
                 }
                 Console.WriteLine($"  [哈瓦那外海非幽靈船遭遇] 第 {attempt} 次靠港 D{ts.Day}+{ts.RemTick}，撤退避戰！");
@@ -600,10 +655,11 @@ public static class CampaignCaribbeanPart2
     }
 
     /// <summary>僅用可見海戰畫面座標 (NavalBattle.Ships) 繞圈側舷砲沉幽靈船 (FleetId=62) 直到 E29 成立。</summary>
-    private static void FightGhostShip(TapeSession ts, SailingEngine sail)
+    private static void FightGhostShip(TapeSession ts, SailingEngine sail, bool hasCulverin = false)
     {
         int around = 0;
         int lastCmd = -999;
+        double targetDist = hasCulverin ? 66.0 : 58.0;
         for (int n = 0; n < 2800; n++)
         {
             ts.ClearDialogs();
@@ -635,11 +691,11 @@ public static class CampaignCaribbeanPart2
                 double dist = Math.Sqrt((double)dx * dx + (double)dy * dy);
                 int bearing = ts.Rules.Sailing.Atan256(dx, dy);
                 if (around == 0) around = SailingEngine.SignedAngle(lead.Heading - bearing) < 0 ? -1 : 1;
-                int h = (bearing + around * (int)Math.Clamp(64 - 0.75 * (dist - 52), 16, 97)) & 255;
+                int h = (bearing + around * (int)Math.Clamp(66 - 0.85 * (dist - targetDist), 16, 102)) & 255;
                 // 避免撞進哈瓦那南側古巴海岸（FineY > 7400）
                 if (lead.FineY > 7400 && Math.Abs(SailingEngine.SignedAngle(h - 128)) < 62)
                     h = lead.FineX < ghost.FineX ? 48 : 208;
-                if (lastCmd == -999 || Math.Abs(SailingEngine.SignedAngle(h - lastCmd)) > 6)
+                if (lastCmd == -999 || Math.Abs(SailingEngine.SignedAngle(h - lastCmd)) > 5)
                 {
                     int wx = (int)Math.Round(30 * Math.Sin(h * Math.PI / 128.0));
                     int wy = -(int)Math.Round(30 * Math.Cos(h * Math.PI / 128.0));

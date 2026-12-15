@@ -548,25 +548,27 @@ public static class CampaignCaribbean
 
         bool need86 = (ts.World.Items[86].Flags & 1) != 0 && !Held(ts, 86) && (ts.World.Items[86].Flags & 2) == 0;
         bool need201 = !Held(ts, 201) && (ts.World.Items[201].Flags & 2) == 0;
-        bool needSouthPorts = Pct(ts.World, 71, 3) < 100 || Pct(ts.World, 69, 3) < 100;
+        bool needSouthPorts = !opt.CaribOnlyPorts && (Pct(ts.World, 71, 3) < 100 || Pct(ts.World, 69, 3) < 100);
         if (need86 || need201 || (ts.World.Forces[3].SeaAreaInfluence[6] < 2000 && needSouthPorts))
         {
-            if (Pct(ts.World, 71, 3) < 100)
+            if (need86 || (!opt.CaribOnlyPorts && Pct(ts.World, 71, 3) < 100))
             {
-                ts.DepartManual(true, "前往南美卡恩內買股＋搜 #86/#201");
-                var legCay = sail.SailToPort(71, mode, 35, "哈瓦那→卡恩內買100%");
-                CampaignMed.BuyAllEmptySharesCheapest(ts, 71, reserveGold: 20000);
-                // R2：順路在 100% 超低開發港卡恩內(T71)先吃滿 band 1–2（200~400金/NW！），在搜 #86/#201 航行期間自然跨月轉化，0 額外航時且狂省 7 萬金！
-                if (opt.Round2 && Pct(ts.World, 71, 3) >= 100 && ts.Gold > 72000)
+                ts.DepartManual(true, "前往南美卡恩內補給＋搜 #86/#201");
+                var legCay = sail.SailToPort(71, mode, 35, "哈瓦那→卡恩內(T71)");
+                if (!opt.CaribOnlyPorts)
                 {
-                    int c71 = (int)ts.Rules.Investment.CalcInvestRange(71, 0);
-                    int m71 = ts.Rules.Palace.MilitaryStep(71);
-                    if (c71 > 0 && ts.World.Towns[71].EconomyDev < 1800 && ts.Gold > 68000 + c71)
-                        ts.InvestCommercial(Math.Min(45, (int)((ts.Gold - 68000) / c71)), "R2卡恩內低檔商投預鋪NW2000");
-                    if (m71 > 0 && ts.World.Towns[71].MilitaryDev < 1800 && ts.Gold > 55000 + m71)
-                        ts.InvestMilitary(Math.Min(45, (int)((ts.Gold - 55000) / m71)), "R2卡恩內低檔軍投預鋪NW2000");
+                    CampaignMed.BuyAllEmptySharesCheapest(ts, 71, reserveGold: 20000);
+                    if (opt.Round2 && Pct(ts.World, 71, 3) >= 100 && ts.Gold > 72000)
+                    {
+                        int c71 = (int)ts.Rules.Investment.CalcInvestRange(71, 0);
+                        int m71 = ts.Rules.Palace.MilitaryStep(71);
+                        if (c71 > 0 && ts.World.Towns[71].EconomyDev < 1800 && ts.Gold > 68000 + c71)
+                            ts.InvestCommercial(Math.Min(45, (int)((ts.Gold - 68000) / c71)), "R2卡恩內低檔商投預鋪NW2000");
+                        if (m71 > 0 && ts.World.Towns[71].MilitaryDev < 1800 && ts.Gold > 55000 + m71)
+                            ts.InvestMilitary(Math.Min(45, (int)((ts.Gold - 55000) / m71)), "R2卡恩內低檔軍投預鋪NW2000");
+                    }
                 }
-                LogM($"卡恩內買滿 T71股={Pct(ts.World, 71, 3)}%(耗{legCay.Ticks}刻)");
+                LogM($"卡恩內 T71 完 T71股={Pct(ts.World, 71, 3)}%(耗{legCay.Ticks}刻)");
             }
             if (need86)
             {
@@ -575,21 +577,24 @@ public static class CampaignCaribbean
                 LogM($"★取得 #86 笛子（保留供雙隊用！）(耗{leg86.Ticks}刻)");
             }
 
-            // 靠伯南布哥 T69 買 100% 並請全場開 #201 情報！
+            // 靠伯南布哥 T69 請全場開 #201 情報（CaribOnlyPorts=true 時不買 T69 股，鎖死雙隊在加勒比近海高頻印鈔！）
             if (ts.CurrentTown != 69 || ts.Session.Pending.Screen == ScreenId.OceanSceneView)
             {
                 if (ts.Session.Pending.Screen != ScreenId.OceanSceneView)
-                    ts.DepartManual(true, "赴伯南布哥(T69)買100%兼開#201");
+                    ts.DepartManual(true, "赴伯南布哥(T69)開#201");
                 var legT69 = sail.SailToPort(69, mode, 35, "→伯南布哥(T69)");
-                CampaignMed.BuyAllEmptySharesCheapest(ts, 69, reserveGold: 15000);
-                if (opt.Round2 && Pct(ts.World, 69, 3) >= 100 && ts.Gold > 24000)
+                if (!opt.CaribOnlyPorts)
                 {
-                    int c69 = (int)ts.Rules.Investment.CalcInvestRange(69, 0);
-                    int m69 = ts.Rules.Palace.MilitaryStep(69);
-                    if (c69 > 0 && ts.World.Towns[69].EconomyDev < 1800 && ts.Gold > 16000 + c69)
-                        ts.InvestCommercial(Math.Min(45, (int)((ts.Gold - 16000) / c69)), "R2伯南布哥低檔商投預鋪NW2000");
-                    if (m69 > 0 && ts.World.Towns[69].MilitaryDev < 1800 && ts.Gold > 12000 + m69)
-                        ts.InvestMilitary(Math.Min(45, (int)((ts.Gold - 12000) / m69)), "R2伯南布哥低檔軍投預鋪NW2000");
+                    CampaignMed.BuyAllEmptySharesCheapest(ts, 69, reserveGold: 15000);
+                    if (opt.Round2 && Pct(ts.World, 69, 3) >= 100 && ts.Gold > 24000)
+                    {
+                        int c69 = (int)ts.Rules.Investment.CalcInvestRange(69, 0);
+                        int m69 = ts.Rules.Palace.MilitaryStep(69);
+                        if (c69 > 0 && ts.World.Towns[69].EconomyDev < 1800 && ts.Gold > 16000 + c69)
+                            ts.InvestCommercial(Math.Min(45, (int)((ts.Gold - 16000) / c69)), "R2伯南布哥低檔商投預鋪NW2000");
+                        if (m69 > 0 && ts.World.Towns[69].MilitaryDev < 1800 && ts.Gold > 12000 + m69)
+                            ts.InvestMilitary(Math.Min(45, (int)((ts.Gold - 12000) / m69)), "R2伯南布哥低檔軍投預鋪NW2000");
+                    }
                 }
                 if (need201 && (ts.World.Items[201].Flags & 1) == 0)
                     ts.TreatTavern("伯南布哥請全場開 #201 情報");
@@ -759,9 +764,12 @@ public static class CampaignCaribbean
                     ts.RestAtInn("哈瓦那宿至月初結算衝NW2000");
                 if (ts.World.Forces[3].SeaAreaInfluence[6] >= 2000) break;
                 // 注意：絕不在此提早賣掉 #86 笛子（Seg2B2 組 #63/#64 必須靠 #86 +35 統率讓 P18 達 150！）
-                // 先檢查看新大陸已開放(TownFlags&1)港口（近加勒比優先，若仍缺口再補 T71 卡恩內 / T69 伯南布哥 100% 空股 Band-1 港！）有無廉價空股可即時買！
+                // 先檢查看加勒比近港有無廉價空股可即時買（CaribOnlyPorts 時絕不買 T71/T69，除非已補 6 輪仍不足才作最後保底！）
                 long emRes = safeGuard <= 2 ? 105000L : (safeGuard <= 4 ? 55000L : 8000L);
-                int empNwPort = new[] { 61, 64, 62, 63, 86, 66, 65, 70, 67, 68, 96, 71, 69 }
+                var empPool = (opt.CaribOnlyPorts && safeGuard < 6)
+                    ? new[] { 61, 64, 62, 63, 86, 66, 65, 70, 67, 68, 96 }
+                    : new[] { 61, 64, 62, 63, 86, 66, 65, 70, 67, 68, 96, 71, 69 };
+                int empNwPort = empPool
                     .Where(p => (ts.World.Towns[p].TownFlags & 1) != 0 && EmptyPct(ts.World, p) >= 10)
                     .OrderBy(p => p is 71 or 69 ? 1 : 0)
                     .ThenByDescending(p => EmptyPct(ts.World, p))
