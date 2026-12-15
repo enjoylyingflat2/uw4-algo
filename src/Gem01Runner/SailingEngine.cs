@@ -272,10 +272,13 @@ public sealed class SailingEngine
         while (i < raw.Count - 1)
         {
             int best = i + 1;
-            for (int j = Math.Min(raw.Count - 1, i + 24); j > i + 1; j--)
+            for (int j = Math.Min(raw.Count - 1, i + 20); j > i + 1; j--)
             {
-                if (PassMap.PixelDistance(raw[i].X, raw[i].Y, raw[j].X, raw[j].Y) > 280) continue;
-                if (LineClearStrict(raw[i].X, raw[i].Y, raw[j].X, raw[j].Y))
+                if (PassMap.PixelDistance(raw[i].X, raw[i].Y, raw[j].X, raw[j].Y) > 240) continue;
+                bool ok = (i == 0 || j == raw.Count - 1)
+                    ? LineClearStrict(raw[i].X, raw[i].Y, raw[j].X, raw[j].Y)
+                    : LineClearOpenWater(raw[i].X, raw[i].Y, raw[j].X, raw[j].Y);
+                if (ok)
                 {
                     best = j;
                     break;
@@ -285,6 +288,21 @@ public sealed class SailingEngine
             i = best;
         }
         return res;
+    }
+
+    private bool LineClearOpenWater(int ax, int ay, int bx, int by)
+    {
+        int dx = PassMap.WrapDx(bx - ax), dy = by - ay;
+        double dist = Math.Sqrt((double)dx * dx + (double)dy * dy);
+        int steps = Math.Max(1, (int)Math.Ceiling(dist / 6.0));
+        for (int k = 1; k < steps; k++)
+        {
+            int px = ((ax + dx * k / steps) % WorldPxW + WorldPxW) % WorldPxW;
+            int py = ay + dy * k / steps;
+            if (Sail.IsBlocked(px * FineScale, py * FineScale)) return false;
+            if (Map.LevelAtPixel(px, py) < 2) return false;
+        }
+        return true;
     }
 
     private bool LineClearStrict(int ax, int ay, int bx, int by)
@@ -332,7 +350,7 @@ public sealed class SailingEngine
         int startX = _ts.Bot.PlayerFleet.PosX, startY = _ts.Bot.PlayerFleet.PosY;
         bool allowDeadzone = mode is SailMode.LookaheadDeadzoneFullCrew or SailMode.LookaheadDeadzoneEmptyMain;
 
-        // 找最靠近我們目前方向且在靠港半徑內的可航水點（減少進港最後幾刻繞圈）
+        // 最後逼近港區：使用港口的真實海上入口 SeaEntry（已保證在可進港的港灣側），避免切到陸地背面！
         var (goalX, goalY) = PickBestApproachPoint(startX, startY, cx, cy, dockR, st.SeaEntryX, st.SeaEntryY);
         var path = FindWindOptimalPath(startX, startY, goalX, goalY, allowDeadzone);
         int wpIdx = path.Count > 1 ? 1 : 0;
@@ -345,6 +363,8 @@ public sealed class SailingEngine
         int heldDelta = 0;
         int stuckTicks = 0;
         int prevFineX = -1, prevFineY = -1;
+        double bestWpDist = double.MaxValue;
+        int noProgTicks = 0;
         uint deadlineTick = _ts.Tick + (uint)(maxDays * 48);
 
         while (_ts.Tick <= deadlineTick)
@@ -399,20 +419,29 @@ public sealed class SailingEngine
             prevFineX = flag.FinePosX;
             prevFineY = flag.FinePosY;
 
-            // 若連續卡岸 6 刻，重算 A*
-            if (stuckTicks >= 6)
+            // 若連續卡岸 6 刻，或對當前航點連續 32 刻毫無進展（沿岸震盪），立即重算 A*
+            double curWpD = PassMap.PixelDistance(fxNow, fyNow, path[wpIdx].X, path[wpIdx].Y);
+            if (curWpD < bestWpDist - 4) { bestWpDist = curWpD; noProgTicks = 0; }
+            else noProgTicks++;
+            if (stuckTicks >= 6 || noProgTicks >= 32)
             {
                 path = FindWindOptimalPath(fxNow, fyNow, goalX, goalY, allowDeadzone);
                 wpIdx = path.Count > 1 ? 1 : 0;
                 stuckTicks = 0;
+                noProgTicks = 0;
+                bestWpDist = double.MaxValue;
             }
 
-            // 推進航點（純前瞻切換，距離 < 26px 或已可直達下一個航點就切）
+            // 推進航點（靠近航點 <34px 或開闊水域直線無阻就切下一個）
             while (wpIdx < path.Count - 1)
             {
                 double dWp = PassMap.PixelDistance(fxNow, fyNow, path[wpIdx].X, path[wpIdx].Y);
-                if (dWp < 28 || (dWp < 90 && LineClearStrict(fxNow, fyNow, path[wpIdx + 1].X, path[wpIdx + 1].Y)))
+                if (dWp < 34 || (dWp < 80 && LineClearOpenWater(fxNow, fyNow, path[wpIdx + 1].X, path[wpIdx + 1].Y)))
+                {
                     wpIdx++;
+                    bestWpDist = double.MaxValue;
+                    noProgTicks = 0;
+                }
                 else
                     break;
             }
@@ -534,11 +563,245 @@ public sealed class SailingEngine
         throw new TimeoutException($"{label} 超過 {maxDays} 天未抵達（目前 {_ts.Bot.PlayerFleet.PosX},{_ts.Bot.PlayerFleet.PosY}，目標 {cx},{cy}）");
     }
 
+    /// <summary>
+    /// 航行至指定補給村（先觸發發現再靠村），執行免費補給／住宿／修理後離村回到海面。
+    /// </summary>
+    public LegStats SailToVillage(
+        int villageId,
+        SailMode mode,
+        bool restIfAvailable = true,
+        bool repairIfAvailable = false,
+        int maxDays = 120,
+        string? label = null)
+    {
+        var sv = _ts.Rules.Villages.Village(villageId)
+            ?? throw new ArgumentException($"找不到補給村 V{villageId}");
+        int cx = sv.X + 16, cy = sv.Y + 16;
+        string vName = sv.Name;
+        label ??= $"航向 V{villageId}({vName})";
+
+        int startTick = (int)_ts.Tick;
+        int startX = _ts.Bot.PlayerFleet.PosX, startY = _ts.Bot.PlayerFleet.PosY;
+        bool allowDeadzone = mode is SailMode.LookaheadDeadzoneFullCrew or SailMode.LookaheadDeadzoneEmptyMain;
+
+        var (goalX, goalY) = PickBestApproachPoint(startX, startY, cx, cy, 28, cx, cy);
+        var path = FindWindOptimalPath(startX, startY, goalX, goalY, allowDeadzone);
+        int wpIdx = path.Count > 1 ? 1 : 0;
+
+        if (Sail.IsHalfSail)
+            _ts.Submit(new ToggleHalfSail(false), $"{label}：切全開帆", sea: true);
+
+        int blockedTicks = 0, halfSailTicks = 0, turnSailOps = 0, deadzoneTicks = 0;
+        int stuckTicks = 0, prevFineX = -1, prevFineY = -1;
+        double bestWpDist = double.MaxValue;
+        int noProgTicks = 0;
+        uint deadlineTick = _ts.Tick + (uint)(maxDays * 48);
+
+        while (_ts.Tick <= deadlineTick)
+        {
+            _ts.ClearDialogs();
+
+            if (_ts.Session.Pending.Kind == PendingKind.YesNo)
+            {
+                int msgId = _ts.Session.Pending.MsgId ?? -1;
+                string txt = _ts.Session.Screen.YesNo?.Text ?? "";
+                if (msgId >= 70 && msgId <= 76)
+                {
+                    if (_ts.Rules.Villages.IsDiscovered(villageId) && txt.Contains(vName))
+                    {
+                        _ts.Answer(true, $"停靠補給村 {vName}");
+                        _ts.ClearDialogs();
+                        if (_ts.Session.Pending.Screen == ScreenId.VillageMenu)
+                        {
+                            // 偶數村可住宿(1)，3的倍數可修船(2)，皆可免費補給(0)，出港(4)
+                            if (restIfAvailable && villageId % 2 == 0)
+                            {
+                                _ts.Submit(new ChooseMenuItem(1), $"{vName}：免費住宿清疲勞");
+                                _ts.ClearDialogs();
+                            }
+                            if (repairIfAvailable && villageId % 3 == 0)
+                            {
+                                _ts.Submit(new ChooseMenuItem(2), $"{vName}：免費修船");
+                                _ts.ClearDialogs();
+                            }
+                            _ts.Submit(new ChooseMenuItem(0), $"{vName}：免費補給水糧");
+                            _ts.ClearDialogs();
+                            _ts.Submit(new ChooseMenuItem(4), $"離開 {vName}");
+                            _ts.ClearDialogs();
+                        }
+                        int ex = _ts.Bot.PlayerFleet.PosX, ey = _ts.Bot.PlayerFleet.PosY;
+                        return new LegStats(label, mode, startTick, (int)_ts.Tick, (int)_ts.Tick - startTick,
+                            blockedTicks, halfSailTicks, turnSailOps, deadzoneTicks, startX, startY, ex, ey);
+                    }
+                    _ts.Answer(false, "略過途中非目標港／村");
+                    _ts.ClearDialogs();
+                    continue;
+                }
+                throw new InvalidOperationException($"往補給村途中未處理 YesNo msgId={msgId}: {txt}");
+            }
+
+            StepOneOceanTick(ref path, ref wpIdx, goalX, goalY, cx, cy, 28, allowDeadzone, mode, label,
+                ref blockedTicks, ref halfSailTicks, ref turnSailOps, ref deadzoneTicks,
+                ref stuckTicks, ref prevFineX, ref prevFineY, ref bestWpDist, ref noProgTicks);
+        }
+        throw new TimeoutException($"{label} 超過 {maxDays} 天未抵達 V{villageId}({vName})（目前 {_ts.Bot.PlayerFleet.PosX},{_ts.Bot.PlayerFleet.PosY}）");
+    }
+
+    /// <summary>
+    /// 航行至海搜寶物／霸者之證座標並在瞭望半徑內執行 OpenExplore 取得物品。
+    /// </summary>
+    public LegStats SailToSearchItem(int itemId, SailMode mode, int maxDays = 60, string? label = null)
+    {
+        var it = W.Items[itemId];
+        int tx = it.PosX, ty = it.PosY;
+        label ??= $"海搜 #{itemId}({tx},{ty})";
+        int startTick = (int)_ts.Tick;
+        int startX = _ts.Bot.PlayerFleet.PosX, startY = _ts.Bot.PlayerFleet.PosY;
+        bool allowDeadzone = mode is SailMode.LookaheadDeadzoneFullCrew or SailMode.LookaheadDeadzoneEmptyMain;
+
+        int searchR = Math.Max(20, _ts.Rules.SeaSearch.Radius() - 4);
+        var (goalX, goalY) = PickBestApproachPoint(startX, startY, tx, ty, searchR, tx, ty);
+        var path = FindWindOptimalPath(startX, startY, goalX, goalY, allowDeadzone);
+        int wpIdx = path.Count > 1 ? 1 : 0;
+
+        if (Sail.IsHalfSail)
+            _ts.Submit(new ToggleHalfSail(false), $"{label}：切全開帆", sea: true);
+
+        int blockedTicks = 0, halfSailTicks = 0, turnSailOps = 0, deadzoneTicks = 0;
+        int stuckTicks = 0, prevFineX = -1, prevFineY = -1;
+        double bestWpDist = double.MaxValue;
+        int noProgTicks = 0;
+        uint deadlineTick = _ts.Tick + (uint)(maxDays * 48);
+
+        while (_ts.Tick <= deadlineTick)
+        {
+            _ts.ClearDialogs();
+
+            if (_ts.Session.Pending.Kind == PendingKind.YesNo)
+            {
+                int msgId = _ts.Session.Pending.MsgId ?? -1;
+                if (msgId >= 70 && msgId <= 76)
+                {
+                    _ts.Answer(false, "海搜途中略過靠港詢問");
+                    _ts.ClearDialogs();
+                    continue;
+                }
+            }
+
+            int fx = _ts.Bot.PlayerFleet.PosX, fy = _ts.Bot.PlayerFleet.PosY;
+            double d = PassMap.PixelDistance(fx, fy, tx, ty);
+            if (d <= _ts.Rules.SeaSearch.Radius() - 1)
+            {
+                _ts.Submit(new OpenExplore(), $"海搜 #{itemId} (距 {d:F1}/{_ts.Rules.SeaSearch.Radius()})");
+                _ts.ClearDialogs();
+                if (_ts.Session.Pending.Kind == PendingKind.YesNo)
+                {
+                    _ts.Answer(true, $"確認打撈／探索 #{itemId}");
+                    _ts.ClearDialogs();
+                }
+                if ((W.Items[itemId].Flags & DeckRules.PlayerHeldFlag) == 0)
+                    throw new InvalidOperationException($"海搜 #{itemId} 未取得（flags={W.Items[itemId].Flags}，距={d:F1}）");
+                return new LegStats(label, mode, startTick, (int)_ts.Tick, (int)_ts.Tick - startTick,
+                    blockedTicks, halfSailTicks, turnSailOps, deadzoneTicks, startX, startY, fx, fy);
+            }
+
+            StepOneOceanTick(ref path, ref wpIdx, goalX, goalY, tx, ty, searchR, allowDeadzone, mode, label,
+                ref blockedTicks, ref halfSailTicks, ref turnSailOps, ref deadzoneTicks,
+                ref stuckTicks, ref prevFineX, ref prevFineY, ref bestWpDist, ref noProgTicks);
+        }
+        throw new TimeoutException($"{label} 超過 {maxDays} 天未抵海搜點 ({tx},{ty})（目前 {_ts.Bot.PlayerFleet.PosX},{_ts.Bot.PlayerFleet.PosY}）");
+    }
+
+    private void StepOneOceanTick(
+        ref List<(int X, int Y)> path, ref int wpIdx, int goalX, int goalY, int cx, int cy, int arriveR,
+        bool allowDeadzone, SailMode mode, string label,
+        ref int blockedTicks, ref int halfSailTicks, ref int turnSailOps, ref int deadzoneTicks,
+        ref int stuckTicks, ref int prevFineX, ref int prevFineY, ref double bestWpDist, ref int noProgTicks)
+    {
+        if (_ts.Session.Pending.Screen != ScreenId.OceanSceneView)
+            throw new InvalidOperationException($"航行中離開海上畫面：{_ts.Session.Pending.Screen} / {Uw4.Bot.Video.VideoTape.FlowSig(_ts.Session)}");
+
+        var fleet = _ts.Bot.PlayerFleet;
+        var flag = W.MobileShips[fleet.MobileShipIds[0]];
+        int fxNow = fleet.PosX, fyNow = fleet.PosY;
+        if (prevFineX == flag.FinePosX && prevFineY == flag.FinePosY) { blockedTicks++; stuckTicks++; }
+        else stuckTicks = 0;
+        prevFineX = flag.FinePosX; prevFineY = flag.FinePosY;
+
+        double curWpD = PassMap.PixelDistance(fxNow, fyNow, path[wpIdx].X, path[wpIdx].Y);
+        if (curWpD < bestWpDist - 4) { bestWpDist = curWpD; noProgTicks = 0; }
+        else noProgTicks++;
+
+        if (stuckTicks >= 6 || noProgTicks >= 28)
+        {
+            path = FindWindOptimalPath(fxNow, fyNow, goalX, goalY, allowDeadzone);
+            wpIdx = path.Count > 1 ? 1 : 0;
+            stuckTicks = 0;
+            noProgTicks = 0;
+            bestWpDist = double.MaxValue;
+        }
+        while (wpIdx < path.Count - 1)
+        {
+            double dWp = PassMap.PixelDistance(fxNow, fyNow, path[wpIdx].X, path[wpIdx].Y);
+            if (dWp < 34 || (dWp < 80 && LineClearOpenWater(fxNow, fyNow, path[wpIdx + 1].X, path[wpIdx + 1].Y)))
+            {
+                wpIdx++;
+                bestWpDist = double.MaxValue;
+                noProgTicks = 0;
+            }
+            else break;
+        }
+        var targetPt = path[wpIdx];
+        if (wpIdx == path.Count - 1 && PassMap.PixelDistance(fxNow, fyNow, cx, cy) <= arriveR + 80)
+            targetPt = (goalX, goalY);
+
+        var ocean = _ts.Session.Screen.Ocean!;
+        int curH = ocean.Heading;
+        int curRudder = ocean.Rudder ?? curH;
+        int desiredH = Sail.DirectionTo(fxNow, fyNow, targetPt.X, targetPt.Y);
+
+        var ship = W.Ships[fleet.ShipInstanceIds[0]];
+        var power = _ts.Rules.Ships.SailPower(ship);
+        var sea = Sail.ConditionsAt(fxNow, fyNow);
+        var fleetShips = _ts.Bot.PlayerShips;
+        bool hasEagle = fleetShips.Any(s => s.SpecialFlags == 0);
+        bool hasDevil = fleetShips.Any(s => s.SpecialFlags == 7);
+
+        var (cmdH, wantHalf) = ChooseSteerAndHalfSail(
+            flag.FinePosX, flag.FinePosY, curH, desiredH, targetPt.X, targetPt.Y,
+            ship, power, sea, fleet.Fatigue, hasEagle, hasDevil, allowDeadzone);
+
+        if (Sail.IsHalfSail != wantHalf)
+            _ts.Submit(new ToggleHalfSail(wantHalf), wantHalf ? "避岸切半帆" : "全速開帆", sea: true);
+        if (cmdH != curRudder)
+            _ts.Submit(new SteerRudder(cmdH), $"轉舵 {cmdH}", sea: true);
+
+        int curSa = W.PlayerFleetSailAngle;
+        var (bestSa, bestSpd) = FindBestSailAngle(ship, power, curH, sea, fleet.Fatigue, hasEagle, hasDevil, allowDeadzone, curSa & 3);
+        int curSpd = ExactRawSpeed(ship, power, curH, curSa, wantHalf, sea, fleet.Fatigue, hasEagle, hasDevil);
+        if (!wantHalf && bestSpd > curSpd + Math.Max(12, curSpd / 80))
+        {
+            int diffSa = SignedAngle(bestSa - curSa);
+            int steps = Math.Abs(diffSa) / 4;
+            int dir = diffSa >= 0 ? 4 : -4;
+            for (int k = 0; k < steps; k++)
+            {
+                _ts.Submit(new TurnSail(dir), $"調帆 {curSa}→{bestSa}", sea: true);
+                turnSailOps++;
+            }
+        }
+        if (Sail.IsHalfSail) halfSailTicks++;
+        if (W.PlayerFleetSailAngle >= 64 && W.PlayerFleetSailAngle <= 192) deadzoneTicks++;
+        if (_ts.Tick % 240 == 0)
+            Console.WriteLine($"    [航行 {label}] D{_ts.Day}+{_ts.RemTick} pos=({fxNow},{fyNow}) wp={wpIdx}/{path.Count}({targetPt.X},{targetPt.Y}) goal=({goalX},{goalY}) d={PassMap.PixelDistance(fxNow, fyNow, goalX, goalY):F0} h={curH} sa={W.PlayerFleetSailAngle} blk={blockedTicks}");
+        _ts.SeaStep(1, $"{label} ({fxNow},{fyNow})");
+    }
+
     private (int GoalX, int GoalY) PickBestApproachPoint(int sx, int sy, int cx, int cy, int dockR, int fallbackX, int fallbackY)
     {
-        // 在靠港半徑 R-6 內找最靠近起點方向且完全不撞岸的水點
+        bool fallbackClear = !Sail.IsBlocked(fallbackX * FineScale, fallbackY * FineScale);
         int bestX = fallbackX, bestY = fallbackY;
-        double bestDist = double.MaxValue;
+        double bestDist = fallbackClear ? PassMap.PixelDistance(sx, sy, fallbackX, fallbackY) : double.MaxValue;
         int r = Math.Max(8, dockR - 6);
         for (int a = 0; a < 32; a++)
         {
@@ -546,7 +809,7 @@ public sealed class SailingEngine
             int px = ((cx + (int)Math.Round(Math.Sin(rad) * r)) % WorldPxW + WorldPxW) % WorldPxW;
             int py = cy - (int)Math.Round(Math.Cos(rad) * r);
             if (Sail.IsBlocked(px * FineScale, py * FineScale)) continue;
-            // 確保周圍至少有一格寬度不是死角
+            if (fallbackClear && !LineClearStrict(fallbackX, fallbackY, px, py)) continue;
             double d = PassMap.PixelDistance(sx, sy, px, py);
             if (d < bestDist)
             {
@@ -571,10 +834,14 @@ public sealed class SailingEngine
         bool hasEagle, bool hasDevil, bool allowDeadzone)
     {
         int maxTurn = Sail.MaxTurn();
-        int[] candidates = { 0, 16, -16, 32, -32, 48, -48, 64, -64 };
-
-        // 開闊海微搶風：當距離航點 > 80px 且前方開闊時，比較 desiredH 與 ±16/±32 的有效推進 (speed * cos(off))
-        double wpDist = PassMap.PixelDistance(fineX / FineScale, fineY / FineScale, wpX, wpY);
+        int pxNow = fineX / FineScale, pyNow = fineY / FineScale;
+        double wpDist = PassMap.PixelDistance(pxNow, pyNow, wpX, wpY);
+        bool openSea = Map.LevelAtPixel(pxNow, pyNow) >= 2 && wpDist > 110;
+        // 狹窄海峽／沿岸把前瞻刻數縮短為 2 刻，避免因 5 刻後會碰對岸就誤判不能進海峽！
+        int horizon = openSea ? 5 : 2;
+        int[] candidates = openSea
+            ? new[] { 0, 16, -16, 32, -32, 48, -48, 64, -64 }
+            : new[] { 0, 8, -8, 16, -16, 24, -24, 32, -32, 48, -48, 64, -64, 96, -96 };
         int bestCmd = desiredH;
         double bestScore = double.NegativeInfinity;
         bool foundClearFull = false;
@@ -582,36 +849,79 @@ public sealed class SailingEngine
         foreach (int off in candidates)
         {
             int candH = (desiredH + off) & 255;
-            if (!SimulateClear(fineX, fineY, curH, candH, maxTurn, ship, power, sea, fatigue, hasEagle, hasDevil, allowDeadzone, halfSail: false, horizon: 5))
+            if (!SimulateClear(fineX, fineY, curH, candH, maxTurn, ship, power, sea, fatigue, hasEagle, hasDevil, allowDeadzone, halfSail: false, horizon: horizon))
                 continue;
 
             foundClearFull = true;
+            // 近岸或接近航點時，優先選最小偏角（嚴格照 A* 繞岸，不亂搶風震盪）
+            if (!openSea)
+                return (candH, false);
+
             var (_, spd) = FindBestSailAngle(ship, power, candH, sea, fatigue, hasEagle, hasDevil, allowDeadzone, W.PlayerFleetSailAngle & 3);
             double cosProj = Math.Cos(off * Math.PI / 128.0);
-            // 靠近航點時重視對準方向，遠距離時重視有效 VMG
-            double turnPenalty = wpDist < 70 ? Math.Abs(off) * 25.0 : Math.Abs(off) * 2.5;
+            double turnPenalty = Math.Abs(off) * 4.0;
             double score = spd * cosProj - turnPenalty;
             if (score > bestScore)
             {
                 bestScore = score;
                 bestCmd = candH;
             }
-            // 若近距離且正方向 (off==0) 完全通暢，直接用正方向避免蛇行
-            if (off == 0 && wpDist < 70) return (desiredH, false);
         }
 
         if (foundClearFull) return (bestCmd, false);
 
-        // 全帆 5 刻內會撞岸 → 試半帆能不能安全過彎
+        // 全帆會撞岸 → 試半帆能不能安全過彎
         foreach (int off in candidates)
         {
             int candH = (desiredH + off) & 255;
-            if (SimulateClear(fineX, fineY, curH, candH, maxTurn, ship, power, sea, fatigue, hasEagle, hasDevil, allowDeadzone, halfSail: true, horizon: 5))
+            if (SimulateClear(fineX, fineY, curH, candH, maxTurn, ship, power, sea, fatigue, hasEagle, hasDevil, allowDeadzone, halfSail: true, horizon: horizon))
                 return (candH, true);
         }
 
-        // 極狹窄卡角：轉向 desiredH 並半帆讓 Core 脫困
-        return (desiredH, true);
+        // 若目前船頭 curH 本身正對岸邊（第 0 刻還沒轉舵就會擋住），必須挑一個轉過去後能立刻脫離岸邊的航向！
+        for (int off = 0; off <= 128; off += 16)
+        {
+            foreach (int sgn in off == 0 || off == 128 ? new[] { 1 } : new[] { 1, -1 })
+            {
+                int candH = (desiredH + sgn * off) & 255;
+                if (SimulateEscape(fineX, fineY, curH, candH, maxTurn, ship, power, sea, fatigue, hasEagle, hasDevil, allowDeadzone))
+                    return (candH, true);
+            }
+        }
+
+        // 最後保底：順時針大幅掉頭離岸
+        return ((curH + 64) & 255, true);
+    }
+
+    /// <summary>當目前船頭正貼岸時，模擬先就地轉舵（最多 4 刻）再前進 2 刻，確認能否順利脫困。</summary>
+    private bool SimulateEscape(
+        int fineX, int fineY, int h, int cmdH, int maxTurn,
+        Ship ship, SailPower power, SeaConditions sea, int fatigue,
+        bool hasEagle, bool hasDevil, bool allowDeadzone)
+    {
+        int x = fineX, y = fineY, ch = h;
+        int moved = 0;
+        for (int t = 0; t < 6; t++)
+        {
+            var (_, spd) = FindBestSailAngle(ship, power, ch, sea, fatigue, hasEagle, hasDevil, allowDeadzone, 0);
+            spd = Math.Max(48, spd / 2);
+            var (nx, ny) = SimStep(x, y, ch, spd);
+            if (!Sail.IsBlocked(nx, ny))
+            {
+                x = nx; y = ny;
+                moved++;
+                if (moved >= 2) return true;
+            }
+            int diff = (cmdH - ch) & 255;
+            if (diff != 0)
+            {
+                int stepDir = diff <= 128 ? 1 : -1;
+                int dist = diff <= 128 ? diff : 256 - diff;
+                int delta = Math.Min(maxTurn, dist);
+                ch = (ch + stepDir * delta) & 255;
+            }
+        }
+        return false;
     }
 
     private bool SimulateClear(

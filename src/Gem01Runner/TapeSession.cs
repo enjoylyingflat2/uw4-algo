@@ -4,6 +4,7 @@ using System.Text;
 using Uw4.Bot.Harness;
 using Uw4.Bot.Video;
 using Uw4.Core.Flow;
+using Uw4.Core.Prompts;
 using Uw4.Core.Rules;
 using Uw4.Data;
 
@@ -142,9 +143,9 @@ public sealed class TapeSession : IDisposable
     }
 
     /// <summary>清除一般對話、事件對話、與月初地方艦隊月報確認（MsgId == 99）。</summary>
-    public void ClearDialogs(Action<string>? onMonthReport = null)
+    public void ClearDialogs(Action<string>? onMonthReport = null, Func<IReadOnlyList<MenuChoice>, int>? onEventChoice = null)
     {
-        for (int i = 0; i < 300; i++)
+        for (int i = 0; i < 400; i++)
         {
             if (Session.Pending.Kind == PendingKind.EventDialog)
             {
@@ -158,13 +159,21 @@ public sealed class TapeSession : IDisposable
             }
             if (Session.Pending.Kind == PendingKind.YesNo && Session.Pending.MsgId == 99)
             {
-                onMonthReport?.Invoke(Session.Screen.YesNo?.Text ?? "");
+                string txt = Session.Screen.YesNo?.Text ?? "";
+                onMonthReport?.Invoke(txt);
+                Console.WriteLine($"  [月報 D{Day}+{RemTick}] 金前={Gold:N0} | {txt.Replace('\n', ' ')}");
                 Answer(true, "確認月初地方艦隊匯款");
+                continue;
+            }
+            if (Session.Pending.Screen == ScreenId.EventChoiceMenu && Session.Pending.MenuOptions != null)
+            {
+                int pick = onEventChoice?.Invoke(Session.Pending.MenuOptions) ?? Session.Pending.MenuOptions[0].Index;
+                Submit(new ChooseMenuItem(pick), $"劇情選項 {pick}");
                 continue;
             }
             return;
         }
-        throw new InvalidOperationException($"對話清除超過 300 步：{VideoTape.FlowSig(Session)}");
+        throw new InvalidOperationException($"對話清除超過 400 步：{VideoTape.FlowSig(Session)}");
     }
 
     /// <summary>從標題選擇新遊戲 → 李華梅（3）→ 決定，並推完開場劇情到杭州街道。</summary>
@@ -312,20 +321,166 @@ public sealed class TapeSession : IDisposable
         }
     }
 
-    /// <summary>住宿一晚。</summary>
+    /// <summary>住宿一晚（設施 8＝旅館）。</summary>
     public void RestAtInn(string doing = "住宿")
     {
-        Submit(new EnterFacility(2), $"{doing}：進旅館");
-        ClearDialogs();
-        Submit(new SelectInnMenu(0), $"{doing}：選住宿");
-        ClearDialogs();
-        if (Session.Pending.Kind == PendingKind.YesNo)
-            Answer(true, $"{doing}：確認住宿");
+        Submit(new EnterFacility(8), $"{doing}：進旅館");
         ClearDialogs();
         if (Session.Pending.Screen == ScreenId.InnMenu)
         {
-            Submit(new SelectInnMenu(2), $"{doing}：離開旅館");
+            Submit(new SelectInnMenu(0), $"{doing}：選住宿");
             ClearDialogs();
+            if (Session.Pending.Screen == ScreenId.InnDaysMenu)
+            {
+                Submit(new SelectInnDaysMenu(0), $"{doing}：住 1 晚");
+                ClearDialogs();
+            }
+            if (Session.Pending.Kind == PendingKind.YesNo)
+            {
+                Answer(true, $"{doing}：確認住宿");
+                ClearDialogs();
+            }
+            if (Session.Pending.Screen == ScreenId.InnMenu)
+            {
+                Submit(new LeaveFacility(), $"{doing}：離開旅館");
+                ClearDialogs();
+            }
+        }
+    }
+
+    /// <summary>進入任一設施觸發事件並自動退回街道。</summary>
+    public void VisitFacilityForEvent(int facilityId, string doing, Func<IReadOnlyList<MenuChoice>, int>? onEventChoice = null)
+    {
+        Submit(new EnterFacility(facilityId), doing);
+        ClearDialogs(onEventChoice: onEventChoice);
+        if (Session.Pending.Kind == PendingKind.YesNo && Session.Pending.MsgId == 54)
+        {
+            Answer(true, $"{doing}：碼頭補給");
+            ClearDialogs(onEventChoice: onEventChoice);
+        }
+        if (Session.Pending.Screen is ScreenId.PierMenu)
+        {
+            Submit(new SelectPierMenu(3), $"{doing}：離開碼頭");
+            ClearDialogs(onEventChoice: onEventChoice);
+        }
+        else if (Session.Pending.Screen is ScreenId.TradeMenu)
+        {
+            Submit(new SelectTradeMenu(3), $"{doing}：離開交易所");
+            ClearDialogs(onEventChoice: onEventChoice);
+        }
+        else if (Session.Pending.Screen is ScreenId.GuildMenu or ScreenId.TavernMenu or ScreenId.InnMenu or ScreenId.PalaceMenu or ScreenId.PlazaMenu)
+        {
+            Submit(new LeaveFacility(), $"{doing}：離開設施");
+            ClearDialogs(onEventChoice: onEventChoice);
+        }
+        else if (Session.Pending.Screen == ScreenId.ShipyardMenu)
+        {
+            Submit(new SelectShipyardMenu(4), $"{doing}：離開造船廠");
+            ClearDialogs(onEventChoice: onEventChoice);
+        }
+    }
+
+    /// <summary>在王宮(6)或總督府(7)簽約（每次最多 20 點）。</summary>
+    public int SignContract(int qty, string doing = "簽約")
+    {
+        int fac = Rules.Town.IsFacilityOpen(CurrentTown, 6) ? 6 : 7;
+        Submit(new EnterFacility(fac), $"{doing}：進王宮/總督府");
+        ClearDialogs();
+        Submit(new ChooseMenuItem(0), $"{doing}：選簽約");
+        ClearDialogs();
+        int step = Session.Pending.Step;
+        int maxBags = step > 0 ? Math.Min(qty, Session.Pending.MaxAmount / step) : 0;
+        if (maxBags <= 0) throw new InvalidOperationException($"{doing} 無法簽約：step={step} max={Session.Pending.MaxAmount} gold={Gold}");
+        Submit(new CommercialInvest(step * maxBags), $"{doing} {maxBags} 股（單價 {step}）");
+        ClearDialogs();
+        if (Session.Pending.Screen == ScreenId.PalaceMenu)
+        {
+            Submit(new LeaveFacility(), $"{doing}：離開王宮/總督府");
+            ClearDialogs();
+        }
+        return maxBags;
+    }
+
+    /// <summary>在交易所(1)商業投資（一次最多 20 點，自動分次投完）。</summary>
+    public int InvestCommercial(int totalBags, string doing = "商業投資")
+    {
+        int done = 0;
+        while (done < totalBags)
+        {
+            int want = Math.Min(20, totalBags - done);
+            Submit(new EnterFacility(1), $"{doing}：進交易所");
+            ClearDialogs();
+            Submit(new SelectTradeMenu(1), $"{doing}：選商業投資");
+            ClearDialogs();
+            int step = Session.Pending.Step;
+            int maxBags = step > 0 ? Math.Min(want, Session.Pending.MaxAmount / step) : 0;
+            if (maxBags <= 0)
+            {
+                if (Session.Pending.Screen == ScreenId.TradeMenu) { Submit(new SelectTradeMenu(3), "離開交易所"); ClearDialogs(); }
+                break;
+            }
+            Submit(new CommercialInvest(step * maxBags), $"{doing} {maxBags} 點（單價 {step}）");
+            ClearDialogs();
+            if (Session.Pending.Screen == ScreenId.TradeMenu)
+            {
+                Submit(new SelectTradeMenu(3), $"{doing}：離開交易所");
+                ClearDialogs();
+            }
+            done += maxBags;
+        }
+        return done;
+    }
+
+    /// <summary>在王宮(6)或總督府(7)軍事投資（一次最多 20 點，自動分次投完）。</summary>
+    public int InvestMilitary(int totalBags, string doing = "軍事投資")
+    {
+        int fac = Rules.Town.IsFacilityOpen(CurrentTown, 6) ? 6 : 7;
+        int done = 0;
+        while (done < totalBags)
+        {
+            int want = Math.Min(20, totalBags - done);
+            Submit(new EnterFacility(fac), $"{doing}：進王宮/總督府");
+            ClearDialogs();
+            Submit(new ChooseMenuItem(1), $"{doing}：選軍事投資");
+            ClearDialogs();
+            int step = Session.Pending.Step;
+            int maxBags = step > 0 ? Math.Min(want, Session.Pending.MaxAmount / step) : 0;
+            if (maxBags <= 0)
+            {
+                if (Session.Pending.Screen == ScreenId.PalaceMenu) { Submit(new LeaveFacility(), "離開王宮/總督府"); ClearDialogs(); }
+                break;
+            }
+            Submit(new CommercialInvest(step * maxBags), $"{doing} {maxBags} 點（單價 {step}）");
+            ClearDialogs();
+            if (Session.Pending.Screen == ScreenId.PalaceMenu)
+            {
+                Submit(new LeaveFacility(), $"{doing}：離開王宮/總督府");
+                ClearDialogs();
+            }
+            done += maxBags;
+        }
+        return done;
+    }
+
+    /// <summary>在酒館喝酒認識女郎（menu 0）。</summary>
+    public void DrinkInTavern(string doing = "酒館喝酒")
+    {
+        Submit(new EnterFacility(4), $"{doing}：進酒館");
+        ClearDialogs();
+        if (Session.Pending.Screen == ScreenId.TavernMenu)
+        {
+            Submit(new SelectTavernMenu(0), $"{doing}：點酒認識女郎");
+            ClearDialogs();
+            if (Session.Pending.Kind == PendingKind.YesNo)
+            {
+                Answer(true, $"{doing}：確認");
+                ClearDialogs();
+            }
+            if (Session.Pending.Screen == ScreenId.TavernMenu)
+            {
+                Submit(new LeaveFacility(), $"{doing}：離開酒館");
+                ClearDialogs();
+            }
         }
     }
 
