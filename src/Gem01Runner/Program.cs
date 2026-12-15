@@ -32,6 +32,8 @@ public static class Program
             "sail-bench" => RunSailBench(data, commit, outDir),
             "east-inspect" => EastBaseline.Inspect(data, commit, outDir),
             "east-run" => EastBaseline.RunToEnding(data, commit, args[2], args[3], args.Length > 4 ? args[4] : "B"),
+            "seg1a" => MainCampaign.RunSeg1A(data, commit, outDir, args.Length > 3 ? (SailMode)int.Parse(args[3]) : SailMode.LookaheadDeadzoneFullCrew),
+            "seg1b" => CampaignMed.RunSeg1B(data, commit, args[2], args[3], args.Length > 4 ? (SailMode)int.Parse(args[4]) : SailMode.LookaheadDeadzoneFullCrew),
             _ => throw new ArgumentException($"未知命令：{cmd}")
         };
     }

@@ -386,6 +386,22 @@ public sealed class SailingEngine
                         _ts.ClearDialogs();
                         if (acceptDock)
                         {
+                            // 若進港劇情（如里斯本 E62、杭州 E43）附帶彈出碼頭補給確認 q54，自動回答並回街道
+                            while (_ts.Session.Pending.Kind == PendingKind.YesNo && _ts.Session.Pending.MsgId is 54 or 958 or 951 or 957)
+                            {
+                                _ts.Answer(true, $"{portName} 進港事件後確認補給(q{_ts.Session.Pending.MsgId})");
+                                _ts.ClearDialogs();
+                            }
+                            if (_ts.Session.Pending.Screen == ScreenId.PierMenu)
+                            {
+                                _ts.Submit(new SelectPierMenu(3), $"{portName} 退出碼頭回街道");
+                                _ts.ClearDialogs();
+                            }
+                            else if (_ts.Session.Pending.Screen is ScreenId.PlazaMenu or ScreenId.TavernMenu or ScreenId.GuildMenu or ScreenId.InnMenu or ScreenId.PalaceMenu)
+                            {
+                                _ts.Submit(new LeaveFacility(), $"{portName} 進港事件後退回街道");
+                                _ts.ClearDialogs();
+                            }
                             if (_ts.CurrentTown != targetTownId)
                                 throw new InvalidOperationException($"預期停靠 T{targetTownId}({portName})，實際 T{_ts.CurrentTown}");
                             return new LegStats(label, mode, startTick, (int)_ts.Tick, (int)_ts.Tick - startTick,
@@ -398,9 +414,20 @@ public sealed class SailingEngine
                     _ts.ClearDialogs();
                     continue;
                 }
+                if (msgId == 1523)
+                {
+                    _ts.Answer(false, "婉拒支援他國海戰");
+                    _ts.ClearDialogs();
+                    continue;
+                }
                 throw new InvalidOperationException($"海上遇到未處理 YesNo msgId={msgId}: {txt}");
             }
 
+            if (_ts.Session.Pending.Screen == ScreenId.NavalBattleView)
+            {
+                RetreatFromNavalBattle(allowDeadzone);
+                continue;
+            }
             if (_ts.Session.Pending.Screen != ScreenId.OceanSceneView)
                 throw new InvalidOperationException($"航行中離開海上畫面：{_ts.Session.Pending.Screen} / {Uw4.Bot.Video.VideoTape.FlowSig(_ts.Session)}");
 
@@ -432,11 +459,13 @@ public sealed class SailingEngine
                 bestWpDist = double.MaxValue;
             }
 
-            // 推進航點（靠近航點 <34px 或開闊水域直線無阻就切下一個）
+            // 推進航點（開闊水域提前 34px 切點；1 格狹窄海峽如達達尼爾嚴格走到 14px 內避免切進岸角！）
             while (wpIdx < path.Count - 1)
             {
                 double dWp = PassMap.PixelDistance(fxNow, fyNow, path[wpIdx].X, path[wpIdx].Y);
-                if (dWp < 34 || (dWp < 80 && LineClearOpenWater(fxNow, fyNow, path[wpIdx + 1].X, path[wpIdx + 1].Y)))
+                bool narrowWp = Map.LevelAtPixel(path[wpIdx].X, path[wpIdx].Y) < 2;
+                double thresh = narrowWp ? 14 : 34;
+                if (dWp < thresh || (!narrowWp && dWp < 80 && LineClearOpenWater(fxNow, fyNow, path[wpIdx + 1].X, path[wpIdx + 1].Y)))
                 {
                     wpIdx++;
                     bestWpDist = double.MaxValue;
@@ -637,6 +666,12 @@ public sealed class SailingEngine
                     _ts.ClearDialogs();
                     continue;
                 }
+                if (msgId == 1523)
+                {
+                    _ts.Answer(false, "婉拒支援他國海戰");
+                    _ts.ClearDialogs();
+                    continue;
+                }
                 throw new InvalidOperationException($"往補給村途中未處理 YesNo msgId={msgId}: {txt}");
             }
 
@@ -686,6 +721,12 @@ public sealed class SailingEngine
                     _ts.ClearDialogs();
                     continue;
                 }
+                if (msgId == 1523)
+                {
+                    _ts.Answer(false, "婉拒支援他國海戰");
+                    _ts.ClearDialogs();
+                    continue;
+                }
             }
 
             int fx = _ts.Bot.PlayerFleet.PosX, fy = _ts.Bot.PlayerFleet.PosY;
@@ -718,6 +759,11 @@ public sealed class SailingEngine
         ref int blockedTicks, ref int halfSailTicks, ref int turnSailOps, ref int deadzoneTicks,
         ref int stuckTicks, ref int prevFineX, ref int prevFineY, ref double bestWpDist, ref int noProgTicks)
     {
+        if (_ts.Session.Pending.Screen == ScreenId.NavalBattleView)
+        {
+            RetreatFromNavalBattle(allowDeadzone);
+            return;
+        }
         if (_ts.Session.Pending.Screen != ScreenId.OceanSceneView)
             throw new InvalidOperationException($"航行中離開海上畫面：{_ts.Session.Pending.Screen} / {Uw4.Bot.Video.VideoTape.FlowSig(_ts.Session)}");
 
@@ -833,9 +879,23 @@ public sealed class SailingEngine
         Ship ship, SailPower power, SeaConditions sea, int fatigue,
         bool hasEagle, bool hasDevil, bool allowDeadzone)
     {
+        // 開闊海微搶風＋可見敵艦／海盜主動避讓（僅看可見座標與交戰／海盜標誌，不讀內部命令）
         int maxTurn = Sail.MaxTurn();
         int pxNow = fineX / FineScale, pyNow = fineY / FineScale;
         double wpDist = PassMap.PixelDistance(pxNow, pyNow, wpX, wpY);
+
+        // 檢查半徑 165px 內有沒有在海上的敵對艦隊或海盜（進 96px 內可能強制遇敵）
+        int? threatAvoidH = FindVisibleThreatAvoidHeading(pxNow, pyNow, desiredH);
+        if (threatAvoidH is int avoidH)
+        {
+            foreach (int off in new[] { 0, 16, -16, 32, -32, 48, -48 })
+            {
+                int candH = (avoidH + off) & 255;
+                if (SimulateClear(fineX, fineY, curH, candH, maxTurn, ship, power, sea, fatigue, hasEagle, hasDevil, allowDeadzone, halfSail: false, horizon: 3))
+                    return (candH, false);
+            }
+        }
+
         bool openSea = Map.LevelAtPixel(pxNow, pyNow) >= 2 && wpDist > 110;
         // 狹窄海峽／沿岸把前瞻刻數縮短為 2 刻，避免因 5 刻後會碰對岸就誤判不能進海峽！
         int horizon = openSea ? 5 : 2;
@@ -870,12 +930,15 @@ public sealed class SailingEngine
 
         if (foundClearFull) return (bestCmd, false);
 
-        // 全帆會撞岸 → 試半帆能不能安全過彎
-        foreach (int off in candidates)
+        // 全帆會撞岸 → 試半帆能不能安全過彎（極狹窄海峽如達達尼爾先試 horizon=2，不行再試 horizon=1 穿針！）
+        foreach (int hTry in openSea ? new[] { horizon } : new[] { horizon, 1 })
         {
-            int candH = (desiredH + off) & 255;
-            if (SimulateClear(fineX, fineY, curH, candH, maxTurn, ship, power, sea, fatigue, hasEagle, hasDevil, allowDeadzone, halfSail: true, horizon: horizon))
-                return (candH, true);
+            foreach (int off in candidates)
+            {
+                int candH = (desiredH + off) & 255;
+                if (SimulateClear(fineX, fineY, curH, candH, maxTurn, ship, power, sea, fatigue, hasEagle, hasDevil, allowDeadzone, halfSail: true, horizon: hTry))
+                    return (candH, true);
+            }
         }
 
         // 若目前船頭 curH 本身正對岸邊（第 0 刻還沒轉舵就會擋住），必須挑一個轉過去後能立刻脫離岸邊的航向！
@@ -922,6 +985,117 @@ public sealed class SailingEngine
             }
         }
         return false;
+    }
+
+    /// <summary>
+    /// 僅用海面可見艦隊位置（不讀 ActionTargetTownId/ActionOrderMode）避開半徑 165px 內的交戰敵艦或海盜。
+    /// 若無近距離威脅回傳 null。
+    /// </summary>
+    private int? FindVisibleThreatAvoidHeading(int px, int py, int desiredH)
+    {
+        double repX = 0, repY = 0;
+        int minCheb = int.MaxValue;
+        for (int i = 0; i < W.Fleets.Length; i++)
+        {
+            if (i == W.PlayerFleetId) continue;
+            var f = W.Fleets[i];
+            if ((f.NavigationFlags & 1) != 0) continue; // 在港內，不在海上
+            if (f.ShipInstanceIds[0] >= W.Ships.Length) continue;
+            bool hostile = f.ForceId >= 24 || SchemeRules.State(W, W.PlayerForceId, f.ForceId) == 2 || _ts.Rules.NavalBattle.ClassifyEncounter(f) != NavalBattleRules.EncounterKind.None;
+            if (!hostile) continue;
+            int dx = PassMap.WrapDx(px - f.PosX);
+            int dy = py - f.PosY;
+            int cheb = Math.Max(Math.Abs(dx), Math.Abs(dy));
+            if (cheb > 175) continue;
+            if (cheb < minCheb) minCheb = cheb;
+            double d = Math.Max(1.0, Math.Sqrt((double)dx * dx + (double)dy * dy));
+            double weight = (190.0 - cheb) / d;
+            repX += dx * weight;
+            repY += dy * weight;
+        }
+        if (minCheb == int.MaxValue) return null;
+        // 距離 < 145px 進入警戒圈：優先純遠離（不硬往敵艦方向衝）
+        double goalW = minCheb < 145 ? 8.0 : 35.0;
+        double repW = minCheb < 145 ? 6.0 : 2.5;
+        double gx = Sail.Dir(desiredH) / 256.0 * goalW + repX * repW;
+        double gy = -Sail.Dir((desiredH + 64) & 255) / 256.0 * goalW + repY * repW;
+        return Sail.Atan256((int)Math.Round(gx * 10), (int)Math.Round(gy * 10));
+    }
+
+    /// <summary>
+    /// 遇海盜或敵艦進入海戰時的安全脫離：全速朝遠離可見敵旗艦的方向航行直到回到 OceanSceneView。
+    /// </summary>
+    private void RetreatFromNavalBattle(bool allowDeadzone)
+    {
+        Console.WriteLine($"    [海戰撤退] D{_ts.Day}+{_ts.RemTick} pos=({_ts.Bot.PlayerFleet.PosX},{_ts.Bot.PlayerFleet.PosY}) status={W.PlayerFleetStatus}");
+        for (int step = 0; step < 300; step++)
+        {
+            _ts.ClearDialogs();
+            if (_ts.Session.Pending.Screen != ScreenId.NavalBattleView)
+            {
+                Console.WriteLine($"    [海戰撤退完成] D{_ts.Day}+{_ts.RemTick} 耗 {step} 步，回到 {_ts.Session.Pending.Screen}");
+                return;
+            }
+            var pf = _ts.Bot.PlayerFleet;
+            var flag = W.MobileShips[pf.MobileShipIds[0]];
+            int fx = flag.FinePosX / FineScale, fy = flag.FinePosY / FineScale;
+
+            // 從可見參戰槽找 Side == 2 敵方旗艦座標，朝遠離它的開闊海面全速脫離（拉開單軸 ≥192px 即脫離戰線）
+            int awayH = flag.Heading;
+            for (int p = 0; p < W.BattleParticipantSlots.Length; p++)
+            {
+                var slot = W.BattleParticipantSlots[p];
+                if (slot.Side == 2 && p * 5 < W.MobileShips.Length)
+                {
+                    var ef = W.MobileShips[p * 5];
+                    int dx = PassMap.WrapDx(fx - ef.FinePosX / FineScale);
+                    int dy = fy - ef.FinePosY / FineScale;
+                    if (dx != 0 || dy != 0) awayH = Sail.Atan256(dx, dy);
+                    break;
+                }
+            }
+
+            // 挑最遠離敵艦且前方 128px 開闊不撞岸的航向
+            var ship = W.Ships[pf.ShipInstanceIds[0]];
+            var power = _ts.Rules.Ships.SailPower(ship);
+            var sea = Sail.ConditionsAt(fx, fy);
+            bool hasEagle = _ts.Bot.PlayerShips.Any(s => s.SpecialFlags == 0);
+            bool hasDevil = _ts.Bot.PlayerShips.Any(s => s.SpecialFlags == 7);
+
+            int cmdH = awayH;
+            double bestRetreatScore = double.NegativeInfinity;
+            for (int off = -80; off <= 80; off += 16)
+            {
+                int c = (awayH + off) & 255;
+                int tx = fx + Sail.Dir(c) * 96 / 256;
+                int ty = fy - Sail.Dir((c + 64) & 255) * 96 / 256;
+                if (Sail.IsBlocked(tx * FineScale, ty * FineScale)) continue;
+                var (_, spd) = FindBestSailAngle(ship, power, c, sea, pf.Fatigue, hasEagle, hasDevil, allowDeadzone, W.PlayerFleetSailAngle & 3);
+                double score = spd * Math.Cos(off * Math.PI / 128.0);
+                if (score > bestRetreatScore) { bestRetreatScore = score; cmdH = c; }
+            }
+
+            if (Sail.IsHalfSail) _ts.Submit(new ToggleHalfSail(false), "海戰撤退全開帆", sea: true);
+            var ocean = _ts.Session.Screen.Ocean;
+            int curH = ocean?.Heading ?? flag.Heading;
+            if (ocean != null && (ocean.Rudder ?? curH) != cmdH)
+                _ts.Submit(new SteerRudder(cmdH), $"海戰撤退轉舵 {cmdH}", sea: true);
+
+            // 海戰撤退也用 TurnSail 調到最佳死區帆角全速拉開！
+            int curSa = W.PlayerFleetSailAngle;
+            var (bestSa, bestSpd) = FindBestSailAngle(ship, power, curH, sea, pf.Fatigue, hasEagle, hasDevil, allowDeadzone, curSa & 3);
+            int curSpd = ExactRawSpeed(ship, power, curH, curSa, false, sea, pf.Fatigue, hasEagle, hasDevil);
+            if (bestSpd > curSpd + 20)
+            {
+                int diffSa = SignedAngle(bestSa - curSa);
+                int steps = Math.Abs(diffSa) / 4;
+                int dir = diffSa >= 0 ? 4 : -4;
+                for (int k = 0; k < steps; k++)
+                    _ts.Submit(new TurnSail(dir), $"撤退調帆→{bestSa}", sea: true);
+            }
+            _ts.SeaStep(1, "海戰撤退步");
+        }
+        throw new TimeoutException("海戰撤退超過 300 步仍未脫離");
     }
 
     private bool SimulateClear(

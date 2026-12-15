@@ -165,6 +165,11 @@ public sealed class TapeSession : IDisposable
                 Answer(true, "確認月初地方艦隊匯款");
                 continue;
             }
+            if (Session.Pending.Kind == PendingKind.YesNo && Session.Pending.MsgId == 1523)
+            {
+                Answer(false, "婉拒支援他國海戰");
+                continue;
+            }
             if (Session.Pending.Screen == ScreenId.EventChoiceMenu && Session.Pending.MenuOptions != null)
             {
                 int pick = onEventChoice?.Invoke(Session.Pending.MenuOptions) ?? Session.Pending.MenuOptions[0].Index;
@@ -243,27 +248,84 @@ public sealed class TapeSession : IDisposable
         ClearDialogs();
     }
 
-    /// <summary>在公會購買指定寶物。</summary>
+    /// <summary>在公會購買指定寶物；若不在櫃檯（被運送委託占用，如 #165/#164/#172/#168）則自動改從委託清單接下取得。</summary>
     public void BuyGuildItem(int itemId, string itemName)
     {
-        Submit(new EnterFacility(5), $"買 {itemName}：進公會");
+        Submit(new EnterFacility(5), $"取得 {itemName}：進公會");
         ClearDialogs();
-        Submit(new SelectGuildMenu(0), $"買 {itemName}：選買寶物");
+        Submit(new SelectGuildMenu(0), $"取得 {itemName}：查買寶物清單");
         ClearDialogs();
-        Submit(new SelectItemSlot(itemId), $"選取 #{itemId} {itemName}");
-        ClearDialogs();
-        Submit(new ConfirmItemInfo(), $"確認購買 #{itemId} {itemName}");
-        ClearDialogs();
-        if (Session.Pending.Kind == PendingKind.YesNo)
-            Answer(true, $"付款買 #{itemId} {itemName}");
-        ClearDialogs();
-        if (Session.Pending.Screen == ScreenId.ItemSelectView)
+        bool onCounter = Session.Screen.ItemSelect?.Items.Any(i => i.ItemId == itemId) == true;
+        if (onCounter)
         {
-            Submit(new CancelItemSelect(), "離開寶物清單");
+            Submit(new SelectItemSlot(itemId), $"選取 #{itemId} {itemName}");
+            ClearDialogs();
+            Submit(new ConfirmItemInfo(), $"確認購買 #{itemId} {itemName}");
+            ClearDialogs();
+            if (Session.Pending.Kind == PendingKind.YesNo)
+                Answer(true, $"付款買 #{itemId} {itemName}");
+            ClearDialogs();
+            if (Session.Pending.Screen == ScreenId.ItemSelectView)
+            {
+                Submit(new CancelItemSelect(), "離開寶物清單");
+                ClearDialogs();
+            }
+        }
+        else
+        {
+            // 不在櫃檯 → 查委託清單是否有運送該寶物的委託（kb/03：接下當場持有）
+            if (Session.Pending.Screen == ScreenId.ItemSelectView)
+            {
+                Submit(new CancelItemSelect(), $"{itemName}不在架上，改查委託");
+                ClearDialogs();
+            }
+            string realName = Data.Texts.ItemName(itemId);
+            Submit(new SelectGuildMenu(3), $"查委託清單找 {realName}");
+            ClearDialogs();
+            bool got = false;
+            if (Session.Pending.Screen == ScreenId.GuildRequestMenu && Session.Pending.MenuOptions != null)
+            {
+                var opts = Session.Pending.MenuOptions.Where(o => o.Enabled && o.Index >= 0 && !o.Text.Contains("取消") && !o.Text.Contains("離開")).ToList();
+                foreach (var opt in opts)
+                {
+                    Submit(new ChooseMenuItem(opt.Index), $"查看委託 {opt.Index}:{opt.Text}");
+                    ClearDialogs();
+                    var panel = Session.Screen.Panel as RequestInfoPanel;
+                    string desc = panel?.Info.ToString() ?? "";
+                    if (!string.IsNullOrEmpty(realName) && desc.Contains(realName))
+                    {
+                        Submit(new ChooseMenuItem(0), $"決定接受 {realName} 運送委託");
+                        ClearDialogs();
+                        if (Session.Pending.Kind == PendingKind.YesNo)
+                        {
+                            Answer(true, $"確認接受 {realName} 委託");
+                            ClearDialogs();
+                        }
+                        got = true;
+                        break;
+                    }
+                    // 不是這件，取消回委託清單
+                    if (Session.Pending.Screen == ScreenId.RequestInfoView)
+                    {
+                        Submit(new ChooseMenuItem(1), "取消此委託視窗");
+                        ClearDialogs();
+                    }
+                }
+                if (Session.Pending.Screen == ScreenId.GuildRequestMenu)
+                {
+                    var cancelOpt = Session.Pending.MenuOptions?.LastOrDefault(o => o.Enabled);
+                    Submit(new ChooseMenuItem(cancelOpt?.Index ?? -1), "退出委託清單");
+                    ClearDialogs();
+                }
+            }
+            if (!got && (World.Items[itemId].Flags & DeckRules.PlayerHeldFlag) == 0)
+                throw new InvalidOperationException($"公會架上與委託皆未找到 #{itemId} ({realName})");
+        }
+        if (Session.Pending.Screen == ScreenId.GuildMenu)
+        {
+            Submit(new SelectGuildMenu(5), "離開公會");
             ClearDialogs();
         }
-        Submit(new SelectGuildMenu(5), "離開公會");
-        ClearDialogs();
     }
 
     /// <summary>在公會出售指定寶物。</summary>
@@ -293,9 +355,10 @@ public sealed class TapeSession : IDisposable
     {
         Submit(new EnterFacility(3), $"{doing}：進碼頭");
         ClearDialogs();
-        if (Session.Pending.Kind == PendingKind.YesNo && Session.Pending.MsgId == 54)
+        while (Session.Pending.Kind == PendingKind.YesNo && Session.Pending.MsgId is 54 or 958 or 951 or 957 or 962)
         {
-            Answer(acceptAutoSupply, acceptAutoSupply ? $"{doing}：同意碼頭自動補給" : $"{doing}：略過自動補給");
+            bool ans = Session.Pending.MsgId == 962 ? false : acceptAutoSupply;
+            Answer(ans, ans ? $"{doing}：確認碼頭自動補給(q{Session.Pending.MsgId})" : $"{doing}：略過(q{Session.Pending.MsgId})");
             ClearDialogs();
         }
         Submit(new SelectPierMenu(0), $"{doing}：選「出航」");
@@ -309,9 +372,9 @@ public sealed class TapeSession : IDisposable
     {
         Submit(new EnterFacility(3), $"{doing}：進碼頭");
         ClearDialogs();
-        if (Session.Pending.Kind == PendingKind.YesNo && Session.Pending.MsgId == 54)
+        while (Session.Pending.Kind == PendingKind.YesNo && Session.Pending.MsgId is 54 or 958 or 951 or 957)
         {
-            Answer(true, $"{doing}：同意自動補給");
+            Answer(true, $"{doing}：同意自動補給(q{Session.Pending.MsgId})");
             ClearDialogs();
         }
         if (Session.Pending.Screen == ScreenId.PierMenu)
@@ -353,9 +416,9 @@ public sealed class TapeSession : IDisposable
     {
         Submit(new EnterFacility(facilityId), doing);
         ClearDialogs(onEventChoice: onEventChoice);
-        if (Session.Pending.Kind == PendingKind.YesNo && Session.Pending.MsgId == 54)
+        while (Session.Pending.Kind == PendingKind.YesNo && Session.Pending.MsgId is 54 or 958 or 951 or 957)
         {
-            Answer(true, $"{doing}：碼頭補給");
+            Answer(true, $"{doing}：碼頭補給(q{Session.Pending.MsgId})");
             ClearDialogs(onEventChoice: onEventChoice);
         }
         if (Session.Pending.Screen is ScreenId.PierMenu)
@@ -471,9 +534,11 @@ public sealed class TapeSession : IDisposable
         {
             Submit(new SelectTavernMenu(0), $"{doing}：點酒認識女郎");
             ClearDialogs();
-            if (Session.Pending.Kind == PendingKind.YesNo)
+            while (Session.Pending.Kind == PendingKind.YesNo)
             {
-                Answer(true, $"{doing}：確認");
+                // q991 是問要不要送禮給女郎；純喝酒認識時選否，其他（付酒錢）選是
+                bool yes = Session.Pending.MsgId != 991;
+                Answer(yes, yes ? $"{doing}：確認付酒錢" : $"{doing}：本次先不送禮");
                 ClearDialogs();
             }
             if (Session.Pending.Screen == ScreenId.TavernMenu)

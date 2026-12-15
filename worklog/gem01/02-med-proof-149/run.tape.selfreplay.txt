@@ -1,0 +1,8 @@
+tape=D:\UW4_ALGO\_gem\worklog\gem01\02-med-proof-149\run.tape.jsonl
+total=26746
+matched=26746
+end_ok=True
+end_rule=8674182426abb81c
+end_flow=e1|pAction/OceanSceneView|tOceanSceneView/OceanSceneView|dq0|aw0|r90|h90|sa148|ev38|bp1
+first_diff=none 
+seconds=204.3

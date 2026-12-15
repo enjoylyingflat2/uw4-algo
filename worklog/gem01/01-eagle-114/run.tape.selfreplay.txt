@@ -1,0 +1,8 @@
+tape=D:\UW4_ALGO\_gem\worklog\gem01\01-eagle-114\run.tape.jsonl
+total=8112
+matched=8112
+end_ok=True
+end_rule=c7dd987f5c9d7264
+end_flow=e1|pAction/TownSceneView|tTownSceneView/TownSceneView|dq0|aw0|ev10|bp1
+first_diff=none 
+seconds=56.1
