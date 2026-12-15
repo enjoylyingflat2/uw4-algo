@@ -1,0 +1,423 @@
+using System.Globalization;
+using System.IO.Compression;
+using System.Text;
+using Uw4.Bot.Harness;
+using Uw4.Bot.Video;
+using Uw4.Core.Flow;
+using Uw4.Core.Rules;
+using Uw4.Data;
+
+namespace Gem01Runner;
+
+public sealed record ZeroTickEntry(string Action, string PurposeId, string Purpose, int OpId);
+
+/// <summary>
+/// 乾淨的 gem01 A 版操作驅動器：
+/// - 嚴格由標題 StartAtTitle 開局（或重送自家前綴），只送正常玩家畫面操作
+/// - 不預看骰子、不讀敵艦內部命令、不用 SelectAutoSailTarget
+/// - 自動追蹤零刻動作並匯出 a_compliance.csv 與 a_steps.md
+/// </summary>
+public sealed class TapeSession : IDisposable
+{
+    public BotSession.GameData Data { get; }
+    public GameSession Session { get; }
+    public BotSession Bot { get; }
+    public TrialDriver Driver { get; }
+    public World World => Bot.World;
+    public RuleBook Rules => Bot.Queries.For(World);
+    public uint Tick => World.WorldTick;
+    public int Day => (int)(Tick / 48);
+    public int RemTick => (int)(Tick % 48);
+    public long Gold => Bot.Gold;
+    public int CurrentTown => Bot.CurrentTown;
+    public int Ops => Driver.Ops;
+
+    public string Phase { get; set; } = "開局";
+    public string Goal { get; set; } = "目標：從標題開局";
+
+    private readonly TapeWriter? _writer;
+    private readonly bool _signEveryStep;
+    private readonly List<ZeroTickEntry> _zeroTickEntries = new();
+    private readonly List<TapeRecord> _recorded = new();
+    private bool _disposed;
+
+    public IReadOnlyList<TapeRecord> Recorded => _recorded;
+
+    public TapeSession(BotSession.GameData data, uint seed, string? outTapePath, string sourceLabel, string commit, bool signEveryStep = true)
+    {
+        Data = data;
+        Session = HeadlessVideo.StartAtTitle(data, seed);
+        Bot = BotSession.Attach(Session, data, $"gem01_title_seed_{seed}");
+        Driver = new TrialDriver(Session, new SessionExecutor(Session), signEveryStep: false);
+        _signEveryStep = signEveryStep;
+
+        if (!string.IsNullOrEmpty(outTapePath))
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(outTapePath))!);
+            var head = new TapeHead
+            {
+                Source = sourceLabel,
+                Hero = 3,
+                Seed = seed,
+                BotSeed = seed,
+                DataFingerprint = VideoTape.DataFingerprint(data.Root, 3),
+                Commit = commit,
+                StartRuleSig = VideoTape.RuleSig(Session),
+                StartFlowSig = VideoTape.FlowSig(Session),
+                Created = DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss"),
+            };
+            _writer = new TapeWriter(outTapePath, head);
+        }
+    }
+
+    /// <summary>快速重播前綴（可選是否寫入新帶）。checkpoint=false 時省去中間簽章計算。</summary>
+    public void ReplayPrefix(string tapePath, int? limitOps = null, bool writeToOut = true, bool verifyEndSig = false)
+    {
+        var tape = TapeFile.Load(tapePath);
+        int count = limitOps ?? tape.Ops.Count;
+        for (int i = 0; i < count; i++)
+        {
+            var src = tape.Ops[i];
+            bool check = verifyEndSig && i == count - 1;
+            var r = Driver.Replay(src, checkpoint: check ? true : false);
+            if (r.K != src.K || r.Ok != src.Ok)
+                throw new InvalidOperationException($"前綴重播分歧 n={i + 1}: 期望 {src.K}/{src.Ok} 實際 {r.K}/{r.Ok} ({r.Reason})");
+            if (writeToOut)
+            {
+                _writer?.Write(src);
+                _recorded.Add(src);
+            }
+        }
+        if (verifyEndSig && count > 0)
+        {
+            var last = tape.Ops[count - 1];
+            string rs = Driver.SignNow();
+            string fs = VideoTape.FlowSig(Session);
+            if (!string.IsNullOrEmpty(last.RuleSig) && last.RuleSig != rs)
+                throw new InvalidOperationException($"前綴終點規則簽章不符 n={count}: 期望 {last.RuleSig} 實際 {rs}");
+            if (!string.IsNullOrEmpty(last.FlowSig) && last.FlowSig != fs)
+                throw new InvalidOperationException($"前綴終點流程簽章不符 n={count}: 期望 {last.FlowSig} 實際 {fs}");
+        }
+    }
+
+    public TapeRecord Exec(TrialOp op, bool? signOverride = null)
+    {
+        if (op.Action is SelectAutoSailTarget)
+            throw new InvalidOperationException("禁止使用 SelectAutoSailTarget（違反 A 版規則）");
+        if (op.Action is SailStep ss && ss.FramePhase != null)
+            throw new InvalidOperationException("禁止指定 SailStep.FramePhase（違反 A 版規則）");
+
+        var r = Driver.Execute(op);
+        if (op.Kind is TrialOpKind.Submit or TrialOpKind.YesNo && r.Ok == false)
+            throw new InvalidOperationException($"操作被拒 n={r.N} {op.Kind} {op.Action}: {r.Reason} | screen={VideoTape.FlowSig(Session)}");
+
+        Bot.ObserveExternal(op.Action?.GetType().Name ?? op.Kind.ToString(), r.Ok, r.Reason);
+        r.Day = r.Tick / 48;
+        bool sign = signOverride ?? _signEveryStep;
+        if (sign) r.RuleSig = Driver.SignNow();
+        _writer?.Write(r);
+        _recorded.Add(r);
+        return r;
+    }
+
+    public TapeRecord Submit(PlayerAction action, string doing, bool sea = false)
+        => Exec(new TrialOp(TrialOpKind.Submit, action, false, Goal, doing, Phase, sea));
+
+    public TapeRecord Answer(bool yes, string doing)
+        => Exec(new TrialOp(TrialOpKind.YesNo, null, yes, Goal, doing, Phase));
+
+    public TapeRecord Dismiss(string doing = "關閉對話")
+        => Exec(new TrialOp(TrialOpKind.Dismiss, null, false, Goal, doing, Phase));
+
+    public TapeRecord SeaStep(int ticks = 1, string doing = "航行")
+        => Exec(new TrialOp(TrialOpKind.SeaStep, new SailStep(ticks), false, Goal, doing, Phase, true));
+
+    /// <summary>記錄一筆 A 版零刻動作（只在為同一目的可反覆刷取的零刻操作時呼叫）。</summary>
+    public void TrackZeroTick(string action, string purposeId, string purpose, int opId)
+    {
+        _zeroTickEntries.Add(new ZeroTickEntry(action, purposeId, purpose, opId));
+        int count = _zeroTickEntries.Count(e => e.Action == action && e.PurposeId == purposeId);
+        if (count > 20)
+            throw new InvalidOperationException($"違反 A 版 20 次零刻上限：{action} / {purposeId} ({purpose}) 已達 {count} 次！");
+    }
+
+    /// <summary>清除一般對話、事件對話、與月初地方艦隊月報確認（MsgId == 99）。</summary>
+    public void ClearDialogs(Action<string>? onMonthReport = null)
+    {
+        for (int i = 0; i < 300; i++)
+        {
+            if (Session.Pending.Kind == PendingKind.EventDialog)
+            {
+                Submit(new AdvanceDialog(), "推進劇情對話");
+                continue;
+            }
+            if (Session.Screen.Dialogs.Count > 0)
+            {
+                Dismiss("關閉對話");
+                continue;
+            }
+            if (Session.Pending.Kind == PendingKind.YesNo && Session.Pending.MsgId == 99)
+            {
+                onMonthReport?.Invoke(Session.Screen.YesNo?.Text ?? "");
+                Answer(true, "確認月初地方艦隊匯款");
+                continue;
+            }
+            return;
+        }
+        throw new InvalidOperationException($"對話清除超過 300 步：{VideoTape.FlowSig(Session)}");
+    }
+
+    /// <summary>從標題選擇新遊戲 → 李華梅（3）→ 決定，並推完開場劇情到杭州街道。</summary>
+    public void StartHuameiFromTitle()
+    {
+        Phase = "開局";
+        Goal = "目標：從標題選擇李華梅開始新遊戲並完成杭州開場劇情";
+        Submit(new ChooseMenuItem(1), "標題選「新遊戲」");
+        Submit(new ChooseMenuItem(3), "選擇主角「李華梅」");
+        Submit(new ChooseMenuItem(0), "確認開局");
+        while (!IsInTownIdle())
+        {
+            if (Session.Pending.Kind == PendingKind.EventDialog)
+                Submit(new AdvanceDialog(), "推進杭州開場劇情");
+            else if (Session.Screen.Dialogs.Count > 0)
+                Dismiss("關閉開場對話");
+            else
+                throw new InvalidOperationException($"開場出現非預期畫面：{VideoTape.FlowSig(Session)}");
+        }
+    }
+
+    public bool IsInTownIdle()
+    {
+        var sc = Session.Screen;
+        return sc.Title == null
+            && World.Fleets.Length > 0
+            && sc.TopScreen == ScreenId.TownSceneView
+            && sc.Dialogs.Count == 0
+            && sc.Event == null
+            && Session.Pending.Kind == PendingKind.Action
+            && (sc.TownInfo?.TownId ?? -1) >= 0;
+    }
+
+    public void SwapCabinSlots(int slotA, int slotB, string doing)
+    {
+        Submit(new OpenDeck(), $"{doing}：開甲板");
+        Submit(new DeckOp(DeckOpKind.Slot, slotA), $"{doing}：選艙位 {slotA}");
+        Submit(new DeckOp(DeckOpKind.Slot, slotB), $"{doing}：換至艙位 {slotB}");
+        ClearDialogs();
+        Submit(new DeckOp(DeckOpKind.Leave), $"{doing}：離開甲板");
+    }
+
+    /// <summary>在公會寄送外交文書（menuIdx: 0=宣戰, 3=停戰, 等）。</summary>
+    public void SendDiplomacyLetter(int letterMenuIdx, int targetForceId, int count, string purposeLabel)
+    {
+        string forceName = Rules.Schemes.ForceName(targetForceId);
+        Submit(new EnterFacility(5), $"{purposeLabel}：進公會");
+        ClearDialogs();
+        Submit(new SelectGuildMenu(2), $"{purposeLabel}：選外交文書");
+        ClearDialogs();
+        for (int k = 0; k < count; k++)
+        {
+            Submit(new ChooseMenuItem(letterMenuIdx), $"{purposeLabel}：選文書項目 ({k + 1}/{count})");
+            ClearDialogs();
+            var opt = Session.Pending.MenuOptions?.SingleOrDefault(m => m.Enabled && m.Text.Contains(forceName))
+                ?? throw new InvalidOperationException($"找不到目標勢力 {targetForceId}({forceName})：{string.Join('|', Session.Pending.MenuOptions?.Select(m => m.Text) ?? [])}");
+            Submit(new ChooseMenuItem(opt.Index), $"{purposeLabel}：指定 {forceName}");
+            ClearDialogs();
+            if (Session.Pending.Kind != PendingKind.YesNo)
+                throw new InvalidOperationException($"預期確認發信 YesNo，實際 {VideoTape.FlowSig(Session)}");
+            Answer(true, $"{purposeLabel}：確認寄出第 {k + 1} 封");
+            ClearDialogs();
+        }
+        Submit(new ChooseMenuItem(6), $"{purposeLabel}：退出文書選單");
+        ClearDialogs();
+        Submit(new SelectGuildMenu(5), $"{purposeLabel}：離開公會");
+        ClearDialogs();
+    }
+
+    /// <summary>在公會購買指定寶物。</summary>
+    public void BuyGuildItem(int itemId, string itemName)
+    {
+        Submit(new EnterFacility(5), $"買 {itemName}：進公會");
+        ClearDialogs();
+        Submit(new SelectGuildMenu(0), $"買 {itemName}：選買寶物");
+        ClearDialogs();
+        Submit(new SelectItemSlot(itemId), $"選取 #{itemId} {itemName}");
+        ClearDialogs();
+        Submit(new ConfirmItemInfo(), $"確認購買 #{itemId} {itemName}");
+        ClearDialogs();
+        if (Session.Pending.Kind == PendingKind.YesNo)
+            Answer(true, $"付款買 #{itemId} {itemName}");
+        ClearDialogs();
+        if (Session.Pending.Screen == ScreenId.ItemSelectView)
+        {
+            Submit(new CancelItemSelect(), "離開寶物清單");
+            ClearDialogs();
+        }
+        Submit(new SelectGuildMenu(5), "離開公會");
+        ClearDialogs();
+    }
+
+    /// <summary>在公會出售指定寶物。</summary>
+    public void SellGuildItem(int itemId, string itemName)
+    {
+        Submit(new EnterFacility(5), $"賣 {itemName}：進公會");
+        ClearDialogs();
+        if (Session.Pending.Screen == ScreenId.TownSceneView) { Submit(new EnterFacility(5), $"賣 {itemName}：再進公會"); ClearDialogs(); }
+        Submit(new SelectGuildMenu(1), $"賣 {itemName}：選賣寶物");
+        ClearDialogs();
+        Submit(new SelectItemSlot(itemId), $"選取賣出 #{itemId} {itemName}");
+        ClearDialogs();
+        if (Session.Pending.Kind == PendingKind.YesNo)
+            Answer(true, $"確認賣出 #{itemId} {itemName}");
+        ClearDialogs();
+        if (Session.Pending.Screen == ScreenId.ItemSelectView)
+        {
+            Submit(new CancelItemSelect(), "離開寶物清單");
+            ClearDialogs();
+        }
+        Submit(new SelectGuildMenu(5), "離開公會");
+        ClearDialogs();
+    }
+
+    /// <summary>進碼頭（可選是否自動補給）並手動出港。</summary>
+    public void DepartManual(bool acceptAutoSupply = true, string doing = "出港")
+    {
+        Submit(new EnterFacility(3), $"{doing}：進碼頭");
+        ClearDialogs();
+        if (Session.Pending.Kind == PendingKind.YesNo && Session.Pending.MsgId == 54)
+        {
+            Answer(acceptAutoSupply, acceptAutoSupply ? $"{doing}：同意碼頭自動補給" : $"{doing}：略過自動補給");
+            ClearDialogs();
+        }
+        Submit(new SelectPierMenu(0), $"{doing}：選「出航」");
+        ClearDialogs();
+        Submit(new SelectDepartMenu(0), $"{doing}：選「手動航行」");
+        ClearDialogs();
+    }
+
+    /// <summary>進碼頭純補給後退回街道。</summary>
+    public void SupplyAtPier(string doing = "碼頭補給")
+    {
+        Submit(new EnterFacility(3), $"{doing}：進碼頭");
+        ClearDialogs();
+        if (Session.Pending.Kind == PendingKind.YesNo && Session.Pending.MsgId == 54)
+        {
+            Answer(true, $"{doing}：同意自動補給");
+            ClearDialogs();
+        }
+        if (Session.Pending.Screen == ScreenId.PierMenu)
+        {
+            Submit(new SelectPierMenu(3), $"{doing}：離開碼頭");
+            ClearDialogs();
+        }
+    }
+
+    /// <summary>住宿一晚。</summary>
+    public void RestAtInn(string doing = "住宿")
+    {
+        Submit(new EnterFacility(2), $"{doing}：進旅館");
+        ClearDialogs();
+        Submit(new SelectInnMenu(0), $"{doing}：選住宿");
+        ClearDialogs();
+        if (Session.Pending.Kind == PendingKind.YesNo)
+            Answer(true, $"{doing}：確認住宿");
+        ClearDialogs();
+        if (Session.Pending.Screen == ScreenId.InnMenu)
+        {
+            Submit(new SelectInnMenu(2), $"{doing}：離開旅館");
+            ClearDialogs();
+        }
+    }
+
+    /// <summary>寫出 tape end 並可同時產生 a_compliance.csv 與 a_steps.md。</summary>
+    public (string RuleSig, string FlowSig) Finish(string stopReason, string? complianceCsvPath = null, string? stepsMdPath = null)
+    {
+        string rs = VideoTape.RuleSig(Session);
+        string fs = VideoTape.FlowSig(Session);
+        _writer?.End(new TapeEnd
+        {
+            Stop = stopReason,
+            Ops = Driver.Ops,
+            Days = Tick / 48,
+            RuleSig = rs,
+            FlowSig = fs,
+        });
+        if (!string.IsNullOrEmpty(complianceCsvPath)) WriteComplianceCsv(complianceCsvPath);
+        if (!string.IsNullOrEmpty(stepsMdPath)) WriteStepsMd(stepsMdPath);
+        return (rs, fs);
+    }
+
+    public void WriteComplianceCsv(string path)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path))!);
+        var sb = new StringBuilder();
+        sb.AppendLine("action,purpose_id,purpose,first_op,last_op,count,op_ids");
+        var groups = _zeroTickEntries
+            .GroupBy(e => (e.Action, e.PurposeId))
+            .OrderBy(g => g.Min(x => x.OpId));
+        foreach (var g in groups)
+        {
+            var ids = g.Select(x => x.OpId).OrderBy(x => x).ToList();
+            string purpose = g.First().Purpose.Replace("\"", "\"\"");
+            sb.AppendLine($"{g.Key.Action},{g.Key.PurposeId},\"{purpose}\",{ids[0]},{ids[^1]},{ids.Count},\"{string.Join(' ', ids)}\"");
+        }
+        File.WriteAllText(path, sb.ToString(), new UTF8Encoding(false));
+    }
+
+    public void WriteStepsMd(string path)
+    {
+        Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path))!);
+        var sb = new StringBuilder();
+        sb.AppendLine("# 李華梅 A 版操作表（由 gem01 正式帶自動產生）");
+        sb.AppendLine();
+        sb.AppendLine("| 步號區間 | 天+刻 | 階段 | 操作摘要 | 結束金錢 |");
+        sb.AppendLine("|---|---|---|---|---:|");
+
+        int i = 0;
+        while (i < _recorded.Count)
+        {
+            var r = _recorded[i];
+            int startIdx = i;
+            // 合併連續海上操作或連續對話翻頁
+            if (r.Act is "SailStep" or "SteerWheel" or "SteerRudder" or "TurnSail" or "HoldControls" or "ToggleHalfSail" || r.K == "c")
+            {
+                while (i + 1 < _recorded.Count && (_recorded[i + 1].Act is "SailStep" or "SteerWheel" or "SteerRudder" or "TurnSail" or "HoldControls" or "ToggleHalfSail" || _recorded[i + 1].K == "c") && _recorded[i + 1].Phase == r.Phase)
+                    i++;
+                var last = _recorded[i];
+                uint dt = last.Tick - r.Tick;
+                sb.AppendLine($"| n{r.N}–{last.N} | D{r.Tick / 48}+{r.Tick % 48}→D{last.Tick / 48}+{last.Tick % 48} | {r.Phase} | 手動航行（共 {dt} 刻，{i - startIdx + 1} 筆控制） | {last.Gold:N0} |");
+            }
+            else if (r.Act == "AdvanceDialog" || r.K == "d")
+            {
+                while (i + 1 < _recorded.Count && (_recorded[i + 1].Act == "AdvanceDialog" || _recorded[i + 1].K == "d") && _recorded[i + 1].Phase == r.Phase)
+                    i++;
+                var last = _recorded[i];
+                sb.AppendLine($"| n{r.N}–{last.N} | D{last.Tick / 48}+{last.Tick % 48} | {r.Phase} | 推進／關閉對話（{i - startIdx + 1} 次） | {last.Gold:N0} |");
+            }
+            else
+            {
+                string actDesc = r.K == "y" ? $"回答 {(r.Yes == true ? "是" : "否")}" : $"{r.Act}";
+                sb.AppendLine($"| n{r.N} | D{r.Tick / 48}+{r.Tick % 48} | {r.Phase} | {r.Doing}（`{actDesc}`） | {r.Gold:N0} |");
+            }
+            i++;
+        }
+        File.WriteAllText(path, sb.ToString(), new UTF8Encoding(false));
+    }
+
+    public static void GzipFile(string srcPath, string gzPath)
+    {
+        using var src = File.OpenRead(srcPath);
+        using var dst = File.Create(gzPath);
+        using var gz = new GZipStream(dst, CompressionLevel.Optimal);
+        src.CopyTo(gz);
+    }
+
+    public void Dispose()
+    {
+        if (!_disposed)
+        {
+            _writer?.Dispose();
+            _disposed = true;
+        }
+    }
+}
