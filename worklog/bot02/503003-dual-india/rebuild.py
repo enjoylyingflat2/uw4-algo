@@ -1,0 +1,250 @@
+from pathlib import Path
+import gzip,hashlib,json
+here=Path(__file__).resolve().parent
+def root(k):return here.parent/('503003-'+k)
+d=root('malacca-light-fleet')
+r=gzip.decompress((d/'fleet.jsonl.gz').read_bytes()).splitlines(True)
+for block in """malacca-light-fleet 2933 calicut 3888 basra 4902 eagle 5510 mogadishu 5952 mozambique
+africa-west 6077 light-intercept 6840 light-t29-main 8278 light-lisbon 9654 light-madeira-lisbon 10071 light-madeira-ceuta 10381 light-madeira-genoa 11151 light-madeira-t23-rumors 11850 light-madeira-t25-treasures 12529 light-madeira-t25-sales 12719 light-madeira-cyprus 13103 light-madeira-athens 13427 light-madeira-levant 13986 light-madeira-med-rank-first 14693 light-madeira-istanbul-ready 15239 ceuta-west-pass 16764 light-madeira-med-proof 17229 light-madeira-seville 17746 light-nantes-london 19113 light-london-treasure 20236 light-london-lime-rumor 20723 light-sao-tome-lime
+early-west 22211 veracruz-three-fleet-floor
+jamaica-first 25543 jamaica-monthly-target 26486 merida-pass-by-siege
+havana-prep 27641 havana-crew-and-necklace-rumor 29870 all-three-treasures-sold 33856 e298-buffer-1 35732 e249-veracruz-payment 36510 london-via-azoros-loan-start
+north-port-prefill 38700 neutral-port-prefill-and-174
+north-truce-window 41215 truce-window""".splitlines():
+ k,*p=block.split()
+ for n,name in zip(p[0::2],p[1::2]):
+  x=gzip.decompress((root(k)/(name+'.delta.jsonl.gz')).read_bytes()).splitlines(True)
+  assert len(r)>=int(n) and json.loads(x[0])['n']==int(n),(n,name,len(r))
+  r=r[:int(n)]+x
+tail=(root('north-truce-window')/'README.md').read_text().split('```json\n')[1].split('\n')[0]
+b=b''.join(r)+tail.encode()+b'\n'
+s=hashlib.sha256(b).hexdigest()
+print('size',len(r),s)
+assert s=='4ba7736577d27b23cd8b9c2f7939105e74c4f5c75bb5d391b50333dfcc4a3f61'
+Path("proof.jsonl").write_bytes(b)
+def extend(src,n,name,prefix,delta_sha,full,dest):
+    header=b''.join(src.splitlines(True)[:n+1])
+    assert hashlib.sha256(header).hexdigest()==prefix
+    delta=gzip.decompress((here/name).read_bytes())
+    assert hashlib.sha256(delta).hexdigest()==delta_sha
+    rows=delta.splitlines()
+    assert json.loads(rows[0])["n"]==n+1
+    assert json.loads(rows[-1])["ops"]==n+len(rows)-1
+    data=header+delta
+    assert hashlib.sha256(data).hexdigest()==full
+    Path(dest).write_bytes(data)
+    print(dest,full)
+    return data
+
+# Branch at D575+10. No result from the later Northern proof enters the new state.
+caribbean=extend(b,29362,root('caribbean-single-port')/'f19.delta.jsonl.gz',
+    '33f774887a94d9544a7d7ac8e50689bbb4bac0d24f99010fc2f8a28f1bbd622b',
+    'bc9599921e499c37f887be5ab7c5b8757a5ac96f8003bd4fd6f9ec6fdbd6223c',
+    'afeeddbd1bddc0812df898ff98bae1597608e24ae2c8d98a7d4ee8c60aec4ce0','f19.jsonl')
+for n,tick,sig in [(29362,27610,'6b9c3aa681c5d7c2'),(29419,27850,'9c2babe172b4cd2e'),
+                   (29778,28176,'c5b879db955e9e58'),(29943,28268,'3f99a554b6984e04'),
+                   (30018,28604,'040985695a6e4f2d'),(30404,28902,'d871119c8f35157e'),
+                   (30513,29027,'f03c33c5b7f75b91'),(30528,29075,'1a26b2feef490d15')]:
+    row=json.loads(caribbean.splitlines()[n])
+    assert (row['n'],row['tick'],row['rs'])==(n,tick,sig)
+print('OK: 8 checkpoints, n30528. Run pinned CLI to verify gameplay.')
+
+east=extend(caribbean,30528,root('caribbean-two-gates') / 'east.delta.jsonl.gz',
+    'ce053e0fa9bb0d0b105c2af5fd6a17b2bd7830a45e445d207f1000d957f146ee',
+    '1f3b37025a2382e1f9caa3d27a6acad302ef3606f01160791c101df57964e9be',
+    '95713f9c1ad617d091dc7f45ede77cf5296b1c22561cea1dafa71a83c6b4a0f1','east.jsonl')
+for n,tick,sig in [(31602,30135,'3088c0953d3a804e'),(32081,30548,'6c0df33d4e34423c'),
+                   (33318,31907,'1bd5e871181f9e90'),(33703,32181,'8347b9f5c8b89707'),
+                   (34214,32754,'de72fa13a2a1a535'),(34683,33055,'2b95e2cc6dd8505f'),
+                   (34695,33151,'cb7c99aec11f6876'),(34963,33566,'99deb00272e46194')]:
+    row=json.loads(east.splitlines()[n])
+    assert (row['n'],row['tick'],row['rs'])==(n,tick,sig)
+print('OK: 8 more checkpoints; n34963. Run pinned CLI to verify gameplay.')
+
+ghost=extend(east,34963,root('caribbean-ghost')/'ghost.delta.jsonl.gz',
+    '330632587158caf960753eaac857863c405874898dbd9da0d61d238927e70a92',
+    '9c2857b8a998d779fc60205ea902dc89bdf33785abb278dd100433133134ed14',
+    '0c6206a1e48bbefbb20039a6b2b7c94aff27cce8f94c2bbb5edea042ca2d6e0f','ghost.jsonl')
+for n,tick,sig in [(34981,33566,'55bbd26358e5f5ec'),(34998,33566,'d3db9ddefcffd59e'),
+                   (35090,34334,'d8ec54c8c7954d66'),(35133,34334,'723a3925f996a6a1'),
+                   (35249,34430,'070df009fd96b872'),(35416,34596,'3efcdd40d5dbc010'),
+                   (35417,34596,'23f1eaa1118599c0')]:
+    row=json.loads(ghost.splitlines()[n])
+    assert (row['n'],row['tick'],row['rs'])==(n,tick,sig)
+print('OK: 7 more checkpoints; n35417. Run pinned CLI to verify gameplay.')
+
+# Branch at n35249, first genuine E34 screen. The previous retreat is not carried over.
+victory=extend(ghost,35249,root('caribbean-180')/'havana.delta.jsonl.gz',
+    '7c28df109793cca6f917062e247b71571e33bfdee81c01860bc93899875c0ed3',
+    '25d94032a0aaf38e70bf1e5e8dfa37c8df6dba967ceed18c9a0fe225a61e8fdc',
+    '595f4ccf903c7c366d6705f028705427ec1431f93d7f5e3cb765628839d17f39','havana.jsonl')
+for n,tick,sig in [(35469,34635,'ce50c403ca5bd830'),(35803,34944,'66bacf9790942741'),
+                   (35881,35010,'af223f5b8508c7e3'),(36010,35118,'109df1e33450be5d')]:
+    row=json.loads(victory.splitlines()[n])
+    assert (row['n'],row['tick'],row['rs'])==(n,tick,sig)
+for n,g in [(35962,211101),(35963,276101),(35985,276101),(35986,276101),(36008,276101),(36009,300101)]:
+    assert json.loads(victory.splitlines()[n])['gold']==g
+print('OK: n36010, T61. Run pinned CLI for gameplay and Program.cs for F1 and F3 balances.')
+
+
+proxy=extend(victory,36010,root('caribbean-proof')/'proxy.delta.jsonl.gz',
+    '29bc423d90e242319ea12b279504acca05ff98cd8ce9496ea5944fd150677b7e',
+    '3fab52eaa9c9f103f40cda3ebff642f8417425cb507222eb8886157fc6385e9a',
+    '6215118a51b0fa7d848cffdf7c5f7aa5ae8784b82cfe65c744b6d39de3b7792c','proxy.jsonl')
+for n,tick,sig in [(36014,35166,'d1124dc3ec25e733'),
+                   (36063,35550,'07932e6accedae2d'),
+                   (36100,35646,'86921c2f2cc88bc3'),
+                   (36140,35646,'db11b06eeda838a1'),
+                   (36172,35646,'bc6c584be38be177'),
+                   (37123,36480,'204498c6c59658c2'),
+                   (37603,36883,'544013ad3db168bf'),
+                   (38032,37294,'3c8a886a01579513'),
+                   (38660,37832,'4c49f239673da9cf'),
+                   (38714,37868,'dace56ebd0e0529c'),
+                   (39385,38423,'47d4464ad30ceb73'),
+                   (40271,39190,'6f1ea71466c960ac'),
+                   (40488,39391,'7a73672662de39fa'),
+                   (40952,39836,'92e634a5a9029a54'),
+                   (41111,39981,'06145e8ffefd9e03'),
+                   (42011,40752,'4acfef0fd333604c'),
+                   (42289,40997,'0a4a325732cebc92'),
+                   (42862,41482,'c50e9e091351c651'),
+                   (44296,42735,'00ef720058e3ec99')]:
+    row=json.loads(proxy.splitlines()[n])
+    assert (row["n"],row["tick"],row["rs"])==(n,tick,sig)
+
+
+twoproxy=extend(proxy,36140,root('dual-caribbean')/'twoproxy.delta.jsonl.gz',
+    '957c4d141268a48eaa8893409d1ff1328ad5df617c7dcefed536305c0efae9a1',
+    'ce1770f87e52bc4ef87463017481d9d3e44900fbd1c8d6f41066d7a5c119dd26',
+    'd86c55a40a6c0426822ba8de4bfb8281ee9905bb9030c05ea6e59473aa58e28e','twoproxy.jsonl')
+for n,tick,sig in [(36194,35934,'5cea098f46c44e56'),
+                   (36202,35934,'89058a0d997c57de'),
+                   (36275,35934,'e2c3db47eedee142'),
+                   (37241,36755,'4a810316728cdc41'),
+                   (39235,38375,'a984976fd9eaeacb'),
+                   (40223,39182,'6d9b5cd0b2e5f2e6'),
+                   (40274,39221,'dc05b0e0929c13fe'),
+                   (41761,40536,'22471a033f2b49c8'),
+                   (42409,41103,'464b215e0df9b12b'),
+                   (44040,42570,'d6d3824bbe1c6ec6')]:
+    row=json.loads(twoproxy.splitlines()[n])
+    assert (row["n"],row["tick"],row["rs"])==(n,tick,sig)
+
+duallondon=extend(twoproxy,44040,root('dual-london')/'duallondon.delta.jsonl.gz',
+    'ca0f5fb012de0cab0bab04fe09e10ee34fd4cb4e6b498bad7323444628d6f57f',
+    '9b14bf2b3d35ddb16e0e9ddbfcd1f64825617e5b9aaf563196fdb5df2d51be30',
+    '2995159ecfdf20b91388c73b75ebd0b9e1cc5a08b088d39acdb96c0b6fc21f9b','duallondon.jsonl')
+for n,tick,sig in [(45012,43461,'84e199657335acd6'),
+                   (46004,44292,'db4c7e8515f1c0c0'),
+                   (47790,45723,'bd106f5a97576a14'),
+                   (47874,45746,'7abb9a7e0d227af1'),
+                   (47996,46178,'37d750853bd0b351'),
+                   (48064,46610,'50f72babd87c5ac0'),
+                   (48167,46946,'816ba3808fc76be0'),
+                   (48240,47330,'06b90f74dde53d26'),
+                   (48501,47901,'c75355662ef6e0d3'),
+                   (48560,47939,'53ff6aa2ad7b4b99'),
+                   (48910,48234,'9d971c7d5bcaca02'),
+                   (48962,48522,'ca4c2e7f98100d02'),
+                   (48968,48570,'f2c9ac42f2712ad7'),
+                   (49050,48906,'7b0fe901272001ac'),
+                   (49163,49482,'4e353de000782a32'),
+                   (49716,49912,'2c94be75f45383a2'),
+                   (50222,50304,'47e6aedd5cd5e71b'),
+                   (50339,50377,'2de77bc78cfaf8a6'),
+                   (50794,50736,'905d46905b11858f'),
+                   (50924,50934,'203be654f28f2d06'),
+                   (51228,51168,'252628c1a596d8e3'),
+                   (51273,51192,'4bcc4140330c865d'),
+                   (51615,51460,'a9159781f9680598')]:
+    row=json.loads(duallondon.splitlines()[n])
+    assert (row["n"],row["tick"],row["rs"])==(n,tick,sig)
+
+dualcargo=extend(duallondon,51615,root('dual-cargo')/'dualcargo.delta.jsonl.gz',
+    '40229c5e4c11e22c7c16cd868a768ef664666f70a3dba1a4ba29b8a922c3cfdf',
+    '532a31c600a9231615fde7a0402205da28502e4b783136ff4ffca4206163f894',
+    '267fc46ee9f2f9822d7e985b2df77c7a077a7e312c065f5ee23d43488e7634b4','dualcargo.jsonl')
+for n,tick,sig in [(52003,51729,'a549ae2cd7804298'),
+                   (52369,52305,'781e768a85c3ef04'),
+                   (52509,52426,'a6061e09337e0565'),
+                   (52775,52788,'f9397cf85d3b0082'),
+                   (53662,53507,'5ce0b733e774c039'),
+                   (53715,53795,'e205bc1f42533193'),
+                   (53982,54122,'3d2e8180ecbe9b5e'),
+                   (54317,54513,'53f242d7db7d7410'),
+                   (54425,55041,'261f7213b3e34206'),
+                   (54493,55425,'04b21d464fb36493'),
+                   (54814,56445,'242ddba16dc278cc'),
+                   (55066,56901,'fe5aadb230d43b79'),
+                   (55274,56986,'c2a8cd12dac2e44c')]:
+    row=json.loads(dualcargo.splitlines()[n])
+    assert (row["n"],row["tick"],row["rs"])==(n,tick,sig)
+
+dualmoz=extend(dualcargo,55274,root('dual-mozambique')/'dualmoz.delta.jsonl.gz',
+    '213adb7e53a13e039a3e1eee622ff0857364e6ce18ef84ff95bf1517d7c3a4d4',
+    '007a593c062dfb2f8ca57b312b88192586d0fe01cb0338b3936954f2293c08f7',
+    'f5bdc004ced462afe15bbda162a0516c8ebaaafe91b18a36b8dcebb362eadb1f','dualmoz.jsonl')
+for n,tick,sig in [(56792,58306,'bb4f583b16c781b8'),
+                   (56856,58594,'06f06a42f5c5a8c7'),
+                   (57363,59031,'8c5a458825ef280d'),
+                   (57489,59415,'53319ce0d0d60cc3'),
+                   (58043,60204,'f8d13ad0b9740c74'),
+                   (58252,61260,'bf6d541bd3782ace'),
+                   (58338,61644,'164a3ff2229a9532'),
+                   (58483,61726,'0667eafa157195dc'),
+                   (58907,62324,'feeb9456b7e9318f'),
+                   (58985,62396,'96649717fa101d50'),
+                   (59266,62993,'9ea5dca1093308e5')]:
+    row=json.loads(dualmoz.splitlines()[n])
+    assert (row["n"],row["tick"],row["rs"])==(n,tick,sig)
+
+dualsaf=extend(dualmoz,59266,root('dual-sofala')/'dualsaf.delta.jsonl.gz',
+    '030a53e1cc684ef532ae4ce81413b43996cca38440ff357a71faeb4bae6a782b',
+    'b79d59a1a848009b8c1e243b8492e2e82a82636fa3b1af6e29a6808f598b83db',
+    'f211cb02b2e0fbd29c5fe22b58db23e2b07bf70e47a0ab9ffc3eb2b60af584b9','dualsaf.jsonl')
+for n,tick,sig in [(59760,63419,'0959f0849b00ced2'),
+                   (59819,63524,'e7deba77c991562a'),
+                   (60030,63840,'43a45c9ef70aae8f'),
+                   (60184,63932,'86c11014574658df'),
+                   (60216,63956,'3db1b6ea584a63fe'),
+                   (60326,64108,'b6439282a806c2e8'),
+                   (60388,64348,'dcf8a3a4ba73577e'),
+                   (60881,64799,'dadbd4890a49dfd2'),
+                   (60988,65087,'f096d234306e1cba'),
+                   (61036,65471,'d70b465184c12188'),
+                   (61162,65759,'6fe590439caa0f7d'),
+                   (61309,66239,'e1e8d2773b754f27'),
+                   (61641,66521,'f25a3c9233ea915b')]:
+    row=json.loads(dualsaf.splitlines()[n])
+    assert (row["n"],row["tick"],row["rs"])==(n,tick,sig)
+
+dualind=extend(dualsaf,61641,'dualind.delta.jsonl.gz',
+    'd3396cb9a8fc259348fb97a3a3c053f27440fd4eb45fe90e2690b7e062442d4f',
+    '0875e0aa087a33fdbc33014bcde19eaf25b3eabf4f0e7e6eceb5cece06688d79',
+    '17c97ba92f8c2e1362e4817970576195ac092fb7c21f1a4f88722c27993f54b4','dualind.jsonl')
+for n,tick,sig in [(62102,66898,'61fad9fda0bf6998'),
+                   (62529,67268,'8a197b5576284236'),
+                   (62929,67585,'10995bf65a823085'),
+                   (63328,67987,'6fdb15a44a68999a'),
+                   (63798,68390,'11053866db01153a'),
+                   (63810,68438,'4ac54f87d150e15e'),
+                   (63882,68918,'5a62143425012c83'),
+                   (63955,69158,'a9d2f4876b44cce1'),
+                   (64020,69542,'78fe42bc008753d3'),
+                   (64148,70022,'58ee37483a4377eb'),
+                   (64209,70166,'877ec3128e4b1fcd'),
+                   (64290,70355,'1ba5e3055c69e0a5'),
+                   (64308,70372,'555658750c316c7c'),
+                   (65071,71230,'c3dc2e6d07217964'),
+                   (65101,71326,'ce1d5fa8e4f12a63'),
+                   (65113,71422,'0cca1fa7f37a111b'),
+                   (65125,71518,'24da10f67f83286f'),
+                   (65147,71662,'43a59fa3f0062526'),
+                   (65261,71760,'eae639bced25a042'),
+                   (65369,72073,'1a54ece46954b872'),
+                   (65393,72121,'0e6340c59b3ea607'),
+                   (65679,72336,'0d389d5e4869f6ed')]:
+    row=json.loads(dualind.splitlines()[n])
+    assert (row["n"],row["tick"],row["rs"])==(n,tick,sig)
+print("OK: n65679. Run pinned CLI to verify gameplay.")
