@@ -25,6 +25,13 @@
 | 12/15 | 第1400～1424天 | 用真現金檢查非洲出場，再取紅海寶物 | 第1400天409,478，未計#71，通過400k門；第1424天到卡利亥特實賣180,400，補給後620,244 | 續。未入帳的寶物沒有拿來墊第1400天門檻 | [後續錄帶](https://github.com/enjoylyingflat2/uw4-algo/tree/97c903d3cca84b38ae4f881e0973001aa46a9cda/worklog/bot02/503003-dual-india) |
 | 12/15 | 第1461～1507天 | 跳過敵艦追來的 T76，先壓卡利亥特與 T40／41，再到 T38 | 第1483天達千，第1501天首次第一；第1507天拿#184、現金389,333，65,679筆官驗一致。比單隊同道具早85天6刻 | 採續走 T42 合圖，不將#184算成證 | [雙隊印度前置](https://github.com/enjoylyingflat2/uw4-algo/tree/97c903d3cca84b38ae4f881e0973001aa46a9cda/worklog/bot02/503003-dual-india) |
 | 12/15 | 第1517～1530天 | 停戰返卡利亥特，保第一名合圖並海搜 | 第1530天16刻同局5/7，現金460,190，66,871筆官驗一致。較單隊早99天45刻、多412,139 | 續。東南亞有錢先投西側兩港，不照舊線只寄信；仍未過F16與鯊魚 | [雙隊第五證](https://github.com/enjoylyingflat2/uw4-algo/tree/8fb6d8403710fe5ea1eb64ad770ba1b204cc692e/worklog/bot02/503003-dual-veda) |
+| 12/15 | 第1530～1611 | 先花錢攻西側兩港並用停戰進港，不沿用單隊只寄信 | 雅加達、巴鄰旁我97／99、敵均0；東南亞1,077非第一，麻六甲正常 E141＋E263，仍5/7 | 續。先解鎖鯊魚任務，再實驗退場與排名 | [麻六甲委託](https://github.com/enjoylyingflat2/uw4-algo/tree/fb09d19599853bbaff3b79db5bc3c39a887ad10c/worklog/bot02/503003-dual-malacca) |
+| 12/15 | 第1620～1624 | 鯊魚第一航向：首出觸發，不重抽 | 210刻後敵耐396，尾船9 | 停，船況到停止線 | [鯊魚主帶與負例](https://github.com/enjoylyingflat2/uw4-algo/tree/c44d71706f589f963eb4271bab4edd9bc979aad6/worklog/bot02/503003-dual-shark) |
+| 12/15 | 第1620～1624 | 鯊魚第二航向：同遭遇只改方向 | 171刻後敵耐461，尾船12 | 停，尾船已到停止線，傷害更少 | [鯊魚主帶與負例](https://github.com/enjoylyingflat2/uw4-algo/tree/c44d71706f589f963eb4271bab4edd9bc979aad6/worklog/bot02/503003-dual-shark) |
+| 12/15 | 第1620～1623 | 鯊魚第三航向：先避岸 | 120刻後敵耐470、己最低32 | 停；傷害未達415的門檻 | [鯊魚主帶與負例](https://github.com/enjoylyingflat2/uw4-algo/tree/c44d71706f589f963eb4271bab4edd9bc979aad6/worklog/bot02/503003-dual-shark) |
+| 12/15 | 第1620～1625 | 沿第三航向正常手調帆；再補主帆人員在戰中自調 | 前120刻敵耐457、五船無損；再120刻敵耐428、五船滿耐 | 留無損端，否決長距離對轟，改拉近火力 | [鯊魚主帶與負例](https://github.com/enjoylyingflat2/uw4-algo/tree/c44d71706f589f963eb4271bab4edd9bc979aad6/worklog/bot02/503003-dual-shark) |
+| 12/15 | 第1625～1644 | 縮短距離後沿同一戰鬥續推，末段第一次頂風 | 首240新刻敵428→256、己最低31；後續敵74，但逆風使尾船降至11 | 停負例，只從敵74的共同端試避逆風，不重抽遭遇 | [鯊魚主帶與負例](https://github.com/enjoylyingflat2/uw4-algo/tree/c44d71706f589f963eb4271bab4edd9bc979aad6/worklog/bot02/503003-dual-shark) |
+| 12/15 | 第1644～1645 | 沿正常帆操避開末段逆風 | 第1645天21刻擊沉、五船存活，選飼養得幼魚#4；71,020筆官驗一致，仍5/7 | 續去泗水解鎖魚翅，不算已交貨或取得證 | [鯊魚主帶與負例](https://github.com/enjoylyingflat2/uw4-algo/tree/c44d71706f589f963eb4271bab4edd9bc979aad6/worklog/bot02/503003-dual-shark) |
 
 ## 為什麼換
 
