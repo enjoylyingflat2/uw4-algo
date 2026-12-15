@@ -80,13 +80,14 @@ public static class CampaignRound2
         }
         catch (Exception ex)
         {
-            err = ex.Message;
+            string topFrame = (ex.StackTrace ?? "").Split('\n').FirstOrDefault(l => l.Contains("Gem01Runner"))?.Trim() ?? "";
+            err = string.IsNullOrEmpty(topFrame) ? ex.Message : $"{ex.Message} @ {topFrame}";
             finalDay = ts.Day;
             finalRem = ts.RemTick;
             finalTick = ts.Tick;
             finalOps = ts.Ops;
             finalGold = ts.Gold;
-            Console.WriteLine($"[R2 ERROR] seed={opt.Seed} D{ts.Day}+{ts.RemTick} T{ts.CurrentTown} 金={ts.Gold:N0}: {ex.Message}");
+            Console.WriteLine($"[R2 ERROR] seed={opt.Seed} D{ts.Day}+{ts.RemTick} T{ts.CurrentTown} 金={ts.Gold:N0}: {err}");
         }
 
         ts.Dispose();

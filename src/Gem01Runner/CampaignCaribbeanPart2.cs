@@ -259,10 +259,11 @@ public static class CampaignCaribbeanPart2
         FormLocalFleetWithFlute(ts, commanderId: 18, shipIds: idsFor63, targetTownId: 66, $"成立加勒比第1地方艦隊#63(P18, {idsFor63.Length}×3型, T66)");
         LogM($"★★★第一地方艦隊 #63 正式啟航！({idsFor63.Length}艦，餘金={ts.Gold:N0}，預留給#64存活船={leftoverFor64.Length}，預計新購={extraBuyFor64})★★★");
 
-        // ★若差一點就能同步開 #64（例如剛組完 #63 餘金 ≥ 55k）：只在哈瓦那等 ≤ 2 個月收 #63 匯款，立刻同步開出 3×3 型 #64，提早 4 個月雙隊印鈔兼免返哈瓦那！
-        if (opt.Round2 && opt.SimultaneousDualFleets && leftoverFor64.Length == 0 && extraBuyFor64 == 0 && ts.Gold >= 55000)
+        // ★若只差 1 次月結就能同步開 #64（剛組完 #63 餘金 ≥ 105k）：最多等 1 個月收 #63 匯款即開 #64；
+        //   若餘金 < 105k（#63 首月尚未回款），絕不空等 62 天，立刻啟航南美並在順靠哈瓦那時零等日開出 4×3 型滿編 #64！
+        if (opt.Round2 && opt.SimultaneousDualFleets && leftoverFor64.Length == 0 && extraBuyFor64 == 0 && ts.Gold >= 105000)
         {
-            for (int d = 0; d < 62 && ts.Gold < 142000; d++)
+            for (int d = 0; d < 35 && ts.Gold < 142000; d++)
                 ts.RestAtInn($"哈瓦那等#63匯款提早同步開#64({ts.Gold:N0}/142,000)");
             if (ts.Gold >= 142000)
             {
@@ -830,6 +831,25 @@ public static class CampaignCaribbeanPart2
     /// <summary>借戴 #86 笛子（+35 統率）成立地方艦隊，派往 targetTownId 海域委任，再把 #86 卸回背包！</summary>
     public static void FormLocalFleetWithFlute(TapeSession ts, int commanderId, int[] shipIds, int targetTownId, string doing)
     {
+        // 若指定提督即使借戴 #86 笛子 (+35 統率) 仍不足 150（例如提早 60 天返抵哈瓦那，P24 經驗略低），
+        // 自動改挑現役非核心同伴中統率最高者（優先 24/14/28/23/17/13/22，最後備援 26/16/15），確保 100% 順利開隊！
+        int EffectiveLead(int pid) => ts.Rules.Proxy.Leadership(pid) + (Held(ts, 86) ? 35 : 0);
+        if (EffectiveLead(commanderId) < 150 || ts.Rules.Shipyard.CaptainRefusalLine(commanderId) != null)
+        {
+            var pool = ts.Rules.Deck.CompanionPool()
+                .Where(p => p != 3 && p != 25 && p != 20 && p != 21 && p != 7)
+                .Where(p => ts.Rules.Shipyard.CaptainRefusalLine(p) == null)
+                .Where(p => !Enumerable.Range(63, 6).Any(fid => ts.Rules.Proxy.IsActive(fid) && ts.World.Fleets[fid].CommanderPersonId == p))
+                .OrderByDescending(p => EffectiveLead(p) >= 150 ? 1 : 0)
+                .ThenBy(p => p is 24 or 14 or 28 or 23 or 17 or 22 ? 0 : 1)
+                .ThenByDescending(EffectiveLead)
+                .ToList();
+            if (pool.Count > 0 && EffectiveLead(pool[0]) >= 150)
+            {
+                Console.WriteLine($"  [提督替代] P{commanderId} 統率含笛={EffectiveLead(commanderId)}<150，改派 P{pool[0]} (含笛={EffectiveLead(pool[0])}) 任地方艦隊提督！");
+                commanderId = pool[0];
+            }
+        }
         // 先確認該提督在甲板上有位子（部分版本要求在甲板/同伴名單且裝 #86 後統率 ≥ 150）
         if (Array.IndexOf(ts.World.FlagshipCabinPersonIds, (byte)commanderId) < 0)
         {

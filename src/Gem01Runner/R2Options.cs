@@ -27,10 +27,10 @@ public sealed class R2Options
     // Seg4：印度洋先卡利亥特搶F14停戰 → 和平進巴斯拉一次破千拿#184 → 順搶荷姆玆/馬斯喀特雙向反超F13登頂 → 返卡利亥特#151！
     public bool SinglePassIndia { get; init; } = false;
 
-    // Seg5：動態估算 F16 軍費＋戰時缺款即停戰凍港（徹底根絕 F16 隔月反買拉鋸！）
-    public double F16CostFactor { get; init; } = 0.62;
-    public int F16WarChestMin { get; init; } = 260000;
-    public int F16WarChestCap { get; init; } = 420000;
+    // Seg5：對齊 brain/15 帶足 34–46 萬軍費（兼和平壞話融港）一波 60–90 天絕殺 F16，絕不過早開戰陷入千日打地鼠！
+    public double F16CostFactor { get; init; } = 0.90;
+    public int F16WarChestMin { get; init; } = 340000;
+    public int F16WarChestCap { get; init; } = 460000;
     public bool SharkDual3Gun { get; init; } = true;
 
     public static R2Options ParseArgs(string[] args, int startIdx)
@@ -44,9 +44,9 @@ public sealed class R2Options
         bool f64NoRem = false;
         bool sell86 = true;
         bool singleIndia = false;
-        double f16Factor = 0.62;
-        int f16Min = 260000;
-        int f16Cap = 420000;
+        double f16Factor = 0.90;
+        int f16Min = 340000;
+        int f16Cap = 460000;
 
         for (int i = startIdx; i < args.Length; i++)
         {

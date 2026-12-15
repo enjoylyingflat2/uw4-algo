@@ -1053,9 +1053,10 @@ public static class CampaignAfricaIndia
             int gapIn = MaxRivalInfluence(ts, 3) - ts.World.Forces[3].SeaAreaInfluence[3];
             if (topRival is 13 or 14 && gapIn > 180)
             {
-                var rivalPorts = IndiaCoastOrder
+                // 優先挑選卡利亥特鄰近、較少紅海封鎖的港口（T43 哥亞 / T44 錫蘭 / T77 喀拉蚩 / T41 荷姆茲 / T78 / T79 / T45 / T46），把常遇封鎖的 T39/T40 放後！
+                var rivalPorts = new[] { 43, 44, 77, 41, 78, 79, 45, 46, 39, 40 }
                     .Where(p => Pct(ts.World, p, topRival) >= 40)
-                    .OrderByDescending(p => Pct(ts.World, p, topRival))
+                    .OrderByDescending(p => Pct(ts.World, p, topRival) * (p is 39 or 40 ? 1 : 2))
                     .Take(2).ToList();
                 if (rivalPorts.Count > 0)
                 {
@@ -1068,12 +1069,19 @@ public static class CampaignAfricaIndia
                     foreach (int rp in rivalPorts)
                     {
                         if (IsAreaFirst(ts, 3)) break;
-                        for (int d = 0; d < 45 && ts.Gold < 130000; d++) ts.RestAtInn($"等雙隊月結湊款搶F{topRival}港T{rp}");
-                        if (ts.CurrentTown != rp)
+                        if (ts.IsInTownIdle())
                         {
-                            ts.DepartManual(true, $"赴T{rp}搶F{topRival}港登印度洋第一");
+                            for (int d = 0; d < 45 && ts.Gold < 130000; d++) ts.RestAtInn($"等雙隊月結湊款搶F{topRival}港T{rp}");
+                        }
+                        if (ts.CurrentTown != rp || !ts.IsInTownIdle())
+                        {
+                            if (ts.IsInTownIdle()) ts.DepartManual(true, $"赴T{rp}搶F{topRival}港登印度洋第一");
                             var legRp = sail.SailToPort(rp, mode, 35, $"搶印度洋第一→T{rp}", maxRetreats: 3);
-                            if (legRp.AbortedByBlockade) continue;
+                            if (legRp.AbortedByBlockade)
+                            {
+                                sail.SailToPort(42, mode, 35, $"T{rp}封鎖返卡利亥特(T42)");
+                                continue;
+                            }
                         }
                         if (ts.IsInTownIdle() && ts.CurrentTown == rp)
                             CampaignCaribbean.EnsureEmptyAndBuyOut(ts, rp, topRival, reserveGold: 48000);
@@ -1231,10 +1239,16 @@ public static class CampaignAfricaIndia
             {
                 int cStep = (int)ts.Rules.Investment.CalcInvestRange(ts.CurrentTown, 0);
                 int mStep = ts.Rules.Palace.MilitaryStep(ts.CurrentTown);
-                if (cStep > 0 && ts.Gold > keepGold + cStep)
-                    ts.InvestCommercial(Math.Min(40, (int)((ts.Gold - keepGold) / cStep)), $"補{areaName}勢力商投");
+                int gap = Math.Max(10, target - ts.World.Forces[3].SeaAreaInfluence[areaIdx]);
+                int myPct = Math.Max(1, Pct(ts.World, ts.CurrentTown, 3));
+                int band = Math.Min(ts.World.Towns[ts.CurrentTown].EconomyDev, ts.World.Towns[ts.CurrentTown].MilitaryDev) / 1000 + 1;
+                long estNeed = (long)(gap * ((myPct >= 100 ? 10.0 : 20.0) * band * 2000.0 / myPct) * 1.15);
+                long budget = Math.Min(Math.Max(0L, ts.Gold - keepGold), Math.Max(40000L, estNeed));
+                long halfB = budget / 2;
+                if (cStep > 0 && halfB >= cStep)
+                    ts.InvestCommercial(Math.Min(240, (int)(halfB / cStep)), $"補{areaName}勢力商投");
                 if (mStep > 0 && ts.Gold > keepGold + mStep)
-                    ts.InvestMilitary(Math.Min(40, (int)((ts.Gold - keepGold) / mStep)), $"補{areaName}勢力軍投");
+                    ts.InvestMilitary(Math.Min(240, (int)(Math.Min(budget - halfB, ts.Gold - keepGold) / mStep)), $"補{areaName}勢力軍投");
                 // 若還差一些，跨月結算新開發度勢力
                 if (ts.World.Forces[3].SeaAreaInfluence[areaIdx] < target)
                 {
