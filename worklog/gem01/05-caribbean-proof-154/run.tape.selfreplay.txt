@@ -1,0 +1,7 @@
+tape=D:\UW4_ALGO\_gem\worklog\gem01\05-caribbean-proof-154\run.tape.jsonl
+total=79526
+matched=79526
+end_ok=True
+end_rule=0719966956797946
+seconds=622.2
+exit_code=0

@@ -158,14 +158,16 @@ public static class CampaignCaribbeanPart2
             throw new InvalidOperationException($"哈瓦那 E102 未取得 #180！(E299={ts.Session.PlayedEvents.Contains(299)}, E296={ts.Session.PlayedEvents.Contains(296)})");
         LogM($"★★★取得 #180 典禮用的小刀！E299/E296/E102 完成！★★★");
 
-        // 7. 哈瓦那整修＋改回貨艙退款＋成立第一支加勒比地方艦隊 #63 (P18 安傑洛, 4×3型 20貨, 委任 T66 梅利達！)
-        RepairAllAtShipyard(ts, "戰後全修5艦");
-        // 旗艦改回 3貨4物資（槽 10,17 → 10），4 艘 3 型船改為 5貨2物資（槽 10,17,11,16 → 10），全數退砲室差價！
+        // 7. 哈瓦那整修＋改回貨艙退款＋成立第一支加勒比地方艦隊 #63 (P18 安傑洛, 存活 3 型船改 5貨2補, 委任 T66 梅利達！)
+        RepairAllAtShipyard(ts, "戰後全修艦隊");
+        int aliveEscorts = ts.Bot.PlayerShips.Count() - 1;
+        var aliveCombatIds = ts.Bot.PlayerFleet.ShipInstanceIds.Skip(1).Take(aliveEscorts).Select(x => (int)x).ToArray();
+        // 旗艦改回 3貨4物資（槽 10,17 → 10），存活的 3 型船改為 5貨2物資（槽 10,17,11,16 → 10），全數退砲室差價！
         RemodelShipsRooms(ts, new[] { 0 }, new[] { (10, 10), (17, 10) }, "旗艦改回貨艙退款");
-        RemodelShipsRooms(ts, new[] { 1, 2, 3, 4 }, new[] { (10, 10), (17, 10), (11, 10), (16, 10) }, "4艘3型改5貨2補準備組#63");
-        LogM("5艦改回貨艙退款完成");
+        RemodelShipsRooms(ts, Enumerable.Range(1, aliveEscorts).ToArray(), new[] { (10, 10), (17, 10), (11, 10), (16, 10) }, $"{aliveEscorts}艘3型改5貨2補準備組#63");
+        LogM($"{aliveEscorts + 1}艦改回貨艙退款完成 ids={string.Join(',', aliveCombatIds)}");
 
-        // 進碼頭補給、把 4 艘 3 型船寄放船塢並領回 27 型大鷲像僚艦，主隊設 40/10 水手
+        // 進碼頭補給、把存活的 3 型船寄放船塢並領回 27 型大鷲像僚艦，主隊設 40/10 水手
         ts.Submit(new EnterFacility(3), "換船組#63：進碼頭");
         ts.ClearDialogs();
         HandlePierSupplyPrompts(ts);
@@ -173,7 +175,7 @@ public static class CampaignCaribbeanPart2
         ts.ClearDialogs();
         ts.Submit(new SelectDockMenu(0), "船隻交換");
         ts.ClearDialogs();
-        for (int k = 4; k >= 1; k--)
+        for (int k = aliveEscorts; k >= 1; k--)
         {
             ts.Submit(new DockShipSwapOp("fleet_to_dock", k), $"寄放3型船槽{k}");
             ts.ClearDialogs();
@@ -196,7 +198,7 @@ public static class CampaignCaribbeanPart2
         ts.ClearDialogs();
 
         // 實驗 3 紅利：直接拿保留在身上的 #86 笛子（免 80.3k 回購、省 13.1k 淨損！）給 P18 安傑洛戴上成立 #63！
-        FormLocalFleetWithFlute(ts, commanderId: 18, shipIds: combatIds, targetTownId: 66, "成立加勒比第1地方艦隊#63(P18, 20貨, T66)");
+        FormLocalFleetWithFlute(ts, commanderId: 18, shipIds: aliveCombatIds, targetTownId: 66, $"成立加勒比第1地方艦隊#63(P18, {aliveEscorts * 5}貨, T66)");
         LogM($"★★★第一地方艦隊 #63 正式啟航！(舊線 D742+30)★★★");
 
         // 重整主隊甲板關鍵職位（保主帆槽 0,1,2 留空！）並派 P26 當 27 型僚艦艦長
@@ -420,7 +422,7 @@ public static class CampaignCaribbeanPart2
     {
         int around = 0;
         int lastCmd = -999;
-        for (int n = 0; n < 900; n++)
+        for (int n = 0; n < 1600; n++)
         {
             ts.ClearDialogs();
             if (ts.Session.Pending.Screen == ScreenId.BoardingView)

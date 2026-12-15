@@ -46,6 +46,20 @@
 - **新大陸裝備五寶鏈規則（`TavernCargoRules.Rumors.cs:185-213`）**：`請喝酒` 每次只開同大海域 `BonusValue` 最小且未聞的裝備寶（`#54(26) → #62(30) → #43(31) → #86(35) → #201(36) → #84(50)`），必須撈完前一件才會開下一件；在委拉克路斯就近直搜 `#62/#43` 可省 ~12 天，並保留 `#86` 笛子（+35 統率）免除 80.3k 回購淨損 13,120 金。
 - **低價雙池投資衝新大陸 2,000**：對 100% 持股且開發度低的 T70 特盧希優、T67 波多韋羅各投 60 商＋60 軍，單次月結即可暴漲 +285 勢力，零住宿等日直接跨 2,000 過 E298（D676+8）。
 
+## 6. 影片呈現程式改進紀錄（`D:\UW4_REPLAY` 本機分支 `gem01/video`，未 push、未動 Core）
+
+依據 `brain/08_影片呈現任務.md` 與主人 12/15 版面規劃，於 `D:\UW4_REPLAY` 本機分支 `gem01/video` 修改三支呈現層檔案（`VideoTape.cs` 原修正保留未動）：
+
+1. **`src/Uw4.Godot/Scripts/Layers/TitleLayer.cs`**：於 `ShellVideo.Active` 錄影重播模式隱藏標題右下角 `情境跳關 [F9]` 開發按鈕，消除開頭穿幫。
+2. **`src/Uw4.Godot/Scripts/VideoHudLayer.cs`**：新增 `HudMode`（`clean` 預設／`legacy`／`none`）。`clean` 模式鎖死頂部 36px 兩行高不透明深藍條＋細金底線＋`AI` 徽章（完全對齊 `layout_v2.py`，零跳動、不重複印天數／金錢／七證留給主人右側版面）。
+3. **`src/Uw4.Godot.Verification/VideoDriver.cs`**：
+   - `IsSeaOp()` 納入海上畫面之 `SteerWheel`、`SteerRudder`、`HoldControls`、`TurnSail`、`ToggleHalfSail`、`SailStep`、`AdvanceOceanCamera`，並以**實際推進刻數**計滿 `_seaSpeed`（不把零刻轉舵／調帆當步數），實測海上穩定 **3.97x**、徹底消除 1x/4x 抽動。
+   - 新增 `--uw4-video-compress-scans`（重播預設開啟），將純讀資料的「開航圖→連查港口／勢力→關航圖」閃屏段在單格內逐筆送 Host 並完整核簽，消除 7 秒高速閃屏且重播 100% 一致。
+   - 新增高階字卡整理與 1.5 秒（45 格）去抖動，清除按鍵流水帳／開發代號／進港確認疑問句，並在劇情畫面（`EventBackView`）與跨海區靠港時立即更新標題與海區。
+   - 輸出結構化時間軸 `timeline_<label>.json`（含 `frame`, `sec`, `tick`, `day`, `date`, `seaAreaId`, `seaArea`, `townId`, `posX`, `posY`, `screen`, `gold`, `proofs`, `heldProofIds`, `phase`, `goal`, `action`, `intent`, `speed`, `newEvents`, `tags`），可直接餵給右側任務看板與 AI 娘剪片流程；並修正 `result_<label>.json` 在重播模式下 `days`、`seaFrames`、`seaTicks` 為空／0 的問題。
+   - 對照影片：`D:\UW4_PPO_keep\video_test\bot01_1960_first5min_v2.mp4`（已通過 Gemini 實看覆核 `gemini_video_review_v2.md`）與修正 3 處字卡細節之 `bot01_1960_first5min_v3.mp4`。
+
+
 
 
 

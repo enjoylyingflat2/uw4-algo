@@ -1,0 +1,8 @@
+tape=D:\UW4_ALGO\_gem\worklog\gem01\00-d16-truce-bowl\run.tape.jsonl
+total=590
+matched=590
+end_ok=True
+end_rule=b6a72df92045ff52
+end_flow=e1|pAction/TownSceneView|tTownSceneView/TownSceneView|dq0|aw0|ev1|bp1
+first_diff=none 
+seconds=7.9
