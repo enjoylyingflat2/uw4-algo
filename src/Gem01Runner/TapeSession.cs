@@ -123,8 +123,20 @@ public sealed class TapeSession : IDisposable
         return r;
     }
 
+    private bool IsOceanCameraResetting()
+        => Session.Pending.Screen == ScreenId.OceanSceneView
+        && World.PlayerFleetStatus != SeaHazardRules.Aurora
+        && (Session.Screen.Ocean?.Scene?.Projection.Rows[^1].Q ?? 0.0) < -0.001;
+
     public TapeRecord Submit(PlayerAction action, string doing, bool sea = false)
-        => Exec(new TrialOp(TrialOpKind.Submit, action, false, Goal, doing, Phase, sea));
+    {
+        if (sea && IsOceanCameraResetting())
+        {
+            for (int k = 0; k < 25 && IsOceanCameraResetting(); k++)
+                SeaStep(1, "等待極光海面相機復位");
+        }
+        return Exec(new TrialOp(TrialOpKind.Submit, action, false, Goal, doing, Phase, sea));
+    }
 
     public TapeRecord Answer(bool yes, string doing)
         => Exec(new TrialOp(TrialOpKind.YesNo, null, yes, Goal, doing, Phase));
@@ -157,6 +169,11 @@ public sealed class TapeSession : IDisposable
             if (Session.Screen.Dialogs.Count > 0)
             {
                 Dismiss("關閉對話");
+                continue;
+            }
+            if (IsOceanCameraResetting())
+            {
+                SeaStep(1, "等待極光海面相機復位");
                 continue;
             }
             if (Session.Pending.Kind == PendingKind.YesNo && Session.Pending.MsgId == 99)

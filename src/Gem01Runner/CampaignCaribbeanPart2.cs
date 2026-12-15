@@ -212,8 +212,10 @@ public static class CampaignCaribbeanPart2
         bool formed64Early = false;
         if (opt.Round2 && opt.SimultaneousDualFleets)
         {
-            // 先賣已無用且可售的 #164（+1,230g），確認精確可用現金
+            // 先賣已用完且可售的舊地圖（#164/#167/#172），確認精確可用現金
             if (Held(ts, 164)) ts.SellGuildItem(164, "已用完#164");
+            if (Held(ts, 167)) ts.SellGuildItem(167, "已用完#167");
+            if (Held(ts, 172)) ts.SellGuildItem(172, "已用完#172");
         }
 
         int[] idsFor63 = aliveCombatIds;
@@ -222,21 +224,23 @@ public static class CampaignCaribbeanPart2
         if (opt.Round2 && opt.SimultaneousDualFleets && aliveCombatIds.Length >= 3)
         {
             long g = ts.Gold;
-            int shipPrice = 13500;
-            // ★實測黃金法則：只當能湊出至少「3+3 (30貨)」(g >= 227,500) 才當場雙開！
-            // 絕不可縮成 2+2 (20貨)——20貨月收過低會在東南亞 F16 斷鏈崩潰！
-            // 現金不足 227.5k 時，先讓 #63 滿編 4 船 (20貨) 出海狂賺，南美後靠哈瓦那再補滿 4 船 #64 → 組成 4+4 (40貨超級印鈔機!)！
-            if (g >= 200500 + 4 * shipPrice)
+            int shipPrice = 13400;
+            // ★實測黃金法則：能湊出 4+4 / 4+3 / 3+3 / 3+2（25–40貨）皆當場同步雙開！提早 5.5 個月雙隊狂印鈔兼省 17.6 天回哈瓦那折返！
+            if (g >= 200100 + 4 * shipPrice)
             {
                 idsFor63 = aliveCombatIds; leftoverFor64 = Array.Empty<int>(); extraBuyFor64 = 4; // 4+4 (40貨!)
             }
-            else if (g >= 200500 + 3 * shipPrice)
+            else if (g >= 200100 + 3 * shipPrice)
             {
                 idsFor63 = aliveCombatIds; leftoverFor64 = Array.Empty<int>(); extraBuyFor64 = 3; // 4+3 (35貨!)
             }
-            else if (aliveCombatIds.Length >= 4 && g >= 200500 + 2 * shipPrice)
+            else if (aliveCombatIds.Length >= 4 && g >= 200100 + 2 * shipPrice)
             {
                 idsFor63 = aliveCombatIds.Take(3).ToArray(); leftoverFor64 = aliveCombatIds.Skip(3).ToArray(); extraBuyFor64 = 2; // 3+3 (30貨!)
+            }
+            else if (aliveCombatIds.Length >= 4 && g >= 200100 + 1 * shipPrice)
+            {
+                idsFor63 = aliveCombatIds.Take(3).ToArray(); leftoverFor64 = aliveCombatIds.Skip(3).ToArray(); extraBuyFor64 = 1; // 3+2 (25貨!)
             }
         }
 
@@ -498,7 +502,13 @@ public static class CampaignCaribbeanPart2
                 ts.ClearDialogs();
                 continue;
             }
-            if (ts.Session.Pending.Screen == ScreenId.NavalBattleView) return;
+            if (ts.Session.Pending.Screen == ScreenId.NavalBattleView)
+            {
+                var nb = ts.Session.Screen.NavalBattle;
+                if (nb != null && nb.Ships.Any(x => x.FleetId == 62)) return;
+                sail.RetreatFromNavalBattle(mode >= SailMode.LookaheadDeadzoneFullCrew);
+                continue;
+            }
             var pf = ts.Bot.PlayerFleet;
             if (pf.PosY <= 7375) break;
             if (ts.Rules.Sailing.IsHalfSail) ts.Submit(new ToggleHalfSail(false), "出哈瓦那全帆", sea: true);
@@ -516,9 +526,16 @@ public static class CampaignCaribbeanPart2
             ts.ClearDialogs();
             if (ts.Session.Pending.Screen == ScreenId.NavalBattleView)
             {
-                Console.WriteLine($"  [幽靈船 E34 觸發!!] 第 {attempt} 次靠港 D{ts.Day}+{ts.RemTick} 進入海戰！");
-                FightGhostShip(ts);
-                return true;
+                var nb = ts.Session.Screen.NavalBattle;
+                if (nb != null && nb.Ships.Any(x => x.FleetId == 62))
+                {
+                    Console.WriteLine($"  [幽靈船 E34 觸發!!] 第 {attempt} 次靠港 D{ts.Day}+{ts.RemTick} 進入海戰！");
+                    FightGhostShip(ts);
+                    return true;
+                }
+                Console.WriteLine($"  [哈瓦那外海非幽靈船遭遇] 第 {attempt} 次靠港 D{ts.Day}+{ts.RemTick}，撤退避戰！");
+                sail.RetreatFromNavalBattle(mode >= SailMode.LookaheadDeadzoneFullCrew);
+                continue;
             }
             if (ts.Session.Pending.Screen == ScreenId.TownSceneView && ts.CurrentTown == 61)
                 return false;

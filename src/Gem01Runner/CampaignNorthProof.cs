@@ -69,11 +69,19 @@ public static class CampaignNorthProof
             sail.SailToPort(resupplyPort, mode, 15, $"#154外海→順路T{resupplyPort}({ts.World.TownStatics[resupplyPort].Name})滿補");
             ts.DepartManual(true, $"離T{resupplyPort}橫渡大西洋赴倫敦");
         }
-        var legV13 = sail.SailToVillage(13, mode, restIfAvailable: false, repairIfAvailable: true, maxDays: 38, label: "加勒比→亞速爾V13");
-        LogM($"過亞速爾 V13(耗{legV13.Ticks}刻, 續航={ts.Rules.Pier.SailableDays()}日)");
+        // R2 剛在加勒比補滿 50 日續航：直飛布利斯特(T1)/倫敦(T0)僅需 ~34 日，略過極易繞圈卡岸的亞速爾小島 V13（省 15+ 天！）
+        if (!opt.Round2 || ts.Rules.Pier.SailableDays() < 45)
+        {
+            var legV13 = sail.SailToVillage(13, mode, restIfAvailable: false, repairIfAvailable: true, maxDays: 38, label: "加勒比→亞速爾V13");
+            LogM($"過亞速爾 V13(耗{legV13.Ticks}刻, 續航={ts.Rules.Pier.SailableDays()}日)");
+        }
+        else
+        {
+            LogM($"★續航充足({ts.Rules.Pier.SailableDays()}日≥45)，直渡大西洋略過亞速爾V13！");
+        }
         if ((ts.World.Towns[1].TownFlags & 2) == 0)
         {
-            sail.SailToPort(1, mode, 25, "亞速爾→順路發現布利斯特T1(不入港)", acceptDock: false);
+            sail.SailToPort(1, mode, 45, "大西洋→順路發現布利斯特T1(不入港)", acceptDock: false);
             LogM("已順路海上發現布利斯特 T1");
         }
         var legLon1 = sail.SailToPort(0, mode, 25, "布利斯特外海→倫敦(T0)");
@@ -226,7 +234,7 @@ public static class CampaignNorthProof
         {
             // 用高說服副官（華梅短暫換到副官槽 15 或用 P23）寄 2 封停戰信給 F4
             ts.SwapCabinSlots(14, 15, "發F4停戰信前換華梅至副官");
-            ts.SendDiplomacyLetter(3, 4, 2, "對F4停戰以和平進布利斯特");
+            ts.SendDiplomacyLetter(3, 4, 3, "對F4停戰以和平進布利斯特");
             ts.SwapCabinSlots(15, 14, "發F4停戰信後還原副官");
 
             int lonBadSent = 0;
@@ -388,7 +396,7 @@ public static class CampaignNorthProof
         if (ts.CurrentTown != 0)
         {
             ts.DepartManual(true, "返倫敦過E124與購洋槍大砲");
-            sail.SailToPort(0, mode, 25, "→倫敦(T0)");
+            sail.SailToPort(0, mode, 45, "→倫敦(T0)");
         }
         // 確保北海第一（大於 F5 等所有活躍勢力）
         EnsureNorthSeaFirst(ts);

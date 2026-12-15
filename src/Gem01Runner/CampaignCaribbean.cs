@@ -366,6 +366,16 @@ public static class CampaignCaribbean
             {
                 var legCay = sail.SailToPort(71, mode, 30, "哈瓦那→卡恩內買100%");
                 CampaignMed.BuyAllEmptySharesCheapest(ts, 71, reserveGold: 20000);
+                // R2：順路在 100% 超低開發港卡恩內(T71)先吃滿 band 1–2（200~400金/NW！），在搜 #86/#201 航行期間自然跨月轉化，0 額外航時且狂省 7 萬金！
+                if (opt.Round2 && Pct(ts.World, 71, 3) >= 100 && ts.Gold > 72000)
+                {
+                    int c71 = (int)ts.Rules.Investment.CalcInvestRange(71, 0);
+                    int m71 = ts.Rules.Palace.MilitaryStep(71);
+                    if (c71 > 0 && ts.World.Towns[71].EconomyDev < 1800 && ts.Gold > 68000 + c71)
+                        ts.InvestCommercial(Math.Min(45, (int)((ts.Gold - 68000) / c71)), "R2卡恩內低檔商投預鋪NW2000");
+                    if (m71 > 0 && ts.World.Towns[71].MilitaryDev < 1800 && ts.Gold > 55000 + m71)
+                        ts.InvestMilitary(Math.Min(45, (int)((ts.Gold - 55000) / m71)), "R2卡恩內低檔軍投預鋪NW2000");
+                }
                 LogM($"卡恩內買滿 T71股={Pct(ts.World, 71, 3)}%(耗{legCay.Ticks}刻)");
                 ts.DepartManual(true, "離卡恩內搜 #86 笛子");
             }
@@ -374,7 +384,16 @@ public static class CampaignCaribbean
 
             // 靠伯南布哥 T69 買 100% 並請全場開 #201 情報！
             var legT69 = sail.SailToPort(69, mode, 20, "#86→伯南布哥(T69)");
-            CampaignMed.BuyAllEmptySharesCheapest(ts, 69, reserveGold: 20000);
+            CampaignMed.BuyAllEmptySharesCheapest(ts, 69, reserveGold: 15000);
+            if (opt.Round2 && Pct(ts.World, 69, 3) >= 100 && ts.Gold > 24000)
+            {
+                int c69 = (int)ts.Rules.Investment.CalcInvestRange(69, 0);
+                int m69 = ts.Rules.Palace.MilitaryStep(69);
+                if (c69 > 0 && ts.World.Towns[69].EconomyDev < 1800 && ts.Gold > 16000 + c69)
+                    ts.InvestCommercial(Math.Min(45, (int)((ts.Gold - 16000) / c69)), "R2伯南布哥低檔商投預鋪NW2000");
+                if (m69 > 0 && ts.World.Towns[69].MilitaryDev < 1800 && ts.Gold > 12000 + m69)
+                    ts.InvestMilitary(Math.Min(45, (int)((ts.Gold - 12000) / m69)), "R2伯南布哥低檔軍投預鋪NW2000");
+            }
             if ((ts.World.Items[201].Flags & 1) == 0 && !Held(ts, 201))
                 ts.TreatTavern("伯南布哥請全場開 #201 情報");
             LogM($"伯南布哥 T69 完(耗{legT69.Ticks}刻) T69股={Pct(ts.World, 69, 3)}% #201f={ts.World.Items[201].Flags}");
@@ -421,38 +440,88 @@ public static class CampaignCaribbean
             }
         }
 
-        // 8f. 補新大陸勢力 ≥ 2,000：優先投資超便宜高倍率 100% 港（T70 特盧希優、T67 波多韋羅、再順路補 T66 空股），
-        //     單次月結直接爆漲破 2,050，零多等月！（若種子帶哈瓦那 #84 委託 +96k，完賽現金直接高達 295k+，幽靈船後當場開 4+4 雙艦隊！）
+        // 8f. 補新大陸勢力 ≥ 2,000：精算 100% 獨佔低開發港（T70 特盧希優、T67 波多韋羅、T66 梅利達）之月結增量，
+        //     只花最低必要投資額（約 6–9 萬金，絕不超投 19 萬！）單月破 2,000，留足 26–30 萬現金讓幽靈船後當場同步開 4+4 雙地方艦隊！
         if (ts.World.Forces[3].SeaAreaInfluence[6] < 2000)
         {
-            foreach (int pId in new[] { 70, 67, 66 })
+            static int SimPoolGain(int curDev, long addedGold, bool fullOwner)
             {
-                if (ts.World.Forces[3].SeaAreaInfluence[6] >= 2000) break;
+                int val = curDev;
+                long amt = addedGold;
+                int step = fullOwner ? 10 : 20;
+                while (amt > 0 && val < 9999)
+                {
+                    int band = val / 1000 + 1;
+                    long unit = (long)band * step;
+                    long take = Math.Max(1, amt / unit);
+                    long room = (long)band * 1000 - val;
+                    take = Math.Min(take, room);
+                    val += (int)take;
+                    amt -= take * unit;
+                }
+                return Math.Min(9999, val) - curDev;
+            }
+
+            int projectedNwGain = 0;
+            int targetNwWithBuf = 2008;
+            foreach (int pId in new[] { 67, 70, 66 })
+            {
+                if (ts.World.Forces[3].SeaAreaInfluence[6] + projectedNwGain >= targetNwWithBuf) break;
                 if (ts.CurrentTown != pId)
                 {
-                    ts.DepartManual(true, $"前往低價高倍率港 T{pId} 雙池投資衝 NW2000");
+                    ts.DepartManual(true, $"前往低價高倍率港 T{pId} 精算投資衝 NW2000");
                     sail.SailToPort(pId, mode, 20, $"補新大陸勢力→T{pId}");
                 }
-                long nwRes = ts.Gold > 260000L ? 228000L
-                    : (ts.World.Forces[3].SeaAreaInfluence[6] < 1850 ? 165000L : 195000L);
-                CampaignMed.BuyAllEmptySharesCheapest(ts, pId, reserveGold: nwRes);
-                if (ts.World.Forces[3].SeaAreaInfluence[6] < 2000 && Pct(ts.World, pId, 3) >= 80)
+                // 先補滿 100% 獨佔（100% 獨佔月結換算 step=10，投資效率直接翻倍！）
+                if (EmptyPct(ts.World, pId) > 0 && Pct(ts.World, pId, 3) < 100)
+                    CampaignMed.BuyAllEmptySharesCheapest(ts, pId, reserveGold: 185000L);
+
+                int needNw = targetNwWithBuf - (ts.World.Forces[3].SeaAreaInfluence[6] + projectedNwGain);
+                if (needNw > 0 && Pct(ts.World, pId, 3) >= 80)
                 {
+                    bool full = Pct(ts.World, pId, 3) >= 100;
+                    int myPct = Pct(ts.World, pId, 3);
+                    long nwRes = opt.Round2 ? 195000L : 165000L;
+                    int curEco = ts.World.Towns[pId].EconomyDev;
+                    int curMil = ts.World.Towns[pId].MilitaryDev;
                     int cStep = (int)ts.Rules.Investment.CalcInvestRange(pId, 0);
                     int mStep = ts.Rules.Palace.MilitaryStep(pId);
-                    int maxB = pId == 66 ? 40 : 60;
-                    if (cStep > 0 && ts.Gold > nwRes + cStep * 10L)
+
+                    // 依開發度較低者優先（先吃 band 1 的 200 金/勢力超高 CP 值！）
+                    int maxBagsPerPool = pId == 66 ? 35 : 55;
+                    long spentEco = 0, spentMil = 0;
+                    for (int pass = 0; pass < 2 && needNw > 0; pass++)
                     {
-                        int cBags = Math.Min(maxB, (int)((ts.Gold - nwRes) / cStep));
-                        if (cBags > 0) ts.InvestCommercial(cBags, $"T{pId}商投{cBags}袋衝月結勢力");
+                        bool doEco = (pass == 0) ? (curEco <= curMil) : (curEco > curMil);
+                        int stepPrice = doEco ? cStep : mStep;
+                        int baseDev = doEco ? curEco : curMil;
+                        if (stepPrice <= 0 || ts.Gold <= nwRes + stepPrice) continue;
+
+                        int bestBags = 0;
+                        int maxAff = Math.Min(maxBagsPerPool, (int)((ts.Gold - nwRes) / stepPrice));
+                        for (int b = 1; b <= maxAff; b++)
+                        {
+                            int dg = SimPoolGain(baseDev, (long)b * stepPrice, full);
+                            int nwG = myPct * dg / 2000;
+                            bestBags = b;
+                            if (nwG >= needNw) break;
+                        }
+                        if (bestBags > 0)
+                        {
+                            long gBefore = ts.Gold;
+                            if (doEco) ts.InvestCommercial(bestBags, $"T{pId}精算商投{bestBags}袋衝NW2000");
+                            else ts.InvestMilitary(bestBags, $"T{pId}精算軍投{bestBags}袋衝NW2000");
+                            long actualSpent = Math.Max(0, gBefore - ts.Gold);
+                            if (doEco) spentEco += actualSpent; else spentMil += actualSpent;
+                            int dg = SimPoolGain(baseDev, actualSpent, full);
+                            int nwAdd = myPct * dg / 2000;
+                            projectedNwGain += nwAdd;
+                            needNw = targetNwWithBuf - (ts.World.Forces[3].SeaAreaInfluence[6] + projectedNwGain);
+                        }
                     }
-                    if (mStep > 0 && ts.Gold > nwRes + mStep * 10L)
-                    {
-                        int mBags = Math.Min(maxB, (int)((ts.Gold - nwRes) / mStep));
-                        if (mBags > 0) ts.InvestMilitary(mBags, $"T{pId}軍投{mBags}袋衝月結勢力");
-                    }
+                    Console.WriteLine($"  [精算NW2000] T{pId}({myPct}%) 商費={spentEco:N0} 軍費={spentMil:N0} 累計預估NW={ts.World.Forces[3].SeaAreaInfluence[6] + projectedNwGain} 金={ts.Gold:N0}");
                 }
-                LogM($"T{pId} 雙池補投完");
+                LogM($"T{pId} 精算補投完");
             }
             if (ts.CurrentTown != 61)
             {
@@ -645,9 +714,9 @@ public static class CampaignCaribbean
         if (ts.Session.Pending.Screen != ScreenId.GuildMenu) return false;
         if (ts.Session.Pending.MenuOptions?.Any(m => m.Index == 3 && m.Enabled) != true)
         {
-            // 若目前占用委託的是「已用完的舊寶物」(#124/#125/#128/#136/#142/#162)，可付小額違約金中斷並重進公會刷 #84 (+96k)！
+            // 若目前占用委託的是「已用完的舊寶物」(#124/#125/#128/#136/#142/#162/#167)，可付小額違約金中斷並重進公會刷 #84 (+96k)！
             bool hasCancel = ts.Session.Pending.MenuOptions?.Any(m => m.Index == 4 && m.Enabled) == true;
-            bool obsolete = ts.ActiveDeliveryQuestItemId is 124 or 125 or 128 or 136 or 142 or 162;
+            bool obsolete = ts.ActiveDeliveryQuestItemId is 124 or 125 or 128 or 136 or 142 or 162 or 167;
             if (hasCancel && obsolete)
             {
                 Console.WriteLine($"  [公會委託] 中斷已用畢舊委託 #{ts.ActiveDeliveryQuestItemId} 以騰出欄位查 #{targetItemId}！");

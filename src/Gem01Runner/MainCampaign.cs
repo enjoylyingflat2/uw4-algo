@@ -362,6 +362,7 @@ public static class MainCampaign
     {
         ts.Submit(new EnterFacility(2), $"{doing}：進造船廠");
         ts.ClearDialogs();
+        if (ts.Session.Pending.Kind == PendingKind.YesNo) { ts.Answer(true, $"{doing}：順便修船"); ts.ClearDialogs(); }
         ts.Submit(new SelectShipyardMenu(3), $"{doing}：選改造");
         ts.ClearDialogs();
         ts.Submit(new SelectShipSlot(shipSlot), $"{doing}：選船槽 {shipSlot}");
@@ -398,17 +399,30 @@ public static class MainCampaign
             ts.SwapCabinSlots(curSlot, slot, doing);
             return;
         }
+        if (!ts.Rules.Deck.Unassigned().Contains(personId)) return;
         ts.Submit(new OpenDeck(), $"{doing}：開甲板");
         ts.ClearDeckEvents();
         ts.Submit(new DeckOp(DeckOpKind.Unassigned), $"{doing}：開待命清單");
         ts.ClearDialogs();
-        ts.Submit(new PanelOp(PanelOpKind.Pick, personId), $"{doing}：選 P{personId}");
-        ts.Submit(new DeckOp(DeckOpKind.Slot, slot), $"{doing}：放入槽 {slot}");
-        ts.ClearDialogs();
-        if (ts.World.DeckHeldPersonId != 236)
+        if (ts.Session.Pending.Screen == ScreenId.PersonSelectView)
         {
-            ts.Submit(new DeckOp(DeckOpKind.Unassigned), $"{doing}：原佔位者回待命區");
+            ts.Submit(new PanelOp(PanelOpKind.Pick, personId), $"{doing}：選 P{personId}");
             ts.ClearDialogs();
+        }
+        if (ts.Session.Pending.Screen == ScreenId.PersonSelectView)
+        {
+            ts.Submit(new PanelOp(PanelOpKind.Cancel), $"{doing}：清單無 P{personId} 取消");
+            ts.ClearDialogs();
+        }
+        else
+        {
+            ts.Submit(new DeckOp(DeckOpKind.Slot, slot), $"{doing}：放入槽 {slot}");
+            ts.ClearDialogs();
+            if (ts.World.DeckHeldPersonId != 236)
+            {
+                ts.Submit(new DeckOp(DeckOpKind.Unassigned), $"{doing}：原佔位者回待命區");
+                ts.ClearDialogs();
+            }
         }
         while (ts.Session.Pending.Screen is ScreenId.DeckPersonnelView or ScreenId.DeckView)
         {

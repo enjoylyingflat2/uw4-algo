@@ -1062,7 +1062,7 @@ public sealed class SailingEngine
     /// <summary>
     /// 遇海盜或敵艦進入海戰時的安全脫離：全速朝遠離可見敵旗艦的方向航行直到回到 OceanSceneView。
     /// </summary>
-    private void RetreatFromNavalBattle(bool allowDeadzone)
+    internal void RetreatFromNavalBattle(bool allowDeadzone)
     {
         Console.WriteLine($"    [海戰撤退] D{_ts.Day}+{_ts.RemTick} pos=({_ts.Bot.PlayerFleet.PosX},{_ts.Bot.PlayerFleet.PosY}) status={W.PlayerFleetStatus}");
         int lastRetreatCmd = -999;
@@ -1211,20 +1211,43 @@ public sealed class SailingEngine
             }
 
             // 海戰撤退也用 TurnSail 調到最佳死區帆角全速拉開！
-            int curSa = W.PlayerFleetSailAngle;
-            var (bestSa, bestSpd) = FindBestSailAngle(ship, power, curH, sea, pf.Fatigue, hasEagle, hasDevil, allowDeadzone, curSa & 3);
-            int curSpd = ExactRawSpeed(ship, power, curH, curSa, false, sea, pf.Fatigue, hasEagle, hasDevil);
-            if (bestSpd > curSpd + 20)
-            {
-                int diffSa = SignedAngle(bestSa - curSa);
-                int steps = Math.Abs(diffSa) / 4;
-                int dir = diffSa >= 0 ? 4 : -4;
-                for (int k = 0; k < steps; k++)
-                    _ts.Submit(new TurnSail(dir), $"撤退調帆→{bestSa}", sea: true);
-            }
+            TrimBattleSails(curH, allowDeadzone, minGain: 20);
             _ts.SeaStep(1, "海戰撤退步");
         }
         throw new TimeoutException("海戰撤退超過 300 步仍未脫離");
+    }
+
+    internal int EstimateBattleSpeed(int heading, bool allowDeadzone)
+    {
+        var pf = _ts.Bot.PlayerFleet;
+        var ship = W.Ships[pf.ShipInstanceIds[0]];
+        var power = _ts.Rules.Ships.SailPower(ship);
+        var sea = Sail.ConditionsAt(pf.PosX, pf.PosY);
+        bool hasEagle = _ts.Bot.PlayerShips.Any(s => s.SpecialFlags == 0);
+        bool hasDevil = _ts.Bot.PlayerShips.Any(s => s.SpecialFlags == 7);
+        var (_, spd) = FindBestSailAngle(ship, power, heading & 255, sea, pf.Fatigue, hasEagle, hasDevil, allowDeadzone, W.PlayerFleetSailAngle & 3);
+        return spd;
+    }
+
+    internal void TrimBattleSails(int curH, bool allowDeadzone, int minGain = 16)
+    {
+        var pf = _ts.Bot.PlayerFleet;
+        var ship = W.Ships[pf.ShipInstanceIds[0]];
+        var power = _ts.Rules.Ships.SailPower(ship);
+        var sea = Sail.ConditionsAt(pf.PosX, pf.PosY);
+        bool hasEagle = _ts.Bot.PlayerShips.Any(s => s.SpecialFlags == 0);
+        bool hasDevil = _ts.Bot.PlayerShips.Any(s => s.SpecialFlags == 7);
+        int curSa = W.PlayerFleetSailAngle;
+        var (bestSa, bestSpd) = FindBestSailAngle(ship, power, curH & 255, sea, pf.Fatigue, hasEagle, hasDevil, allowDeadzone, curSa & 3);
+        int curSpd = ExactRawSpeed(ship, power, curH & 255, curSa, false, sea, pf.Fatigue, hasEagle, hasDevil);
+        if (bestSpd > curSpd + minGain)
+        {
+            int diffSa = SignedAngle(bestSa - curSa);
+            int steps = Math.Abs(diffSa) / 4;
+            int dir = diffSa >= 0 ? 4 : -4;
+            for (int k = 0; k < steps; k++)
+                _ts.Submit(new TurnSail(dir), $"海戰調帆→{bestSa}", sea: true);
+        }
     }
 
     private bool SimulateClear(
