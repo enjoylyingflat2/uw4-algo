@@ -959,6 +959,64 @@ public static class CampaignCaribbeanPart2
             ts.UnequipItemFromPerson(commanderId, 86, $"卸回 #86 笛子（P{commanderId}仍為地方提督！）");
     }
 
+    /// <summary>
+    /// 純 A 版合規 0 天遠端喚醒（InfoFlow.cs:543–595）：
+    /// 地方艦隊偶因 PortTrade.cs:168 找不到鄰港特產差價而落入 ActionOrderMode=2/3 永久停擺 (n0k)；
+    /// 於任一港口開「資訊 → 艦隊資訊 → 變更命令 → 海域委任」即可 0 刻重啟雙隊全速印鈔！
+    /// </summary>
+    public static void ReviveStuckLocalFleets(TapeSession ts)
+    {
+        if (!ts.IsInTownIdle()) return;
+        var stuck = new List<(int Fid, int TargetTown)>();
+        foreach (var (fid, defTown) in new[] { (63, 66), (64, 65) })
+        {
+            if (fid < ts.World.Fleets.Length && ts.Rules.Proxy.IsActive(fid) && ts.World.Fleets[fid].ActionOrderMode != 1)
+            {
+                int tgt = new[] { defTown, 66, 65, 67, 68, 70, 61 }
+                    .FirstOrDefault(p => (ts.World.Towns[p].TownFlags & 2) != 0 && ts.Rules.Proxy.OrderTownRefusal(fid, 1, p) == null, -1);
+                if (tgt >= 0) stuck.Add((fid, tgt));
+            }
+        }
+        if (stuck.Count == 0) return;
+
+        ts.Submit(new OpenInfo(), "喚醒停擺地方艦隊：開資訊選單");
+        ts.ClearDialogs();
+        ts.Submit(new ChooseMenuItem(4), "選艦隊資訊");
+        ts.ClearDialogs();
+        foreach (var (fid, tgt) in stuck)
+        {
+            if (ts.Session.Screen.Panel is not FleetListPanel flp) break;
+            int idx = -1;
+            for (int i = 0; i < flp.Fleets.Count; i++)
+                if (flp.Fleets[i].FleetId == fid) { idx = i; break; }
+            if (idx < 0) continue;
+            ts.Submit(new PanelOp(PanelOpKind.Select, idx), $"選停擺地方艦隊#{fid}");
+            ts.ClearDialogs();
+            ts.Submit(new PanelOp(PanelOpKind.ChangeOrder), $"對#{fid}變更命令");
+            ts.ClearDialogs();
+            ts.Submit(new ChooseMenuItem(0), $"#{fid}重派海域委任");
+            ts.ClearDialogs();
+            ts.Submit(new SelectProxyTown(tgt), $"#{fid}重派目標港T{tgt}");
+            ts.ClearDialogs();
+            if (ts.Session.Screen.Panel is FleetListPanel { ShowSummary: true })
+            {
+                ts.Submit(new PanelOp(PanelOpKind.Close), "關艦隊摘要");
+                ts.ClearDialogs();
+            }
+            Console.WriteLine($"  [喚醒地方艦隊] D{ts.Day}+{ts.RemTick} 已 0 刻遠端重派 #{fid} 回海域委任→T{tgt}！");
+        }
+        if (ts.Session.Pending.Screen == ScreenId.FleetListView)
+        {
+            ts.Submit(new PanelOp(PanelOpKind.Close), "關艦隊資訊");
+            ts.ClearDialogs();
+        }
+        if (ts.Session.Pending.Screen == ScreenId.InfoMenu)
+        {
+            ts.Submit(new ChooseMenuItem(7), "離資訊選單");
+            ts.ClearDialogs();
+        }
+    }
+
     private static void RestoreMainCrewAndEscortCaptain(TapeSession ts, int escortCaptainId)
     {
         // 確保關鍵艙室：槽8=P15舵手, 槽19=P22主計, 槽15=P23副官(若不在則P24), 槽3=P13瞭望（且主帆槽 0,1,2 保持 236 留空！）

@@ -292,11 +292,11 @@ public static class CampaignSeaEastEnd
             if (ts.World.Forces[3].SeaAreaInfluence[4] < 1000 && EmptyPct(ts.World, 47) > 0)
                 CampaignMed.BuyAllEmptySharesCheapest(ts, 47, reserveGold: 48000);
 
-            if (ts.World.Forces[3].SeaAreaInfluence[4] < 1000 && ts.World.Forces[16].CapitalTownId != 98)
+            if (!opt.Peace5A && ts.World.Forces[3].SeaAreaInfluence[4] < 1000 && ts.World.Forces[16].CapitalTownId != 98)
             {
-                // 若現金偏低，於麻六甲最多等 1 次月結湊夠 T50+T51 買斷軍費
-                for (int d = 0; d < 32 && ts.Gold < 185000; d++)
-                    ts.RestAtInn($"麻六甲等月結湊5A首波軍費({ts.Gold:N0}/185,000)");
+                // 若現金偏低，於麻六甲最多等 1 次月結湊夠 T50 首波軍費（T50 實花 ~85–130k，155k 即足夠起跑免雙重空等 50 天！）
+                for (int d = 0; d < 32 && ts.Gold < 155000; d++)
+                    ts.RestAtInn($"麻六甲等月結湊5A首波軍費({ts.Gold:N0}/155,000)");
 
                 // 順路先在和平期探開 T51(巴鄰旁，就在麻六甲→雅加達直線航道上，0 額外繞路！) 並預開缺防戰時攻城戰！
                 if ((ts.World.Towns[51].TownFlags & 2) == 0 && Pct(ts.World, 51, 16) > 0)
@@ -318,11 +318,11 @@ public static class CampaignSeaEastEnd
                 if (EmptyPct(ts.World, 50) > 0 && ts.Gold > 55000)
                     CampaignMed.BuyAllEmptySharesCheapest(ts, 50, reserveGold: 48000);
 
-                // ★Wave 8g：若抵 T50 時現金尚不足 195k，最多等 3 次月結（≤90天）湊足軍費立刻吃 T50+T51（45 天破 SEA≥1000 兼省 5D 20 萬，絕不跳過浪費 14 個月！）
-                if (ts.World.Forces[3].SeaAreaInfluence[4] < 1000 && ts.World.Forces[16].CapitalTownId != 98 && ts.Gold < 195000)
+                // ★Wave 9f：若抵 T50 時現金尚不足 165k，最多等 2 次月結（≤62天）湊足軍費立刻吃 T50+T51！
+                if (ts.World.Forces[3].SeaAreaInfluence[4] < 1000 && ts.World.Forces[16].CapitalTownId != 98 && ts.Gold < 165000)
                 {
-                    for (int d = 0; d < 92 && ts.Gold < 195000; d++)
-                        ts.RestAtInn($"5A雅加達等雙隊月結湊款吃T50+T51({ts.Gold:N0}/195,000)");
+                    for (int d = 0; d < 62 && ts.Gold < 165000; d++)
+                        ts.RestAtInn($"5A雅加達等雙隊月結湊款吃T50+T51({ts.Gold:N0}/165,000)");
                 }
                 if (ts.World.Forces[3].SeaAreaInfluence[4] < 1000 && ts.World.Forces[16].CapitalTownId != 98 && ts.Gold >= 115000)
                 {
@@ -421,6 +421,7 @@ public static class CampaignSeaEastEnd
 
             if (ts.World.Forces[3].SeaAreaInfluence[4] < 1000)
             {
+                int r5aKeep = opt.Peace5A ? 48000 : 35000;
                 foreach (int np in new[] { 47, 80, 81, 82, 48, 49, 83, 84 })
                 {
                     if (ts.World.Forces[3].SeaAreaInfluence[4] >= 1000) break;
@@ -430,7 +431,7 @@ public static class CampaignSeaEastEnd
                         ts.DepartManual(true, $"5A保底赴T{np}買空股");
                         sail.SailToPort(np, mode, 25, $"5A保底→T{np}");
                     }
-                    CampaignMed.BuyAllEmptySharesCheapest(ts, np, reserveGold: 48000);
+                    CampaignMed.BuyAllEmptySharesCheapest(ts, np, reserveGold: r5aKeep);
                     LogM($"5A 保底空股 T{np} 完 SEA={ts.World.Forces[3].SeaAreaInfluence[4]}");
                 }
                 for (int r = 0; r < 20 && ts.World.Forces[3].SeaAreaInfluence[4] < 1000; r++)
@@ -461,12 +462,12 @@ public static class CampaignSeaEastEnd
                         ts.DepartManual(true, $"5A保底赴最省金港T{bestSeaPort}補投");
                         sail.SailToPort(bestSeaPort, mode, 25, $"→T{bestSeaPort}");
                     }
-                    if (EmptyPct(ts.World, bestSeaPort) > 0 && ts.Gold > 55000)
-                        CampaignMed.BuyAllEmptySharesCheapest(ts, bestSeaPort, reserveGold: 48000);
+                    if (EmptyPct(ts.World, bestSeaPort) > 0 && ts.Gold > r5aKeep + 7000)
+                        CampaignMed.BuyAllEmptySharesCheapest(ts, bestSeaPort, reserveGold: r5aKeep);
                     if (ts.World.Forces[3].SeaAreaInfluence[4] >= 1000) break;
                     if (Pct(ts.World, bestSeaPort, 3) > 0)
                     {
-                        long seaKeep = 48000L;
+                        long seaKeep = r5aKeep;
                         int gap = 1005 - ts.World.Forces[3].SeaAreaInfluence[4];
                         // 精算尚需投入總額（ConvertPool 無月上限，單日一次投足、1 個月結算直接破千！）
                         long estNeedGold = (long)(gap * SeaCostPerInfl(bestSeaPort) * 1.15);
@@ -634,15 +635,19 @@ public static class CampaignSeaEastEnd
                     {
                         int curCost = CalcF16BuyoutCost();
                         int wantChest = Math.Min(opt.F16WarChestCap, Math.Max(opt.F16WarChestMin, (int)(curCost * opt.F16CostFactor) + 45000));
-                        bool anyNearFull = AllF16Ports().Any(p => (ts.World.Towns[p].TownFlags & 2) != 0 && Pct(ts.World, p, 16) >= 98);
-                        if (!anyNearFull && ts.Gold >= wantChest) break;
+                        // ★Wave 9a：不再被 !anyNearFull 死鎖白等 120 天（開戰後清港前自會開缺，且泗水 T84 已持我股必可和平靠港）！
+                        bool hasEntryPort = AllF16Ports().Any(p => Pct(ts.World, p, 16) < 100);
+                        if (ts.Gold >= wantChest && (hasEntryPort || d >= 10)) break;
 
                         bool sent = false;
                         if (ts.Gold > 60000)
                         {
-                            // ① 優先給任何 ≥98% 且尚無在途壞話的港點 1 封開缺
+                            // ① 優先給任何同海域 ≥98% 且尚無在途壞話的港點 1 封開缺
+                            int curReg = ts.World.SeaAreaPrices[ts.World.TownStatics[ts.CurrentTown].SeaAreaId].RegionIndex;
                             var needCrack = AllF16Ports()
-                                .Where(p => (ts.World.Towns[p].TownFlags & 2) != 0 && Pct(ts.World, p, 16) >= 98
+                                .Where(p => (ts.World.Towns[p].TownFlags & 2) != 0
+                                    && ts.World.SeaAreaPrices[ts.World.TownStatics[p].SeaAreaId].RegionIndex == curReg
+                                    && Pct(ts.World, p, 16) >= 98
                                     && ts.World.SchemeSlots.Count(s => s.ForceA == 3 && s.ForceB == 16 && s.Kind == 8 && s.TargetTownId == p) < 1)
                                 .ToList();
                             foreach (int bt in needCrack)
@@ -656,7 +661,9 @@ public static class CampaignSeaEastEnd
                             if (!sent)
                             {
                                 var focusList = AllF16Ports()
-                                    .Where(p => (ts.World.Towns[p].TownFlags & 2) != 0 && Pct(ts.World, p, 16) > 0)
+                                    .Where(p => (ts.World.Towns[p].TownFlags & 2) != 0
+                                        && ts.World.SeaAreaPrices[ts.World.TownStatics[p].SeaAreaId].RegionIndex == curReg
+                                        && Pct(ts.World, p, 16) > 0)
                                     .OrderBy(p => Pct(ts.World, p, 16) <= 35 ? 0 : 1)
                                     .ThenByDescending(p => Math.Min(ts.World.Towns[p].EconomyDev, ts.World.Towns[p].MilitaryDev))
                                     .Take(2)
@@ -673,7 +680,7 @@ public static class CampaignSeaEastEnd
                             }
                         }
                         if (sent) continue;
-                        ts.RestAtInn($"5D和平蓄款集火融港(滿港={anyNearFull} 真估={curCost:N0} 標={wantChest:N0} 金={ts.Gold:N0})");
+                        ts.RestAtInn($"5D和平蓄款集火融港(真估={curCost:N0} 標={wantChest:N0} 金={ts.Gold:N0})");
                     }
                 });
                 CampaignCaribbean.SeatBestSpareInStaffRoom(ts);
@@ -750,7 +757,11 @@ public static class CampaignSeaEastEnd
                 ts.SendDiplomacyLetter(4, 16, 1, "單波總攻宣戰F16庫恩");
                 if (opt.Round2 && ts.CurrentTown == 47 && AllF16Ports().All(p => p != 47))
                 {
-                    int firstSpice = AllF16Ports()
+                    var realTargets = AllF16Ports()
+                        .Where(p => Pct(ts.World, p, 3) == 0 ? Pct(ts.World, p, 16) > 38 : Pct(ts.World, p, 16) > 26)
+                        .ToList();
+                    if (realTargets.Count == 0) realTargets = AllF16Ports();
+                    int firstSpice = realTargets
                         .OrderBy(p => Math.Abs(ts.World.TownStatics[47].SeaEntryX - ts.World.TownStatics[p].SeaEntryX) + Math.Abs(ts.World.TownStatics[47].SeaEntryY - ts.World.TownStatics[p].SeaEntryY))
                         .First();
                     ts.DepartManual(true, $"5D麻六甲宣戰立刻閃電赴T{firstSpice}");
@@ -997,19 +1008,25 @@ public static class CampaignSeaEastEnd
                 expensiveCap = cap16 < ts.World.Towns.Length && BestInvCost(cap16) >= 1800 && Pct(ts.World, cap16, 16) > 25;
                 int DistFromCur(int p) => Math.Abs(ts.World.TownStatics[ts.CurrentTown].SeaEntryX - ts.World.TownStatics[p].SeaEntryX)
                                           + Math.Abs(ts.World.TownStatics[ts.CurrentTown].SeaEntryY - ts.World.TownStatics[p].SeaEntryY);
-                // ★Wave 8m 實證定案：保留 ≤26%（我股=0% 時 ≤38%）絕殺門檻，絕不在現金僅 80k 時離港追 18% 殘港引發千日打地鼠；
-                //   搭配首都底限防呆與單日 4 槽齊發壞話，雙保 503043 (≤D2495) 與 503060 (≤D2611) 零停戰波速殺！
-                bool allDisc = allEnemy.All(p => (ts.World.Towns[p].TownFlags & 2) != 0);
+                // ★Wave 9b（精準雙軌收口＋跨海域防呆）：
+                //   ① 依 SchemeRules.cs:390，跨海區或未發現港無法當地壞話，一律開船買斷！
+                //   ② 零股港 (our==0) 買斷須先吞滿空股 (100% 全額！)，故 ≤38% 永遠留給免費壞話融光，絕不花 12.8 萬開船買 26% 零股港！
+                //   ③ 已有我股的殘港 (our>0，無空股買斷極便宜)：現金充裕 (≥160k) 時主動開船買斷 >14%（省 120+ 天等壞話！）；偏緊時保留 ≤26%。
+                int curRegion = ts.World.SeaAreaPrices[ts.World.TownStatics[ts.CurrentTown].SeaAreaId].RegionIndex;
+                bool CanBadmouthFromHere(int p) => (ts.World.Towns[p].TownFlags & 2) != 0
+                    && ts.World.SeaAreaPrices[ts.World.TownStatics[p].SeaAreaId].RegionIndex == curRegion;
+                bool allReachable = allEnemy.All(CanBadmouthFromHere);
                 int totalF16Pct = allEnemy.Sum(p => Pct(ts.World, p, 16));
-                int sailThreshOur = 26;
+                bool richBlitz = ts.Gold >= 160000;
+                int sailThreshOur = richBlitz ? 14 : 26;
                 int sailThreshZero = 38;
-                bool allTinyDiscovered = allDisc && (
-                    (allEnemy.Count <= 3 && totalF16Pct <= 45)
+                bool allTinyDiscovered = allReachable && (
+                    (!richBlitz && allEnemy.Count <= 3 && totalF16Pct <= 45)
                     || allEnemy.All(p => Pct(ts.World, p, 3) == 0 ? Pct(ts.World, p, 16) <= sailThreshZero : Pct(ts.World, p, 16) <= sailThreshOur));
-                bool WorthSailingBuy(int p) => !allTinyDiscovered && (
+                bool WorthSailingBuy(int p) => !CanBadmouthFromHere(p) || (!allTinyDiscovered && (
                     Pct(ts.World, p, 3) == 0
                         ? Pct(ts.World, p, 16) > sailThreshZero
-                        : Pct(ts.World, p, 16) > sailThreshOur);
+                        : Pct(ts.World, p, 16) > sailThreshOur));
                 // ★按「地理位置最近」順時針一氣掃光所有值得開船買斷的敵港（零折返！不放過旁邊的 T53！）；僅剩小殘股時原地壞話收光！
                 var nextTarget = allEnemy
                     .Where(p => p != ts.CurrentTown && WorthSailingBuy(p) && (!skipUntil.TryGetValue(p, out int sr) || f16Rounds >= sr))
@@ -1017,9 +1034,9 @@ public static class CampaignSeaEastEnd
                     .ThenBy(DistFromCur)
                     .FirstOrDefault(-1);
 
-                // 若剩下小殘港但尚未探索（如 T93，無法射壞話），必須親自開船過去買斷！
+                // 若剩下小殘港但尚未探索或跨海區（如 T93 / 東亞 T56，無法於當地射壞話），必須親自開船過去買斷！
                 if (nextTarget < 0)
-                    nextTarget = allEnemy.FirstOrDefault(p => p != ts.CurrentTown && (ts.World.Towns[p].TownFlags & 2) == 0, -1);
+                    nextTarget = allEnemy.FirstOrDefault(p => p != ts.CurrentTown && !CanBadmouthFromHere(p), -1);
 
                 // 若非首都只剩 ≤10% 但本港還有 >10%，就地清光！
                 if (nextTarget < 0 && Pct(ts.World, ts.CurrentTown, 16) > 10)
@@ -1067,11 +1084,11 @@ public static class CampaignSeaEastEnd
                         if (Pct(ts.World, ts.CurrentTown, 16) > 0 && !curAtFloor && ts.Gold > 42000)
                             BuyOutF16Complete(ts.CurrentTown, reserveGold: 35000);
                         if (ts.World.Forces[16].CapitalTownId == 98) break;
-                        // 單日內把所有可用謀略槽一次發滿（先清 ≤10% 一擊殘港，再集火最大敵港！）
+                        // 單日內把所有可用謀略槽一次發滿（先清 ≤10% 一擊殘港，再集火最大敵港！僅限同海區已發現港）
                         for (int burst = 0; burst < 4 && ts.Rules.Schemes.FreePlayerSlot() >= 0 && CampaignCaribbean.CanPlanToday(ts, ts.CurrentTown); burst++)
                         {
                             var targets = AllF16Ports()
-                                .Where(p => (ts.World.Towns[p].TownFlags & 2) != 0)
+                                .Where(CanBadmouthFromHere)
                                 .OrderBy(p => Pct(ts.World, p, 16) <= 10 ? 0 : 1)
                                 .ThenByDescending(p => Pct(ts.World, p, 16)).ToList();
                             bool sentOne = false;

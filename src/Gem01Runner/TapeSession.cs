@@ -708,6 +708,7 @@ public sealed class TapeSession : IDisposable
     /// <summary>住宿一晚（設施 8＝旅館）。</summary>
     public void RestAtInn(string doing = "住宿")
     {
+        CampaignCaribbeanPart2.ReviveStuckLocalFleets(this);
         Submit(new EnterFacility(8), $"{doing}：進旅館");
         ClearDialogs();
         if (Session.Pending.Screen == ScreenId.InnMenu)
