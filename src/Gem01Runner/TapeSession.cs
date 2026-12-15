@@ -189,6 +189,11 @@ public sealed class TapeSession : IDisposable
                 Answer(false, "婉拒支援他國海戰");
                 continue;
             }
+            if (Session.Pending.Kind == PendingKind.YesNo && Session.Pending.MsgId == 815)
+            {
+                Answer(false, "婉拒廣場隨機載客請求");
+                continue;
+            }
             if (Session.Pending.Kind == PendingKind.YesNo && Session.Pending.MsgId == 382)
             {
                 Answer(false, "拒絕敵國求和(續打至解散)");

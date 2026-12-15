@@ -548,9 +548,9 @@ public static class CampaignCaribbeanPart2
                     ts.ClearDialogs();
                     continue;
                 }
-                if (msgId is 54 or 958 or 951 or 957 or 962)
+                if (msgId is 54 or 958 or 951 or 957 or 961 or 962)
                 {
-                    ts.Answer(msgId != 962, "進港補給");
+                    ts.Answer(msgId is not (961 or 962), "進港補給");
                     ts.ClearDialogs();
                     continue;
                 }
@@ -861,9 +861,9 @@ public static class CampaignCaribbeanPart2
 
     private static void HandlePierSupplyPrompts(TapeSession ts)
     {
-        while (ts.Session.Pending.Kind == PendingKind.YesNo && ts.Session.Pending.MsgId is 54 or 958 or 951 or 957 or 962)
+        while (ts.Session.Pending.Kind == PendingKind.YesNo && ts.Session.Pending.MsgId is 54 or 958 or 951 or 957 or 961 or 962)
         {
-            ts.Answer(ts.Session.Pending.MsgId != 962, $"碼頭補給(q{ts.Session.Pending.MsgId})");
+            ts.Answer(ts.Session.Pending.MsgId is not (961 or 962), $"碼頭補給(q{ts.Session.Pending.MsgId})");
             ts.ClearDialogs();
         }
     }

@@ -164,7 +164,7 @@ public static class CampaignCaribbean
         //      - 10 天後 cap 歸零的瞬間 lastOuter 也是 0% → 一次同步解散 F19，徹底終結乒乓！
         List<int> AllF19Ports() => Enumerable.Range(0, ts.World.Towns.Length).Where(p => Pct(ts.World, p, 19) > 0).ToList();
         int rounds = 0;
-        while (ts.World.Forces[19].CapitalTownId != 98 && rounds < 14)
+        while (ts.World.Forces[19].CapitalTownId != 98 && rounds < 22)
         {
             rounds++;
             int cap = ts.World.Forces[19].CapitalTownId;
@@ -181,7 +181,7 @@ public static class CampaignCaribbean
                 if (ts.CurrentTown != target)
                 {
                     ts.DepartManual(true, $"清多餘外港 T{target}");
-                    var legOut = sail.SailToPort(target, mode, 30, $"清 F19 外港→T{target}", maxRetreats: 3);
+                    var legOut = sail.SailToPort(target, mode, 45, $"清 F19 外港→T{target}", maxRetreats: 3);
                     if (legOut.AbortedByBlockade)
                     {
                         int fb = new[] { 66, 70, 67, 64, 61 }.First(p => p != target && (ts.World.Towns[p].TownFlags & 2) != 0);
@@ -202,7 +202,7 @@ public static class CampaignCaribbean
                 if (!reachedCap)
                 {
                     ts.DepartManual(true, $"赴首都 T{cap} 壓保底準備絕殺");
-                    var legCap = sail.SailToPort(cap, mode, 30, $"赴 F19 首都→T{cap}", maxRetreats: 3);
+                    var legCap = sail.SailToPort(cap, mode, 45, $"赴 F19 首都→T{cap}", maxRetreats: 3);
                     if (legCap.AbortedByBlockade)
                     {
                         int fb = new[] { 66, 70, 67, 64, 61 }.First(p => p != cap && (ts.World.Towns[p].TownFlags & 2) != 0);
@@ -230,7 +230,7 @@ public static class CampaignCaribbean
                     if (ts.CurrentTown != lastOuter)
                     {
                         ts.DepartManual(true, $"先封最後外港 T{lastOuter} 再原地絕殺首都");
-                        var legLo = sail.SailToPort(lastOuter, mode, 30, $"先封最後外港→T{lastOuter}", maxRetreats: 3);
+                        var legLo = sail.SailToPort(lastOuter, mode, 45, $"先封最後外港→T{lastOuter}", maxRetreats: 3);
                         if (legLo.AbortedByBlockade)
                         {
                             // 優先改靠開放水域港（T64牙買加/T70特盧希優/T67波多韋羅），避免從 T61 折返 T66 撞猶加敦半島北岸沙洲！
@@ -401,7 +401,7 @@ public static class CampaignCaribbean
             if ((ts.World.Items[201].Flags & 1) != 0 && !Held(ts, 201))
             {
                 ts.DepartManual(true, "離伯南布哥搜 #201");
-                var leg201 = sail.SailToSearchItem(201, mode, 45, "海搜 #201");
+                var leg201 = sail.SailToSearchItem(201, mode, 60, "海搜 #201");
                 LogM($"★取得 #201！(耗{leg201.Ticks}刻)");
                 var legHav201 = sail.SailToPort(61, mode, 30, "#201→返哈瓦那");
                 ts.SellGuildItem(201, "#201");
@@ -463,7 +463,7 @@ public static class CampaignCaribbean
             }
 
             int projectedNwGain = 0;
-            int targetNwWithBuf = 2008;
+            int targetNwWithBuf = 2025;
             foreach (int pId in new[] { 67, 70, 66 })
             {
                 if (ts.World.Forces[3].SeaAreaInfluence[6] + projectedNwGain >= targetNwWithBuf) break;
@@ -474,14 +474,14 @@ public static class CampaignCaribbean
                 }
                 // 先補滿 100% 獨佔（100% 獨佔月結換算 step=10，投資效率直接翻倍！）
                 if (EmptyPct(ts.World, pId) > 0 && Pct(ts.World, pId, 3) < 100)
-                    CampaignMed.BuyAllEmptySharesCheapest(ts, pId, reserveGold: 185000L);
+                    CampaignMed.BuyAllEmptySharesCheapest(ts, pId, reserveGold: 120000L);
 
                 int needNw = targetNwWithBuf - (ts.World.Forces[3].SeaAreaInfluence[6] + projectedNwGain);
                 if (needNw > 0 && Pct(ts.World, pId, 3) >= 80)
                 {
                     bool full = Pct(ts.World, pId, 3) >= 100;
                     int myPct = Pct(ts.World, pId, 3);
-                    long nwRes = opt.Round2 ? 195000L : 165000L;
+                    long nwRes = 125000L;
                     int curEco = ts.World.Towns[pId].EconomyDev;
                     int curMil = ts.World.Towns[pId].MilitaryDev;
                     int cStep = (int)ts.Rules.Investment.CalcInvestRange(pId, 0);
@@ -529,7 +529,7 @@ public static class CampaignCaribbean
                 sail.SailToPort(61, mode, 25, "返哈瓦那 E298");
             }
             int safeGuard = 0;
-            while (ts.World.Forces[3].SeaAreaInfluence[6] < 2000 && safeGuard < 4)
+            while (ts.World.Forces[3].SeaAreaInfluence[6] < 2000 && safeGuard < 6)
             {
                 safeGuard++;
                 int gap = 2000 - ts.World.Forces[3].SeaAreaInfluence[6];
@@ -539,31 +539,41 @@ public static class CampaignCaribbean
                     ts.RestAtInn("哈瓦那宿至月初結算衝NW2000");
                 if (ts.World.Forces[3].SeaAreaInfluence[6] >= 2000) break;
                 // 若哈瓦那我股偏低且有空股，優先買空股拿即時勢力
-                if (EmptyPct(ts.World, 61) > 0 && ts.Gold > 120000)
-                    CampaignMed.BuyAllEmptySharesCheapest(ts, 61, reserveGold: 118000);
+                if (EmptyPct(ts.World, 61) > 0 && ts.Gold > 60000)
+                    CampaignMed.BuyAllEmptySharesCheapest(ts, 61, reserveGold: 55000);
                 if (ts.World.Forces[3].SeaAreaInfluence[6] >= 2000) break;
-                // 若哈瓦那我股 < 40% 且尚未破 2000，跑 2 天到 90%+ 持股的委拉克路斯(T65) 便宜投資，絕不在 11% 港燒錢！
-                if (Pct(ts.World, 61, 3) < 40 && ts.World.Forces[3].SeaAreaInfluence[6] < 2000 && ts.Gold > 106000 && Pct(ts.World, 65, 3) >= 80)
+                // 若尚未破 2000：跳我方高持股低開發港（優先 T67/T70/T66/T65/T68）補投（保留底線降為 55k 絕不卡在 NW=1760！）
+                int bestNwPort = new[] { 67, 70, 66, 65, 68, 61 }
+                    .Where(p => Pct(ts.World, p, 3) >= 80 && (ts.World.Towns[p].TownFlags & 2) != 0)
+                    .OrderBy(p => Math.Min(ts.World.Towns[p].EconomyDev, ts.World.Towns[p].MilitaryDev))
+                    .FirstOrDefault(65);
+                if (ts.World.Forces[3].SeaAreaInfluence[6] < 2000 && ts.Gold > 60000 && Pct(ts.World, bestNwPort, 3) >= 60)
                 {
-                    ts.DepartManual(true, "赴T65高持股港便宜補投衝NW2000");
-                    sail.SailToPort(65, mode, 15, "哈瓦那→委拉克路斯衝NW2000");
-                    int mStep65 = ts.Rules.Palace.MilitaryStep(65);
-                    int cStep65 = (int)ts.Rules.Investment.CalcInvestRange(65, 0);
-                    if (mStep65 > 0 && ts.Gold > 105000 + mStep65)
-                        ts.InvestMilitary(Math.Min(50, (int)((ts.Gold - 102000) / mStep65)), "T65補軍投衝NW2000");
-                    if (cStep65 > 0 && ts.Gold > 105000 + cStep65)
-                        ts.InvestCommercial(Math.Min(50, (int)((ts.Gold - 102000) / cStep65)), "T65補商投衝NW2000");
-                    ts.DepartManual(true, "T65補投完返哈瓦那");
-                    sail.SailToPort(61, mode, 15, "委拉克路斯→哈瓦那E298");
+                    if (ts.CurrentTown != bestNwPort)
+                    {
+                        ts.DepartManual(true, $"赴T{bestNwPort}高持股港便宜補投衝NW2000");
+                        sail.SailToPort(bestNwPort, mode, 25, $"哈瓦那→T{bestNwPort}衝NW2000");
+                    }
+                    int mStepB = ts.Rules.Palace.MilitaryStep(bestNwPort);
+                    int cStepB = (int)ts.Rules.Investment.CalcInvestRange(bestNwPort, 0);
+                    if (mStepB > 0 && ts.Gold > 55000 + mStepB)
+                        ts.InvestMilitary(Math.Min(50, (int)((ts.Gold - 55000) / mStepB)), $"T{bestNwPort}補軍投衝NW2000");
+                    if (cStepB > 0 && ts.Gold > 55000 + cStepB)
+                        ts.InvestCommercial(Math.Min(50, (int)((ts.Gold - 55000) / cStepB)), $"T{bestNwPort}補商投衝NW2000");
+                    if (ts.CurrentTown != 61)
+                    {
+                        ts.DepartManual(true, $"T{bestNwPort}補投完返哈瓦那");
+                        sail.SailToPort(61, mode, 25, $"T{bestNwPort}→哈瓦那E298");
+                    }
                 }
-                else if (ts.Gold > 108000)
+                else if (ts.Gold > 60000)
                 {
                     int mStep = ts.Rules.Palace.MilitaryStep(61);
                     int cStep = (int)ts.Rules.Investment.CalcInvestRange(61, 0);
-                    if (mStep > 0 && ts.Gold > 105000 + mStep)
-                        ts.InvestMilitary(Math.Min(40, (int)((ts.Gold - 102000) / mStep)), "哈瓦那補軍投衝NW2000");
-                    if (cStep > 0 && ts.Gold > 105000 + cStep)
-                        ts.InvestCommercial(Math.Min(40, (int)((ts.Gold - 102000) / cStep)), "哈瓦那補商投衝NW2000");
+                    if (mStep > 0 && ts.Gold > 55000 + mStep)
+                        ts.InvestMilitary(Math.Min(40, (int)((ts.Gold - 55000) / mStep)), "哈瓦那補軍投衝NW2000");
+                    if (cStep > 0 && ts.Gold > 55000 + cStep)
+                        ts.InvestCommercial(Math.Min(40, (int)((ts.Gold - 55000) / cStep)), "哈瓦那補商投衝NW2000");
                 }
             }
         }

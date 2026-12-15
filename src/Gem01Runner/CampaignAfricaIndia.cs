@@ -171,6 +171,8 @@ public static class CampaignAfricaIndia
             }
         }
         if (ts.World.Forces[3].SeaAreaInfluence[2] < 1000)
+            EnsureAreaFirst(ts, areaIdx: 2, "非洲", minTarget: 1000, ignoreRivals: true, maxRounds: 5);
+        if (ts.World.Forces[3].SeaAreaInfluence[2] < 1000)
             throw new InvalidOperationException($"非洲勢力不足 1,000（目前 {ts.World.Forces[3].SeaAreaInfluence[2]}）！");
 
         // 2. 聖喬治(T29)：公會依序過 E290 → E291(5甲冑) → E292(5洋槍) → E293(2大砲) → 城門 E288 → 遺跡 → 街上 E99 得 #176！
@@ -380,7 +382,7 @@ public static class CampaignAfricaIndia
                 sail.SailToPort(34, mode, 30, "東非低續航強制返靠索法拉(T34)補給");
                 ts.SupplyAtPier("東非緊急補給");
             }
-            if (!TrySailAndClearF12Port(pId, maxDays: 35, maxRetreats: 3))
+            if (!TrySailAndClearF12Port(pId, maxDays: 55, maxRetreats: 3))
                 blockadedPorts.Add(pId);
         }
         // 實測：紅海大寶 #71 (+180k) 保留給印度洋 T42+T38 閃電搶股最穩（東非提早變現會多繞 40 天且讓印度洋缺錢卡死！）
@@ -467,7 +469,7 @@ public static class CampaignAfricaIndia
                     });
                     CampaignCaribbean.SeatBestSpareInStaffRoom(ts);
                 }
-                if (!TrySailAndClearF12Port(bigRemote, maxDays: 45, maxRetreats: 3))
+                if (!TrySailAndClearF12Port(bigRemote, maxDays: 55, maxRetreats: 3))
                 {
                     skipUntilRound[bigRemote] = f12Rounds + 2;
                     // 返靠最近未封鎖的「東非/亞丁我方安全港」(絕不繞去西非 T33 盧安達浪費 30 天！)
@@ -865,9 +867,9 @@ public static class CampaignAfricaIndia
         // 先把水手調回 40/10，其餘船 0 人，再在造船廠賣掉非旗艦且未掛大鷲像的船
         ts.Submit(new EnterFacility(3), "賣運輸船前調水手：進碼頭");
         ts.ClearDialogs();
-        while (ts.Session.Pending.Kind == PendingKind.YesNo && ts.Session.Pending.MsgId is 54 or 958 or 951 or 957 or 962)
+        while (ts.Session.Pending.Kind == PendingKind.YesNo && ts.Session.Pending.MsgId is 54 or 958 or 951 or 957 or 961 or 962)
         {
-            ts.Answer(ts.Session.Pending.MsgId != 962, "碼頭補給");
+            ts.Answer(ts.Session.Pending.MsgId is not (961 or 962), "碼頭補給");
             ts.ClearDialogs();
         }
         ts.Submit(new SelectPierMenu(1), "進船塢");

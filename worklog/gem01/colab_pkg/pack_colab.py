@@ -12,6 +12,7 @@ from pathlib import Path
 PKG_DIR = Path(r"D:\UW4_ALGO\_gem\worklog\gem01\colab_pkg")
 BIN_DIR = PKG_DIR / "bin"
 DATA_DIR = Path(r"D:\UW4_REPLAY\data")
+SAVES_DIR = Path(r"D:\UW4_REPLAY\saves")
 SWEEP_PY = PKG_DIR / "sweep_colab.py"
 OUT_DIR = PKG_DIR / "chunks"
 TAR_XZ = PKG_DIR / "gem01_r2.tar.xz"
@@ -44,6 +45,12 @@ def main():
             for fn in files:
                 full = Path(root) / fn
                 rel = "data/" + full.relative_to(DATA_DIR).as_posix()
+                tf.add(str(full), arcname=rel)
+        # 2b. saves/
+        for root, _, files in os.walk(SAVES_DIR):
+            for fn in files:
+                full = Path(root) / fn
+                rel = "saves/" + full.relative_to(SAVES_DIR).as_posix()
                 tf.add(str(full), arcname=rel)
         # 3. sweep_colab.py
         ti = tf.gettarinfo(str(SWEEP_PY), arcname="sweep_colab.py")

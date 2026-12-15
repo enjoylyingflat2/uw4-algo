@@ -120,7 +120,7 @@ public static class CampaignMed
 
         // 4. 熱那亞(T15) → 威尼斯(T18 交易所 E210 開 #106) → 拉古札(T23 進港 E80 開 #102) → 海搜 #106 & #102 → 亞力山卓(T25)
         ts.DepartManual(true, "離熱那亞→威尼斯");
-        var legVen1 = sail.SailToPort(18, mode, 30, "熱那亞→威尼斯");
+        var legVen1 = sail.SailToPort(18, mode, 45, "熱那亞→威尼斯");
         ts.VisitFacilityForEvent(1, "威尼斯交易所 E210 開 #106");
         LogM($"威尼斯 E210={ts.Session.EventRecordState(210).Completed} #106flags={ts.World.Items[106].Flags}(耗{legVen1.Ticks}刻)");
 
@@ -313,7 +313,7 @@ public static class CampaignMed
         LogM($"抵休達 E92={ts.Session.EventRecordState(92).Completed}(去程耗{legCeuta.Ticks}刻＝{legCeuta.Ticks / 48.0:F2}天)");
 
         ts.DepartManual(true, "休達補給立返伊斯坦堡");
-        var legIst2 = sail.SailToPort(22, mode, 25, "休達→伊斯坦堡(限時回程)");
+        var legIst2 = sail.SailToPort(22, mode, 30, "休達→伊斯坦堡(限時回程)");
         uint roundTicks = ts.Tick - departIstTick;
         LogM($"返抵伊斯坦堡 E93={ts.Session.EventRecordState(93).Completed} 往返總耗={roundTicks}刻({roundTicks / 48.0:F2}天，舊線1359刻＝28.31天！)");
 

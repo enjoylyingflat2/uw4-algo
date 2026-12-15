@@ -589,9 +589,9 @@ public static class CampaignNorthProof
         int totalNow = ts.Bot.PlayerShips.Count();
         ts.Submit(new EnterFacility(3), "運輸船配員與派艦長：進碼頭");
         ts.ClearDialogs();
-        while (ts.Session.Pending.Kind == PendingKind.YesNo && ts.Session.Pending.MsgId is 54 or 958 or 951 or 957 or 962)
+        while (ts.Session.Pending.Kind == PendingKind.YesNo && ts.Session.Pending.MsgId is 54 or 958 or 951 or 957 or 961 or 962)
         {
-            ts.Answer(ts.Session.Pending.MsgId != 962, "碼頭補給");
+            ts.Answer(ts.Session.Pending.MsgId is not (961 or 962), "碼頭補給");
             ts.ClearDialogs();
         }
         ts.Submit(new SelectPierMenu(1), "進船塢");
@@ -620,9 +620,9 @@ public static class CampaignNorthProof
             }
             ts.Submit(new EnterFacility(3), "回碼頭派艦長");
             ts.ClearDialogs();
-            while (ts.Session.Pending.Kind == PendingKind.YesNo && ts.Session.Pending.MsgId is 54 or 958 or 951 or 957 or 962)
+            while (ts.Session.Pending.Kind == PendingKind.YesNo && ts.Session.Pending.MsgId is 54 or 958 or 951 or 957 or 961 or 962)
             {
-                ts.Answer(ts.Session.Pending.MsgId != 962, "碼頭補給");
+                ts.Answer(ts.Session.Pending.MsgId is not (961 or 962), "碼頭補給");
                 ts.ClearDialogs();
             }
             ts.Submit(new SelectPierMenu(1), "進船塢");

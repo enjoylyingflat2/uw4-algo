@@ -90,7 +90,7 @@ public static class CampaignNorthLime
 
         // 3. 南特(T4) → 倫敦(T0)：造船廠 E213 開 #95 情報、酒館喝一杯、出海搜 #95 再回倫敦變現 (+262.4k)
         ts.DepartManual(true, "離南特→倫敦");
-        var legLon1 = sail.SailToPort(0, mode, 20, "南特→倫敦");
+        var legLon1 = sail.SailToPort(0, mode, 35, "南特→倫敦");
         ts.VisitFacilityForEvent(2, "倫敦造船廠 E213 開 #95 情報");
         ts.DrinkInTavern("倫敦酒館認識勢力");
         LogM($"倫敦 E213={ts.Session.EventRecordState(213).Completed} #95flags={ts.World.Items[95].Flags} pos=({ts.World.Items[95].PosX},{ts.World.Items[95].PosY})(耗{legLon1.Ticks}刻)");
@@ -139,12 +139,12 @@ public static class CampaignNorthLime
 
         // 5. 返倫敦(T0)：送 #128 給瑪麗 → 碼頭 E256 → 公會 E257 開萊姆 #21 情報！
         ts.DepartManual(true, "返倫敦開 E257 萊姆情報");
-        var legLon3 = sail.SailToPort(0, mode, 20, "返倫敦 E256/E257");
-        // 先確認已認識瑪麗（前次賣 #95 時喝過一次；若尚未就再喝一次）再送 #128
+        var legLon3 = sail.SailToPort(0, mode, 35, "返倫敦 E256/E257");
+        // 確認已認識瑪麗並成功送出 #128（部分種子須喝 2 次才自我介紹！）
         MainCampaign.GiftItemInTavern(ts, 128, "禮物#128");
-        if (Held(ts, 128))
+        for (int tr = 0; tr < 4 && Held(ts, 128); tr++)
         {
-            ts.DrinkInTavern("倫敦認識瑪麗");
+            ts.DrinkInTavern($"倫敦認識瑪麗(第{tr + 1}次)");
             MainCampaign.GiftItemInTavern(ts, 128, "禮物#128");
         }
         ts.VisitFacilityForEvent(3, "倫敦碼頭 E256");
@@ -169,7 +169,7 @@ public static class CampaignNorthLime
         if (ts.Rules.Pier.SailableDays() >= 28)
         {
             Console.WriteLine($"  [直渡決策] 聖多美外海剩餘續航 {ts.Rules.Pier.SailableDays()} 日 ≥ 28 日 → 省去回頭綠角，直奔卡恩內(T71)！");
-            var legCay = sail.SailToPort(71, mode, 35, "聖多美#21→直穿大西洋→卡恩內(T71)");
+            var legCay = sail.SailToPort(71, mode, 50, "聖多美#21→直穿大西洋→卡恩內(T71)");
             LogM($"★★★直抵卡恩內 T71！(耗{legCay.Ticks}刻＝{legCay.Ticks / 48.0:F1}天，舊線綠角出發抵 T71 為 D439+)★★★");
         }
         else

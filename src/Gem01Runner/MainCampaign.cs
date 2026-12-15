@@ -158,10 +158,13 @@ public static class MainCampaign
         var legCal1 = sail.SailToPort(42, mode, 45, "麻六甲→卡利亥特");
         LogM($"首抵卡利亥特(耗{legCal1.Ticks}刻)");
 
-        // 卡利亥特酒館：首次進酒館 E115 → 再進喝一杯認識委奈治爾 → 再進送 #142 青瓷碗觸發 E100
+        // 卡利亥特酒館：首次進酒館 E115 → 喝一杯認識委奈治爾（部分種子須喝 2 次才自我介紹！）→ 送 #142 青瓷碗觸發 E100
         ts.VisitFacilityForEvent(4, "卡利亥特酒館 E115");
-        ts.DrinkInTavern("卡利亥特酒館認識委奈治爾");
-        GiftItemInTavern(ts, 142, "青瓷碗#142");
+        for (int tr = 0; tr < 4 && !ts.Session.EventRecordState(100).Completed; tr++)
+        {
+            ts.DrinkInTavern($"卡利亥特酒館認識委奈治爾(第{tr + 1}次)");
+            GiftItemInTavern(ts, 142, "青瓷碗#142");
+        }
         ts.BuyGuildItem(171, "印度地圖#171");
         ts.VisitFacilityForEvent(0, "卡利亥特廣場 E134 收塞維(P25)");
         LogM($"卡利亥特完成 E100={ts.Session.EventRecordState(100).Completed} E134={ts.Session.EventRecordState(134).Completed} #171={Held(ts, 171)} 同伴={string.Join(',', ts.Rules.Deck.CompanionPool())}");
