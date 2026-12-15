@@ -1,0 +1,8 @@
+tape=huamei-b-hangzhou-23.jsonl
+total=12527
+matched=12527
+end_ok=True
+end_rule=8b949f63eb7dfbf1
+end_flow=e1|pAction/TownSceneView|tTownSceneView/TownSceneView|dq0|aw0|ev1|bp1
+first_diff=none 
+seconds=64.9

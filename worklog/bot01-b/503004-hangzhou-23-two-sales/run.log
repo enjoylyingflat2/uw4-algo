@@ -1,0 +1,7 @@
+PREDICT 4658 n50 clicks0 t0 rng1610479942 sig05cbfea0e93c9c96 cash40000 #23 8@54 e1|pMenu/PlazaMenu|m4:0,1,2,7|tPlazaMenu/PlazaMenu|dq0|aw0|ev1|bp1
+WON n9367 clicks4658 t0 rng1790156773 sig12a1f9345e47ac20 cash40000 #23 12@98 e1|pMenu/PlazaMenu|m4:0,1,2,7|tPlazaMenu/PlazaMenu|dq0|aw0|ev1|bp1
+SOLD n9375 clicks4658 t0 rng3691538084 sig417efae64cf96588 cash49600 #23 8@54 e1|pMenu/GuildMenu|m4:0,1,3,5|tGuildMenu/GuildMenu|dq0|aw0|ev1|bp1
+PREDICT 1570 n9377 clicks4658 t0 rng2442512958 sig0deb3ff043124ce1 cash49600 #23 8@54 e1|pMenu/PlazaMenu|m4:0,1,2,7|tPlazaMenu/PlazaMenu|dq0|aw0|ev1|bp1
+WON n12518 clicks6228 t0 rng2583868125 sig19928c534b4c989a cash49600 #23 12@98 e1|pMenu/PlazaMenu|m4:0,1,2,7|tPlazaMenu/PlazaMenu|dq0|aw0|ev1|bp1
+SOLD n12526 clicks6228 t0 rng37239340 sig26b6dacd039959a2 cash59200 #23 8@54 e1|pMenu/GuildMenu|m4:0,1,3,5|tGuildMenu/GuildMenu|dq0|aw0|ev1|bp1
+SUCCESS n12527 clicks6228 t0 rng2541068351 sig8b949f63eb7dfbf1 cash59200 #23 8@54 e1|pAction/TownSceneView|tTownSceneView/TownSceneView|dq0|aw0|ev1|bp1

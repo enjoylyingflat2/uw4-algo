@@ -1,0 +1,4 @@
+# 華梅 B：杭州 #23 正常抽獎、售出、回庫，兩輪
+固定 e63c7e7437531c3182a439eb2e4a905b3454ca9c、資料 8f495a4803c97ec0fa1136b9。從標題 seed 503004，正常玩家輸入，沒改記憶體或 RNG。只執行一次選定的帶，#94/#170沒有取得或售出。seed 503003 是唯讀預測後未執行的另一個候選。
+第一次實拿 n9367，n9375 正常售；第二次實拿 n12518，n12526 正常售；兩次 #23 都是 8@54→12@98→8@54。4,658 + 1,570 = 6,228 次店主對話，總 n12527，仍 t0，末簽 8b949f63eb7dfbf1。現金 40000→49600→59200：實收 19,200，未預支未抽品。這是兩輪機制證據，不能外推 30 萬或整局完賽。完整帶 raw SHA256 68d4a6fcf817036cbed3d83a0396e278cb8b47df613c49b48ea8320cb620a8c8；gzip SHA256 b71fcb8bffce6cf9b5e5fbdac45a07bd858bb13427765f29b222de0559e550fa。
+原版證據更新：WO0 支持一般抽獎與出售回庫機理。原版華梅種子1新遊戲快照（主角3、world_tick0）也確認 #23、#94、#170 均 flags8/home54，杭州兩流行槽106/0：[世界](https://github.com/enjoylyingflat2/uw4-game/blob/be25eb02094325e01782bf1d708284a9c20d2e01/exams/events/worlds/newgame_3.json)、[同版來源](https://github.com/enjoylyingflat2/uw4-game/blob/be25eb02094325e01782bf1d708284a9c20d2e01/exams/events/worlds/newgame_3.meta.json)。初始寄放不再是缺件；華梅原版開場後的精確流程和兩輪實機操作仍未完整核對。這份錄帶只驗釘版 C#，不能先列入正式 B 預算。
