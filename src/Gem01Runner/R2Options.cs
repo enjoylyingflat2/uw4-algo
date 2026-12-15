@@ -24,6 +24,11 @@ public sealed class R2Options
     public bool Fleet64NoRemodel { get; init; } = false;  // 0金2天把 #64 3型改滿5貨2補（+67%運力，25個月多賺15萬+！）
     public bool Sell86After64 { get; init; } = true;      // #63+#64 雙隊成立後立刻賣 #86 笛子變現 +67.2k（0 天）
 
+    // Seg2B-2 & Seg3：Wave 11 印鈔革命！5 船滿編地方艦隊(25貨/隊)＋倫敦 D925 零敵艦北海第 3 地方艦隊 #65 (總 75 貨艙！)＋富豪直滅 F16 再獵鯊！
+    public bool FiveShipFleets { get; init; } = false;
+    public bool ThirdFleetLondon { get; init; } = false;
+    public bool F16First { get; init; } = false;
+
     // Seg4：印度洋先卡利亥特搶F14停戰 → 和平進巴斯拉一次破千拿#184 → 順搶荷姆玆/馬斯喀特雙向反超F13登頂 → 返卡利亥特#151！
     public bool SinglePassIndia { get; init; } = false;
 
@@ -52,6 +57,9 @@ public sealed class R2Options
         bool dualNow = true;
         bool f64NoRem = false;
         bool sell86 = true;
+        bool ships5 = false;
+        bool fleet65 = false;
+        bool f16First = false;
         bool singleIndia = false;
         bool caribOnly = false;
         bool gulfIndia = false;
@@ -72,6 +80,9 @@ public sealed class R2Options
             else if (a.StartsWith("--dualnow=")) dualNow = a[10..] != "0";
             else if (a.StartsWith("--f64norem=")) f64NoRem = a[11..] != "0";
             else if (a.StartsWith("--sell86=")) sell86 = a[9..] != "0";
+            else if (a.StartsWith("--ships5=")) ships5 = a[9..] != "0";
+            else if (a.StartsWith("--fleet65=")) fleet65 = a[10..] != "0";
+            else if (a.StartsWith("--f16first=")) f16First = a[11..] != "0";
             else if (a.StartsWith("--singleindia=")) singleIndia = a[14..] != "0";
             else if (a.StartsWith("--caribonly=")) caribOnly = a[12..] != "0";
             else if (a.StartsWith("--gulfindia=")) gulfIndia = a[12..] != "0";
@@ -91,6 +102,9 @@ public sealed class R2Options
             SimultaneousDualFleets = dualNow,
             Fleet64NoRemodel = f64NoRem,
             Sell86After64 = sell86,
+            FiveShipFleets = ships5,
+            ThirdFleetLondon = fleet65,
+            F16First = f16First,
             SinglePassIndia = singleIndia,
             CaribOnlyPorts = caribOnly,
             GulfIndia = gulfIndia,

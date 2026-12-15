@@ -258,6 +258,30 @@ public static class CampaignCaribbeanPart2
             }
         }
 
+        // ★Wave 11：若啟用 FiveShipFleets (--ships5=1) 且現金充足，幫 #63 補買第 5 艘 3 型船改 5 貨（20貨→25貨，+25%永久收益僅花 13.4k！）
+        if (opt.Round2 && opt.FiveShipFleets && idsFor63.Length == 4 && ts.Gold >= 200100 + 5 * 13400)
+        {
+            BuyShipsAtCurrentPort(ts, shipTypeId: 3, count: 1, "Wave11補購第5艘3型滿編#63(25貨!)");
+            int extra5Id = ts.Bot.PlayerFleet.ShipInstanceIds[2];
+            RemodelShipsRooms(ts, new[] { 2 }, new[] { (11, 10), (16, 10) }, "第5艘3型改5貨2補");
+            ts.Submit(new EnterFacility(3), "寄放第5艘#63：進碼頭");
+            ts.ClearDialogs();
+            HandlePierSupplyPrompts(ts);
+            ts.Submit(new SelectPierMenu(1), "進船塢");
+            ts.ClearDialogs();
+            ts.Submit(new SelectDockMenu(0), "船隻交換");
+            ts.ClearDialogs();
+            ts.Submit(new DockShipSwapOp("fleet_to_dock", 2), "寄放#63第5艘");
+            ts.ClearDialogs();
+            ts.Submit(new ConfirmDockShipSwap(), "確認寄放第5艘");
+            ts.ClearDialogs();
+            ts.Submit(new SelectDockMenu(6), "退船塢");
+            ts.ClearDialogs();
+            ts.Submit(new SelectPierMenu(3), "離碼頭");
+            ts.ClearDialogs();
+            idsFor63 = idsFor63.Append(extra5Id).ToArray();
+        }
+
         FormLocalFleetWithFlute(ts, commanderId: 18, shipIds: idsFor63, targetTownId: 66, $"成立加勒比第1地方艦隊#63(P18, {idsFor63.Length}×3型, T66)");
         LogM($"★★★第一地方艦隊 #63 正式啟航！({idsFor63.Length}艦，餘金={ts.Gold:N0}，預留給#64存活船={leftoverFor64.Length}，預計新購={extraBuyFor64})★★★");
 
@@ -355,11 +379,35 @@ public static class CampaignCaribbeanPart2
             }
 
             var ids64 = leftoverFor64.Concat(newlyBought).ToArray();
+            // ★Wave 11：若啟用 FiveShipFleets 且現金足（≥114k），再補買第 5 艘 3 型船把 #64 也拉滿 5 船 25 貨！
+            if (opt.Round2 && opt.FiveShipFleets && ids64.Length == 4 && ts.Gold >= 115000)
+            {
+                BuyShipsAtCurrentPort(ts, shipTypeId: 3, count: 1, "Wave11補購第5艘3型滿編#64(25貨!)");
+                int extra64Id = ts.Bot.PlayerFleet.ShipInstanceIds[2];
+                if (!opt.Fleet64NoRemodel)
+                    RemodelShipsRooms(ts, new[] { 2 }, new[] { (11, 10), (16, 10) }, "#64第5艘3型改5貨2補");
+                ts.Submit(new EnterFacility(3), "寄放#64第5艘：進碼頭");
+                ts.ClearDialogs();
+                HandlePierSupplyPrompts(ts);
+                ts.Submit(new SelectPierMenu(1), "進船塢");
+                ts.ClearDialogs();
+                ts.Submit(new SelectDockMenu(0), "船隻交換");
+                ts.ClearDialogs();
+                ts.Submit(new DockShipSwapOp("fleet_to_dock", 2), "寄放#64第5艘");
+                ts.ClearDialogs();
+                ts.Submit(new ConfirmDockShipSwap(), "確認寄放第5艘");
+                ts.ClearDialogs();
+                ts.Submit(new SelectDockMenu(6), "退船塢");
+                ts.ClearDialogs();
+                ts.Submit(new SelectPierMenu(3), "離碼頭");
+                ts.ClearDialogs();
+                ids64 = ids64.Append(extra64Id).ToArray();
+            }
             if (ts.Gold >= 100000 && ids64.Length >= 1)
             {
                 FormLocalFleetWithFlute(ts, commanderId: 24, shipIds: ids64, targetTownId: 65, $"R2同步成立第2地方艦隊#64(P24, {ids64.Length}×3型, T65)");
                 formed64Early = true;
-                if (opt.Sell86After64 && Held(ts, 86))
+                if (opt.Sell86After64 && !opt.ThirdFleetLondon && Held(ts, 86))
                 {
                     ts.SellGuildItem(86, "雙隊已齊變現#86笛子(+67.2k)");
                 }
@@ -517,7 +565,7 @@ public static class CampaignCaribbeanPart2
         }
 
         if (Held(ts, 164)) ts.SellGuildItem(164, "已用完#164");
-        if (opt.Round2 && opt.Sell86After64 && Held(ts, 86) && formed64Fallback)
+        if (opt.Round2 && opt.Sell86After64 && !opt.ThirdFleetLondon && Held(ts, 86) && formed64Fallback)
             ts.SellGuildItem(86, "雙隊皆成賣#86笛子(+67.2k)");
 
         LogM($"★★★分段 2B-2 完成！(2/7證 #149/#154，#63+#64雙隊運作中，#86保留={Held(ts, 86)}，舊線 D886+42)★★★");
@@ -960,20 +1008,168 @@ public static class CampaignCaribbeanPart2
     }
 
     /// <summary>
+    /// Wave 11：於倫敦(T0) F4 已滅、北海完全和平時成立第 3 支地方艦隊 #65（5×10型＝25 貨艙，專刷倫敦/布利斯特/阿姆斯特丹/南特！），
+    /// 成立後順手變現保留至今的 #86 笛子 (+67.2k)，把總地方運力拉升至 75 貨艙！
+    /// </summary>
+    public static void FormThirdFleetAtLondon(TapeSession ts)
+    {
+        if (ts.CurrentTown != 0 || !ts.IsInTownIdle()) return;
+        if (ts.Rules.Proxy.IsActive(65)) return;
+        int minCash = Held(ts, 86) ? 205000 : 250000;
+        if (ts.Gold < minCash && Held(ts, 86) && ts.Gold >= 115000)
+        {
+            for (int d = 0; d < 35 && ts.Gold < minCash; d++)
+                ts.RestAtInn($"倫敦等月結湊#65北海印鈔隊({ts.Gold:N0}/{minCash:N0})");
+        }
+        if (ts.Gold < minCash)
+        {
+            if (Held(ts, 86)) ts.SellGuildItem(86, "倫敦現金不足組#65先變現#86(+67.2k)");
+            return;
+        }
+
+        int EffectiveLead(int pid) => ts.Rules.Proxy.Leadership(pid) + (Held(ts, 86) ? 35 : 0);
+        // 絕不抽調主線核心同伴（P3華梅, P15舵手, P22主計, P25/P20東南亞E263, P21/P26巴斯拉E274）
+        int[] pref = { 24, 18, 14, 28, 17, 16, 7, 13, 23 };
+        var pool = ts.Rules.Deck.CompanionPool().ToHashSet();
+        int cmd = pref.FirstOrDefault(p => pool.Contains(p) && EffectiveLead(p) >= 150 && ts.Rules.Shipyard.CaptainRefusalLine(p) == null, -1);
+        if (cmd < 0)
+        {
+            if (Held(ts, 86)) ts.SellGuildItem(86, "倫敦無適任提督先變現#86(+67.2k)");
+            return;
+        }
+
+        var std = ts.Rules.Shipyard.StandardShipChoices(0).ToList();
+        int sType = new[] { 10, 11, 12, 7 }.FirstOrDefault(t => std.Any(c => c.ShipTypeId == t), -1);
+        if (sType < 0) return;
+
+        int escortShipId = ts.Bot.PlayerShips.Count() >= 2 ? ts.Bot.PlayerFleet.ShipInstanceIds[1] : -1;
+        if (escortShipId >= 0)
+        {
+            ts.Submit(new EnterFacility(3), "Wave11組#65暫寄27型：進碼頭");
+            ts.ClearDialogs();
+            HandlePierSupplyPrompts(ts);
+            ts.Submit(new SelectPierMenu(1), "進船塢");
+            ts.ClearDialogs();
+            ts.Submit(new SelectDockMenu(0), "船隻交換");
+            ts.ClearDialogs();
+            ts.Submit(new OpenDockCrewAlloc(), "水手併旗艦");
+            ts.ClearDialogs();
+            int tot = ts.Bot.PlayerShips.Sum(s => s.SailorCount);
+            int maxF = ts.Rules.Ships.MaxCrewCapacity(ts.Bot.PlayerShips.First());
+            ts.Submit(new AdjustCrewAlloc(1, 0), "27型0人");
+            ts.Submit(new AdjustCrewAlloc(0, Math.Min(maxF, tot)), "水手歸旗艦");
+            ts.Submit(new ConfirmCrewAlloc(), "確認水手");
+            ts.ClearDialogs();
+            if (ts.Session.Pending.Kind == PendingKind.YesNo) { ts.Answer(true, "確認"); ts.ClearDialogs(); }
+            ts.Submit(new DockShipSwapOp("fleet_to_dock", 1), "暫寄27型");
+            ts.ClearDialogs();
+            ts.Submit(new ConfirmDockShipSwap(), "確認暫寄");
+            ts.ClearDialogs();
+            ts.Submit(new SelectDockMenu(6), "退船塢");
+            ts.ClearDialogs();
+            ts.Submit(new SelectPierMenu(3), "離碼頭");
+            ts.ClearDialogs();
+        }
+
+        // 買 4 艘 10 型（原 4 貨，槽 16→10 只需 0 金 1 天即 5 貨！），寄放後若餘金足再買第 5 艘滿編 25 貨！
+        int batch1 = Math.Min(4, 5 - ts.Bot.PlayerShips.Count());
+        BuyShipsAtCurrentPort(ts, sType, batch1, $"Wave11倫敦購{batch1}艘{sType}型組#65");
+        var ids65 = ts.Bot.PlayerFleet.ShipInstanceIds.Skip(1).Take(batch1).Select(x => (int)x).ToList();
+        var remSlots = sType == 7 ? new[] { (11, 10) } : new[] { (16, 10) };
+        RemodelShipsRooms(ts, Enumerable.Range(1, batch1).ToArray(), remSlots, $"Wave11改{sType}型滿5貨");
+
+        ts.Submit(new EnterFacility(3), "寄放4艘#65：進碼頭");
+        ts.ClearDialogs();
+        HandlePierSupplyPrompts(ts);
+        ts.Submit(new SelectPierMenu(1), "進船塢");
+        ts.ClearDialogs();
+        ts.Submit(new SelectDockMenu(0), "船隻交換");
+        ts.ClearDialogs();
+        for (int k = batch1; k >= 1; k--)
+        {
+            ts.Submit(new DockShipSwapOp("fleet_to_dock", k), $"寄放#65船{k}");
+            ts.ClearDialogs();
+        }
+        ts.Submit(new ConfirmDockShipSwap(), "確認寄放4艘");
+        ts.ClearDialogs();
+        ts.Submit(new SelectDockMenu(6), "退船塢");
+        ts.ClearDialogs();
+        ts.Submit(new SelectPierMenu(3), "離碼頭");
+        ts.ClearDialogs();
+
+        if (ids65.Count < 5 && ts.Gold >= 135000)
+        {
+            BuyShipsAtCurrentPort(ts, sType, 1, $"Wave11倫敦補購第5艘{sType}型滿編#65(25貨!)");
+            int id5 = ts.Bot.PlayerFleet.ShipInstanceIds[1];
+            RemodelShipsRooms(ts, new[] { 1 }, remSlots, "第5艘改滿5貨");
+            ids65.Add(id5);
+        }
+
+        // 寄放第 5 艘並領回 27 型大鷲像
+        ts.Submit(new EnterFacility(3), "領回27型：進碼頭");
+        ts.ClearDialogs();
+        HandlePierSupplyPrompts(ts);
+        ts.Submit(new SelectPierMenu(1), "進船塢");
+        ts.ClearDialogs();
+        ts.Submit(new SelectDockMenu(0), "船隻交換");
+        ts.ClearDialogs();
+        if (ts.Bot.PlayerShips.Count() > 1)
+        {
+            ts.Submit(new DockShipSwapOp("fleet_to_dock", 1), "寄放#65第5艘");
+            ts.ClearDialogs();
+        }
+        if (escortShipId >= 0)
+        {
+            var card27 = ts.Session.Screen.DockShipSwap!.DockSlots.Single(a => a.ShipId == escortShipId);
+            ts.Submit(new DockShipSwapOp("dock_to_fleet", card27.Slot), "領回27型(#114)");
+            ts.ClearDialogs();
+            ts.Submit(new OpenDockCrewAlloc(), "調回40/10水手");
+            ts.ClearDialogs();
+            ts.Submit(new AdjustCrewAlloc(0, 40), "旗艦40");
+            ts.Submit(new AdjustCrewAlloc(1, 10), "27型10");
+            ts.Submit(new ConfirmCrewAlloc(), "確認40/10");
+            ts.ClearDialogs();
+            if (ts.Session.Pending.Kind == PendingKind.YesNo) { ts.Answer(true, "確認"); ts.ClearDialogs(); }
+        }
+        ts.Submit(new ConfirmDockShipSwap(), "確認換船");
+        ts.ClearDialogs();
+        ts.Submit(new SelectDockMenu(6), "退船塢");
+        ts.ClearDialogs();
+        ts.Submit(new SelectPierMenu(3), "離碼頭");
+        ts.ClearDialogs();
+
+        FormLocalFleetWithFlute(ts, commanderId: cmd, shipIds: ids65.ToArray(), targetTownId: 0, $"Wave11成立北海第3地方艦隊#65(P{cmd}, {ids65.Count}×{sType}型, T0)");
+        if (Held(ts, 86))
+            ts.SellGuildItem(86, "三隊已齊於倫敦變現#86笛子(+67.2k)");
+        RestoreMainCrewAndEscortCaptain(ts, escortCaptainId: 26);
+        Console.WriteLine($"[Wave11] D{ts.Day}+{ts.RemTick} ★★★北海第 3 地方艦隊 #65 (P{cmd}, {ids65.Count}×{sType}型={ids65.Count * 5}貨!, T0) 正式啟航！餘金={ts.Gold:N0}★★★");
+    }
+
+    /// <summary>
     /// 純 A 版合規 0 天遠端喚醒（InfoFlow.cs:543–595）：
     /// 地方艦隊偶因 PortTrade.cs:168 找不到鄰港特產差價而落入 ActionOrderMode=2/3 永久停擺 (n0k)；
-    /// 於任一港口開「資訊 → 艦隊資訊 → 變更命令 → 海域委任」即可 0 刻重啟雙隊全速印鈔！
+    /// 於任一港口開「資訊 → 艦隊資訊 → 變更命令 → 海域委任」即可 0 刻重啟全數地方艦隊 (#63..#68) 全速印鈔！
     /// </summary>
     public static void ReviveStuckLocalFleets(TapeSession ts)
     {
         if (!ts.IsInTownIdle()) return;
         var stuck = new List<(int Fid, int TargetTown)>();
-        foreach (var (fid, defTown) in new[] { (63, 66), (64, 65) })
+        for (int fid = 63; fid < 69 && fid < ts.World.Fleets.Length; fid++)
         {
-            if (fid < ts.World.Fleets.Length && ts.Rules.Proxy.IsActive(fid) && ts.World.Fleets[fid].ActionOrderMode != 1)
+            if (ts.Rules.Proxy.IsActive(fid) && ts.World.Fleets[fid].ActionOrderMode != 1)
             {
-                int tgt = new[] { defTown, 66, 65, 67, 68, 70, 61 }
-                    .FirstOrDefault(p => (ts.World.Towns[p].TownFlags & 2) != 0 && ts.Rules.Proxy.OrderTownRefusal(fid, 1, p) == null, -1);
+                int curT = ts.World.Fleets[fid].CurrentTownId;
+                int reg = curT < ts.World.TownStatics.Length ? ts.World.SeaAreaPrices[ts.World.TownStatics[curT].SeaAreaId].RegionIndex : 6;
+                int[] cands = reg switch
+                {
+                    0 => new[] { 0, 1, 2, 4, 9 },
+                    1 => new[] { 25, 18, 23, 24, 19, 20 },
+                    2 => new[] { 34, 35, 36, 37, 29 },
+                    _ => new[] { fid == 63 ? 66 : 65, 66, 65, 67, 68, 70, 61 },
+                };
+                int tgt = cands.FirstOrDefault(p => (ts.World.Towns[p].TownFlags & 2) != 0 && ts.Rules.Proxy.OrderTownRefusal(fid, 1, p) == null, -1);
+                if (tgt < 0)
+                    tgt = Enumerable.Range(0, ts.World.Towns.Length).FirstOrDefault(p => (ts.World.Towns[p].TownFlags & 2) != 0 && ts.Rules.Proxy.OrderTownRefusal(fid, 1, p) == null, -1);
                 if (tgt >= 0) stuck.Add((fid, tgt));
             }
         }

@@ -410,6 +410,9 @@ public static class CampaignNorthProof
             throw new InvalidOperationException($"倫敦碼頭未觸發 E124！(NS3={ts.World.Forces[3].SeaAreaInfluence[0]}, F5={ts.World.Forces[5].SeaAreaInfluence[0]})");
         LogM("★倫敦碼頭 E124 完成！");
 
+        if (opt.Round2 && opt.ThirdFleetLondon)
+            CampaignCaribbeanPart2.FormThirdFleetAtLondon(ts);
+
         // 先清掉多餘雜貨，並在倫敦買 2 艘 3 型船改 5 貨 2 補（+10 貨艙，連同原 4 貨艙共 14 貨艙！）以一趟裝滿 12 箱非洲軍貨（5甲冑+5洋槍+2大砲，不影響旗艦航速！）
         MainCampaign.SellAllCargo(ts, "倫敦清艙準備載非洲軍貨");
         EnsureCargoCapacityFor12MilitaryGoods(ts);
