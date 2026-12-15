@@ -1,0 +1,133 @@
+from pathlib import Path
+import gzip,hashlib,json
+here=Path(__file__).resolve().parent
+def root(k):return here.parent/('503003-'+k)
+d=root('malacca-light-fleet')
+r=gzip.decompress((d/'fleet.jsonl.gz').read_bytes()).splitlines(True)
+for block in """malacca-light-fleet 2933 calicut 3888 basra 4902 eagle 5510 mogadishu 5952 mozambique
+africa-west 6077 light-intercept 6840 light-t29-main 8278 light-lisbon 9654 light-madeira-lisbon 10071 light-madeira-ceuta 10381 light-madeira-genoa 11151 light-madeira-t23-rumors 11850 light-madeira-t25-treasures 12529 light-madeira-t25-sales 12719 light-madeira-cyprus 13103 light-madeira-athens 13427 light-madeira-levant 13986 light-madeira-med-rank-first 14693 light-madeira-istanbul-ready 15239 ceuta-west-pass 16764 light-madeira-med-proof 17229 light-madeira-seville 17746 light-nantes-london 19113 light-london-treasure 20236 light-london-lime-rumor 20723 light-sao-tome-lime
+early-west 22211 veracruz-three-fleet-floor
+jamaica-first 25543 jamaica-monthly-target 26486 merida-pass-by-siege
+havana-prep 27641 havana-crew-and-necklace-rumor 29870 all-three-treasures-sold 33856 e298-buffer-1 35732 e249-veracruz-payment 36510 london-via-azoros-loan-start
+north-port-prefill 38700 neutral-port-prefill-and-174
+north-truce-window 41215 truce-window""".splitlines():
+ k,*p=block.split()
+ for n,name in zip(p[0::2],p[1::2]):
+  x=gzip.decompress((root(k)/(name+'.delta.jsonl.gz')).read_bytes()).splitlines(True)
+  assert len(r)>=int(n) and json.loads(x[0])['n']==int(n),(n,name,len(r))
+  r=r[:int(n)]+x
+tail=(root('north-truce-window')/'README.md').read_text().split('```json\n')[1].split('\n')[0]
+b=b''.join(r)+tail.encode()+b'\n'
+s=hashlib.sha256(b).hexdigest()
+print('size',len(r),s)
+assert s=='4ba7736577d27b23cd8b9c2f7939105e74c4f5c75bb5d391b50333dfcc4a3f61'
+Path("proof.jsonl").write_bytes(b)
+def extend(src,n,name,prefix,delta_sha,full,dest):
+    header=b''.join(src.splitlines(True)[:n+1])
+    assert hashlib.sha256(header).hexdigest()==prefix
+    delta=gzip.decompress((here/name).read_bytes())
+    assert hashlib.sha256(delta).hexdigest()==delta_sha
+    rows=delta.splitlines()
+    assert json.loads(rows[0])["n"]==n+1
+    assert json.loads(rows[-1])["ops"]==n+len(rows)-1
+    data=header+delta
+    assert hashlib.sha256(data).hexdigest()==full
+    Path(dest).write_bytes(data)
+    print(dest,full)
+    return data
+
+# Branch at D575+10. No result from the later Northern proof enters the new state.
+caribbean=extend(b,29362,root('caribbean-single-port')/'f19.delta.jsonl.gz',
+    '33f774887a94d9544a7d7ac8e50689bbb4bac0d24f99010fc2f8a28f1bbd622b',
+    'bc9599921e499c37f887be5ab7c5b8757a5ac96f8003bd4fd6f9ec6fdbd6223c',
+    'afeeddbd1bddc0812df898ff98bae1597608e24ae2c8d98a7d4ee8c60aec4ce0','f19.jsonl')
+for n,tick,sig in [(29362,27610,'6b9c3aa681c5d7c2'),(29419,27850,'9c2babe172b4cd2e'),
+                   (29778,28176,'c5b879db955e9e58'),(29943,28268,'3f99a554b6984e04'),
+                   (30018,28604,'040985695a6e4f2d'),(30404,28902,'d871119c8f35157e'),
+                   (30513,29027,'f03c33c5b7f75b91'),(30528,29075,'1a26b2feef490d15')]:
+    row=json.loads(caribbean.splitlines()[n])
+    assert (row['n'],row['tick'],row['rs'])==(n,tick,sig)
+print('OK: 8 checkpoints, n30528. Run pinned CLI to verify gameplay.')
+
+east=extend(caribbean,30528,root('caribbean-two-gates') / 'east.delta.jsonl.gz',
+    'ce053e0fa9bb0d0b105c2af5fd6a17b2bd7830a45e445d207f1000d957f146ee',
+    '1f3b37025a2382e1f9caa3d27a6acad302ef3606f01160791c101df57964e9be',
+    '95713f9c1ad617d091dc7f45ede77cf5296b1c22561cea1dafa71a83c6b4a0f1','east.jsonl')
+for n,tick,sig in [(31602,30135,'3088c0953d3a804e'),(32081,30548,'6c0df33d4e34423c'),
+                   (33318,31907,'1bd5e871181f9e90'),(33703,32181,'8347b9f5c8b89707'),
+                   (34214,32754,'de72fa13a2a1a535'),(34683,33055,'2b95e2cc6dd8505f'),
+                   (34695,33151,'cb7c99aec11f6876'),(34963,33566,'99deb00272e46194')]:
+    row=json.loads(east.splitlines()[n])
+    assert (row['n'],row['tick'],row['rs'])==(n,tick,sig)
+print('OK: 8 more checkpoints; n34963. Run pinned CLI to verify gameplay.')
+
+ghost=extend(east,34963,root('caribbean-ghost')/'ghost.delta.jsonl.gz',
+    '330632587158caf960753eaac857863c405874898dbd9da0d61d238927e70a92',
+    '9c2857b8a998d779fc60205ea902dc89bdf33785abb278dd100433133134ed14',
+    '0c6206a1e48bbefbb20039a6b2b7c94aff27cce8f94c2bbb5edea042ca2d6e0f','ghost.jsonl')
+for n,tick,sig in [(34981,33566,'55bbd26358e5f5ec'),(34998,33566,'d3db9ddefcffd59e'),
+                   (35090,34334,'d8ec54c8c7954d66'),(35133,34334,'723a3925f996a6a1'),
+                   (35249,34430,'070df009fd96b872'),(35416,34596,'3efcdd40d5dbc010'),
+                   (35417,34596,'23f1eaa1118599c0')]:
+    row=json.loads(ghost.splitlines()[n])
+    assert (row['n'],row['tick'],row['rs'])==(n,tick,sig)
+print('OK: 7 more checkpoints; n35417. Run pinned CLI to verify gameplay.')
+
+# Branch at n35249, first genuine E34 screen. The previous retreat is not carried over.
+victory=extend(ghost,35249,root('caribbean-180')/'havana.delta.jsonl.gz',
+    '7c28df109793cca6f917062e247b71571e33bfdee81c01860bc93899875c0ed3',
+    '25d94032a0aaf38e70bf1e5e8dfa37c8df6dba967ceed18c9a0fe225a61e8fdc',
+    '595f4ccf903c7c366d6705f028705427ec1431f93d7f5e3cb765628839d17f39','havana.jsonl')
+for n,tick,sig in [(35469,34635,'ce50c403ca5bd830'),(35803,34944,'66bacf9790942741'),
+                   (35881,35010,'af223f5b8508c7e3'),(36010,35118,'109df1e33450be5d')]:
+    row=json.loads(victory.splitlines()[n])
+    assert (row['n'],row['tick'],row['rs'])==(n,tick,sig)
+for n,g in [(35962,211101),(35963,276101),(35985,276101),(35986,276101),(36008,276101),(36009,300101)]:
+    assert json.loads(victory.splitlines()[n])['gold']==g
+print('OK: n36010, T61. Run pinned CLI for gameplay and Program.cs for F1 and F3 balances.')
+
+
+proxy=extend(victory,36010,root('caribbean-proof')/'proxy.delta.jsonl.gz',
+    '29bc423d90e242319ea12b279504acca05ff98cd8ce9496ea5944fd150677b7e',
+    '3fab52eaa9c9f103f40cda3ebff642f8417425cb507222eb8886157fc6385e9a',
+    '6215118a51b0fa7d848cffdf7c5f7aa5ae8784b82cfe65c744b6d39de3b7792c','proxy.jsonl')
+for n,tick,sig in [(36014,35166,'d1124dc3ec25e733'),
+                   (36063,35550,'07932e6accedae2d'),
+                   (36100,35646,'86921c2f2cc88bc3'),
+                   (36140,35646,'db11b06eeda838a1'),
+                   (36172,35646,'bc6c584be38be177'),
+                   (37123,36480,'204498c6c59658c2'),
+                   (37603,36883,'544013ad3db168bf'),
+                   (38032,37294,'3c8a886a01579513'),
+                   (38660,37832,'4c49f239673da9cf'),
+                   (38714,37868,'dace56ebd0e0529c'),
+                   (39385,38423,'47d4464ad30ceb73'),
+                   (40271,39190,'6f1ea71466c960ac'),
+                   (40488,39391,'7a73672662de39fa'),
+                   (40952,39836,'92e634a5a9029a54'),
+                   (41111,39981,'06145e8ffefd9e03'),
+                   (42011,40752,'4acfef0fd333604c'),
+                   (42289,40997,'0a4a325732cebc92'),
+                   (42862,41482,'c50e9e091351c651'),
+                   (44296,42735,'00ef720058e3ec99')]:
+    row=json.loads(proxy.splitlines()[n])
+    assert (row["n"],row["tick"],row["rs"])==(n,tick,sig)
+
+
+twoproxy=extend(proxy,36140,'twoproxy.delta.jsonl.gz',
+    '957c4d141268a48eaa8893409d1ff1328ad5df617c7dcefed536305c0efae9a1',
+    'ce1770f87e52bc4ef87463017481d9d3e44900fbd1c8d6f41066d7a5c119dd26',
+    'd86c55a40a6c0426822ba8de4bfb8281ee9905bb9030c05ea6e59473aa58e28e','twoproxy.jsonl')
+for n,tick,sig in [(36194,35934,'5cea098f46c44e56'),
+                   (36202,35934,'89058a0d997c57de'),
+                   (36275,35934,'e2c3db47eedee142'),
+                   (37241,36755,'4a810316728cdc41'),
+                   (39235,38375,'a984976fd9eaeacb'),
+                   (40223,39182,'6d9b5cd0b2e5f2e6'),
+                   (40274,39221,'dc05b0e0929c13fe'),
+                   (41761,40536,'22471a033f2b49c8'),
+                   (42409,41103,'464b215e0df9b12b'),
+                   (44040,42570,'d6d3824bbe1c6ec6')]:
+    row=json.loads(twoproxy.splitlines()[n])
+    assert (row["n"],row["tick"],row["rs"])==(n,tick,sig)
+print("OK: n44040. Run pinned CLI to verify gameplay.")
