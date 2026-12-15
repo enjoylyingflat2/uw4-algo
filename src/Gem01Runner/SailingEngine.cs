@@ -618,11 +618,12 @@ public sealed class SailingEngine
                 }
 
                 // 檢查：如果保持全帆照當前航向走 1 刻（再轉舵），以及接下來 4 刻內會不會撞岸？
-                // 若卡岸 >= 2 刻，鎖定朝精確不撞岸的開闊海脫困航向持續轉出（杜絕 41<->34 或 63<->56 貼岸震盪！）
+                // 若卡岸 >= 2 刻，鎖定朝精確不撞岸的開闊海脫困航向持續轉出（狹窄海峽僅短鎖 3 刻並優先對齊航向，避免被踢出達達尼爾海峽！）
+                bool inNarrowChannel = Map.LevelAtPixel(fxNow, fyNow) < 2;
                 if (stuckTicks >= 2 && escapeLockTicks == 0)
                 {
-                    escapeLockH = PickOpenSeaEscapeHeading(flag.FinePosX, flag.FinePosY, (desiredH + escapeRetry * 40) & 255, ship, power, sea, fleet.Fatigue, hasEagle, hasDevil, allowDeadzone);
-                    escapeLockTicks = 10;
+                    escapeLockH = PickOpenSeaEscapeHeading(flag.FinePosX, flag.FinePosY, (desiredH + escapeRetry * 32) & 255, ship, power, sea, fleet.Fatigue, hasEagle, hasDevil, allowDeadzone, preferAlign: inNarrowChannel);
+                    escapeLockTicks = inNarrowChannel ? 3 : 6;
                     escapeRetry++;
                 }
                 if (stuckTicks == 0 && escapeLockTicks == 0) escapeRetry = 0;
@@ -631,7 +632,7 @@ public sealed class SailingEngine
                     escapeLockTicks--;
                     cmdH = escapeLockH;
                     wantHalf = true;
-                    if (stuckTicks == 0 && escapeLockTicks < 5 && Map.LevelAtPixel(fxNow, fyNow) >= 2)
+                    if (stuckTicks == 0 && (inNarrowChannel || (escapeLockTicks < 3 && Map.LevelAtPixel(fxNow, fyNow) >= 2)))
                         escapeLockTicks = 0;
                 }
                 else
@@ -1094,7 +1095,7 @@ public sealed class SailingEngine
     private int PickOpenSeaEscapeHeading(
         int fineX, int fineY, int desiredH,
         Ship ship, SailPower power, SeaConditions sea, int fatigue,
-        bool hasEagle, bool hasDevil, bool allowDeadzone)
+        bool hasEagle, bool hasDevil, bool allowDeadzone, bool preferAlign = false)
     {
         int bestH = (desiredH + 128) & 255;
         double bestScore = -1.0;
@@ -1106,14 +1107,17 @@ public sealed class SailingEngine
             var (sx1, sy1) = SimStep(fineX, fineY, h, halfSpd);
             if (Sail.IsBlocked(sx1, sy1)) continue;
             int open = 1;
-            for (int probe = 1; probe <= 96; probe += (probe < 12 ? 1 : 3))
+            int maxProbe = preferAlign ? 36 : 96;
+            for (int probe = 1; probe <= maxProbe; probe += (probe < 12 ? 1 : 3))
             {
                 var (tx, ty) = SimStep(fineX, fineY, h, probe * FineScale);
                 if (Sail.IsBlocked(tx, ty)) break;
                 open = probe;
             }
             double align = 0.5 + 0.5 * Math.Cos(SignedAngle(h - desiredH) * Math.PI / 128.0);
-            double score = open * 10.0 + align * 12.0;
+            double score = preferAlign
+                ? (Math.Min(open, 24) * 10.0 + align * 180.0)
+                : (open * 10.0 + align * 12.0);
             if (score > bestScore) { bestScore = score; bestH = h; }
         }
         return bestH;

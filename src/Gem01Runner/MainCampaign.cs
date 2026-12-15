@@ -198,6 +198,27 @@ public static class MainCampaign
 
         if (Held(ts, 114))
         {
+            // 若 27 型僚艦在往返巴斯拉途中遇海盜沉沒（艦數=1），在卡利亥特補買 1 艘最便宜可掛船首像的標準船當僚艦再裝 #114（確保 Seg2B2 船塢寄放與 40/10 編組不破！）
+            if (ts.Bot.PlayerShips.Count() < 2 && ts.Gold >= 12000)
+            {
+                var std = ts.Rules.Shipyard.StandardShipChoices(ts.CurrentTown)
+                    .Where(c => c.ShipTypeId != 28 && c.Price <= ts.Gold - 5000)
+                    .OrderBy(c => c.ShipTypeId == 27 ? 0 : 1)
+                    .ThenBy(c => c.Price)
+                    .FirstOrDefault();
+                if (std != null)
+                {
+                    CampaignCaribbeanPart2.BuyShipsAtCurrentPort(ts, std.ShipTypeId, 1, $"卡利亥特補購僚艦(type={std.ShipTypeId})掛大鷲像#114");
+                    var capCand = ts.Rules.Deck.CompanionPool()
+                        .FirstOrDefault(p => p != 3 && p != 15 && p != 13 && p != 24 && ts.Rules.Shipyard.CaptainRefusalLine(p) == null, -1);
+                    if (capCand >= 0)
+                    {
+                        CampaignSeaEastEnd.EnsureOfficerOnFlagship(ts, capCand, $"補派P{capCand}上甲板任僚艦艦長");
+                        CampaignCaribbeanPart2.AppointEscortCaptains(ts, new[] { capCand }, $"任命P{capCand}為補購僚艦艦長");
+                    }
+                    ts.SupplyAtPier("補購僚艦後補給");
+                }
+            }
             int targetSlot = ts.Bot.PlayerShips.Count() >= 2 ? 1 : 0;
             EquipFigurehead(ts, shipSlot: targetSlot, itemId: 114, targetSlot == 1 ? "27型僚艦裝大鷲像#114" : "旗艦裝大鷲像#114");
             var escort = ts.Bot.PlayerShips.ElementAt(targetSlot);
@@ -371,16 +392,19 @@ public static class MainCampaign
         ts.ClearDialogs();
         ts.Submit(new SelectShipSlot(shipSlot), $"{doing}：選船槽 {shipSlot}");
         ts.ClearDialogs();
-        ts.Submit(new OpenFigureheadSelect(), $"{doing}：點船首像");
-        ts.ClearDialogs();
-        ts.Submit(new SelectItemSlot(itemId), $"{doing}：選 #{itemId}");
-        ts.ClearDialogs();
-        ts.Submit(new ConfirmRemodel(), $"{doing}：確認安裝（0金0天）");
-        ts.ClearDialogs();
-        if (ts.Session.Pending.Kind == PendingKind.YesNo)
+        if (ts.Session.Screen.Remodel?.CanEditFigurehead == true)
         {
-            ts.Answer(true, $"{doing}：確認");
+            ts.Submit(new OpenFigureheadSelect(), $"{doing}：點船首像");
             ts.ClearDialogs();
+            ts.Submit(new SelectItemSlot(itemId), $"{doing}：選 #{itemId}");
+            ts.ClearDialogs();
+            ts.Submit(new ConfirmRemodel(), $"{doing}：確認安裝（0金0天）");
+            ts.ClearDialogs();
+            if (ts.Session.Pending.Kind == PendingKind.YesNo)
+            {
+                ts.Answer(true, $"{doing}：確認");
+                ts.ClearDialogs();
+            }
         }
         if (ts.Session.Pending.Screen == ScreenId.DeckRemodelView)
         {

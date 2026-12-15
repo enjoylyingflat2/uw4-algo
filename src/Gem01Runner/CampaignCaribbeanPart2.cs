@@ -78,26 +78,29 @@ public static class CampaignCaribbeanPart2
         ts.ClearDialogs();
         LogM($"27 型僚艦(id={escortShipId}, #114) 已安全寄放哈瓦那船塢");
 
-        // 2. 哈瓦那造船廠買 4 艘 3 型船（各 13,400 金），並將 5 艘船槽 10、17 改裝為砲室(8)（各 2 天）
-        BuyShipsAtCurrentPort(ts, shipTypeId: 3, count: 4, "購4艘3型船(幽靈船+將轉#63)");
-        var combatIds = ts.Bot.PlayerFleet.ShipInstanceIds.Skip(1).Take(4).Select(x => (int)x).ToArray();
-        LogM($"4 艘 3 型船買妥 ids={string.Join(',', combatIds)}");
+        // 2. 哈瓦那造船廠買 4 艘 3 型船（各 13,400 金），並將全艦槽 10、17 改裝為砲室(8)（保留 #86 笛子給 #63/#64！）
+        int wantBuy3 = Math.Clamp((int)((ts.Gold - 15000) / 24000), 2, 4);
+        BuyShipsAtCurrentPort(ts, shipTypeId: 3, count: wantBuy3, $"購{wantBuy3}艘3型船(幽靈船+將轉#63)");
+        int curFleetCnt = ts.Bot.PlayerShips.Count();
+        var combatIds = ts.Bot.PlayerFleet.ShipInstanceIds.Skip(1).Take(curFleetCnt - 1).Select(x => (int)x).ToArray();
+        LogM($"{curFleetCnt - 1} 艘 3 型船買妥 ids={string.Join(',', combatIds)}");
 
-        RemodelShipsRooms(ts, new[] { 0, 1, 2, 3, 4 }, new[] { (10, 8), (17, 8) }, "五船改雙砲室打幽靈船");
-        LogM("五船改雙砲室完成");
+        RemodelShipsRooms(ts, Enumerable.Range(0, curFleetCnt).ToArray(), new[] { (10, 8), (17, 8) }, $"{curFleetCnt}船改雙砲室打幽靈船");
+        LogM($"{curFleetCnt}船改雙砲室完成");
 
-        // 3. 酒館請全場＋募集水手至 ~320 人
-        RecruitToTargetCrew(ts, targetTotal: 315, "幽靈船戰前募水手");
+        // 3. 酒館請全場＋募集水手至 ~320 人（留足補給費）
+        RecruitToTargetCrew(ts, targetTotal: Math.Min(315, curFleetCnt * 65), "幽靈船戰前募水手");
         ts.SupplyAtPier("幽靈船戰前滿補");
 
-        // 4. 派四位艦長給 1..4 號僚艦（先確保這四人在甲板上有艙位，再進船塢任命艦長！）
+        // 4. 派艦長給 1..N 號僚艦（先確保在甲板上有艙位，再進船塢任命艦長！）
+        int needCaps = Math.Max(0, curFleetCnt - 1);
         var capCandidates = new[] { 24, 23, 14, 26, 21, 16, 20, 7, 17, 25, 18 };
         var appointed = new List<int>();
         ts.Submit(new OpenDeck(), "派艦長前開甲板確認艙位");
         ts.ClearDeckEvents();
         foreach (int pid in capCandidates)
         {
-            if (appointed.Count >= 4) break;
+            if (appointed.Count >= needCaps) break;
             if (!ts.Rules.Deck.CompanionPool().Contains(pid)) continue;
             if (ts.Rules.Shipyard.CaptainRefusalLine(pid) != null) continue;
             // 若已在某非關鍵艙或待命區，只要不在槽 14(艦長)/8(舵)/19(主計)/3(瞭望) 就可派
@@ -124,14 +127,14 @@ public static class CampaignCaribbeanPart2
             ts.Submit(new DeckOp(DeckOpKind.Leave), "離開甲板");
             ts.ClearDialogs();
         }
-        if (appointed.Count < 4) throw new InvalidOperationException($"找不到 4 位可任艦長的同伴（僅 {appointed.Count} 位）");
+        if (appointed.Count < needCaps) throw new InvalidOperationException($"找不到 {needCaps} 位可任艦長的同伴（僅 {appointed.Count} 位）");
 
-        AppointEscortCaptains(ts, appointed.ToArray(), "任命幽靈船戰四艦長");
-        LogM($"幽靈船 5 艦編組完成（艦長={string.Join(',', appointed)}，總員={ts.Bot.PlayerShips.Sum(s => s.SailorCount)}）");
+        AppointEscortCaptains(ts, appointed.ToArray(), $"任命幽靈船戰{needCaps}艦長");
+        LogM($"幽靈船 {curFleetCnt} 艦編組完成（艦長={string.Join(',', appointed)}，總員={ts.Bot.PlayerShips.Sum(s => s.SailorCount)}）");
 
         // 5. 哈瓦那出港→離港半徑外→返靠哈瓦那觸發 E34（每次約 10% 機率）→ 砲沉幽靈船過 E29！
         int dockTries = 0;
-        while (!ts.Session.PlayedEvents.Contains(29) && dockTries < 60)
+        while (!ts.Session.PlayedEvents.Contains(29) && dockTries < 90)
         {
             dockTries++;
             if (ts.CurrentTown == 61 && ts.IsInTownIdle())
@@ -150,8 +153,13 @@ public static class CampaignCaribbeanPart2
                     sail.SailToPort(61, mode, 15, "擊沉幽靈船後返哈瓦那");
                 break;
             }
+            // 若遭海盜撤退偏離航道仍滯留海上（未進哈瓦那），立刻用完整 A* 返靠哈瓦那（防撞古巴海岸死循環！）
+            if (ts.Session.Pending.Screen == ScreenId.OceanSceneView)
+            {
+                sail.SailToPort(61, mode, 15, "幽靈船迴圈A*歸位哈瓦那");
+            }
             // 若還沒觸發或戰敗撤退，確認船隻無大損並繼續嘗試
-            if (ts.CurrentTown == 61 && ts.Bot.PlayerShips.Any(s => s.Durability < ts.Rules.Shipyard.MaxDurabilityOf(s)))
+            if (ts.CurrentTown == 61 && ts.IsInTownIdle() && ts.Bot.PlayerShips.Any(s => s.Durability < ts.Rules.Shipyard.MaxDurabilityOf(s)))
                 RepairAllAtShipyard(ts, "幽靈船戰後修理");
         }
         if (!ts.Session.PlayedEvents.Contains(29))
@@ -242,10 +250,26 @@ public static class CampaignCaribbeanPart2
             {
                 idsFor63 = aliveCombatIds.Take(3).ToArray(); leftoverFor64 = aliveCombatIds.Skip(3).ToArray(); extraBuyFor64 = 1; // 3+2 (25貨!)
             }
+            else if (aliveCombatIds.Length == 3 && g >= 200100 + 2 * shipPrice)
+            {
+                idsFor63 = aliveCombatIds; leftoverFor64 = Array.Empty<int>(); extraBuyFor64 = 2; // 3+2 (25貨!)
+            }
         }
 
         FormLocalFleetWithFlute(ts, commanderId: 18, shipIds: idsFor63, targetTownId: 66, $"成立加勒比第1地方艦隊#63(P18, {idsFor63.Length}×3型, T66)");
         LogM($"★★★第一地方艦隊 #63 正式啟航！({idsFor63.Length}艦，餘金={ts.Gold:N0}，預留給#64存活船={leftoverFor64.Length}，預計新購={extraBuyFor64})★★★");
+
+        // ★若差一點就能同步開 #64（例如剛組完 #63 餘金 ≥ 55k）：只在哈瓦那等 ≤ 2 個月收 #63 匯款，立刻同步開出 3×3 型 #64，提早 4 個月雙隊印鈔兼免返哈瓦那！
+        if (opt.Round2 && opt.SimultaneousDualFleets && leftoverFor64.Length == 0 && extraBuyFor64 == 0 && ts.Gold >= 55000)
+        {
+            for (int d = 0; d < 62 && ts.Gold < 142000; d++)
+                ts.RestAtInn($"哈瓦那等#63匯款提早同步開#64({ts.Gold:N0}/142,000)");
+            if (ts.Gold >= 142000)
+            {
+                extraBuyFor64 = ts.Gold >= 156000 ? 4 : 3;
+                LogM($"★等 #63 匯款到位 ({ts.Gold:N0})，立即同步成立 #64 ({extraBuyFor64}×3型)！");
+            }
+        }
 
         if (opt.Round2 && opt.SimultaneousDualFleets && (leftoverFor64.Length > 0 || extraBuyFor64 > 0))
         {
@@ -509,10 +533,12 @@ public static class CampaignCaribbeanPart2
                 sail.RetreatFromNavalBattle(mode >= SailMode.LookaheadDeadzoneFullCrew);
                 continue;
             }
+            if (ts.Session.Pending.Screen != ScreenId.OceanSceneView) break;
             var pf = ts.Bot.PlayerFleet;
             if (pf.PosY <= 7375) break;
             if (ts.Rules.Sailing.IsHalfSail) ts.Submit(new ToggleHalfSail(false), "出哈瓦那全帆", sea: true);
-            var ocean = ts.Session.Screen.Ocean!;
+            var ocean = ts.Session.Screen.Ocean;
+            if (ocean == null) break;
             if ((ocean.Rudder ?? ocean.Heading) != 0) ts.Submit(new SteerRudder(0), "出哈瓦那向北", sea: true);
             ts.SeaStep(1, "駛離哈瓦那靠港區");
         }
@@ -562,7 +588,8 @@ public static class CampaignCaribbeanPart2
             }
             var pf = ts.Bot.PlayerFleet;
             int desiredH = ts.Rules.Sailing.DirectionTo(pf.PosX, pf.PosY, cx, cy);
-            var ocean = ts.Session.Screen.Ocean!;
+            var ocean = ts.Session.Screen.Ocean;
+            if (ocean == null) return false;
             bool half = Math.Abs(SailingEngine.SignedAngle(desiredH - ocean.Heading)) > 32;
             if (ts.Rules.Sailing.IsHalfSail != half) ts.Submit(new ToggleHalfSail(half), "回靠哈瓦那調帆", sea: true);
             if ((ocean.Rudder ?? ocean.Heading) != desiredH) ts.Submit(new SteerRudder(desiredH), "回靠哈瓦那轉舵", sea: true);
@@ -773,7 +800,7 @@ public static class CampaignCaribbeanPart2
         }
     }
 
-    private static void AppointEscortCaptains(TapeSession ts, int[] captainIds, string doing)
+    public static void AppointEscortCaptains(TapeSession ts, int[] captainIds, string doing)
     {
         ts.Submit(new EnterFacility(3), $"{doing}：進碼頭");
         ts.ClearDialogs();

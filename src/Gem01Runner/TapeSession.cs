@@ -496,7 +496,7 @@ public sealed class TapeSession : IDisposable
     public void DepartManual(bool acceptAutoSupply = true, string doing = "出港")
     {
         if (AutoRepairBeforeDepart && IsInTownIdle() && Rules.Town.IsFacilityOpen(CurrentTown, 2) && Gold > 5000
-            && Bot.PlayerShips.Any(s => s.Durability < s.MaxDurability * 80 / 100))
+            && Bot.PlayerShips.Any(s => s.Durability < s.MaxDurability * 92 / 100))
         {
             Submit(new EnterFacility(2), $"{doing}：出港前0天自動修船");
             ClearDialogs();

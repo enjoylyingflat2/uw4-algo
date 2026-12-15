@@ -44,9 +44,18 @@ public static class CampaignMed
 
         LogM("承接 01-eagle-114 起點");
 
-        // 1. 卡利亥特(T42) → 開普敦(T35)（略摩加迪休，不觸發 E47、F12 保持中立！）→ 卡里比布村(V9) → 聖喬治(T29)
+        // 1. 卡利亥特(T42) → 開普敦(T35)（略摩加迪休，不觸發 E47、F12 保持中立！若續航 < 40 日先中停索法拉 T34 防斷糧）→ 卡里比布村(V9) → 聖喬治(T29)
         ts.Phase = "非洲西行";
         ts.Goal = "目標：繞好望角赴聖喬治收曼努埃爾(P26)與買 #165，再北上馬德拉與里斯本";
+        if (ts.Rules.Pier.SailableDays() < 40)
+        {
+            ts.SupplyAtPier("卡利亥特出發前滿補");
+            if (ts.Rules.Pier.SailableDays() < 40)
+            {
+                ts.DepartManual(true, "續航不足40日→先靠索法拉(T34)中繼補給");
+                sail.SailToPort(34, mode, 45, "卡利亥特→索法拉中繼補給");
+            }
+        }
         ts.DepartManual(true, "離卡利亥特→開普敦");
         var legCape = sail.SailToPort(35, mode, 60, "卡利亥特→開普敦");
         LogM($"抵開普敦(耗{legCape.Ticks}刻) F12關係={SchemeRules.State(ts.World, 3, 12)}");
@@ -316,6 +325,19 @@ public static class CampaignMed
         var legIst2 = sail.SailToPort(22, mode, 30, "休達→伊斯坦堡(限時回程)");
         uint roundTicks = ts.Tick - departIstTick;
         LogM($"返抵伊斯坦堡 E93={ts.Session.EventRecordState(93).Completed} 往返總耗={roundTicks}刻({roundTicks / 48.0:F2}天，舊線1359刻＝28.31天！)");
+
+        // 若因連續海盜攔截超過 30 天時限導致城門(11)未開，自動重試一次休達限時往返！
+        if (!ts.Rules.Town.IsFacilityOpen(22, 11))
+        {
+            LogM($"[警告] 休達往返超時({roundTicks / 48.0:F2}天)，伊斯坦堡城門(11)未開，嘗試重跑休達限時任務！");
+            ts.VisitFacilityForEvent(5, "伊斯坦堡公會重接 E269");
+            ts.DepartManual(true, "重試伊斯坦堡→休達");
+            sail.SailToPort(12, mode, 25, "重試伊斯坦堡→休達");
+            ts.DepartManual(true, "重試休達→伊斯坦堡");
+            sail.SailToPort(22, mode, 30, "重試休達→伊斯坦堡");
+        }
+        if (!ts.Rules.Town.IsFacilityOpen(22, 11))
+            throw new InvalidOperationException($"伊斯坦堡城門(11)仍未開放！(E93={ts.Session.EventRecordState(93).Completed}, 往返={roundTicks / 48.0:F2}天)");
 
         // 9. 伊斯坦堡城門(11) E267 選「調查」→ 遺跡(9) → 街上 E91 得 #182 → 碼頭 E122 合 #156 → 海搜第一證 #149！
         ts.VisitFacilityForEvent(11, "伊斯坦堡城門 E267", opts =>

@@ -60,15 +60,15 @@ public static class CampaignAfricaIndia
         ts.Goal = "目標：南下西非對 F11 宣戰搶下聖喬治衝非洲勢力 ≥ 1,000，交付 12 箱軍貨過 E290–E293 與 E288/E99 取 #176";
         ts.DepartManual(true, "滿載12箱軍貨離奧斯陸南下西非");
         var legCv = sail.SailToPort(32, mode, 40, "奧斯陸→綠角(T32)");
-        if (EmptyPct(ts.World, 32) > 0) CampaignMed.BuyAllEmptySharesCheapest(ts, 32, reserveGold: 90000);
-        if (opt.Round2 && Pct(ts.World, 32, 3) >= 40 && ts.Gold > 140000)
+        if (EmptyPct(ts.World, 32) > 0) CampaignMed.BuyAllEmptySharesCheapest(ts, 32, reserveGold: 45000);
+        if (opt.Round2 && Pct(ts.World, 32, 3) >= 40 && ts.Gold > 100000)
         {
             int cStep = (int)ts.Rules.Investment.CalcInvestRange(32, 0);
             int mStep = ts.Rules.Palace.MilitaryStep(32);
-            if (cStep > 0 && ts.Gold > 120000 + cStep * 5L)
-                ts.InvestCommercial(Math.Min(40, (int)((ts.Gold - 120000) / cStep)), "R2綠角便宜商投衝非洲1000");
-            if (mStep > 0 && ts.Gold > 120000 + mStep * 5L)
-                ts.InvestMilitary(Math.Min(40, (int)((ts.Gold - 120000) / mStep)), "R2綠角便宜軍投衝非洲1000");
+            if (cStep > 0 && ts.Gold > 65000 + cStep * 5L)
+                ts.InvestCommercial(Math.Min(40, (int)((ts.Gold - 65000) / cStep)), "R2綠角便宜商投衝非洲1000");
+            if (mStep > 0 && ts.Gold > 65000 + mStep * 5L)
+                ts.InvestMilitary(Math.Min(40, (int)((ts.Gold - 65000) / mStep)), "R2綠角便宜軍投衝非洲1000");
         }
         LogM($"抵綠角 T32 買空股(耗{legCv.Ticks}刻)");
 
@@ -76,6 +76,17 @@ public static class CampaignAfricaIndia
         var legSg = sail.SailToPort(29, mode, 25, "綠角→聖喬治(T29)");
         if (EmptyPct(ts.World, 29) > 0) CampaignMed.BuyAllEmptySharesCheapest(ts, 29, reserveGold: 80000);
         LogM($"抵聖喬治 T29(耗{legSg.Ticks}刻，T29我={Pct(ts.World, 29, 3)}%/F11={Pct(ts.World, 29, 11)}%，F11非洲={ts.World.Forces[11].SeaAreaInfluence[2]})");
+
+        // 趁一抵聖喬治(T29，有公會!) 立刻先寄 4 封 F12 停戰信（避免西非投資衝 AF1000 期間 F12 跨月狂偷我方非洲持股，且後續南下東非時 rel12 早就是 0 免等待！）
+        if (ts.World.Forces[12].CapitalTownId != 98 && SchemeRules.State(ts.World, 3, 12) == 2)
+        {
+            for (int d = 0; d < 8 && ts.Rules.Schemes.FreePlayerSlot() < 0; d++)
+                ts.RestAtInn("等空槽先寄F12停戰信");
+            ts.SwapCabinSlots(14, 15, "先寄F12停戰信換華梅");
+            ts.SendDiplomacyLetter(3, 12, 4, "抵聖喬治即先寄4封F12停戰信鎖定非洲持股");
+            ts.SwapCabinSlots(15, 14, "還原副官");
+            LogM("已於初抵聖喬治即先寄出 4 封 F12 停戰信！");
+        }
 
         // 若非洲勢力 < 1,000 且 F11 佔西非多數股份：先在聖喬治酒館喝一杯認識 F11，立刻對 F11 宣戰搶下聖喬治(T29)＋周邊港衝過 1,000！
         if (ts.World.Forces[3].SeaAreaInfluence[2] < 1000 && ts.World.Forces[11].CapitalTownId != 98)
@@ -105,8 +116,8 @@ public static class CampaignAfricaIndia
             CampaignCaribbean.SeatBestSpareInStaffRoom(ts);
             LogM($"對 F11 宣戰生效！(rel11={SchemeRules.State(ts.World, 3, 11)}，聖喬治預發壞話={sgBad}封)");
 
-            // 戰時搶聖喬治 T29（保留 95k 給極便宜高 CP 值的聖多美 T73＋希拉雷奧湟 T72，絕不把錢花乾在貴港！）
-            long sgRes = opt.Round2 ? 95000L : 40000L;
+            // 戰時搶聖喬治 T29（動態保留資金：絕不可因現金 < 95k 就 0% 跳過聖喬治導致後續跨月投給 F11！）
+            long sgRes = opt.Round2 ? Math.Min(65000L, Math.Max(20000L, ts.Gold / 3)) : 40000L;
             CampaignCaribbean.EnsureEmptyAndBuyOut(ts, 29, 11, reserveGold: sgRes);
             if (opt.Round2 && Pct(ts.World, 29, 3) >= 80 && ts.World.Forces[3].SeaAreaInfluence[2] < 1000 && ts.Gold > 140000)
             {
@@ -152,29 +163,108 @@ public static class CampaignAfricaIndia
                     sail.SailToPort(29, mode, 25, "返聖喬治(T29)");
                 }
             }
-            // 返聖喬治後立刻對 F11 寄停戰信（避免等跨月時 F11 趁戰時偷買我方 T73/T72 股導致非洲勢力不增反降！）
+            // 返聖喬治後立刻對 F11 換華梅連寄停戰信至確實停戰（否則 rel11=2 時 F11 每月狂偷回我方 T29/T72/T33 導致 AF 907→508 暴跌！）
             if (ts.World.Forces[11].CapitalTownId != 98 && SchemeRules.State(ts.World, 3, 11) == 2 && ts.World.Forces[3].SeaAreaInfluence[2] < 1000)
             {
-                for (int d = 0; d < 8 && ts.Rules.Schemes.FreePlayerSlot() < 0; d++) ts.RestAtInn("等槽寄F11停戰");
-                if (ts.Rules.Schemes.FreePlayerSlot() >= 0)
-                    ts.SendDiplomacyLetter(3, 11, 2, "聖喬治寄F11停戰保衛西非持股");
-            }
-            // 若還差一點到 1,000，在聖喬治補搶剩餘股＋雙池投資並跨月至達標（最多 6 個月，確保絕不卡 998！）
-            for (int mRound = 0; mRound < 6 && ts.World.Forces[3].SeaAreaInfluence[2] < 1000; mRound++)
-            {
-                if (SchemeRules.State(ts.World, 3, 11) == 2 && Pct(ts.World, 29, 11) > 0 && ts.Gold > 25000)
-                    CampaignCaribbean.EnsureEmptyAndBuyOut(ts, 29, 11, reserveGold: 15000);
-                if (Pct(ts.World, 29, 3) > 0)
+                for (int w = 0; w < 2 && SchemeRules.State(ts.World, 3, 11) == 2 && ts.World.Forces[3].SeaAreaInfluence[2] < 1000; w++)
                 {
-                    int cStep = (int)ts.Rules.Investment.CalcInvestRange(29, 0);
-                    int mStep = ts.Rules.Palace.MilitaryStep(29);
-                    if (cStep > 0 && ts.Gold > 20000 + cStep)
-                        ts.InvestCommercial(Math.Min(60, (int)((ts.Gold - 15000) / cStep)), $"聖喬治商投補非洲1000(第{mRound + 1}輪)");
-                    if (mStep > 0 && ts.Gold > 20000 + mStep)
-                        ts.InvestMilitary(Math.Min(60, (int)((ts.Gold - 15000) / mStep)), $"聖喬治軍投補非洲1000(第{mRound + 1}輪)");
+                    for (int d = 0; d < 8 && ts.Rules.Schemes.FreePlayerSlot() < 0; d++) ts.RestAtInn("等槽寄F11停戰");
+                    if (ts.Rules.Schemes.FreePlayerSlot() >= 0)
+                    {
+                        ts.SwapCabinSlots(14, 15, "寄F11停戰換華梅");
+                        ts.SendDiplomacyLetter(3, 11, 4, $"聖喬治寄4封F11停戰保衛西非持股(第{w + 1}波)");
+                        ts.SwapCabinSlots(15, 14, "還原副官");
+                    }
+                    for (int d = 0; d < 14 && SchemeRules.State(ts.World, 3, 11) == 2 && ts.World.Forces[3].SeaAreaInfluence[2] < 1000; d++)
+                        ts.RestAtInn("等F11停戰生效鎖定西非持股");
+                }
+                LogM($"西非對 F11 停戰完 rel11={SchemeRules.State(ts.World, 3, 11)} AF={ts.World.Forces[3].SeaAreaInfluence[2]}");
+            }
+            // 1. 若還差一點到 1,000，挑我方高持股(≥70%)且最低開發度的西非港（優先 T73聖多美/T72/T33/T32，絕不在高開發 T29 燒錢 14 個月！）一次投破 1,000 再返 T29 交軍貨！
+            if (ts.World.Forces[3].SeaAreaInfluence[2] < 1000)
+            {
+                int bestAfPort = new[] { 73, 72, 33, 32, 29 }
+                    .Where(p => Pct(ts.World, p, 3) >= 70 && (ts.World.Towns[p].TownFlags & 2) != 0)
+                    .OrderBy(p => Math.Min(ts.World.Towns[p].EconomyDev, ts.World.Towns[p].MilitaryDev))
+                    .FirstOrDefault(29);
+                int dev29 = Math.Min(ts.World.Towns[29].EconomyDev, ts.World.Towns[29].MilitaryDev);
+                int devBest = Math.Min(ts.World.Towns[bestAfPort].EconomyDev, ts.World.Towns[bestAfPort].MilitaryDev);
+                if (bestAfPort != ts.CurrentTown && (Pct(ts.World, 29, 3) < 60 || devBest + 500 < dev29))
+                {
+                    ts.DepartManual(true, $"赴低開發高持股西非港T{bestAfPort}(dev={devBest} vs T29={dev29})衝非洲1000");
+                    sail.SailToPort(bestAfPort, mode, 25, $"聖喬治→T{bestAfPort}衝AF1000");
+                }
+            }
+            double CostPerInfl(int p)
+            {
+                int pct = Pct(ts.World, p, 3);
+                if (pct <= 0) return 1e9;
+                int band = Math.Min(ts.World.Towns[p].EconomyDev, ts.World.Towns[p].MilitaryDev) / 1000 + 1;
+                double step = pct >= 100 ? 10.0 : 20.0;
+                return step * band * 2000.0 / pct;
+            }
+            for (int mRound = 0; mRound < 8 && ts.World.Forces[3].SeaAreaInfluence[2] < 1000; mRound++)
+            {
+                // 優先1：若任一西非港（T32/T72/T73/T33/T29）還有 ≥15% 廉價空股，先買空股瞬間加即時勢力（滿 100% 更讓月結倍率翻倍！）
+                int empPort = new[] { 73, 72, 33, 32, 29 }
+                    .Where(p => EmptyPct(ts.World, p) >= 15 && (ts.World.Towns[p].TownFlags & 2) != 0)
+                    .OrderByDescending(p => Pct(ts.World, p, 3) + EmptyPct(ts.World, p) >= 100 ? 1 : 0)
+                    .ThenByDescending(p => EmptyPct(ts.World, p))
+                    .FirstOrDefault(-1);
+                if (empPort >= 0 && ts.Gold > 65000)
+                {
+                    if (ts.CurrentTown != empPort)
+                    {
+                        ts.DepartManual(true, $"赴西非空股港T{empPort}(空{EmptyPct(ts.World, empPort)}%)速衝AF1000");
+                        sail.SailToPort(empPort, mode, 25, $"T{ts.CurrentTown}→T{empPort}買空股");
+                    }
+                    CampaignMed.BuyAllEmptySharesCheapest(ts, empPort, reserveGold: 48000);
+                    if (ts.World.Forces[3].SeaAreaInfluence[2] >= 1000) break;
+                }
+                // 優先2：按精確「每點勢力真實金幣成本」挑選最划算港（100%獨佔 Band1 = 200金/AF，55%非獨佔 = 727~1454金/AF！）
+                int bestAfNow = new[] { 73, 72, 33, 32, 29 }
+                    .Where(p => Pct(ts.World, p, 3) >= 40 && (ts.World.Towns[p].TownFlags & 2) != 0)
+                    .OrderBy(CostPerInfl)
+                    .FirstOrDefault(ts.CurrentTown);
+                if (bestAfNow != ts.CurrentTown && CostPerInfl(bestAfNow) * 1.35 < CostPerInfl(ts.CurrentTown))
+                {
+                    ts.DepartManual(true, $"轉赴最省金西非港T{bestAfNow}({CostPerInfl(bestAfNow):F0} vs {CostPerInfl(ts.CurrentTown):F0}金/AF)衝AF1000");
+                    sail.SailToPort(bestAfNow, mode, 25, $"T{ts.CurrentTown}→T{bestAfNow}衝AF1000");
+                }
+                int curT = ts.CurrentTown;
+                if (EmptyPct(ts.World, curT) > 0 && ts.Gold > 55000)
+                    CampaignMed.BuyAllEmptySharesCheapest(ts, curT, reserveGold: 48000);
+                if (ts.World.Forces[3].SeaAreaInfluence[2] >= 1000) break;
+                if (SchemeRules.State(ts.World, 3, 11) == 2 && Pct(ts.World, curT, 11) > 0 && ts.Gold > 60000)
+                    CampaignCaribbean.EnsureEmptyAndBuyOut(ts, curT, 11, reserveGold: 48000);
+                if (Pct(ts.World, curT, 3) > 0)
+                {
+                    // ★雙地方艦隊鐵律：至少保留 48,000 週轉金給 #63/#64 滿艙買貨；且優先投較低 band 池！
+                    long afKeep = 48000L;
+                    int cStep = (int)ts.Rules.Investment.CalcInvestRange(curT, 0);
+                    int mStep = ts.Rules.Palace.MilitaryStep(curT);
+                    bool ecoFirst = ts.World.Towns[curT].EconomyDev <= ts.World.Towns[curT].MilitaryDev;
+                    for (int pass = 0; pass < 2; pass++)
+                    {
+                        bool doEco = (pass == 0) ? ecoFirst : !ecoFirst;
+                        int step = doEco ? cStep : mStep;
+                        if (step > 0 && ts.Gold > afKeep + step)
+                        {
+                            int bags = Math.Min(60, (int)((ts.Gold - afKeep) / step));
+                            if (doEco) ts.InvestCommercial(bags, $"T{curT}商投補非洲1000(第{mRound + 1}輪)");
+                            else ts.InvestMilitary(bags, $"T{curT}軍投補非洲1000(第{mRound + 1}輪)");
+                        }
+                    }
                 }
                 for (int d = 0; d < 32 && ts.World.Forces[3].SeaAreaInfluence[2] < 1000; d++)
-                    ts.RestAtInn($"聖喬治等跨月結算非洲≥1000(現{ts.World.Forces[3].SeaAreaInfluence[2]})");
+                    ts.RestAtInn($"T{curT}等跨月結算非洲≥1000(現{ts.World.Forces[3].SeaAreaInfluence[2]})");
+            }
+            if (ts.World.Forces[3].SeaAreaInfluence[2] < 1000)
+                EnsureAreaFirst(ts, areaIdx: 2, "非洲", minTarget: 1000, ignoreRivals: true, maxRounds: 8);
+            if (ts.CurrentTown != 29)
+            {
+                ts.DepartManual(true, "AF≥1000返聖喬治交軍貨");
+                sail.SailToPort(29, mode, 25, "返聖喬治(T29)");
             }
         }
         if (ts.World.Forces[3].SeaAreaInfluence[2] < 1000)
@@ -267,6 +357,34 @@ public static class CampaignAfricaIndia
         sail.SailToPort(34, mode, 45, "→索法拉(T34)");
         if (EmptyPct(ts.World, 34) > 0) CampaignMed.BuyAllEmptySharesCheapest(ts, 34, reserveGold: 80000);
         LogM($"★零阻礙抵索法拉 T34！F12=[{string.Join(',', AllAfricaSafePorts.Where(p => Pct(ts.World, p, 12) > 0).Select(p => $"T{p}:{Pct(ts.World, p, 12)}%"))}]");
+
+        // 若抵索法拉時處於和平期(rel12=0)但軍費不足 (<260k) 且 F12 總持股仍高 (≥200%)：
+        // 趁和平期領雙地方艦隊月收兼免費壞話把東非滿股港削到 <85%，滿血再開戰一波 50 天滅 F12（杜絕窮兵打地鼠 900 天！）
+        int f12InitTotalPct = AllAfricaSafePorts.Sum(p => Pct(ts.World, p, 12));
+        if (ts.World.Forces[12].CapitalTownId != 98 && SchemeRules.State(ts.World, 3, 12) == 0 && f12InitTotalPct >= 200 && ts.Gold < 260000)
+        {
+            LogM($"[東非戰前和平蓄款兼融化] 金={ts.Gold:N0} < 260k，F12總股={f12InitTotalPct}%，先於和平期蓄款兼免費壞話削東非港！");
+            CampaignCaribbean.WithHuameiAsStaff(ts, () =>
+            {
+                for (int d = 0; d < 95 && ts.Gold < 260000 && ts.World.Forces[12].CapitalTownId != 98 && SchemeRules.State(ts.World, 3, 12) == 0; d++)
+                {
+                    bool sent = false;
+                    foreach (int bt in new[] { 34, 36, 75, 37, 35 })
+                    {
+                        if ((ts.World.Towns[bt].TownFlags & 2) == 0 || Pct(ts.World, bt, 12) <= 20) continue;
+                        if (ts.World.SchemeSlots.Count(s => s.ForceA == 3 && s.ForceB == 12 && s.Kind == 8 && s.TargetTownId == bt) < 3
+                            && CampaignCaribbean.CanPlanToday(ts, ts.CurrentTown) && ts.Rules.Schemes.FreePlayerSlot() >= 0)
+                        {
+                            if (ts.SendTavernBadmouth(12, bt, 1, $"東非戰前和平削T{bt}({Pct(ts.World, bt, 12)}%)") > 0) { sent = true; break; }
+                        }
+                    }
+                    if (sent) continue;
+                    ts.RestAtInn($"索法拉和平蓄F12軍費兼融化({ts.Gold:N0}/260,000)");
+                }
+            });
+            CampaignCaribbean.SeatBestSpareInStaffRoom(ts);
+            LogM($"[東非戰前和平準備完] 金={ts.Gold:N0} F12=[{string.Join(',', AllAfricaSafePorts.Where(p => Pct(ts.World, p, 12) > 0).Select(p => $"T{p}:{Pct(ts.World, p, 12)}%"))}]");
+        }
 
         // 於索法拉公會對 F12 宣戰，趁 9 天空窗預發 3 封索法拉壞話開空，宣戰當天立刻壓到底！
         if (ts.World.Forces[12].CapitalTownId != 98 && SchemeRules.State(ts.World, 3, 12) != 2)
@@ -419,16 +537,78 @@ public static class CampaignAfricaIndia
             }
         }
 
-        // 萬用「雙港同步絕殺」解散 F12（支援處理 F12 遷都 T74 馬達加斯加：海上 acceptDock:false 遠距發現後由安全港壞話清零，絕不登陸 T74 觸發 E42！）
+        // 萬用「雙港同步絕殺」解散 F12（支援處理 F12 遷都 T74 馬達加斯加＋缺錢停戰凍港防 800 天打地鼠！）
         List<int> AllF12Ports() => Enumerable.Range(0, ts.World.Towns.Length).Where(p => Pct(ts.World, p, 12) > 0).ToList();
         int f12Rounds = 0;
+        int f12TruceWaves = 0;
         var skipUntilRound = new Dictionary<int, int>();
-        while (ts.World.Forces[12].CapitalTownId != 98 && f12Rounds < 20)
+        while (ts.World.Forces[12].CapitalTownId != 98 && f12Rounds < 25)
         {
             f12Rounds++;
             int cap = ts.World.Forces[12].CapitalTownId;
             var enemyPorts = AllF12Ports();
             if (enemyPorts.Count == 0) break;
+
+            // ★F12 停戰凍港防呆：若開戰清完首輪後現金見底 (<95k) 且仍有 ≥2 個 >30% 大港，立即赴索法拉(T34)寄 4 封停戰信切回 rel12=0，
+            //   和平蓄款至 250k 兼免費壞話把全部已探索東非港融到 <45%，滿血第二波 30 天徹底收光解散！
+            var bigF12 = enemyPorts.Where(p => Pct(ts.World, p, 12) > 30).ToList();
+            if (f12TruceWaves < 2 && SchemeRules.State(ts.World, 3, 12) == 2 && ts.Gold < 95000 && bigF12.Count >= 2)
+            {
+                f12TruceWaves++;
+                if (!ts.Rules.Town.IsFacilityOpen(ts.CurrentTown, 5))
+                {
+                    if (ts.Session.Pending.Screen != ScreenId.OceanSceneView) ts.DepartManual(true, "赴索法拉(T34)對F12停戰凍港");
+                    sail.SailToPort(34, mode, 35, "F12停戰凍港→索法拉(T34)");
+                }
+                if (ts.Rules.Town.IsFacilityOpen(ts.CurrentTown, 5) && SchemeRules.State(ts.World, 3, 12) == 2)
+                {
+                    for (int w = 0; w < 2 && SchemeRules.State(ts.World, 3, 12) == 2; w++)
+                    {
+                        for (int d = 0; d < 6 && ts.Rules.Schemes.FreePlayerSlot() < 0; d++) ts.RestAtInn("等槽寄F12停戰凍港");
+                        ts.SwapCabinSlots(14, 15, "寄F12停戰換華梅");
+                        ts.SendDiplomacyLetter(3, 12, 4, $"對F12停戰凍結東非持股(第{f12TruceWaves}波)");
+                        ts.SwapCabinSlots(15, 14, "還原副官");
+                        for (int d = 0; d < 14 && SchemeRules.State(ts.World, 3, 12) == 2; d++)
+                            ts.RestAtInn("等F12停戰凍結生效");
+                    }
+                    if (SchemeRules.State(ts.World, 3, 12) == 0)
+                    {
+                        int targetGold = 250000;
+                        LogM($"★F12停戰凍港成功！(rel12=0) 和平蓄款至 {targetGold:N0} 兼免費壞話融化殘港！F12=[{string.Join(',', AllF12Ports().Select(p => $"T{p}:{Pct(ts.World, p, 12)}%"))}]");
+                        CampaignCaribbean.WithHuameiAsStaff(ts, () =>
+                        {
+                            for (int d = 0; d < 105 && ts.Gold < targetGold && ts.World.Forces[12].CapitalTownId != 98 && SchemeRules.State(ts.World, 3, 12) == 0; d++)
+                            {
+                                var bts = AllF12Ports()
+                                    .Where(p => (ts.World.Towns[p].TownFlags & 2) != 0 && Pct(ts.World, p, 12) > 8)
+                                    .OrderByDescending(p => Pct(ts.World, p, 12)).ToList();
+                                bool sent = false;
+                                foreach (int bt in bts)
+                                {
+                                    int inF = ts.World.SchemeSlots.Count(s => s.ForceA == 3 && s.ForceB == 12 && s.Kind == 8 && s.TargetTownId == bt);
+                                    if (inF < 3 && CampaignCaribbean.CanPlanToday(ts, ts.CurrentTown) && ts.Rules.Schemes.FreePlayerSlot() >= 0)
+                                    {
+                                        if (ts.SendTavernBadmouth(12, bt, 1, $"F12和平蓄款免費削T{bt}({Pct(ts.World, bt, 12)}%)") > 0) { sent = true; break; }
+                                    }
+                                }
+                                if (sent) continue;
+                                ts.RestAtInn($"索法拉和平蓄款迎F12總攻({ts.Gold:N0}/{targetGold:N0})");
+                            }
+                        });
+                        CampaignCaribbean.SeatBestSpareInStaffRoom(ts);
+                        if (ts.World.Forces[12].CapitalTownId == 98) break;
+                        if (SchemeRules.State(ts.World, 3, 12) != 2)
+                        {
+                            for (int d = 0; d < 8 && ts.Rules.Schemes.FreePlayerSlot() < 0; d++) ts.RestAtInn("等槽再宣戰F12");
+                            ts.SendDiplomacyLetter(4, 12, 1, "F12滿血再宣戰總攻收官");
+                            for (int d = 0; d < 14 && SchemeRules.State(ts.World, 3, 12) != 2; d++) ts.RestAtInn("等F12再宣戰生效");
+                        }
+                        LogM($"★F12滿血再開戰！金={ts.Gold:N0} F12=[{string.Join(',', AllF12Ports().Select(p => $"T{p}:{Pct(ts.World, p, 12)}%"))}]");
+                        skipUntilRound.Clear();
+                        continue;
+                    }
+                }
+            }
 
             // 若 F12 佔有 T74 馬達加斯加（或其他未探索港）且尚未發現：海上路過發現 (acceptDock:false，不進城不觸發 E42!) 即可原地壞話清零！
             var unknownEnemy = enemyPorts.Where(p => (ts.World.Towns[p].TownFlags & 2) == 0).ToList();
@@ -599,6 +779,9 @@ public static class CampaignAfricaIndia
             sail.SailToSearchItem(71, mode, 25, "海搜紅海大寶 #71");
             LogM($"★紅海大寶 #71 入手={Held(ts, 71)}！轉赴亞丁(T39)補給再直衝卡利亥特(T42)");
             sail.SailToPort(39, mode, 20, "#71→亞丁(T39)補給");
+            // 順路 0 天吃下亞丁(T39)廉價空股（+200~300 印度洋勢力，確保抵巴斯拉必過 IN≥1000 免卡 12 個月！）
+            if (EmptyPct(ts.World, 39) > 0 && ts.Gold > 55000)
+                CampaignMed.BuyAllEmptySharesCheapest(ts, 39, reserveGold: 48000);
         }
 
         // ★R2 單程由西向東印度洋（省 60–90 天折返！）：
@@ -728,6 +911,22 @@ public static class CampaignAfricaIndia
             }
         }
 
+        // ★必先在巴斯拉對 F13 連寄停戰信切回 rel13=0，再補投至 IN≥1,000（否則 rel13=2 期間 F13 每月狂偷股＋暴漲至 MaxRival=2653！）
+        if (ts.CurrentTown == 38 && ts.Session.Pending.Screen != ScreenId.OceanSceneView
+            && ts.World.Forces[13].CapitalTownId != 98 && SchemeRules.State(ts.World, 3, 13) == 2)
+        {
+            for (int wave = 0; wave < 2 && SchemeRules.State(ts.World, 3, 13) == 2; wave++)
+            {
+                for (int d = 0; d < 6 && ts.Rules.Schemes.FreePlayerSlot() < 0; d++) ts.RestAtInn("等槽寄F13停戰");
+                ts.SwapCabinSlots(14, 15, "寄F13停戰換華梅");
+                ts.SendDiplomacyLetter(3, 13, wave == 0 ? 4 : 3, $"對F13停戰鎖定巴斯拉並和平離波斯灣(第{wave + 1}波)");
+                ts.SwapCabinSlots(15, 14, "還原副官");
+                for (int d = 0; d < 14 && SchemeRules.State(ts.World, 3, 13) == 2; d++)
+                    ts.RestAtInn("巴斯拉等F13停戰生效");
+            }
+            LogM($"對 F13 停戰狀態 rel13={SchemeRules.State(ts.World, 3, 13)} IN={ts.World.Forces[3].SeaAreaInfluence[3]}");
+        }
+
         // 讓查理(P21)與曼努埃爾(P26)／鐵禮列(P16)／傑拿斯(P7)確實上旗艦（E274 條件：印度洋≥1000＋P21在主隊＋P7/P16/P26任一在主隊！）
         CampaignSeaEastEnd.EnsureOfficerOnFlagship(ts, 21, "查理P21上旗艦過巴斯拉E274");
         foreach (int helper in new[] { 26, 16, 7 })
@@ -739,7 +938,24 @@ public static class CampaignAfricaIndia
         LogM($"巴斯拉 E274 人員就位 P21在艙={ts.World.FlagshipCabinPersonIds.Contains((byte)21)} P26/16/7在隊={ts.World.FlagshipCabinPersonIds.Contains((byte)26) || ts.World.FlagshipCabinPersonIds.Contains((byte)16) || ts.World.FlagshipCabinPersonIds.Contains((byte)7)}");
 
         if (ts.World.Forces[3].SeaAreaInfluence[3] < 1000)
-            EnsureAreaFirst(ts, areaIdx: 3, "印度洋", minTarget: 1000);
+        {
+            // 若巴斯拉買完仍 IN < 1000（絕不在高開發 T38 空耗 12 個月！）：趁已停戰 F13 (rel13=0) 飛近港買空股（T41/T40/T77/T43/T39）一次衝破 1000 再返 T38！
+            foreach (int ep in new[] { 41, 40, 77, 43, 39 })
+            {
+                if (ts.World.Forces[3].SeaAreaInfluence[3] >= 1000) break;
+                if (EmptyPct(ts.World, ep) < 10) continue;
+                ts.DepartManual(true, $"赴近港T{ep}買空股衝IN≥1000");
+                sail.SailToPort(ep, mode, 25, $"巴斯拉→T{ep}買空股");
+                CampaignMed.BuyAllEmptySharesCheapest(ts, ep, reserveGold: 48000);
+            }
+            if (ts.World.Forces[3].SeaAreaInfluence[3] < 1000)
+                EnsureAreaFirst(ts, areaIdx: 3, "印度洋", minTarget: 1000, ignoreRivals: true, maxRounds: 8);
+            if (ts.CurrentTown != 38)
+            {
+                ts.DepartManual(true, "IN≥1000返巴斯拉過E274/E276");
+                sail.SailToPort(38, mode, 25, "→巴斯拉(T38)");
+            }
+        }
         ts.VisitFacilityForEvent(2, "巴斯拉造船廠 E274");
         if (!ts.Session.EventRecordState(274).Completed) ts.VisitFacilityForEvent(2, "巴斯拉造船廠再進 E274");
         for (int g = 0; g < 3 && !Held(ts, 184); g++)
@@ -747,22 +963,6 @@ public static class CampaignAfricaIndia
         if (!Held(ts, 184))
             throw new InvalidOperationException($"巴斯拉未取得 #184！(E274={ts.Session.EventRecordState(274).Completed}, E275={ts.Session.EventRecordState(275).Completed}, E276={ts.Session.EventRecordState(276).Completed}, IN={ts.World.Forces[3].SeaAreaInfluence[3]})");
         LogM("★★★巴斯拉 E274/E276 完成！取得 #184 庫夏那朝的大盤！★★★");
-
-        // 立刻在巴斯拉公會對 F13 連寄停戰信至確實停戰（保住巴斯拉且零波斯灣攔截！）
-        if (ts.CurrentTown == 38 && ts.Session.Pending.Screen != ScreenId.OceanSceneView
-            && ts.World.Forces[13].CapitalTownId != 98 && SchemeRules.State(ts.World, 3, 13) == 2)
-        {
-            for (int wave = 0; wave < 2 && SchemeRules.State(ts.World, 3, 13) == 2; wave++)
-            {
-                for (int d = 0; d < 6 && ts.Rules.Schemes.FreePlayerSlot() < 0; d++) ts.RestAtInn("等槽寄F13停戰");
-                ts.SwapCabinSlots(14, 15, "寄F13停戰換華梅");
-                ts.SendDiplomacyLetter(3, 13, wave == 0 ? 4 : 3, $"對F13停戰和平離波斯灣(第{wave + 1}波)");
-                ts.SwapCabinSlots(15, 14, "還原副官");
-                for (int d = 0; d < 14 && SchemeRules.State(ts.World, 3, 13) == 2; d++)
-                    ts.RestAtInn("巴斯拉等F13停戰生效免受波斯灣攔截");
-            }
-            LogM($"對 F13 停戰狀態 rel13={SchemeRules.State(ts.World, 3, 13)}");
-        }
 
         // 離波斯灣一律保持 rel13=0 和平出灣（徹底杜絕荷姆茲海峽封鎖！），再由和平空股港一次補登印度洋第一！
 
@@ -843,28 +1043,90 @@ public static class CampaignAfricaIndia
             if (ts.Session.Pending.Screen != ScreenId.OceanSceneView) ts.DepartManual(true, "赴卡利亥特(T42)過E116/E117");
             sail.SailToPort(42, mode, 35, "→卡利亥特(T42)");
         }
-        EnsureAreaFirst(ts, areaIdx: 3, "印度洋", maxRounds: 10);
-        ts.VisitFacilityForEvent(4, "卡利亥特酒館 E116 (#177)");
-        if (!Held(ts, 177))
+        // 若尚未達印度洋第一：先檢查能否對印度洋第一對手（F14/F13）搶 1–2 座高股大港（雙向翻轉 +800~1200 差距！），再於最省金港補投！
+        if (!IsAreaFirst(ts, 3))
         {
-            // 若仍未拿第一（例如對手勢力 > 1,900 且卡利亥特開發高）：飛往我方高持股低開發印度洋港（如 T77/T43/T44/T78/T79/T45/T46）便宜雙池補投！
+            int topRival = Enumerable.Range(0, 24)
+                .Where(f => f != 3 && ts.World.Forces[f].CapitalTownId != 98)
+                .OrderByDescending(f => ts.World.Forces[f].SeaAreaInfluence[3])
+                .FirstOrDefault(-1);
+            int gapIn = MaxRivalInfluence(ts, 3) - ts.World.Forces[3].SeaAreaInfluence[3];
+            if (topRival is 13 or 14 && gapIn > 180)
+            {
+                var rivalPorts = IndiaCoastOrder
+                    .Where(p => Pct(ts.World, p, topRival) >= 40)
+                    .OrderByDescending(p => Pct(ts.World, p, topRival))
+                    .Take(2).ToList();
+                if (rivalPorts.Count > 0)
+                {
+                    if (SchemeRules.State(ts.World, 3, topRival) != 2 && ts.Rules.Town.IsFacilityOpen(ts.CurrentTown, 5))
+                    {
+                        for (int d = 0; d < 8 && ts.Rules.Schemes.FreePlayerSlot() < 0; d++) ts.RestAtInn("等槽宣戰印度洋首敵");
+                        ts.SendDiplomacyLetter(4, topRival, 1, $"對印度洋首敵F{topRival}宣戰搶港翻盤");
+                        for (int d = 0; d < 14 && SchemeRules.State(ts.World, 3, topRival) != 2; d++) ts.RestAtInn("等對印度洋首敵宣戰生效");
+                    }
+                    foreach (int rp in rivalPorts)
+                    {
+                        if (IsAreaFirst(ts, 3)) break;
+                        for (int d = 0; d < 45 && ts.Gold < 130000; d++) ts.RestAtInn($"等雙隊月結湊款搶F{topRival}港T{rp}");
+                        if (ts.CurrentTown != rp)
+                        {
+                            ts.DepartManual(true, $"赴T{rp}搶F{topRival}港登印度洋第一");
+                            var legRp = sail.SailToPort(rp, mode, 35, $"搶印度洋第一→T{rp}", maxRetreats: 3);
+                            if (legRp.AbortedByBlockade) continue;
+                        }
+                        if (ts.IsInTownIdle() && ts.CurrentTown == rp)
+                            CampaignCaribbean.EnsureEmptyAndBuyOut(ts, rp, topRival, reserveGold: 48000);
+                        LogM($"搶 F{topRival} 港 T{rp} 完 | IN={ts.World.Forces[3].SeaAreaInfluence[3]} vs MaxRival={MaxRivalInfluence(ts, 3)}");
+                    }
+                    if (ts.Session.Pending.Screen == ScreenId.OceanSceneView)
+                        sail.SailToPort(42, mode, 35, "搶港後返卡利亥特(T42)");
+                    else if (ts.CurrentTown != 42)
+                    {
+                        ts.DepartManual(true, "搶港完返卡利亥特(T42)");
+                        sail.SailToPort(42, mode, 35, "→卡利亥特(T42)");
+                    }
+                    if (SchemeRules.State(ts.World, 3, topRival) == 2 && ts.Rules.Town.IsFacilityOpen(ts.CurrentTown, 5))
+                    {
+                        for (int d = 0; d < 6 && ts.Rules.Schemes.FreePlayerSlot() < 0; d++) ts.RestAtInn("等槽寄印度洋首敵停戰");
+                        ts.SwapCabinSlots(14, 15, "寄印度洋首敵停戰換華梅");
+                        ts.SendDiplomacyLetter(3, topRival, 4, $"對F{topRival}停戰保衛印度洋第一");
+                        ts.SwapCabinSlots(15, 14, "還原副官");
+                    }
+                }
+            }
+        }
+        // 若尚未達印度洋第一：絕不在高開發 T42 空磨 10 個月！按精確 CostPerInfl 挑我方 100% 低開發印度洋港（T77/T43/T44/T78/T79/T45/T46）速投登頂！
+        double InCostPerInfl(int p)
+        {
+            int pct = Pct(ts.World, p, 3);
+            if (pct <= 0) return 1e9;
+            int band = Math.Min(ts.World.Towns[p].EconomyDev, ts.World.Towns[p].MilitaryDev) / 1000 + 1;
+            return (pct >= 100 ? 10.0 : 20.0) * band * 2000.0 / pct;
+        }
+        if (!IsAreaFirst(ts, 3))
+        {
             int bestInPort = new[] { 77, 43, 44, 78, 79, 45, 46, 39, 40, 41, 42 }
                 .Where(p => Pct(ts.World, p, 3) >= 60 && (ts.World.Towns[p].TownFlags & 2) != 0)
-                .OrderByDescending(p => Pct(ts.World, p, 3) >= 95 ? 1 : 0)
-                .ThenBy(p => Math.Min(ts.World.Towns[p].EconomyDev, ts.World.Towns[p].MilitaryDev))
+                .OrderBy(InCostPerInfl)
                 .FirstOrDefault(42);
-            if (bestInPort != 42)
+            if (bestInPort != 42 && InCostPerInfl(bestInPort) * 1.2 < InCostPerInfl(42))
             {
-                ts.DepartManual(true, $"赴低開發印度洋港T{bestInPort}補登第一");
+                ts.DepartManual(true, $"赴最省金印度洋港T{bestInPort}補登第一");
                 sail.SailToPort(bestInPort, mode, 30, $"卡利亥特→T{bestInPort}補第一");
-                EnsureAreaFirst(ts, areaIdx: 3, "印度洋", forceBoost: true, maxRounds: 10);
+                EnsureAreaFirst(ts, areaIdx: 3, "印度洋", maxRounds: 10);
                 ts.DepartManual(true, "印度洋登第一返卡利亥特拿#177");
                 sail.SailToPort(42, mode, 30, $"T{bestInPort}→卡利亥特#177");
             }
             else
             {
-                EnsureAreaFirst(ts, areaIdx: 3, "印度洋", forceBoost: true, maxRounds: 10);
+                EnsureAreaFirst(ts, areaIdx: 3, "印度洋", maxRounds: 10);
             }
+        }
+        ts.VisitFacilityForEvent(4, "卡利亥特酒館 E116 (#177)");
+        if (!Held(ts, 177))
+        {
+            EnsureAreaFirst(ts, areaIdx: 3, "印度洋", forceBoost: true, maxRounds: 10);
             ts.VisitFacilityForEvent(4, "補勢力後卡利亥特酒館 E116 (#177)");
         }
         if (!Held(ts, 177))
@@ -961,7 +1223,8 @@ public static class CampaignAfricaIndia
             int target = ignoreRivals ? minTarget : Math.Max(minTarget, MaxRivalInfluence(ts, areaIdx));
             if (ts.World.Forces[3].SeaAreaInfluence[areaIdx] >= target && !(forceBoost && round == 0)) return;
             Console.WriteLine($"  [{areaName}第一檢查#{round + 1}] 我={ts.World.Forces[3].SeaAreaInfluence[areaIdx]} 目標={target} 金={ts.Gold:N0}，於 T{ts.CurrentTown} 補股與投資...");
-            long keepGold = (areaIdx is 2 or 3 or 4 or 5) ? 15000L : 30000L;
+            // 雙地方艦隊運作中（非洲/印度洋/東南亞）必留 ≥ 48,000 週轉金給 #63/#64 滿載賺月收（東亞收官階段可壓至 15k）
+            long keepGold = (areaIdx is 2 or 3 or 4) ? 48000L : (areaIdx == 5 ? 15000L : 30000L);
             if (EmptyPct(ts.World, ts.CurrentTown) > 0)
                 CampaignMed.BuyAllEmptySharesCheapest(ts, ts.CurrentTown, reserveGold: keepGold);
             if ((ts.World.Forces[3].SeaAreaInfluence[areaIdx] < target || (forceBoost && round == 0)) && Pct(ts.World, ts.CurrentTown, 3) > 0)
