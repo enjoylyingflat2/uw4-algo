@@ -258,11 +258,29 @@ public sealed class TapeSession : IDisposable
     public void SendDiplomacyLetter(int letterMenuIdx, int targetForceId, int count, string purposeLabel)
     {
         string forceName = Rules.Schemes.ForceName(targetForceId);
+        void EnsureViceCaptain()
+        {
+            if (Rules.Crew.FindFlagshipRolePerson(1) != 236) return;
+            var cand = Rules.Deck.CompanionPool()
+                .FirstOrDefault(p => p != 3 && p != 15 && p != 22 && p != 13 && p != 18 && p != 24 && p != 26 && Rules.Deck.CheckPlace(p, 6).Ok, -1);
+            if (cand < 0) cand = 3; // 萬一無他人，暫用華梅
+            MainCampaign.SeatOfficer(this, cand, 15, $"{purposeLabel}：復位P{cand}副官");
+        }
+        EnsureViceCaptain();
         Submit(new EnterFacility(5), $"{purposeLabel}：進公會");
         ClearDialogs();
         if (Session.Pending.Screen == ScreenId.TownSceneView)
         {
+            EnsureViceCaptain();
             Submit(new EnterFacility(5), $"{purposeLabel}：劇情後重進公會");
+            ClearDialogs();
+        }
+        if (Session.Pending.MenuOptions?.Any(m => m.Index == 2 && m.Enabled) != true)
+        {
+            Submit(new SelectGuildMenu(5), $"{purposeLabel}：暫離公會補副官");
+            ClearDialogs();
+            EnsureViceCaptain();
+            Submit(new EnterFacility(5), $"{purposeLabel}：補副官後重進公會");
             ClearDialogs();
         }
         Submit(new SelectGuildMenu(2), $"{purposeLabel}：選外交文書");
@@ -454,9 +472,10 @@ public sealed class TapeSession : IDisposable
     {
         Submit(new EnterFacility(facilityId), doing);
         ClearDialogs(onEventChoice: onEventChoice);
-        while (Session.Pending.Kind == PendingKind.YesNo && Session.Pending.MsgId is 54 or 958 or 951 or 957)
+        while (Session.Pending.Kind == PendingKind.YesNo && Session.Pending.MsgId is 54 or 958 or 951 or 957 or 947 or 962)
         {
-            Answer(true, $"{doing}：碼頭補給(q{Session.Pending.MsgId})");
+            bool ans = Session.Pending.MsgId != 962;
+            Answer(ans, $"{doing}：設施詢問(q{Session.Pending.MsgId})");
             ClearDialogs(onEventChoice: onEventChoice);
         }
         if (Session.Pending.Screen is ScreenId.PierMenu)

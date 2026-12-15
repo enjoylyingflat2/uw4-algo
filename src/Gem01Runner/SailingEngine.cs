@@ -31,7 +31,8 @@ public sealed record LegStats(
     int StartX,
     int StartY,
     int EndX,
-    int EndY
+    int EndY,
+    bool AbortedByBlockade = false
 );
 
 /// <summary>
@@ -339,7 +340,8 @@ public sealed class SailingEngine
         int maxDays = 120,
         string? label = null,
         bool acceptDock = true,
-        bool useDirectBurstTurnSail = true)
+        bool useDirectBurstTurnSail = true,
+        int maxRetreats = 0)
     {
         var (cx, cy, dockR) = PortTarget(targetTownId);
         var st = W.TownStatics[targetTownId];
@@ -360,6 +362,7 @@ public sealed class SailingEngine
             _ts.Submit(new ToggleHalfSail(false), $"{label}：切全開帆", sea: true);
 
         int blockedTicks = 0, halfSailTicks = 0, turnSailOps = 0, deadzoneTicks = 0;
+        int retreatCount = 0;
         int heldDelta = 0;
         int stuckTicks = 0;
         int prevFineX = -1, prevFineY = -1;
@@ -432,6 +435,14 @@ public sealed class SailingEngine
             if (_ts.Session.Pending.Screen == ScreenId.NavalBattleView)
             {
                 RetreatFromNavalBattle(allowDeadzone);
+                retreatCount++;
+                if (maxRetreats > 0 && retreatCount >= maxRetreats && _ts.Session.Pending.Screen == ScreenId.OceanSceneView)
+                {
+                    var pf2 = _ts.Bot.PlayerFleet;
+                    Console.WriteLine($"    [封鎖改道] {label} 連續遇敵撤退 {retreatCount} 次，先改航其他港口！");
+                    return new LegStats(label, mode, startTick, (int)_ts.Tick, (int)_ts.Tick - startTick,
+                        blockedTicks, halfSailTicks, turnSailOps, deadzoneTicks, startX, startY, pf2.PosX, pf2.PosY, AbortedByBlockade: true);
+                }
                 continue;
             }
             if (_ts.Session.Pending.Screen != ScreenId.OceanSceneView)
@@ -1041,6 +1052,7 @@ public sealed class SailingEngine
     private void RetreatFromNavalBattle(bool allowDeadzone)
     {
         Console.WriteLine($"    [海戰撤退] D{_ts.Day}+{_ts.RemTick} pos=({_ts.Bot.PlayerFleet.PosX},{_ts.Bot.PlayerFleet.PosY}) status={W.PlayerFleetStatus}");
+        int lastRetreatCmd = -999;
         for (int step = 0; step < 300; step++)
         {
             _ts.ClearDialogs();
@@ -1122,8 +1134,18 @@ public sealed class SailingEngine
             if (Sail.IsHalfSail) _ts.Submit(new ToggleHalfSail(false), "海戰撤退全開帆", sea: true);
             var ocean = _ts.Session.Screen.Ocean;
             int curH = ocean?.Heading ?? flag.Heading;
-            if (ocean != null && (ocean.Rudder ?? curH) != cmdH)
-                _ts.Submit(new SteerRudder(cmdH), $"海戰撤退轉舵 {cmdH}", sea: true);
+            if (ocean != null)
+            {
+                if ((ocean.Rudder ?? curH) != cmdH)
+                    _ts.Submit(new SteerRudder(cmdH), $"海戰撤退轉舵 {cmdH}", sea: true);
+            }
+            else if (lastRetreatCmd == -999 || Math.Abs(SignedAngle(cmdH - lastRetreatCmd)) >= 8)
+            {
+                int wx = (int)Math.Round(30 * Math.Sin(cmdH * Math.PI / 128.0));
+                int wy = -(int)Math.Round(30 * Math.Cos(cmdH * Math.PI / 128.0));
+                _ts.Submit(new SteerWheel(wx, wy), $"海戰撤退點舵輪 {cmdH}", sea: true);
+                lastRetreatCmd = cmdH;
+            }
 
             // 海戰撤退也用 TurnSail 調到最佳死區帆角全速拉開！
             int curSa = W.PlayerFleetSailAngle;

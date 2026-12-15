@@ -59,6 +59,28 @@
    - 輸出結構化時間軸 `timeline_<label>.json`（含 `frame`, `sec`, `tick`, `day`, `date`, `seaAreaId`, `seaArea`, `townId`, `posX`, `posY`, `screen`, `gold`, `proofs`, `heldProofIds`, `phase`, `goal`, `action`, `intent`, `speed`, `newEvents`, `tags`），可直接餵給右側任務看板與 AI 娘剪片流程；並修正 `result_<label>.json` 在重播模式下 `days`、`seaFrames`、`seaTicks` 為空／0 的問題。
    - 對照影片：`D:\UW4_PPO_keep\video_test\bot01_1960_first5min_v2.mp4`（已通過 Gemini 實看覆核 `gemini_video_review_v2.md`）與修正 3 處字卡細節之 `bot01_1960_first5min_v3.mp4`。
 
+## 7. 09 影片資料檔引擎升級紀錄（`D:\UW4_REPLAY` 本機分支 `gem01/video` commit `1a267c51`，未動 Core、未 push）
+
+對應主人 12/15 定案（`brain/09_影片資料檔需求.md`：錄影只錄乾淨無字卡畫面，字幕與資訊欄全部由後製讀取資料檔疊上）與 Gemini 兩輪逐筆檢查（`09b`、`09c`），新增 **`src/Uw4.Godot.Verification/VideoDataBuilder.cs`** 並串接至 `VideoDriver.cs`：
+
+1. **修齊 `09b` 全部 13 項問題與 `09c` 全部 P1/P2/P3 細節**：
+   - 標題／選角畫面 `seaArea`／`seaAreaId` 輸出 `null`（不再誤植「北海」）。
+   - 航程目的地採錄帶唯讀前瞻＋離開港口即刻刷新、入港清除，徹底消除出港前 4～5 筆目的地滯後；切到 `OceanSceneView` 瞬間即顯示 `駛離XX，前往YY`，不再殘留「碼頭補給／港口整備」。
+   - 維護港內設施上下文（外交、道具、交易、造船、甲板、酒館、旅館、碼頭），關確認框／子選單不再閃回「港內整備」；劇情結束回到 `TownSceneView` 瞬間切出劇情狀態；同段劇情保持完整事件白話標題不縮水。
+   - 前後世界快照差異比對（`WorldSnap` Diff）：精準抓出每筆操作的金錢變化量、買賣商品品項與數量、官方繁中道具名（`黑琉璃碗` 等，來自 `GameTexts`）、船隻買賣、地方艦隊成立、夥伴加入／離隊、勢力解散與七證取得。
+   - 統一 `timeline`、`ops`、`segments` 三份檔案的 `phase`；分離 `goal`（中期策略目的）與 `intent`（當下操作意圖）；保留「第一次開啟世界航圖」不被掃描壓縮隱藏。
+2. **新增剪片專用欄位與檔案**：
+   - `timeline_<label>.json` 新增 `town`、`segmentId`、`isFirstOccurrence`、`mechanicKey`、`recommendedSpeed`、`highlightScore`（1–5）、`delta`（`gold`/`ships`/`localFleets`/`companions`/`proofs`）、`detail`（中文事件標題／道具／商品／船隻／夥伴／解散勢力）與標準化雙層 `tags`（`pace:*`、`hl:*`）。
+   - `ops_<label>.tsv` 擴充為 `frame / sec / n / k / act / phase / day / gold / seaArea / town / display / doing / raw_doing`，相容 `overlay_demo.py` 且將底層微操標為 `display=0`、`doing` 全面白話化（消除 `檢核E108`、`(16,-12)`、`第二船` 等開發字眼），原字保留在 `raw_doing`。
+   - 新增 **`segments_<label>.json`**：輸出零重疊連續段落摘要與 `skipBanner`（如 `略過 12 天：泉州 → 吉阿丁`），經 `clean5min_v4`（15 段、0 幽靈段）與自家 `gem01` 開局 81 天整段 `out_gem01_seg1a_v61`（8112/8112 一致、31 段）驗證全數通過。
+
+## 8. 關於 `10_空艙出港的疑問.md` 的 Core 實測與時間帳結論
+
+- 查核 `D:\UW4_REPLAY\src\Uw4.Core\Rules\SettlementRules.cs:175`：每次 `ConfirmTrade` 結算固定呼叫 `_ctx.Requests.AdvanceDays(1)`（**固定耗時 1 整天＝48 刻**），一買一賣淨耗 2 天（串連則每多一港 1 天）。
+- 統計自家 `06-north-proof-148`（D0–D1094）：75 段出港裡僅 3 次交易（全為非洲 12 軍貨），但全段共有 **101 次旅館強制待機日（`SelectInnMenu(0)`）**（等宣戰、等壞話窗口、等還藥等）。
+- **結論**：無待機港為 3 貨艙特產額外花 2 天通常不划算（特別在雙地方艦隊上線後）；但在**強制待機日**以 `ConfirmTrade` 取代 1 天 `RestAtInn` 的時間成本為 **0 天**，後續二輪壓天數優化可優先把「強制待機日順路裝高利貨＋提早成立第二地方艦隊 `#64`」納入測試。
+
+
 
 
 

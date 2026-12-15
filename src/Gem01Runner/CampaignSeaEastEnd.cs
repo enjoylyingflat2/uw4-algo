@@ -421,11 +421,43 @@ public static class CampaignSeaEastEnd
         ts.Submit(new SelectPierMenu(3), "離碼頭");
         ts.ClearDialogs();
 
-        // 2. 買 3 艘 3 型船（雅加達若無 3 型則買清單最大標準船），4 艦全改雙砲室（槽 10,17 → 8），募水手至 240 人＋派 3 艦長！
+        // 2. 買 3 艘 3 型或 7 型船（雅加達若無 3 型優先買 7 型，否則買最大標準船），改雙砲室打鯊魚（鯊魚不開砲 100% 穩勝！）
         var std = ts.Rules.Shipyard.StandardShipChoices(ts.CurrentTown).ToList();
-        int sType = std.Any(c => c.ShipTypeId == 3) ? 3 : std[0].ShipTypeId;
+        int sType = std.Any(c => c.ShipTypeId == 3) ? 3
+            : std.Any(c => c.ShipTypeId == 7) ? 7
+            : std.OrderByDescending(c => c.Price).First().ShipTypeId;
         CampaignCaribbeanPart2.BuyShipsAtCurrentPort(ts, sType, 3, $"雅加達購3艘{sType}型打鯊魚");
-        CampaignCaribbeanPart2.RemodelShipsRooms(ts, new[] { 0, 1, 2, 3 }, new[] { (10, 8), (17, 8) }, "四艦改雙砲室打鯊魚");
+        // 動態找出每艘船可改砲室(8)的 2 個艙位（優先 10,17，若船型不同則自動找兩個貨艙 10）
+        ts.Submit(new EnterFacility(2), "獵鯊艦隊改雙砲室：進造船廠");
+        ts.ClearDialogs();
+        if (ts.Session.Pending.Kind == PendingKind.YesNo) { ts.Answer(true, "修理"); ts.ClearDialogs(); }
+        ts.Submit(new SelectShipyardMenu(3), "選改造");
+        ts.ClearDialogs();
+        for (int k = 0; k < ts.Bot.PlayerShips.Count(); k++)
+        {
+            ts.Submit(new SelectShipSlot(k), $"選船槽{k}改雙砲室");
+            ts.ClearDialogs();
+            var rooms = ts.Session.Screen.Remodel!.Rooms;
+            var targets = new List<int>();
+            foreach (int candPos in new[] { 10, 17, 11, 16, 12, 18, 9, 13 })
+            {
+                if (targets.Count >= 2) break;
+                if (candPos < rooms.Count && (rooms[candPos] == 10 || rooms[candPos] == 9))
+                    targets.Add(candPos);
+            }
+            foreach (int pos in targets)
+            {
+                for (int tr = 0; tr < 8 && ts.Session.Screen.Remodel!.Rooms[pos] != 8; tr++)
+                    ts.Submit(new RemodelAction(pos), $"船{k}槽{pos}→砲室");
+            }
+            ts.Submit(new ConfirmRemodel(), $"確認改造船{k}");
+            ts.ClearDialogs();
+            if (ts.Session.Pending.Kind == PendingKind.YesNo) { ts.Answer(true, "付款改造"); ts.ClearDialogs(); }
+        }
+        ts.Submit(new SelectShipSlot(-1), "退改造");
+        ts.ClearDialogs();
+        ts.Submit(new SelectShipyardMenu(5), "離造船廠");
+        ts.ClearDialogs();
         // 派 3 位艦長（保留 P15 舵手, P22 主計, P25 塞維, P20 阿爾在旗艦！）
         var caps = ts.Rules.Deck.CompanionPool()
             .Where(p => p != 3 && p != 15 && p != 22 && p != 25 && p != 20 && p != 18 && p != 24)
@@ -635,7 +667,7 @@ public static class CampaignSeaEastEnd
         });
     }
 
-    private static void EnsureOfficerOnFlagship(TapeSession ts, int personId, string doing)
+    public static void EnsureOfficerOnFlagship(TapeSession ts, int personId, string doing)
     {
         if (Array.IndexOf(ts.World.FlagshipCabinPersonIds, (byte)personId) >= 0) return;
         if (!ts.Rules.Deck.CompanionPool().Contains(personId)) return;
@@ -644,6 +676,17 @@ public static class CampaignSeaEastEnd
             && ts.Rules.Deck.RoomTypeOf(k) < 21
             && ts.Rules.Deck.RoomTypeOf(k) is not (0 or 7 or 9 or 10)
             && ts.Rules.Deck.CheckPlace(personId, ts.Rules.Deck.RoomTypeOf(k)).Ok, -1);
+        if (freeSlot < 0)
+        {
+            // 若非關鍵空艙皆已滿，暫時替換一位非核心人員（保留 3 華梅, 15 舵手, 22 主計, 23 副官, 25 塞維, 20 阿爾, 21 查理）
+            int[] keep = { 3, 15, 22, 23, 25, 20, 21, 13 };
+            freeSlot = Enumerable.Range(0, 31).FirstOrDefault(k =>
+                ts.World.FlagshipCabinPersonIds[k] != 236
+                && !keep.Contains(ts.World.FlagshipCabinPersonIds[k])
+                && ts.Rules.Deck.RoomTypeOf(k) < 21
+                && ts.Rules.Deck.RoomTypeOf(k) is not (0 or 7 or 9 or 10)
+                && ts.Rules.Deck.CheckPlace(personId, ts.Rules.Deck.RoomTypeOf(k)).Ok, -1);
+        }
         if (freeSlot >= 0)
             MainCampaign.SeatOfficer(ts, personId, freeSlot, doing);
     }
