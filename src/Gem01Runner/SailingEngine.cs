@@ -545,9 +545,16 @@ public sealed class SailingEngine
                 }
 
                 // 檢查：如果保持全帆照當前航向走 1 刻（再轉舵），以及接下來 4 刻內會不會撞岸？
-                // 先挑出不撞岸的最佳指令航向（微調搶風或避岸）
+                // 先避開海面可見交戰敵艦／海盜（僅用可見位置，不用任何內部 AI 目標；距港很近進港時不避讓）
+                int steerGoalH = desiredH;
+                if (PassMap.PixelDistance(fxNow, fyNow, cx, cy) > dockR + 50)
+                {
+                    var avoidH = FindVisibleThreatAvoidHeading(fxNow, fyNow, desiredH);
+                    if (avoidH.HasValue) steerGoalH = avoidH.Value;
+                }
+                // 挑出不撞岸的最佳指令航向（微調搶風或避岸）
                 (cmdH, wantHalf) = ChooseSteerAndHalfSail(
-                    flag.FinePosX, flag.FinePosY, curH, desiredH, targetPt.X, targetPt.Y,
+                    flag.FinePosX, flag.FinePosY, curH, steerGoalH, targetPt.X, targetPt.Y,
                     ship, power, sea, fleet.Fatigue, hasEagle, hasDevil, allowDeadzone);
 
                 if (Sail.IsHalfSail != wantHalf)
@@ -1064,15 +1071,34 @@ public sealed class SailingEngine
 
             int cmdH = awayH;
             double bestRetreatScore = double.NegativeInfinity;
-            for (int off = -80; off <= 80; off += 16)
+            for (int off = -128; off < 128; off += 16)
             {
                 int c = (awayH + off) & 255;
-                int tx = fx + Sail.Dir(c) * 96 / 256;
-                int ty = fy - Sail.Dir((c + 64) & 255) * 96 / 256;
-                if (Sail.IsBlocked(tx * FineScale, ty * FineScale)) continue;
+                bool clear = true;
+                foreach (int probe in new[] { 24, 48, 80, 112 })
+                {
+                    int tx = fx + Sail.Dir(c) * probe / 256;
+                    int ty = fy - Sail.Dir((c + 64) & 255) * probe / 256;
+                    if (Sail.IsBlocked(tx * FineScale, ty * FineScale)) { clear = false; break; }
+                }
+                if (!clear) continue;
                 var (_, spd) = FindBestSailAngle(ship, power, c, sea, pf.Fatigue, hasEagle, hasDevil, allowDeadzone, W.PlayerFleetSailAngle & 3);
-                double score = spd * Math.Cos(off * Math.PI / 128.0);
+                double score = spd * (1.2 + Math.Cos(off * Math.PI / 128.0));
                 if (score > bestRetreatScore) { bestRetreatScore = score; cmdH = c; }
+            }
+            if (double.IsNegativeInfinity(bestRetreatScore))
+            {
+                // 若 112px 內全有岸，退而求其次找 32px 不撞岸且最快方向
+                for (int off = -128; off < 128; off += 16)
+                {
+                    int c = (awayH + off) & 255;
+                    int tx = fx + Sail.Dir(c) * 32 / 256;
+                    int ty = fy - Sail.Dir((c + 64) & 255) * 32 / 256;
+                    if (Sail.IsBlocked(tx * FineScale, ty * FineScale)) continue;
+                    var (_, spd) = FindBestSailAngle(ship, power, c, sea, pf.Fatigue, hasEagle, hasDevil, allowDeadzone, W.PlayerFleetSailAngle & 3);
+                    double score = spd * (1.2 + Math.Cos(off * Math.PI / 128.0));
+                    if (score > bestRetreatScore) { bestRetreatScore = score; cmdH = c; }
+                }
             }
 
             if (Sail.IsHalfSail) _ts.Submit(new ToggleHalfSail(false), "海戰撤退全開帆", sea: true);

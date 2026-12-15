@@ -1,0 +1,8 @@
+tape=D:\UW4_ALGO\_gem\worklog\gem01\03-north-lime\run.tape.jsonl
+total=40115
+matched=40115
+end_ok=True
+end_rule=a1ba4dfa8b983f2e
+end_flow=e1|pAction/TownSceneView|tTownSceneView/TownSceneView|dq0|aw0|ev43|bp1
+first_diff=none 
+seconds=343.0

@@ -438,7 +438,7 @@ public sealed class TapeSession : IDisposable
         }
         else if (Session.Pending.Screen == ScreenId.ShipyardMenu)
         {
-            Submit(new SelectShipyardMenu(4), $"{doing}：離開造船廠");
+            Submit(new SelectShipyardMenu(5), $"{doing}：離開造船廠");
             ClearDialogs(onEventChoice: onEventChoice);
         }
     }
@@ -547,6 +547,190 @@ public sealed class TapeSession : IDisposable
                 ClearDialogs();
             }
         }
+    }
+
+    /// <summary>在酒館請全場喝酒（menu 1，打聽寶物傳聞或認識勢力）。</summary>
+    public void TreatTavern(string doing = "酒館請全場")
+    {
+        Submit(new EnterFacility(4), $"{doing}：進酒館");
+        ClearDialogs();
+        if (Session.Pending.Screen == ScreenId.TavernMenu)
+        {
+            Submit(new SelectTavernMenu(1), $"{doing}：選請全場喝酒");
+            ClearDialogs();
+            while (Session.Pending.Kind == PendingKind.YesNo)
+            {
+                Answer(true, $"{doing}：確認請全場(q{Session.Pending.MsgId})");
+                ClearDialogs();
+            }
+            if (Session.Pending.Screen == ScreenId.TavernMenu)
+            {
+                Submit(new LeaveFacility(), $"{doing}：離開酒館");
+                ClearDialogs();
+            }
+        }
+    }
+
+    /// <summary>透過「資訊→海員」替指定同伴裝備寶物（自動挑選空槽 0武器/1防具/2..4裝備品）。</summary>
+    public void EquipItemOnPerson(int personId, int itemId, string doing)
+    {
+        var p = World.GetPerson(personId);
+        if (p.EquippedItems.Any(x => x == itemId)) return;
+        int cat = Data.Texts.Facilities.Items.TryGetValue(itemId, out var spec) ? spec.CategoryId : 4;
+        int slot = cat == 2 ? 0 : cat == 3 ? 1 : Array.FindIndex(p.EquippedItems, 2, x => x == Uw4Constants.NO_ITEM);
+        if (slot < 0) throw new InvalidOperationException($"{doing}：P{personId} 沒有空裝備槽可裝 #{itemId}");
+
+        Submit(new OpenInfo(), $"{doing}：開資訊");
+        ClearDialogs();
+        Submit(new ChooseMenuItem(0), $"{doing}：選海員");
+        ClearDialogs();
+        Submit(new PanelOp(PanelOpKind.Pick, personId), $"{doing}：選 P{personId}");
+        ClearDialogs();
+        Submit(new PanelOp(PanelOpKind.EquipSlot, slot), $"{doing}：點裝備格 {slot}");
+        ClearDialogs();
+        Submit(new PanelOp(PanelOpKind.Pick, itemId), $"{doing}：選取 #{itemId}");
+        ClearDialogs();
+        Submit(new PanelOp(PanelOpKind.Close), $"{doing}：關詳情觸發裝備確認");
+        ClearDialogs();
+        if (Session.Pending.Kind == PendingKind.YesNo)
+        {
+            Answer(true, $"{doing}：確認裝備 #{itemId}");
+            ClearDialogs();
+        }
+        Submit(new PanelOp(PanelOpKind.Close), $"{doing}：離開海員一覽");
+        ClearDialogs();
+        Submit(new ChooseMenuItem(7), $"{doing}：離開資訊選單");
+        ClearDialogs();
+    }
+
+    /// <summary>透過「資訊→海員」從指定同伴身上卸下寶物。</summary>
+    public void UnequipItemFromPerson(int personId, int itemId, string doing)
+    {
+        var p = World.GetPerson(personId);
+        int slot = Array.FindIndex(p.EquippedItems, x => x == itemId);
+        if (slot < 0) return;
+
+        Submit(new OpenInfo(), $"{doing}：開資訊");
+        ClearDialogs();
+        Submit(new ChooseMenuItem(0), $"{doing}：選海員");
+        ClearDialogs();
+        Submit(new PanelOp(PanelOpKind.Pick, personId), $"{doing}：選 P{personId}");
+        ClearDialogs();
+        Submit(new PanelOp(PanelOpKind.EquipSlot, slot), $"{doing}：點已裝格 {slot}");
+        ClearDialogs();
+        Submit(new PanelOp(PanelOpKind.Unequip), $"{doing}：卸下 #{itemId}");
+        ClearDialogs();
+        Submit(new PanelOp(PanelOpKind.Close), $"{doing}：關詳情");
+        ClearDialogs();
+        Submit(new PanelOp(PanelOpKind.Close), $"{doing}：離開海員一覽");
+        ClearDialogs();
+        Submit(new ChooseMenuItem(7), $"{doing}：離開資訊選單");
+        ClearDialogs();
+    }
+
+    /// <summary>在造船廠把旗艦（槽 0）的指定唯一艙位改裝成目標房型（例如把槽 12 改為參謀室 19）。</summary>
+    public void RemodelFlagshipCabin(int cabinSlot, int targetRoomType, string doing)
+    {
+        var flag = World.Ships[Bot.PlayerFleet.ShipInstanceIds[0]];
+        if (flag.RoomTypes[cabinSlot] == targetRoomType) return;
+
+        Submit(new EnterFacility(2), $"{doing}：進造船廠");
+        ClearDialogs();
+        if (Session.Pending.Kind == PendingKind.YesNo)
+        {
+            Answer(true, $"{doing}：處理進廠自動修理(q{Session.Pending.MsgId})");
+            ClearDialogs();
+        }
+        Submit(new SelectShipyardMenu(3), $"{doing}：選改造");
+        ClearDialogs();
+        Submit(new SelectShipSlot(0), $"{doing}：選旗艦");
+        ClearDialogs();
+        for (int tries = 0; tries < 15 && Session.Screen.Remodel!.Rooms[cabinSlot] != targetRoomType; tries++)
+        {
+            Submit(new RemodelAction(cabinSlot), $"{doing}：輪替槽 {cabinSlot}");
+        }
+        if (Session.Screen.Remodel!.Rooms[cabinSlot] != targetRoomType)
+            throw new InvalidOperationException($"{doing}：無法將槽 {cabinSlot} 輪替至房型 {targetRoomType}（目前 {Session.Screen.Remodel.Rooms[cabinSlot]}）");
+        Submit(new ConfirmRemodel(), $"{doing}：確認改造");
+        ClearDialogs();
+        if (Session.Pending.Kind == PendingKind.YesNo)
+        {
+            Answer(true, $"{doing}：確認付費／施工");
+            ClearDialogs();
+        }
+        if (Session.Pending.Screen == ScreenId.ShipSelectView)
+        {
+            Submit(new SelectShipSlot(-1), $"{doing}：退出改造選單");
+            ClearDialogs();
+        }
+        if (Session.Pending.Screen == ScreenId.ShipyardMenu)
+        {
+            Submit(new SelectShipyardMenu(5), $"{doing}：離開造船廠");
+            ClearDialogs();
+        }
+    }
+
+    /// <summary>在酒館發送「壞話」(kind=8) 給目標勢力的目標港（要求旗艦參謀室有人；每封過 1 天扣 1,000 金）。</summary>
+    public int SendTavernBadmouth(int targetForceId, int targetTownId, int count, string doing)
+    {
+        int sent = 0;
+        string forceName = Rules.Schemes.ForceName(targetForceId);
+        string townName = World.TownStatics[targetTownId].Name;
+        for (int k = 0; k < count; k++)
+        {
+            if (Rules.Schemes.FreePlayerSlot() < 0) break;
+            Submit(new EnterFacility(4), $"{doing}：進酒館({k + 1}/{count})");
+            ClearDialogs();
+            if (Session.Pending.Screen != ScreenId.TavernMenu) break;
+            if (Session.Pending.MenuOptions?.Any(m => m.Index == 3 && m.Enabled) != true)
+            {
+                Submit(new LeaveFacility(), $"{doing}：無計畫選項離開酒館");
+                ClearDialogs();
+                break;
+            }
+            Submit(new SelectTavernMenu(3), $"{doing}：選確定計劃");
+            ClearDialogs();
+            if (Session.Pending.Screen != ScreenId.PlanMenu)
+            {
+                if (Session.Pending.Screen == ScreenId.TavernMenu) { Submit(new LeaveFacility(), "離開酒館"); ClearDialogs(); }
+                break;
+            }
+            Submit(new ChooseMenuItem(8), $"{doing}：選說壞話");
+            ClearDialogs();
+            var fOpt = Session.Pending.MenuOptions?.FirstOrDefault(m => m.Enabled && m.Text.Contains(forceName));
+            if (fOpt == null)
+            {
+                Submit(new ChooseMenuItem(-1), "取消選勢力"); ClearDialogs();
+                if (Session.Pending.Screen == ScreenId.PlanMenu) { Submit(new ChooseMenuItem(10), "取消計畫"); ClearDialogs(); }
+                if (Session.Pending.Screen == ScreenId.TavernMenu) { Submit(new LeaveFacility(), "離開酒館"); ClearDialogs(); }
+                break;
+            }
+            Submit(new ChooseMenuItem(fOpt.Index), $"{doing}：目標勢力 {forceName}");
+            ClearDialogs();
+            var tOpt = Session.Pending.MenuOptions?.FirstOrDefault(m => m.Enabled && m.Text.Contains(townName));
+            if (tOpt == null)
+            {
+                Submit(new ChooseMenuItem(-1), "取消選港"); ClearDialogs();
+                if (Session.Pending.Screen == ScreenId.SelectForceView) { Submit(new ChooseMenuItem(-1), "取消選勢力"); ClearDialogs(); }
+                if (Session.Pending.Screen == ScreenId.PlanMenu) { Submit(new ChooseMenuItem(10), "取消計畫"); ClearDialogs(); }
+                if (Session.Pending.Screen == ScreenId.TavernMenu) { Submit(new LeaveFacility(), "離開酒館"); ClearDialogs(); }
+                break;
+            }
+            Submit(new ChooseMenuItem(tOpt.Index), $"{doing}：目標港 {townName}");
+            ClearDialogs();
+            if (Session.Pending.Kind == PendingKind.YesNo)
+            {
+                Answer(true, $"{doing}：確認發出壞話 ({k + 1}/{count})");
+                ClearDialogs();
+                sent++;
+            }
+            if (Session.Pending.Screen == ScreenId.TavernMenu)
+            {
+                Submit(new LeaveFacility(), $"{doing}：離開酒館");
+                ClearDialogs();
+            }
+        }
+        return sent;
     }
 
     /// <summary>寫出 tape end 並可同時產生 a_compliance.csv 與 a_steps.md。</summary>

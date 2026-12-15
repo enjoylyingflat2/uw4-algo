@@ -34,6 +34,8 @@ public static class Program
             "east-run" => EastBaseline.RunToEnding(data, commit, args[2], args[3], args.Length > 4 ? args[4] : "B"),
             "seg1a" => MainCampaign.RunSeg1A(data, commit, outDir, args.Length > 3 ? (SailMode)int.Parse(args[3]) : SailMode.LookaheadDeadzoneFullCrew),
             "seg1b" => CampaignMed.RunSeg1B(data, commit, args[2], args[3], args.Length > 4 ? (SailMode)int.Parse(args[4]) : SailMode.LookaheadDeadzoneFullCrew),
+            "seg2a" => CampaignNorthLime.RunSeg2A(data, commit, args[2], args[3], args.Length > 4 ? (SailMode)int.Parse(args[4]) : SailMode.LookaheadDeadzoneFullCrew),
+            "seg2b1" => CampaignCaribbean.RunSeg2B1(data, commit, args[2], args[3], args.Length > 4 ? (SailMode)int.Parse(args[4]) : SailMode.LookaheadDeadzoneFullCrew),
             _ => throw new ArgumentException($"未知命令：{cmd}")
         };
     }
