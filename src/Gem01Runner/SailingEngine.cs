@@ -1053,7 +1053,9 @@ public sealed class SailingEngine
     {
         Console.WriteLine($"    [海戰撤退] D{_ts.Day}+{_ts.RemTick} pos=({_ts.Bot.PlayerFleet.PosX},{_ts.Bot.PlayerFleet.PosY}) status={W.PlayerFleetStatus}");
         int lastRetreatCmd = -999;
-        for (int step = 0; step < 300; step++)
+        int stuckRotate = 0;
+        int lastCheckX = -1, lastCheckY = -1;
+        for (int step = 0; step < 600; step++)
         {
             _ts.ClearDialogs();
             if (_ts.Session.Pending.Screen == ScreenId.BoardingView)
@@ -1076,9 +1078,15 @@ public sealed class SailingEngine
             var pf = _ts.Bot.PlayerFleet;
             var flag = W.MobileShips[pf.MobileShipIds[0]];
             int fx = flag.FinePosX / FineScale, fy = flag.FinePosY / FineScale;
+            if (step % 25 == 0)
+            {
+                if (lastCheckX >= 0 && Math.Abs(fx - lastCheckX) + Math.Abs(fy - lastCheckY) < 12)
+                    stuckRotate = (stuckRotate + 64) & 255;
+                lastCheckX = fx; lastCheckY = fy;
+            }
 
             // 從可見參戰槽找 Side == 2 敵方旗艦座標，朝遠離它的開闊海面全速脫離（拉開單軸 ≥192px 即脫離戰線）
-            int awayH = flag.Heading;
+            int baseAwayH = flag.Heading;
             for (int p = 0; p < W.BattleParticipantSlots.Length; p++)
             {
                 var slot = W.BattleParticipantSlots[p];
@@ -1087,7 +1095,7 @@ public sealed class SailingEngine
                     var ef = W.MobileShips[p * 5];
                     int dx = PassMap.WrapDx(fx - ef.FinePosX / FineScale);
                     int dy = fy - ef.FinePosY / FineScale;
-                    if (dx != 0 || dy != 0) awayH = Sail.Atan256(dx, dy);
+                    if (dx != 0 || dy != 0) baseAwayH = Sail.Atan256(dx, dy);
                     break;
                 }
             }
@@ -1099,6 +1107,7 @@ public sealed class SailingEngine
             bool hasEagle = _ts.Bot.PlayerShips.Any(s => s.SpecialFlags == 0);
             bool hasDevil = _ts.Bot.PlayerShips.Any(s => s.SpecialFlags == 7);
 
+            int awayH = (baseAwayH + stuckRotate) & 255;
             int cmdH = awayH;
             double bestRetreatScore = double.NegativeInfinity;
             for (int off = -128; off < 128; off += 16)
