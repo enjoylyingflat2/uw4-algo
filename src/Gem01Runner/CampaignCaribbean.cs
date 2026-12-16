@@ -879,8 +879,14 @@ public static class CampaignCaribbean
             }
         }
 
-        // 8g. 進哈瓦那公會觸發 E298！
-        ts.VisitFacilityForEvent(5, "哈瓦那公會 E298");
+        // 8g. 進哈瓦那公會觸發 E298！（若前一次被其他公會事件插隊，再進一次確認）
+        if (ts.CurrentTown != 61)
+        {
+            ts.DepartManual(true, "NW達標返哈瓦那觸發E298");
+            sail.SailToPort(61, mode, 45, "→哈瓦那E298");
+        }
+        for (int tr = 0; tr < 2 && !ts.Session.EventRecordState(298).Completed; tr++)
+            ts.VisitFacilityForEvent(5, "哈瓦那公會 E298");
         if (!ts.Session.EventRecordState(298).Completed)
             throw new InvalidOperationException($"哈瓦那 E298 未完成！(NW={ts.World.Forces[3].SeaAreaInfluence[6]}, Gold={ts.Gold})");
         LogM($"★★★分段 2B-1 完成！E127={ts.Session.EventRecordState(127).Completed} E298={ts.Session.EventRecordState(298).Completed} #86持={Held(ts, 86)} #172持={Held(ts, 172)} (舊線 D699+14 金313,610)★★★");

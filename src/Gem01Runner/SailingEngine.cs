@@ -87,7 +87,9 @@ public sealed class SailingEngine
 
         if (fatigue < Uw4Constants.FATIGUE_ROWING_LIMIT)
         {
-            int rowing = ship.RoomTypes.Count(r => r == 7);
+            int rowing = 0;
+            var rooms = ship.RoomTypes;
+            for (int i = 0; i < rooms.Length; i++) if (rooms[i] == 11) rowing++;
             if (rowing > 0) speed += (10 * rowing) / _ts.Rules.Ships.RowingSize(ship);
         }
 
@@ -102,26 +104,55 @@ public sealed class SailingEngine
         return speed;
     }
 
-    /// <summary>對指定船頭與海況，找出合法帆角（0..63, 193..255，新版 Core 已無 64..192 死區）中的最佳帆角。</summary>
+    private long CalcThrustRaw(SailPower p, int heading, int sailAngle, SeaConditions sea)
+    {
+        int edi = p.Main + p.Front;
+        int ebp = p.Lateen + p.Mizzen;
+        int absDiff = Math.Abs(heading - sea.WindAngle);
+        if (absDiff < 32)
+        {
+            edi = p.Main * absDiff / 32 + p.Front;
+            ebp = p.Lateen * absDiff / 32 + p.Mizzen;
+        }
+        int d1 = Sail.Dir((sailAngle + 64) & 255);
+        int d2 = Sail.Dir((sailAngle + heading - sea.WindAngle + 64) & 255);
+        long raw = sailAngle > 42 && sailAngle < 214
+            ? (long)d1 * d2 * ebp * sea.WindSpeed / 131072
+            : ((long)d1 * edi + ((long)ebp << 7)) * d2 * sea.WindSpeed / 131072;
+        return raw <= 0 ? 96 : raw + ebp + 192;
+    }
+
+    /// <summary>對指定船頭與海況，找出合法帆角（0..63, 193..255）中的精確最佳帆角（與全掃 ExactRawSpeed 數學完全等價，僅算一次 Sqrt）。</summary>
     public (int BestAngle, int BestSpeed) FindBestSailAngle(
         Ship ship, SailPower p, int heading, SeaConditions sea, int fatigue,
         bool hasEagle, bool hasDevil, bool allowDeadzone, int remainderMod4)
     {
-        // 12/16 Core 修正：TurnSail 與 HoldControls 皆走 LinkedSailAngle，64..192 必跳到另一邊；
-        // 且合法角共 127 個（與 4 互質），跨跳可達全部合法帆角。
+        int edi = p.Main + p.Front;
+        int ebp = p.Lateen + p.Mizzen;
+        int absDiff = Math.Abs(heading - sea.WindAngle);
+        if (absDiff < 32)
+        {
+            edi = p.Main * absDiff / 32 + p.Front;
+            ebp = p.Lateen * absDiff / 32 + p.Mizzen;
+        }
+        int rel = heading - sea.WindAngle + 64;
+        int ws = sea.WindSpeed;
+        long ebpShift = (long)ebp << 7;
+
         int bestA = 0;
-        int bestS = -1;
+        long bestT = long.MinValue;
         for (int a = 0; a < 256; a++)
         {
             if (a > 63 && a < 193) continue;
-            int spd = ExactRawSpeed(ship, p, heading, a, false, sea, fatigue, hasEagle, hasDevil);
-            if (spd > bestS)
-            {
-                bestS = spd;
-                bestA = a;
-            }
+            int d1 = Sail.Dir((a + 64) & 255);
+            int d2 = Sail.Dir((a + rel) & 255);
+            long raw = a > 42 && a < 214
+                ? (long)d1 * d2 * ebp * ws / 131072
+                : ((long)d1 * edi + ebpShift) * d2 * ws / 131072;
+            long t = raw <= 0 ? 96 : raw + ebp + 192;
+            if (t > bestT) { bestT = t; bestA = a; }
         }
-        return (bestA, bestS);
+        return (bestA, ExactRawSpeed(ship, p, heading, bestA, false, sea, fatigue, hasEagle, hasDevil));
     }
 
     /// <summary>
@@ -135,14 +166,14 @@ public sealed class SailingEngine
         int curSpd = curValid ? ExactRawSpeed(ship, p, heading, curSa, false, sea, fatigue, hasEagle, hasDevil) : -1;
         int bestDir = 0, bestSteps = 0, bestSa = curSa, bestSpd = curSpd;
 
-        foreach (int dir in new[] { 4, -4 })
+        for (int di = 0; di < 2; di++)
         {
+            int dir = di == 0 ? 4 : -4;
             int sa = curSa;
             for (int step = 1; step <= maxSteps; step++)
             {
                 sa = SailingRules.LinkedSailAngle(sa, dir);
                 int spd = ExactRawSpeed(ship, p, heading, sa, false, sea, fatigue, hasEagle, hasDevil);
-                // 速度明顯更好，或幾乎同速（差 <= 2）但步數更少時替換
                 if (spd > bestSpd + 2 || (spd >= bestSpd - 2 && bestSteps > 0 && step < bestSteps && spd >= bestSpd))
                 {
                     bestSpd = spd;

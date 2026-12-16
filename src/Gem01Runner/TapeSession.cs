@@ -319,6 +319,12 @@ public sealed class TapeSession : IDisposable
             Submit(new EnterFacility(5), $"{purposeLabel}：補副官後重進公會");
             ClearDialogs();
         }
+        if (Session.Pending.MenuOptions?.Any(m => m.Index == 2 && m.Enabled) != true)
+        {
+            Submit(new SelectGuildMenu(5), $"{purposeLabel}：無可發外交文書，離開公會");
+            ClearDialogs();
+            return;
+        }
         Submit(new SelectGuildMenu(2), $"{purposeLabel}：選外交文書");
         ClearDialogs();
         for (int k = 0; k < count; k++)
