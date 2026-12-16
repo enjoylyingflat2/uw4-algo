@@ -153,13 +153,14 @@ public static class CampaignNorthProof
 
         if (Held(ts, 69)) ts.SellGuildItem(69, "#69艾提拉套裝");
         if (Held(ts, 74)) ts.SellGuildItem(74, "#74魔法皮手套");
+        CampaignCaribbean.EnsureHuameiHealthy(ts);
         LogM("雙大寶變現完成");
 
         // 立刻發對 F4 宣戰布告（index=4），趁 9 天空窗做 E255/E90 並預發 F4 滿股外港（布利斯特 T1）壞話！
         if (SchemeRules.State(ts.World, 3, 4) != 2 && ts.World.Forces[4].CapitalTownId != 98)
             ts.SendDiplomacyLetter(4, 4, 1, "對F4克利福德宣戰");
 
-        // 倫敦城門(11) E255 選「裝死」(index=1) → 遺跡(9) → 街上 E90 得 #174！
+        // 倫敦城門(11) E255 選「裝死」→ 遺跡(9) → 街上 E90 得 #174！
         if (!ts.Session.EventRecordState(255).Completed)
         {
             ts.VisitFacilityForEvent(11, "倫敦城門 E255 選裝死", opts =>
@@ -177,19 +178,15 @@ public static class CampaignNorthProof
         }
         LogM($"E255={ts.Session.EventRecordState(255).Completed} E90={ts.Session.EventRecordState(90).Completed} #174={Held(ts, 174)}");
 
-        // 宣戰 9 天空窗：派華梅進參謀室，每天檢查門值對布利斯特(T1，或任何滿股的 F4 外港)預發 4 封壞話，同時確保 E90 觸發拿到 #174！
+        // 宣戰 9 天空窗：派華梅進參謀室（修復待命區復位！），對布利斯特(T1)預發壞話並確保拿到 #174！
         var f4OuterTargets = nsPorts.Where(p => p != 0 && Pct(ts.World, p, 4) > 0 && EmptyPct(ts.World, p) == 0 && Pct(ts.World, p, 3) == 0).ToList();
         int preBadmouthSent = 0;
         CampaignCaribbean.WithHuameiAsStaff(ts, () =>
         {
             for (int d = 0; d < 16; d++)
             {
-                if (!Held(ts, 174) && ts.Rules.Town.IsFacilityOpen(0, 9) && !ts.Session.EventRecordState(90).Completed)
-                {
-                    // 過月或回街就會觸發 E90；若過月後仍沒觸發再進一次遺跡
-                }
                 bool warActive = SchemeRules.State(ts.World, 3, 4) == 2;
-                if (warActive && Held(ts, 174) && (f4OuterTargets.Count == 0 || preBadmouthSent >= 3)) break;
+                if (warActive && Held(ts, 174) && (f4OuterTargets.Count == 0 || preBadmouthSent >= 2)) break;
 
                 if (f4OuterTargets.Count > 0 && preBadmouthSent < 4 && CampaignCaribbean.CanPlanToday(ts, 0) && ts.Rules.Schemes.FreePlayerSlot() >= 0)
                 {
@@ -207,7 +204,6 @@ public static class CampaignNorthProof
         CampaignCaribbean.SeatBestSpareInStaffRoom(ts);
         if (!Held(ts, 174))
         {
-            // 若需過月才觸發 E90，宿到下月初（不超過 31 天）
             for (int d = 0; d < 32 && !Held(ts, 174); d++)
             {
                 ts.RestAtInn("倫敦等跨月觸發 E90 (#174)");
@@ -222,17 +218,37 @@ public static class CampaignNorthProof
             throw new InvalidOperationException($"倫敦未取得 #174！(E255={ts.Session.EventRecordState(255).Completed}, E90={ts.Session.EventRecordState(90).Completed})");
         LogM($"★★★取得 #174 老舊的羊皮紙！預發壞話={preBadmouthSent}封，F4關係={SchemeRules.State(ts.World, 3, 4)}★★★");
 
-        // 5. 戰時壓倫敦 T0 到保底 → 在倫敦發 4 封本地壞話＋2 封停戰信，讓 F4 同意停戰(rel=0)和平過境進布利斯特(T1)避開 4 支英艦封鎖！
+        // 輔助：出發前若目標港 100% 滿股，必先開缺（<100%）防攻城戰！
+        void CrackF4FullPort(int targetPort, int maxDays = 18)
+        {
+            if (ts.World.Forces[4].CapitalTownId == 98 || Pct(ts.World, targetPort, 4) < 100 || EmptyPct(ts.World, targetPort) > 0) return;
+            if ((ts.World.Towns[targetPort].TownFlags & 2) == 0) return;
+            CampaignCaribbean.WithHuameiAsStaff(ts, () =>
+            {
+                for (int d = 0; d < maxDays && Pct(ts.World, targetPort, 4) >= 100 && EmptyPct(ts.World, targetPort) == 0 && ts.World.Forces[4].CapitalTownId != 98; d++)
+                {
+                    int inF = ts.World.SchemeSlots.Count(s => s.ForceA == 3 && s.ForceB == 4 && s.Kind == 8 && s.TargetTownId == targetPort);
+                    if (inF < 3 && CampaignCaribbean.CanPlanToday(ts, ts.CurrentTown) && ts.Rules.Schemes.FreePlayerSlot() >= 0)
+                    {
+                        if (ts.SendTavernBadmouth(4, targetPort, 1, $"開F4滿港T{targetPort}缺口") > 0) continue;
+                    }
+                    ts.RestAtInn($"等F4港T{targetPort}壞話開缺");
+                }
+            });
+            CampaignCaribbean.SeatBestSpareInStaffRoom(ts);
+        }
+
+        // 5. 先壓倫敦 T0 到保底(96/4，省錢鎖死首都不讓 F4 反買成 0/100!) → 停戰(rel4==0)＋清倫敦尾股＋開布利斯特缺口 → 安全過境布利斯特！
         if (ts.World.Forces[4].CapitalTownId != 98)
         {
             CampaignCaribbean.WartimeBuyOutPort(ts, 0, 4, reserveGold: 40000);
             LogM("倫敦 T0 首輪壓到底");
         }
 
-        // 策略關鍵：在倫敦(T0)送 4 封倫敦壞話（清掉 T0 剩餘 4% 保底）並送 2 封停戰信（讓 rel4=0 和平航行過海峽進布利斯特 T1！）
         if (ts.World.Forces[4].CapitalTownId != 98 && nsPorts.Any(p => p != 0 && Pct(ts.World, p, 4) > 0))
         {
-            // 用高說服副官（華梅短暫換到副官槽 15 或用 P23）寄 2 封停戰信給 F4
+            CampaignCaribbean.EnsureHuameiHealthy(ts);
+            if (ts.World.FlagshipCabinPersonIds[14] != 3) MainCampaign.SeatOfficer(ts, 3, 14, "發信前復位華梅艦長");
             ts.SwapCabinSlots(14, 15, "發F4停戰信前換華梅至副官");
             ts.SendDiplomacyLetter(3, 4, 3, "對F4停戰以和平進布利斯特");
             ts.SwapCabinSlots(15, 14, "發F4停戰信後還原副官");
@@ -256,80 +272,90 @@ public static class CampaignNorthProof
                         int s = ts.SendTavernBadmouth(4, 1, 1, $"倫敦順發布利斯特開空壞話({brisBadSent + 1})");
                         if (s > 0) { brisBadSent += s; continue; }
                     }
-                    if (SchemeRules.State(ts.World, 3, 4) == 0 && (lonBadSent >= 3 || Pct(ts.World, 0, 4) == 0) && brisBadSent >= 2) break;
+                    if (SchemeRules.State(ts.World, 3, 4) == 0 && (lonBadSent >= 3 || Pct(ts.World, 0, 4) == 0) && (brisBadSent >= 2 || EmptyPct(ts.World, 1) > 0)) break;
                     ts.RestAtInn("倫敦等F4停戰生效與發壞話");
                 }
             });
             CampaignCaribbean.SeatBestSpareInStaffRoom(ts);
             LogM($"倫敦停戰過境準備完（倫敦壞話={lonBadSent}封，布利斯特壞話={brisBadSent}封，rel4={SchemeRules.State(ts.World, 3, 4)}）");
 
-            // 若 F4 尚未同意停戰，最多補發 3 波 4 封再等至停戰（絕不可在 rel4=2 交戰下硬闖布利斯特海峽！）
+            // P0-1 缺陷 B 修正：若 F4 尚未同意停戰，補發至確實 rel4 == 0（禁止在 rel4 == 2 下盲飛布利斯特！）
             for (int tw = 0; tw < 3 && SchemeRules.State(ts.World, 3, 4) == 2 && ts.World.Forces[4].CapitalTownId != 98; tw++)
             {
                 for (int d = 0; d < 6 && ts.Rules.Schemes.FreePlayerSlot() < 0; d++) ts.RestAtInn("等槽補發F4停戰");
+                if (ts.World.FlagshipCabinPersonIds[14] != 3) MainCampaign.SeatOfficer(ts, 3, 14, "補發前復位華梅艦長");
                 ts.SwapCabinSlots(14, 15, "補發F4停戰信換華梅");
                 ts.SendDiplomacyLetter(3, 4, 4, $"補發F4停戰信(第{tw + 1}波)");
                 ts.SwapCabinSlots(15, 14, "補發後還原");
-                for (int d = 0; d < 14 && SchemeRules.State(ts.World, 3, 4) == 2; d++)
+                for (int d = 0; d < 14 && SchemeRules.State(ts.World, 3, 4) == 2 && ts.World.Forces[4].CapitalTownId != 98; d++)
                     ts.RestAtInn("等補發F4停戰生效");
             }
-            // 趁還沒離港，把倫敦剩下的空股吃成 100%（若已歸零）
             if (Pct(ts.World, 0, 4) == 0 && EmptyPct(ts.World, 0) > 0)
                 CampaignMed.BuyAllEmptySharesCheapest(ts, 0, reserveGold: 150000);
 
-            // 關鍵：布利斯特(T1)無公會！必須趁還在倫敦(T0)且已停戰(rel=0)時立刻寄出再宣戰文書（9天後生效），
-            // 先確認有空謀略槽（FreePlayerSlot >= 0）與副官在位，並趁這 9 天和平視窗（只需 3.6 天航程！）零阻礙衝進布利斯特！
-            if (SchemeRules.State(ts.World, 3, 4) != 2 && ts.World.Forces[4].CapitalTownId != 98)
+            // 只有在確實停戰 (rel4 == 0) 時才離港赴布利斯特！先確保布利斯特有在途壞話或已開缺，且航程帶 maxRetreats:3 防極端逆風！
+            if (SchemeRules.State(ts.World, 3, 4) == 0 && ts.World.Forces[4].CapitalTownId != 98)
             {
                 for (int d = 0; d < 12 && ts.Rules.Schemes.FreePlayerSlot() < 0; d++)
                     ts.RestAtInn("倫敦等空出文書槽以寄再宣戰信");
                 if (ts.Rules.Crew.FindFlagshipRolePerson(1) == 236)
                     MainCampaign.SeatOfficer(ts, ts.Rules.Deck.CompanionPool().Contains(23) ? 23 : 13, 15, "確認副官在位");
                 ts.SendDiplomacyLetter(4, 4, 1, "離倫敦前先寄對F4再宣戰(9天後在布利斯特生效!)");
-            }
 
-            // 和平航向布利斯特 T1（零封鎖、約 3.6 天抵達！）
-            ts.DepartManual(true, "停戰和平過境倫敦→布利斯特T1");
-            var legBris = sail.SailToPort(1, mode, 35, "和平過境倫敦→布利斯特(T1)");
-            LogM($"★零阻礙抵布利斯特 T1！(耗{legBris.Ticks}刻)");
-
-            // 在布利斯特 T1 必須等到「我方已持股或出現空股（壞話生效）」且再宣戰已生效，絕不可在 T1 仍 0/100 時離港（否則戰時無法再進 100% 滿港 T1！）
-            CampaignCaribbean.WithHuameiAsStaff(ts, () =>
-            {
-                for (int d = 0; d < 28 && ts.World.Forces[4].CapitalTownId != 98; d++)
+                ts.DepartManual(true, "停戰和平過境倫敦→布利斯特T1");
+                var legBris = sail.SailToPort(1, mode, 35, "和平過境倫敦→布利斯特(T1)");
+                if (legBris.AbortedByBlockade)
                 {
-                    if (Pct(ts.World, 1, 3) == 0 && EmptyPct(ts.World, 1) > 0)
-                        CampaignMed.BuyAllEmptySharesCheapest(ts, 1, reserveGold: 150000);
-                    if (SchemeRules.State(ts.World, 3, 4) == 2 && (Pct(ts.World, 1, 3) > 0 || EmptyPct(ts.World, 1) > 0)) break;
-                    bool canPlan = CampaignCaribbean.CanPlanToday(ts, 1) && ts.Rules.Schemes.FreePlayerSlot() >= 0;
-                    if (canPlan && Pct(ts.World, 1, 3) == 0 && EmptyPct(ts.World, 1) == 0
-                        && ts.World.SchemeSlots.Count(s => s.ForceA == 3 && s.ForceB == 4 && s.Kind == 8 && s.TargetTownId == 1) < 3)
-                    {
-                        if (ts.SendTavernBadmouth(4, 1, 1, "布利斯特補發本地壞話開空") > 0) continue;
-                    }
-                    if (canPlan && Pct(ts.World, 0, 4) > 0
-                        && ts.World.SchemeSlots.Count(s => s.ForceA == 3 && s.ForceB == 4 && s.Kind == 8 && s.TargetTownId == 0) < 3)
-                    {
-                        if (ts.SendTavernBadmouth(4, 0, 1, "布利斯特空窗補倫敦壞話") > 0) continue;
-                    }
-                    ts.RestAtInn("布利斯特等開空簽約與對F4再宣戰生效");
+                    sail.SailToPort(0, mode, 25, "布利斯特遇阻返倫敦(T0)");
+                    LogM("布利斯特過境遇阻已安全返倫敦，交由主迴圈處理");
                 }
-            });
-            CampaignCaribbean.SeatBestSpareInStaffRoom(ts);
-            LogM($"布利斯特再宣戰完成 rel4={SchemeRules.State(ts.World, 3, 4)}");
+                else
+                {
+                    LogM($"★零阻礙抵布利斯特 T1！(耗{legBris.Ticks}刻)");
+                    CampaignCaribbean.WithHuameiAsStaff(ts, () =>
+                    {
+                        for (int d = 0; d < 28 && ts.World.Forces[4].CapitalTownId != 98; d++)
+                        {
+                            if (Pct(ts.World, 1, 3) == 0 && EmptyPct(ts.World, 1) > 0)
+                                CampaignMed.BuyAllEmptySharesCheapest(ts, 1, reserveGold: 150000);
+                            if (SchemeRules.State(ts.World, 3, 4) == 2 && (Pct(ts.World, 1, 3) > 0 || EmptyPct(ts.World, 1) > 0)) break;
+                            bool canPlan = CampaignCaribbean.CanPlanToday(ts, 1) && ts.Rules.Schemes.FreePlayerSlot() >= 0;
+                            if (canPlan && Pct(ts.World, 1, 3) == 0 && EmptyPct(ts.World, 1) == 0
+                                && ts.World.SchemeSlots.Count(s => s.ForceA == 3 && s.ForceB == 4 && s.Kind == 8 && s.TargetTownId == 1) < 3)
+                            {
+                                if (ts.SendTavernBadmouth(4, 1, 1, "布利斯特補發本地壞話開空") > 0) continue;
+                            }
+                            if (canPlan && Pct(ts.World, 0, 4) > 0
+                                && ts.World.SchemeSlots.Count(s => s.ForceA == 3 && s.ForceB == 4 && s.Kind == 8 && s.TargetTownId == 0) < 3)
+                            {
+                                if (ts.SendTavernBadmouth(4, 0, 1, "布利斯特空窗補倫敦壞話") > 0) continue;
+                            }
+                            ts.RestAtInn("布利斯特等開空簽約與對F4再宣戰生效");
+                        }
+                    });
+                    CampaignCaribbean.SeatBestSpareInStaffRoom(ts);
+                    LogM($"布利斯特再宣戰完成 rel4={SchemeRules.State(ts.World, 3, 4)}");
+                }
+            }
         }
 
-        // 進入萬用「雙港同步絕殺」解散 F4 迴圈（停在布利斯特把布利斯特壓保底＋發滿壞話清掉所有剩餘敵股！）
+        // 進入萬用「雙港同步絕殺」解散 F4 迴圈（全面移植東非 F12 抗封鎖防呆：出發前開缺 + maxRetreats:3 + 撤退安全港！）
         int rounds = 0;
-        while (ts.World.Forces[4].CapitalTownId != 98 && rounds < 12)
+        var f4SkipUntil = new Dictionary<int, int>();
+        while (ts.World.Forces[4].CapitalTownId != 98 && rounds < 16)
         {
             rounds++;
             int cap = ts.World.Forces[4].CapitalTownId;
-            var dirtyOuters = nsPorts.Where(p => p != cap && Pct(ts.World, p, 4) > 0).ToList();
 
             // 先把當前所在港壓到底（保留 35k 雙隊週轉金，防餓死 #63/#64！）
             if (Pct(ts.World, ts.CurrentTown, 4) > 0)
             {
+                if (SchemeRules.State(ts.World, 3, 4) != 2 && ts.Rules.Town.IsFacilityOpen(ts.CurrentTown, 5))
+                {
+                    for (int d = 0; d < 8 && ts.Rules.Schemes.FreePlayerSlot() < 0; d++) ts.RestAtInn("等槽宣戰F4");
+                    ts.SendDiplomacyLetter(4, 4, 1, "補對F4宣戰");
+                    for (int d = 0; d < 14 && SchemeRules.State(ts.World, 3, 4) != 2; d++) ts.RestAtInn("等F4宣戰生效");
+                }
                 CampaignCaribbean.EnsureEmptyAndBuyOut(ts, ts.CurrentTown, 4, reserveGold: 35000);
                 if (ts.World.Forces[4].CapitalTownId == 98) break;
             }
@@ -339,23 +365,42 @@ public static class CampaignNorthProof
             var allEnemyPorts = Enumerable.Range(0, ts.World.Towns.Length).Where(p => Pct(ts.World, p, 4) > 0).ToList();
             if (allEnemyPorts.Count == 0) break;
 
-            // 若有其他港敵股 > 18%（壞話一次打不完），才過去清；否則原地對所有剩餘敵港（含本港與首都）連發絕殺壞話！
-            var bigRemote = allEnemyPorts.FirstOrDefault(p => p != ts.CurrentTown && Pct(ts.World, p, 4) > 18 && (ts.World.Towns[p].TownFlags & 2) != 0, -1);
+            // 若有其他未被暫時封鎖的港敵股 > 18%（壞話一次打不完），才過去清（出發前必開 100% 缺口＋maxRetreats:3！）
+            var bigRemote = allEnemyPorts.FirstOrDefault(p => p != ts.CurrentTown && Pct(ts.World, p, 4) > 18
+                && (ts.World.Towns[p].TownFlags & 2) != 0 && (!f4SkipUntil.TryGetValue(p, out int sr) || rounds >= sr), -1);
             if (bigRemote >= 0)
             {
-                ts.DepartManual(true, $"赴 F4 大股港 T{bigRemote} 壓股");
-                sail.SailToPort(bigRemote, mode, 25, $"清 F4 港→T{bigRemote}");
-                CampaignCaribbean.EnsureEmptyAndBuyOut(ts, bigRemote, 4, reserveGold: 35000);
-                LogM($"第{rounds}輪清 T{bigRemote} 完");
-                continue;
+                if (SchemeRules.State(ts.World, 3, 4) == 2 && Pct(ts.World, bigRemote, 4) >= 100)
+                    CrackF4FullPort(bigRemote, maxDays: 18);
+                if (Pct(ts.World, bigRemote, 4) < 100 || SchemeRules.State(ts.World, 3, 4) != 2)
+                {
+                    int prevPort = ts.CurrentTown;
+                    ts.DepartManual(true, $"赴 F4 大股港 T{bigRemote} 壓股");
+                    var legRem = sail.SailToPort(bigRemote, mode, 25, $"清 F4 港→T{bigRemote}", maxRetreats: 3);
+                    if (legRem.AbortedByBlockade)
+                    {
+                        f4SkipUntil[bigRemote] = rounds + 2;
+                        int fb = new[] { 2, 0, 3, 9 }.First(p => p != bigRemote && (ts.World.Towns[p].TownFlags & 2) != 0 && Pct(ts.World, p, 4) < 100);
+                        sail.SailToPort(fb, mode, 25, $"T{bigRemote}封鎖改靠安全港→T{fb}", maxRetreats: 3);
+                        if (ts.Session.Pending.Screen == ScreenId.OceanSceneView)
+                            sail.SailToPort(2, mode, 25, "封鎖保底靠阿姆斯特丹(T2)");
+                        LogM($"T{bigRemote} 遭 F4 封鎖，改靠 T{ts.CurrentTown} 以壞話磨低");
+                    }
+                    else
+                    {
+                        CampaignCaribbean.EnsureEmptyAndBuyOut(ts, bigRemote, 4, reserveGold: 35000);
+                        LogM($"第{rounds}輪清 T{bigRemote} 完");
+                        continue;
+                    }
+                }
             }
 
-            // 原地（布利斯特或倫敦）由華梅坐鎮參謀室：對本港＋所有剩餘小股敵港補發壞話（優先清 ≤10% 孤島殘港如 T3:1%！）
+            // 原地（倫敦或布利斯特）由華梅坐鎮參謀室：對本港＋所有剩餘敵港發絕殺壞話（優先清 ≤10% 孤島殘港如 T3:1%！）
             CampaignCaribbean.WithHuameiAsStaff(ts, () =>
             {
                 for (int d = 0; d < 16 && ts.World.Forces[4].CapitalTownId != 98; d++)
                 {
-                    if (Pct(ts.World, ts.CurrentTown, 4) > 4 && ts.Gold > 42000)
+                    if (SchemeRules.State(ts.World, 3, 4) == 2 && Pct(ts.World, ts.CurrentTown, 4) > 4 && ts.Gold > 42000)
                         CampaignCaribbean.WartimeBuyOutPort(ts, ts.CurrentTown, 4, reserveGold: 35000);
                     if (ts.World.Forces[4].CapitalTownId == 98) break;
 

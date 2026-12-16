@@ -252,6 +252,10 @@ public static class CampaignCaribbeanPart2
             {
                 idsFor63 = aliveCombatIds.Take(3).ToArray(); leftoverFor64 = aliveCombatIds.Skip(3).ToArray(); extraBuyFor64 = 1; // 3+2 (25貨!)
             }
+            else if (aliveCombatIds.Length >= 4 && g >= 200100)
+            {
+                idsFor63 = aliveCombatIds.Take(2).ToArray(); leftoverFor64 = aliveCombatIds.Skip(2).ToArray(); extraBuyFor64 = 0; // 2+2 (20貨, 0額外造船費!)
+            }
             else if (aliveCombatIds.Length == 3 && g >= 200100 + 2 * shipPrice)
             {
                 idsFor63 = aliveCombatIds; leftoverFor64 = Array.Empty<int>(); extraBuyFor64 = 2; // 3+2 (25貨!)
@@ -285,7 +289,7 @@ public static class CampaignCaribbeanPart2
         FormLocalFleetWithFlute(ts, commanderId: 18, shipIds: idsFor63, targetTownId: 66, $"成立加勒比第1地方艦隊#63(P18, {idsFor63.Length}×3型, T66)");
         LogM($"★★★第一地方艦隊 #63 正式啟航！({idsFor63.Length}艦，餘金={ts.Gold:N0}，預留給#64存活船={leftoverFor64.Length}，預計新購={extraBuyFor64})★★★");
 
-        // ★Wave 8：若剛組完 #63 餘金 ≥ 75k（只需等 1 次月結收 #63 匯款就能衝破 141k 立即組出 4+3=35貨雙隊、省 18 天回哈瓦那兼提前 5 個月印鈔！），最多等 35 天！
+        // ★Wave 8+：若剛組完 #63 餘金 ≥ 75k（等 1 次月結收 #63 匯款就能衝破 141k 立即組出 4+3=35貨雙隊、省 18 天回哈瓦那兼提前 4.5 個月印鈔！），最多等 35 天！
         if (opt.Round2 && opt.SimultaneousDualFleets && leftoverFor64.Length == 0 && extraBuyFor64 == 0 && ts.Gold >= 75000)
         {
             for (int d = 0; d < 35 && ts.Gold < 141000; d++)
@@ -1015,8 +1019,8 @@ public static class CampaignCaribbeanPart2
     {
         if (ts.CurrentTown != 0 || !ts.IsInTownIdle()) return;
         if (ts.Rules.Proxy.IsActive(65)) return;
-        int minCash = Held(ts, 86) ? 205000 : 250000;
-        if (ts.Gold < minCash && Held(ts, 86) && ts.Gold >= 115000)
+        int minCash = Held(ts, 86) ? 160000 : 240000;
+        if (ts.Gold < minCash && Held(ts, 86) && ts.Gold >= 95000)
         {
             for (int d = 0; d < 35 && ts.Gold < minCash; d++)
                 ts.RestAtInn($"倫敦等月結湊#65北海印鈔隊({ts.Gold:N0}/{minCash:N0})");
@@ -1028,12 +1032,27 @@ public static class CampaignCaribbeanPart2
         }
 
         int EffectiveLead(int pid) => ts.Rules.Proxy.Leadership(pid) + (Held(ts, 86) ? 35 : 0);
-        // 絕不抽調主線核心同伴（P3華梅, P15舵手, P22主計, P25/P20東南亞E263, P21/P26巴斯拉E274）
+        // 優先不抽調主線核心同伴（P3華梅, P15舵手, P22主計, P25/P20東南亞E263, P21巴斯拉E274）
         int[] pref = { 24, 18, 14, 28, 17, 16, 7, 13, 23 };
         var pool = ts.Rules.Deck.CompanionPool().ToHashSet();
         int cmd = pref.FirstOrDefault(p => pool.Contains(p) && EffectiveLead(p) >= 150 && ts.Rules.Shipyard.CaptainRefusalLine(p) == null, -1);
+        if (cmd < 0 && pref.Any(p => pool.Contains(p) && ts.World.Persons[p].State >= 3))
+        {
+            for (int d = 0; d < 10 && pref.Any(p => pool.Contains(p) && ts.World.Persons[p].State >= 3); d++)
+                ts.RestAtInn("倫敦治癒候選提督傷病");
+            cmd = pref.FirstOrDefault(p => pool.Contains(p) && EffectiveLead(p) >= 150 && ts.Rules.Shipyard.CaptainRefusalLine(p) == null, -1);
+        }
         if (cmd < 0)
         {
+            // 備援提督：若 P7 或 P16 仍在隊（巴斯拉 E274 條件仍成立）可啟用 P26；否則退而求其次啟用 P22（主計非主線必要）
+            var fallback = new List<int>();
+            if (pool.Contains(7) || pool.Contains(16)) fallback.Add(26);
+            fallback.Add(22);
+            cmd = fallback.FirstOrDefault(p => pool.Contains(p) && EffectiveLead(p) >= 150 && ts.Rules.Shipyard.CaptainRefusalLine(p) == null, -1);
+        }
+        if (cmd < 0)
+        {
+            Console.WriteLine($"  [FormThirdFleet] 倫敦無適任提督！pool={string.Join(", ", pool.Select(p => $"P{p}:L{EffectiveLead(p)}(st{ts.World.Persons[p].State})"))}");
             if (Held(ts, 86)) ts.SellGuildItem(86, "倫敦無適任提督先變現#86(+67.2k)");
             return;
         }
@@ -1071,8 +1090,34 @@ public static class CampaignCaribbeanPart2
             ts.ClearDialogs();
         }
 
-        // 買 4 艘 10 型（原 4 貨，槽 16→10 只需 0 金 1 天即 5 貨！），寄放後若餘金足再買第 5 艘滿編 25 貨！
-        int batch1 = Math.Min(4, 5 - ts.Bot.PlayerShips.Count());
+        // 買 1–4 艘 10/7 型（確保買船後至少留 101.5k 組隊費！），寄放後若餘金足再買第 5 艘滿編 25 貨！
+        int shipUnitCost = sType == 7 ? 31000 : 15000;
+        int maxAfford = (int)Math.Max(0, (ts.Gold - 101500) / shipUnitCost);
+        int batch1 = Math.Min(4, Math.Min(5 - ts.Bot.PlayerShips.Count(), maxAfford));
+        if (batch1 <= 0)
+        {
+            if (escortShipId >= 0)
+            {
+                ts.Submit(new EnterFacility(3), "現金不足放棄組#65：進碼頭領回27型");
+                ts.ClearDialogs();
+                HandlePierSupplyPrompts(ts);
+                ts.Submit(new SelectPierMenu(1), "進船塢");
+                ts.ClearDialogs();
+                ts.Submit(new SelectDockMenu(0), "船隻交換");
+                ts.ClearDialogs();
+                var card27 = ts.Session.Screen.DockShipSwap!.DockSlots.Single(a => a.ShipId == escortShipId);
+                ts.Submit(new DockShipSwapOp("dock_to_fleet", card27.Slot), "領回27型(#114)");
+                ts.ClearDialogs();
+                ts.Submit(new ConfirmDockShipSwap(), "確認換船");
+                ts.ClearDialogs();
+                ts.Submit(new SelectDockMenu(6), "退船塢");
+                ts.ClearDialogs();
+                ts.Submit(new SelectPierMenu(3), "離碼頭");
+                ts.ClearDialogs();
+                RestoreMainCrewAndEscortCaptain(ts, escortCaptainId: 26);
+            }
+            return;
+        }
         BuyShipsAtCurrentPort(ts, sType, batch1, $"Wave11倫敦購{batch1}艘{sType}型組#65");
         var ids65 = ts.Bot.PlayerFleet.ShipInstanceIds.Skip(1).Take(batch1).Select(x => (int)x).ToList();
         var remSlots = sType == 7 ? new[] { (11, 10) } : new[] { (16, 10) };
@@ -1215,14 +1260,20 @@ public static class CampaignCaribbeanPart2
 
     private static void RestoreMainCrewAndEscortCaptain(TapeSession ts, int escortCaptainId)
     {
-        // 確保關鍵艙室：槽8=P15舵手, 槽19=P22主計, 槽15=P23副官(若不在則P24), 槽3=P13瞭望（且主帆槽 0,1,2 保持 236 留空！）
+        // 確保關鍵艙室：槽14=P3華梅艦長, 槽8=P15舵手, 槽19=P22主計, 槽15=P23副官(若不在則P24), 槽3=P13瞭望（且主帆槽 0,1,2 保持 236 留空！）
+        if (ts.World.FlagshipCabinPersonIds[14] != 3) MainCampaign.SeatOfficer(ts, 3, 14, "復位華梅艦長");
         if (ts.Rules.Deck.CompanionPool().Contains(15)) MainCampaign.SeatOfficer(ts, 15, 8, "復位行久舵手");
         if (ts.Rules.Deck.CompanionPool().Contains(22)) MainCampaign.SeatOfficer(ts, 22, 19, "復位科魯羅主計");
         int vice = ts.Rules.Deck.CompanionPool().Contains(23) ? 23 : 24;
         if (ts.Rules.Deck.CompanionPool().Contains(vice)) MainCampaign.SeatOfficer(ts, vice, 15, $"復位P{vice}副官");
         if (ts.Rules.Deck.CompanionPool().Contains(13)) MainCampaign.SeatOfficer(ts, 13, 3, "復位希恩瞭望");
 
-        // 安排 P26 上甲板並任命為 27 型僚艦艦長
+        // 安排僚艦艦長（預設 P26，若已外派則挑其他可用同伴）上甲板並任命為 27 型僚艦艦長
+        var curPool = ts.Rules.Deck.CompanionPool().ToHashSet();
+        if (!curPool.Contains(escortCaptainId))
+            escortCaptainId = new[] { 26, 21, 16, 7, 14, 17, 25, 20, 28, 13, 23 }
+                .FirstOrDefault(p => curPool.Contains(p) && ts.Rules.Shipyard.CaptainRefusalLine(p) == null, -1);
+        if (escortCaptainId < 0) return;
         int capSlot = Array.IndexOf(ts.World.FlagshipCabinPersonIds, (byte)escortCaptainId);
         if (capSlot < 0)
         {

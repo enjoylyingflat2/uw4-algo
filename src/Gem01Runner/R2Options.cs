@@ -36,7 +36,7 @@ public sealed class R2Options
     public bool CaribOnlyPorts { get; init; } = false;
 
     // Seg4：印度洋出巴斯拉後戰時順搶荷姆茲(T41)/馬斯喀特(T40)雙向反超 F13
-    public bool GulfIndia { get; init; } = false;
+    public bool GulfIndia { get; init; } = true;
 
     // Seg5：5A 全程和平破 SEA≥1000（不開戰燒乾國庫餓死雙地方艦隊，改買便宜空股＋單月破千）
     public bool Peace5A { get; init; } = false;
@@ -62,7 +62,7 @@ public sealed class R2Options
         bool f16First = false;
         bool singleIndia = false;
         bool caribOnly = false;
-        bool gulfIndia = false;
+        bool gulfIndia = true;
         bool peace5a = false;
         double f16Factor = 0.88;
         int f16Min = 340000;

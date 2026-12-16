@@ -95,6 +95,7 @@ public static class CampaignAfricaIndia
                 freeSlots = Enumerable.Range(0, 4).Count(i => ts.World.SchemeSlots[i].Kind == SchemeRules.EmptyKind);
             }
             int truceCnt = Math.Clamp(freeSlots, 1, 3);
+            CampaignCaribbean.EnsureHuameiHealthy(ts);
             ts.SwapCabinSlots(14, 15, "先寄F12停戰信換華梅");
             ts.SendDiplomacyLetter(3, 12, truceCnt, $"抵聖喬治同日併飛{truceCnt}封F12停戰信");
             ts.SwapCabinSlots(15, 14, "還原副官");
@@ -543,7 +544,7 @@ public static class CampaignAfricaIndia
                 foreach (int sd in safeCands)
                 {
                     if (ts.Rules.Pier.SailableDays() < 20) break;
-                    var legSd = sail.SailToPort(sd, mode, 25, $"改靠安全港→T{sd}", maxRetreats: 3);
+                    var legSd = sail.SailToPort(sd, mode, 45, $"改靠安全港→T{sd}", maxRetreats: 3);
                     if (!legSd.AbortedByBlockade) break;
                 }
                 if (ts.Session.Pending.Screen == ScreenId.OceanSceneView)
@@ -645,9 +646,14 @@ public static class CampaignAfricaIndia
                 if (ts.World.Forces[12].CapitalTownId == 98) break;
             }
 
-            // 若有其他未被暫時封鎖的港敵股 > 25% 且非本港，先飛過去壓股（≤25% 直接原地遠距壞話清零免撞封鎖！）
+            // 若有其他未被暫時封鎖的港敵股過高且非本港，先飛過去壓股：
+            // ★Wave 12B：現金充裕(≥90k)時非首都港 >15% 即直飛壓光（杜絕 T37 22% 遠距壞話磨 91 天！），首都則等到成為最後一座港再直飛壓底（防首都提早歸零跳回西非 T33！）
+            int f12PortCnt = AllF12Ports().Count;
+            int bigThresh = (opt.Round2 && ts.Gold >= 90000) ? 15 : 25;
             var bigRemote = AllAfricaSafePorts
-                .Where(p => p != ts.CurrentTown && Pct(ts.World, p, 12) > 25 && (!skipUntilRound.TryGetValue(p, out int sr) || f12Rounds >= sr))
+                .Where(p => p != ts.CurrentTown
+                    && (p != cap ? Pct(ts.World, p, 12) > bigThresh : (f12PortCnt == 1 && Pct(ts.World, p, 12) >= 10 && ts.Gold >= 100000))
+                    && (!skipUntilRound.TryGetValue(p, out int sr) || f12Rounds >= sr))
                 .OrderByDescending(p => Pct(ts.World, p, 12)).FirstOrDefault(-1);
             if (bigRemote >= 0)
             {
@@ -711,19 +717,36 @@ public static class CampaignAfricaIndia
                     if (ts.World.Forces[12].CapitalTownId == 98) break;
                     if (ts.Gold > 42000)
                     {
+                        // ★Wave 12B（雙階段均分清殘港＋鎖首都防跳西非 T33！）：
+                        // 只要仍有非首都殘港，若首都 ≤6% 絕不提早打死首都（避免首都跳回西非 T33 盧安達拖 50 天！）
+                        int curCap12 = ts.World.Forces[12].CapitalTownId;
                         for (int burst = 0; burst < 4 && CampaignCaribbean.CanPlanToday(ts, ts.CurrentTown) && ts.Rules.Schemes.FreePlayerSlot() >= 0; burst++)
                         {
-                            var targets = AllF12Ports().Where(p => (ts.World.Towns[p].TownFlags & 2) != 0)
-                                .OrderBy(p => Pct(ts.World, p, 12) <= 10 ? 0 : (p == ts.CurrentTown ? 2 : 1))
-                                .ThenByDescending(p => Pct(ts.World, p, 12)).ToList();
+                            var allKnown = AllF12Ports().Where(p => (ts.World.Towns[p].TownFlags & 2) != 0).ToList();
+                            bool hasNonCap = allKnown.Any(p => p != curCap12);
+                            var targets = allKnown
+                                .Where(p => !(hasNonCap && p == curCap12 && Pct(ts.World, p, 12) <= 6))
+                                .OrderBy(p => p == curCap12 ? 1 : 0)
+                                .ThenBy(p => Pct(ts.World, p, 12) <= 10 ? 0 : 1)
+                                .ThenBy(p => Pct(ts.World, p, 12)).ToList();
                             bool sentOne = false;
+                            foreach (int tgt in targets)
+                            {
+                                int inFlight = ts.World.SchemeSlots.Count(s => s.ForceA == 3 && s.ForceB == 12 && s.Kind == 8 && s.TargetTownId == tgt);
+                                if (inFlight < 1)
+                                {
+                                    int s = ts.SendTavernBadmouth(12, tgt, 1, $"第{f12Rounds}輪並行覆蓋F12港T{tgt}(敵{Pct(ts.World, tgt, 12)}%)");
+                                    if (s > 0) { sentOne = true; break; }
+                                }
+                            }
+                            if (sentOne) continue;
                             foreach (int tgt in targets)
                             {
                                 int inFlight = ts.World.SchemeSlots.Count(s => s.ForceA == 3 && s.ForceB == 12 && s.Kind == 8 && s.TargetTownId == tgt);
                                 int needSlots = Math.Clamp((Pct(ts.World, tgt, 12) + 3) / 4 + 1, 2, 4);
                                 if (inFlight < needSlots)
                                 {
-                                    int s = ts.SendTavernBadmouth(12, tgt, 1, $"第{f12Rounds}輪絕殺F12港T{tgt}(敵{Pct(ts.World, tgt, 12)}%)");
+                                    int s = ts.SendTavernBadmouth(12, tgt, 1, $"第{f12Rounds}輪絕殺加壓F12港T{tgt}(敵{Pct(ts.World, tgt, 12)}%)");
                                     if (s > 0) { sentOne = true; break; }
                                 }
                             }
@@ -870,6 +893,14 @@ public static class CampaignAfricaIndia
         // 保持 rel13=0 和平直入波斯灣底巴斯拉(T38)（徹底杜絕荷姆茲海峽 F13 艦隊 6 連攔截沉船！）
         // 進 T38 後再宣戰買斷 T38 破 IN≥1000＋停戰 F13＋過 E274/E276(#184) → 沿直線回程只靠 T77(喀拉蚩)/T43(哥亞) 廉價空股＋單日全額投資 1 個月登頂，完全免繞錫蘭/加爾各答/安曼省 100 天！
         ts.DepartManual(true, "和平直航巴斯拉(T38)");
+        // ★Wave 12（印度洋海灣快打前置）：進波斯灣必經馬斯喀特(T40)與荷姆茲(T41)，0 繞路海上發現（不靠港！）即可於巴斯拉宣戰期間預開缺口，出灣 2 天雙向翻轉 F13 登頂，狂省 45–55 天！
+        if (opt.Round2 && opt.GulfIndia)
+        {
+            if ((ts.World.Towns[40].TownFlags & 2) == 0)
+                sail.SailToPort(40, mode, 25, "和平順路海上發現馬斯喀特(T40)", acceptDock: false);
+            if ((ts.World.Towns[41].TownFlags & 2) == 0)
+                sail.SailToPort(41, mode, 25, "和平順路海上發現荷姆茲(T41)", acceptDock: false);
+        }
         sail.SailToPort(38, mode, 35, "卡利亥特→和平直抵巴斯拉(T38)");
         LogM($"★零阻礙抵巴斯拉 T38！F13={ts.World.Forces[13].SeaAreaInfluence[3]} F14={ts.World.Forces[14].SeaAreaInfluence[3]} IN={ts.World.Forces[3].SeaAreaInfluence[3]}");
         }
@@ -885,18 +916,21 @@ public static class CampaignAfricaIndia
             int gpBad = 0;
             CampaignCaribbean.WithHuameiAsStaff(ts, () =>
             {
+                int basCap = (opt.Round2 && opt.GulfIndia) ? 2 : 3;
                 for (int d = 0; d < 14 && SchemeRules.State(ts.World, 3, 13) != 2; d++)
                 {
-                    if (Pct(ts.World, 38, 3) == 0 && EmptyPct(ts.World, 38) == 0 && basBad < 3
+                    if (Pct(ts.World, 38, 3) == 0 && EmptyPct(ts.World, 38) == 0 && basBad < basCap
                         && CampaignCaribbean.CanPlanToday(ts, 38) && ts.Rules.Schemes.FreePlayerSlot() >= 0)
                     {
                         int s = ts.SendTavernBadmouth(13, 38, 1, $"巴斯拉開空壞話({basBad + 1})");
                         if (s > 0) { basBad += s; continue; }
                     }
                     // 順手預開荷姆茲(T41)/馬斯喀特(T40) 100% 滿港缺口，出灣 2 天直取雙向反超 F13 登印度洋第一！
-                    if (opt.Round2 && gpBad < 2 && CampaignCaribbean.CanPlanToday(ts, 38) && ts.Rules.Schemes.FreePlayerSlot() >= 0)
+                    if (opt.Round2 && opt.GulfIndia && gpBad < 2 && CampaignCaribbean.CanPlanToday(ts, 38) && ts.Rules.Schemes.FreePlayerSlot() >= 0)
                     {
-                        int gpTgt = new[] { 41, 40 }.FirstOrDefault(p => (ts.World.Towns[p].TownFlags & 2) != 0 && Pct(ts.World, p, 13) >= 95 && EmptyPct(ts.World, p) == 0, -1);
+                        int gpTgt = new[] { 41, 40 }.FirstOrDefault(p =>
+                            (ts.World.Towns[p].TownFlags & 2) != 0 && Pct(ts.World, p, 13) >= 95 && EmptyPct(ts.World, p) == 0
+                            && ts.World.SchemeSlots.Count(sl => sl.ForceA == 3 && sl.ForceB == 13 && sl.Kind == 8 && sl.TargetTownId == p) == 0, -1);
                         if (gpTgt >= 0)
                         {
                             int s = ts.SendTavernBadmouth(13, gpTgt, 1, $"巴斯拉預開波斯灣鄰港T{gpTgt}缺口");
@@ -933,12 +967,32 @@ public static class CampaignAfricaIndia
             if (Held(ts, 184))
                 LogM("★★★巴斯拉零等停戰直取 #184 成功！(省 12 天！)★★★");
         }
-        if (opt.Round2 && opt.GulfIndia && Held(ts, 184) && !IsAreaFirst(ts, 3) && SchemeRules.State(ts.World, 3, 13) == 2 && ts.Gold >= 110000)
+        bool SafeIndiaFirst() => ts.World.Forces[3].SeaAreaInfluence[3] >= MaxRivalInfluence(ts, 3) + 50;
+        if (opt.Round2 && opt.GulfIndia && Held(ts, 184) && !SafeIndiaFirst() && SchemeRules.State(ts.World, 3, 13) == 2 && ts.Gold >= 110000)
         {
-            foreach (int gp in new[] { 41, 40 })
+            // 荷姆茲(T41) 順路必打；若順路的喀拉蚩(T77)已有 ≥25% 廉價空股，絕不在馬斯喀特(T40)硬花 15 萬金打 F13，留現金給麻六甲 F16First！
+            var gulfTargets = EmptyPct(ts.World, 77) >= 25 ? new[] { 41 } : new[] { 41, 40 };
+            foreach (int gp in gulfTargets)
             {
-                if (IsAreaFirst(ts, 3)) break;
+                if (SafeIndiaFirst()) break;
                 if (Pct(ts.World, gp, 13) < 25) continue;
+                // 若該波斯灣港已發現但仍 100%（壞話尚未落地），在原地補發並最多等 6 天開缺（2 天後直接海灣快打省 45 天！）
+                if (ts.IsInTownIdle() && (ts.World.Towns[gp].TownFlags & 2) != 0 && Pct(ts.World, gp, 13) >= 100 && EmptyPct(ts.World, gp) == 0)
+                {
+                    CampaignCaribbean.WithHuameiAsStaff(ts, () =>
+                    {
+                        for (int d = 0; d < 8 && Pct(ts.World, gp, 13) >= 100 && EmptyPct(ts.World, gp) == 0; d++)
+                        {
+                            int inF = ts.World.SchemeSlots.Count(sl => sl.ForceA == 3 && sl.ForceB == 13 && sl.Kind == 8 && sl.TargetTownId == gp);
+                            if (inF < 2 && CampaignCaribbean.CanPlanToday(ts, ts.CurrentTown) && ts.Rules.Schemes.FreePlayerSlot() >= 0)
+                            {
+                                if (ts.SendTavernBadmouth(13, gp, 1, $"海灣快打開T{gp}缺口") > 0) continue;
+                            }
+                            ts.RestAtInn($"等T{gp}壞話落地開缺");
+                        }
+                    });
+                    CampaignCaribbean.SeatBestSpareInStaffRoom(ts);
+                }
                 if (Pct(ts.World, gp, 13) >= 100 && EmptyPct(ts.World, gp) == 0) continue; // 避免硬闖 100% 滿港觸發攻城戰
                 if (ts.Session.Pending.Screen != ScreenId.OceanSceneView)
                     ts.DepartManual(true, $"Wave10E出灣順搶F13大港T{gp}瞬間登印度洋第一");
@@ -950,6 +1004,15 @@ public static class CampaignAfricaIndia
             }
             if (ts.Session.Pending.Screen == ScreenId.OceanSceneView)
                 sail.SailToPort(77, mode, 30, "封鎖改直赴喀拉蚩(T77)");
+            // 出波斯灣口離港前，無論領先幅度皆零等待補寄 F13 停戰（若有公會），讓 F13 在航行途中和平停火免於海搜 #151 遭攔截！
+            if (ts.IsInTownIdle() && ts.CurrentTown != 38 && SchemeRules.State(ts.World, 3, 13) == 2
+                && ts.Rules.Town.IsFacilityOpen(ts.CurrentTown, 5) && ts.Rules.Schemes.FreePlayerSlot() >= 0)
+            {
+                CampaignCaribbean.EnsureHuameiHealthy(ts);
+                ts.SwapCabinSlots(14, 15, "出灣順手寄F13停戰換華梅");
+                ts.SendDiplomacyLetter(3, 13, 3, "出灣零等待補寄F13停戰");
+                ts.SwapCabinSlots(15, 14, "還原副官");
+            }
         }
 
         // ★R2 巴斯拉買完若 IN 仍 < 1,000（通常約 665）：絕不在昂貴巴斯拉硬投資燒錢！
@@ -983,7 +1046,8 @@ public static class CampaignAfricaIndia
         if (ts.CurrentTown == 38 && ts.Session.Pending.Screen != ScreenId.OceanSceneView
             && ts.World.Forces[13].CapitalTownId != 98 && SchemeRules.State(ts.World, 3, 13) == 2)
         {
-            int maxWaves = Held(ts, 184) ? 1 : 2;
+            CampaignCaribbean.EnsureHuameiHealthy(ts);
+            int maxWaves = 3;
             for (int wave = 0; wave < maxWaves && SchemeRules.State(ts.World, 3, 13) == 2; wave++)
             {
                 for (int d = 0; d < 6 && ts.Rules.Schemes.FreePlayerSlot() < 0; d++) ts.RestAtInn("等槽寄F13停戰");
@@ -1091,12 +1155,14 @@ public static class CampaignAfricaIndia
             }
         }
 
-        // ★Wave 8e：零封鎖、零折返和平掃空股登頂（僅停靠空股 >15% 的高價值港，杜絕為了 4% 繞路；高持股低開發港順手單日補投，跨月瞬間登頂！）
-        if (!IsAreaFirst(ts, 3))
+        // ★Wave 8e + Wave 12：零封鎖、零折返和平掃空股登頂（若領先幅度 <120 且順路 T77 喀拉蚩有 ≥20% 空股，必先停 T77 補厚安全墊，杜絕抵 T42 時翻回第二名倒飛 25 天！）
+        if (!SafeIndiaFirst())
         {
             foreach (int pId in new[] { 77, 43, 44, 78, 79, 45, 46 })
             {
-                if (IsAreaFirst(ts, 3)) break;
+                if (SafeIndiaFirst()) break;
+                if (IsAreaFirst(ts, 3) && pId != 77) break;
+                if (IsAreaFirst(ts, 3) && ts.Gold < 60000) break;
                 if (EmptyPct(ts.World, pId) <= 15) continue;
                 if (ts.Gold < 55000)
                 {

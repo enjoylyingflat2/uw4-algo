@@ -970,24 +970,67 @@ public static class CampaignCaribbean
         return ts.Rules.Ability.GetRoleStat(2, 8, 0) > seed;
     }
 
-    /// <summary>暫將華梅(P3, 戴 #111) 換入參謀室執行動作，結束後換回艦長室！</summary>
+    /// <summary>若華梅因遠航染病 (State≥3 致能力減半或剩 1/10)，先在旅館休養至痊癒（健康時 0 刻 0 操作）。</summary>
+    public static void EnsureHuameiHealthy(TapeSession ts)
+    {
+        for (int heal = 0; heal < 18 && ts.World.GetPerson(3).State >= 3 && ts.IsInTownIdle(); heal++)
+            ts.RestAtInn($"華梅染病休養復原能力(State={ts.World.GetPerson(3).State})");
+    }
+
+    /// <summary>暫將華梅(P3, 戴 #111) 換入參謀室執行動作，結束後換回艦長室！（若華梅染病 State=3/4 致 AbilityShort 則先在旅館休養痊癒，杜絕無法發壞話與被踢回待命區！）</summary>
     public static void WithHuameiAsStaff(TapeSession ts, Action body)
     {
         var flag = ts.World.Ships[ts.Bot.PlayerFleet.ShipInstanceIds[0]];
         int staffSlot = Array.IndexOf(flag.RoomTypes, (byte)19);
-        if (staffSlot < 0) throw new InvalidOperationException("旗艦沒有參謀室(19)！");
-        int captainSlot = Array.IndexOf(ts.World.FlagshipCabinPersonIds, (byte)3);
-        bool swapped = false;
-        if (ts.World.FlagshipCabinPersonIds[staffSlot] != 3 && captainSlot >= 0)
+        if (staffSlot < 0) { body(); return; }
+        // 若華梅因遠航疲勞染病 (State=3 能力減半 / State=4 剩 1/10) 致未達參謀室門檻，先休養至痊癒！
+        for (int heal = 0; heal < 18 && !ts.Rules.Deck.CheckPlace(3, 19).Ok && ts.IsInTownIdle(); heal++)
+            ts.RestAtInn($"華梅染病休養復原參謀能力(State={ts.World.GetPerson(3).State},ab={ts.Rules.Deck.AbilityIn(3, 19)})");
+        int origSlot = Array.IndexOf(ts.World.FlagshipCabinPersonIds, (byte)3);
+        int restoreSlot = origSlot >= 0 ? origSlot : 14;
+        bool moved = false;
+        if (ts.World.FlagshipCabinPersonIds[staffSlot] != 3 && ts.Rules.Deck.CheckPlace(3, 19).Ok)
         {
-            ts.SwapCabinSlots(captainSlot, staffSlot, "派華梅進參謀室");
-            swapped = true;
+            if (origSlot >= 0)
+                ts.SwapCabinSlots(origSlot, staffSlot, "派華梅進參謀室");
+            else
+                MainCampaign.SeatOfficer(ts, 3, staffSlot, "自待命區派華梅進參謀室");
+            moved = true;
         }
         try { body(); }
         finally
         {
-            if (swapped)
-                ts.SwapCabinSlots(staffSlot, captainSlot, "華梅回艦長室");
+            if (moved && ts.World.FlagshipCabinPersonIds[staffSlot] == 3)
+                ts.SwapCabinSlots(staffSlot, restoreSlot, "華梅回艦長室");
+            else if (Array.IndexOf(ts.World.FlagshipCabinPersonIds, (byte)3) < 0)
+                MainCampaign.SeatOfficer(ts, 3, 14, "華梅復位艦長室");
+        }
+    }
+
+    /// <summary>暫將華梅(P3) 換入副官室(槽15) 寄外交文書，結束後必定歸位艦長室並還原副官！</summary>
+    public static void WithHuameiAsVice(TapeSession ts, Action body)
+    {
+        int prevVice = ts.World.FlagshipCabinPersonIds[15];
+        int origSlot = Array.IndexOf(ts.World.FlagshipCabinPersonIds, (byte)3);
+        int restoreSlot = origSlot >= 0 ? origSlot : 14;
+        bool moved = false;
+        if (ts.World.FlagshipCabinPersonIds[15] != 3)
+        {
+            if (origSlot >= 0)
+                ts.SwapCabinSlots(origSlot, 15, "發外交信換華梅至副官");
+            else
+                MainCampaign.SeatOfficer(ts, 3, 15, "自待命區換華梅至副官");
+            moved = true;
+        }
+        try { body(); }
+        finally
+        {
+            if (moved && ts.World.FlagshipCabinPersonIds[15] == 3)
+                ts.SwapCabinSlots(15, restoreSlot, "發外交信後華梅回艦長室");
+            else if (Array.IndexOf(ts.World.FlagshipCabinPersonIds, (byte)3) < 0)
+                MainCampaign.SeatOfficer(ts, 3, 14, "華梅復位艦長室");
+            if (prevVice != 236 && prevVice != 3 && ts.World.FlagshipCabinPersonIds[15] == 236 && ts.Rules.Deck.CompanionPool().Contains(prevVice))
+                MainCampaign.SeatOfficer(ts, prevVice, 15, $"還原副官P{prevVice}");
         }
     }
 
