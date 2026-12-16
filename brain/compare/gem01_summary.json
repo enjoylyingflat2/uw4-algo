@@ -1,0 +1,55 @@
+{
+  "hero": 3,
+  "version": "A",
+  "days": 1854,
+  "tick": 89029,
+  "seed": 503110,
+  "game_repo_commit": "e63c7e7437531c3182a439eb2e4a905b3454ca9c",
+  "rules_commit": "1c26afb72f294c493a86f21550e967f00f37f2bd",
+  "data_fingerprint": "8f495a4803c97ec0fa1136b9",
+  "tape": "run.tape.jsonl.gz",
+  "ops": 152588,
+  "dice_ops": 0,
+  "proofs": {
+    "148": {
+      "op": 86428,
+      "day": 1011,
+      "tick": 48551
+    },
+    "149": {
+      "op": 25619,
+      "day": 262,
+      "tick": 12623
+    },
+    "150": {
+      "op": 103311,
+      "day": 1337,
+      "tick": 64182
+    },
+    "151": {
+      "op": 116028,
+      "day": 1516,
+      "tick": 72775
+    },
+    "152": {
+      "op": 144138,
+      "day": 1773,
+      "tick": 85115
+    },
+    "153": {
+      "op": 151774,
+      "day": 1846,
+      "tick": 88655
+    },
+    "154": {
+      "op": 72507,
+      "day": 786,
+      "tick": 37772
+    }
+  },
+  "compute": "本地 Windows (.NET 10.0, 單核開發與驗證約 1.5 CPU-h；正式 --sign 錄帶 12m51s + 官方 --replay 12m52s) + Google Colab Pro 8-vCPU (多種子與參數網格累計約 1,100 局，約 6 CPU-h)",
+  "author": "gem01/huamei-a",
+  "tape_sha256": "faa313809b28e594e29ba0c36c4843ed877ccc9dda18895b1285ebfacb622af5",
+  "end_rule": "f518d3112725bccc",
+  "end_flow": "e1|pMenu/TitleView|m9:0,1,2,3,4,5,6,7,8|tTitleView/TitleView|dq0|aw0|ev161|bp1"
+}
