@@ -1,0 +1,7 @@
+# Huamei B — lean start checkpoints: Manila E141
+
+**Unfinished: 0/7.** Independent normal-title candidate: Huamei, seed 503004, f65 content pin `f65a9713691fa784f2ab7332ec59044dd190a08a`, data `8f495a4803c97ec0fa1136b9`. Does not use or splice the old high-capital Naha tape. The environment was rebuilt against the exact f65 tree, passed 5 fixtures and replayed the official sample 6651/6651 with matching end signature. The local Git HEAD is the offline e63 base; the verified content loaded by the runner is f65.
+
+At **D11+32 / t560 / n2132**, normal sailing from Hangzhou reached Manila, normal public confirmation docked, and E36, E110, E141 and global flag 4 were all verified. Checkpoint signature `5e94fc7d365bea5c`. 39,400 gold (no money loop), original two ships, all 114 sailors, durability 50/50, 15 days of supplies. No battle, casualty or India detour. Stopped at q142, a normal shop sign dialog. E278 is false; Naha and Osaka are not yet reached. First proof not obtained.
+
+Complete replay package is backed up privately as `UW4-B-Manila-E141-D11t32-n2132-recovery.tar.gz`; archive SHA-256 `5626b3c295ef2630ce916a2fdc4394b65edce7e3aa9e6a528c778ab399c94a79`; raw tape SHA-256 `e1671ad64888e23fc06be40016c8d4b0f3a647009ca287786ec92805931e4148`. Producer-verified checkpoint, not a new independent end-to-end replay. Next: normal replenishment, Naha and Osaka E278 if the live approach is clear.
