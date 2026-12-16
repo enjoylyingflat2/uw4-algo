@@ -1,0 +1,132 @@
+--- before/Program.cs
++++ candidate/Program.cs
+@@ -167,7 +167,7 @@
+  for(int i=1;i<=n;i++)if(sr.IsBlocked(fx+(tx-fx)*i/n,fy+(ty-fy)*i/n))return false;
+  return true;
+ }
+-void SailOne(int tx,int ty,bool narrow,bool canTack) {
++void SailOne(int tx,int ty,bool narrow,bool canTack,bool keepTrim=false) {
+  Need(InSea()&&!s.Screen.Ocean!.Anchored,"手航只在自由海面起錨時");
+  Enemy(145);
+  var rb=q();var m=w().MobileShips[fleet().MobileShipIds[0]];var o=s.Screen.Ocean!;
+@@ -198,7 +198,7 @@
+  }
+  int cw=Signed(h-o.Heading);int next=(o.Heading+Math.Clamp(cw,-sr.MaxTurn(),sr.MaxTurn()))&255;
+  bool locked=sr.SailButtonsLocked;
+- int ds=locked?0:SailFit(next);
++ int ds=locked||keepTrim?0:SailFit(next);
+  // Original manual sea tick moves on current heading/current commanded sail before it turns and links the sail.
+  bool Fits(int a) {
+   int b=SailingRules.LinkedSailAngle(o.SailAngle,a);
+@@ -207,6 +207,7 @@
+   return WaterLine(fx,fy,fx+dx*sp/256,fy-dy*sp/256);
+  }
+  if(!Fits(ds)){
++   Need(!keepTrim,"已核全帆的下一真刻風潮／水弦變了；未送刻");
+    var alt=(locked ? new[]{0} : new[]{0,4,-4}).Where(Fits).OrderBy(x=>Speed(o.Heading,SailingRules.LinkedSailAngle(o.SailAngle,x),o.HalfSail)).ToArray();
+    Need(alt.Length>0,$"下一實刻安全水線不成立（護岸停，未送刻），目標{tx},{ty}");
+    ds=alt[0];
+@@ -484,6 +485,81 @@
+ }
+ void WestSea(int? dest,params (int x,int y,int rr,bool half)[] pts){
+  int i=0;uint a=t();
++var openSamples=new Queue<(uint Tick,int X,int Y,double Left)>();
++bool recoveryUsed=false, heldOpen=false;
++(int Wind,int Gust,int Current,int Flow)? windKey=null;
++bool OpenFrame(int x,int y,bool close,double dd){
++ var sr=q().Sailing; var o=s.Screen.Ocean!;
++ var mobile=w().MobileShips[fleet().MobileShipIds[0]];
++ int h=o.Heading, fx=mobile.FinePosX, fy=mobile.FinePosY;
++ int aim=sr.DirectionTo(fleet().PosX,fleet().PosY,x,y);
++ bool nearPort=dest!=null&&Dist(pts[^1].x,pts[^1].y)<=55;
++ bool WetBuffer(int xx,int yy){
++  foreach(int dx in new[]{-512,0,512}) foreach(int dy in new[]{-512,0,512})
++   if(!WaterLine(fx+dx,fy+dy,xx+dx,yy+dy))return false;
++  return true;
++ }
++ int horizon=(int)Math.Min(36,dd);
++ if(nearPort||o.Anchored||horizon<16||Math.Abs(Signed(h-aim))>4||
++   !WetBuffer(fx+sr.Dir(h)*horizon/2,fy-sr.Dir((h+64)&255)*horizon/2)){
++  openSamples.Clear();heldOpen=false;return false;
++ }
++ var sea=sr.ConditionsAt(fleet().PosX,fleet().PosY);
++ var k=(sea.WindAngle,sea.WindSpeed,sea.CurrentDirection,sea.CurrentSpeed);
++ double left=dd;
++ for(int z=i+1;z<pts.Length;z++)left+=Math.Sqrt(Math.Pow((double)pts[z].x-pts[z-1].x,2)+Math.Pow((double)pts[z].y-pts[z-1].y,2));
++ uint tick=t();
++ if(openSamples.Count==0||openSamples.Last().Tick<tick)openSamples.Enqueue((tick,fx,fy,left));
++ while(openSamples.Count>1&&tick-openSamples.ElementAt(1).Tick>=48)openSamples.Dequeue();
++ var first=openSamples.Peek(); uint dt=tick-first.Tick;
++ double dxReal=((double)fx-first.X)/128,dyReal=((double)fy-first.Y)/128;
++ if(dxReal>20000)dxReal-=40000;if(dxReal< -20000)dxReal+=40000;
++ double moved=Math.Sqrt(dxReal*dxReal+dyReal*dyReal), reduced=first.Left-left;
++ bool recover=dt>=48&&(moved/dt<=0.45+1e-6||reduced/dt<=0.45+1e-6);
++ if(recover){
++  Note("WEST_OPEN_LOW",new{dest,i,dt,moved,reduced,k,fx,fy,recoveryUsed});
++  Need(!recoveryUsed,"同一西行開水階段第二次48刻低推；未送刻");
++ }
++ bool FitsFull(int sa){
++  int sp=Speed(h,sa,false)+8;
++  return sp<=128*horizon&&WetBuffer(fx+sr.Dir(h)*sp/256,fy-sr.Dir((h+64)&255)*sp/256);
++ }
++ double Vmg(int angle)=>Speed(h,angle,false)/128.0*Math.Cos(Signed(h-aim)*Math.PI/128);
++ if(heldOpen&&!o.HalfSail&&!recover&&windKey==k&&FitsFull(o.SailAngle))return true;
++ int old=o.SailAngle;
++ var paths=new Dictionary<int,int[]>{{old,Array.Empty<int>()}};
++ var search=new Queue<int>(); search.Enqueue(old);
++ while(search.TryDequeue(out int angle)) foreach(int delta in new[]{-4,4}){
++  int next=SailingRules.LinkedSailAngle(angle,delta);
++  if(paths.TryAdd(next,paths[angle].Append(delta).ToArray()))search.Enqueue(next);
++ }
++ var ranked=paths.Where(kv=>(!recover||kv.Key!=old)&&FitsFull(kv.Key))
++  .Select(kv=>(Angle:kv.Key,Keys:kv.Value,Vmg:Vmg(kv.Key)))
++  .Where(c=>c.Vmg>0.45).OrderByDescending(c=>c.Vmg).ThenBy(c=>c.Keys.Length).ThenBy(c=>c.Angle).ToArray();
++ Need(ranked.Length>0,"開水沒有真水驗且正向推力的合法帆角；未送刻");
++ var best=ranked[0];
++ if(heldOpen&&!o.HalfSail&&!recover&&FitsFull(old)&&Vmg(old)>0.45&&best.Vmg-Vmg(old)<0.15){windKey=k;return true;}
++ void Same(int expected,bool half){
++  var nowM=w().MobileShips[fleet().MobileShipIds[0]];
++  Need(InSea()&&t()==tick&&nowM.FinePosX==fx&&nowM.FinePosY==fy,"零刻帆操作改變場景／刻／位置");
++  var now=s.Screen.Ocean!; var env=sr.ConditionsAt(fleet().PosX,fleet().PosY);
++  Need(now.Heading==h&&now.HalfSail==half&&now.SailAngle==expected&&
++   (env.WindAngle,env.WindSpeed,env.CurrentDirection,env.CurrentSpeed)==k,"零刻帆操作讀回的帆態／風潮不一致，未送航刻");
++ }
++ Half(false); Same(old,false);
++ Need(!q().Sailing.SailButtonsLocked,"切全帆後角鍵仍鎖；未送角或航刻");
++ int cursor=old;
++ foreach(int delta in best.Keys){
++  cursor=SailingRules.LinkedSailAngle(cursor,delta);
++  A(new TurnSail(delta),"沿已核開水用合法零刻帆鍵調整一次"); Same(cursor,false);
++ }
++ Need(s.Screen.Ocean!.SailAngle==best.Angle&&FitsFull(best.Angle),"實角未達安全全帆；未送航刻");
++ windKey=k;heldOpen=true;
++ if(recover){recoveryUsed=true;openSamples.Clear();openSamples.Enqueue((tick,fx,fy,left));}
++ Note("WEST_OPEN_TRIM",new{dest,i,recover,tick,old,best.Angle,best.Vmg,keys=best.Keys.Length,k});
++ return true;
++}
++
+  while(true){
+   if(s.Pending.Kind==PendingKind.YesNo){
+    string name=dest is int j?w().TownStatics[j].Name:"";
+@@ -538,7 +614,6 @@
+   if(i==pts.Length-1&&dest==null&&Pass(p,null))return;
+   Need(i!=pts.Length-1||dest==null||dd>1,"進已核港圈仍無正常問題");
+   bool close=p.half&&(dest==null||i!=pts.Length-1||dd<55);
+-  Half(close);
+   if(t()==a)WetTo(p.x,p.y);
+   var live=s.Screen.Ocean!;
+   if(Math.Min(live.Water,live.Food)<=80 && seaSamples.Count>0 && t()-seaSamples.Peek().Tick>=144){
+@@ -547,8 +622,11 @@
+    int project=ConservativeUse(remain,36);
+    Need(Math.Min(live.Water,live.Food)-project>=32,"連續真淨速估到本段末水糧會破32；先保可用補艙");
+   }
+-  bool open=false; // all remaining three verified chords; no wide-angle tacking
+-  SailOne(p.x,p.y,close,open);
++  bool held=OpenFrame(p.x,p.y,close,dd);
++  if(!held)Half(close);
++  uint sailTick=t();
++  SailOne(p.x,p.y,!held&&close,false,keepTrim:held);
++  if(InSea())Need(t()==sailTick+1,"手航同刻未前進或額外推日，禁止重入");
+   HarborTalk();
+   if(InSea()){
+    seaSamples.Enqueue((t(),fleet().PosX,fleet().PosY));
