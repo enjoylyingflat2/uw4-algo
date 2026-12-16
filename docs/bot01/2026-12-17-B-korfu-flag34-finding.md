@@ -1,0 +1,5 @@
+# Huamei B — Korfu shortcut rejected before execution
+
+Core `f65a9713691fa784f2ab7332ec59044dd190a08a`. E305 has raw words `[01310000,e0001603,22ffffff]`. An empty exported `required_events` list does not mean unconditional: `EventTriggerSpec.Decode` interprets the third word as `FlagSets (29)`, and `FlagSetPasses` drops FF placeholders and checks flag 34. E96 sets that flag at Osaka's Kinkaku-ji (ruin 18) after exploration. The public dock action alone does not satisfy E305. At the [D92+32 Naha checkpoint](https://github.com/enjoylyingflat2/uw4-algo/commit/6c5850636e7cb9fefccbc27d751f4c107b14f035) neither E96 nor flag 34 is set, so the proposed direct-to-Korfu trial was cancelled before starting; no actions or time were added. This is a source audit, not a replay finding.
+
+Go through Osaka E278, Macao E279–281, E282, E277 with #171 and the magnet choice, and E96 before attempting to obtain #179 in Korfu. Keep the Malacca E141 shortcut: that prerequisite was actually replayed and is unrelated to flag 34.
