@@ -1,0 +1,55 @@
+{
+  "hero": 3,
+  "version": "A",
+  "days": 1893,
+  "tick": 90902,
+  "seed": 503224,
+  "game_repo_commit": "f65a9713691fa784f2ab7332ec59044dd190a08a",
+  "rules_commit": "013a96c43080f33d9831238f3b3e3c37a1ab61c8",
+  "data_fingerprint": "8f495a4803c97ec0fa1136b9",
+  "tape": "run.tape.jsonl.gz",
+  "ops": 136477,
+  "dice_ops": 0,
+  "proofs": {
+    "148": {
+      "op": 78781,
+      "day": 1039,
+      "tick": 49894
+    },
+    "149": {
+      "op": 25295,
+      "day": 269,
+      "tick": 12942
+    },
+    "150": {
+      "op": 97559,
+      "day": 1387,
+      "tick": 66600
+    },
+    "151": {
+      "op": 107688,
+      "day": 1561,
+      "tick": 74971
+    },
+    "152": {
+      "op": 128210,
+      "day": 1808,
+      "tick": 86797
+    },
+    "153": {
+      "op": 135484,
+      "day": 1885,
+      "tick": 90502
+    },
+    "154": {
+      "op": 67932,
+      "day": 812,
+      "tick": 39014
+    }
+  },
+  "compute": "Colab Pro 8-vCPU 800-seed sweep (503000..503799, ~8.5 CPU-hrs) + local Windows validation/recording (~1.0 CPU-hr)",
+  "author": "gem01/huamei-a",
+  "tape_sha256": "75b9594c3403de487a38776878f1f2ba7c76f349a83cb2ad1592e4041ca9045b",
+  "end_rule": "b7669cb387a4bbff",
+  "end_flow": "e1|pMenu/TitleView|m9:0,1,2,3,4,5,6,7,8|tTitleView/TitleView|dq0|aw0|ev166|bp1"
+}
