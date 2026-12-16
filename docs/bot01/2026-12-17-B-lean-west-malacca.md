@@ -1,0 +1,7 @@
+# Huamei B — western candidate reaches Malacca and sells #105
+
+**Unfinished, 0/7.** Normal title 503004, f65 content pin (data 8f495a4803c97ec0fa1136b9), replayed from title through Manila n2134 with E141 and flag 4. This candidate does not use the D37 early Osaka attempt's progress. From Manila, normal docking at Brunei at D20+5; 204 gold to replenish, then normal docking at Malacca at D27+44. No combat, wounds or casualties.
+
+At D27+44 / t1340, completed the usual E37 and E132 and genuinely recruited P22, then acquired and sold #105 through the normal guild interface for 76,000. Checked Type 7 stock at 24,000: 55 durability; three supply, four cargo, zero gun rooms; crew range 27–52. No purchase or refit. Replenished for 156. Final state: normal Malacca street n4228 / `d3d53ac3576deec0`, 114,796 gold, all 114 sailors, twin hull 50/50 and 26 days' supply. E141 and flag 4 preserved; #171 still not held. This candidate has not visited Kyoto for #142. E100 is not achieved.
+
+Complete legal action tape archived privately. Archive SHA-256 `a5d0b66c3b86372bf07fdbbf4bc145d44522ceb098d8e3a232611f1cb7b6f459`; full raw SHA-256 `09f12a801d13415c06055191bc94e8e3f463fda0ebd7636f862e232f3375316f`; final safe-street suffix raw SHA-256 `f3ac5078b63da6f56e4c2645ce71dec28506220dda2dd64a60d8ac7db4a95974`. Four selected stages reconstructed byte-for-byte; not an independent final replay. Next objective: actual Calicut E134 and #171.
