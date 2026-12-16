@@ -1,0 +1,16 @@
+PIN e63c7e7437531c3182a439eb2e4a905b3454ca9c DATA 8f495a4803c97ec0fa1136b9 START 6a230ce932dc01a7 e0|pMenu/TitleView|m9:0,1,2,3,4,5,6,7,8|tTitleView/TitleView|dq0|aw0|ev0|bp1
+SAME_PREFIX cycles12 n280399 t0 gold520000 rng1110059965 rs87839d1eeb05bcca fse1|pAction/TownSceneView|tTownSceneView/TownSceneView|dq0|aw0|ev1|bp1
+DEPART xy=33480:6632 crew=0:57:50,1:57:50 n280405 t0 gold519400 rng1110059965 rsc461700408e8984f fse1|pAction/OceanSceneView|tOceanSceneView/OceanSceneView|dq0|aw0|r17|h17|sa0|ev1|bp1
+WATER t1 xy=33480:6631 h=51 land=True
+WATER t5 xy=33481:6630 h=52 land=True
+WATER t9 xy=33482:6629 h=53 land=True
+WATER t13 xy=33483:6629 h=53 land=True
+WATER t17 xy=33485:6628 h=52 land=True
+WATER t21 xy=33486:6628 h=53 land=True
+WATER t25 xy=33487:6628 h=52 land=True
+WATER t29 xy=33489:6627 h=53 land=True
+System.InvalidOperationException: 32 刻未達外海安全點
+   at Program.<<Main>$>g__Check|0_12(Boolean condition, String message) in /workspace/scratch/b1d3b5d96b4e/bot02-b/algo/worklog/bot02-b/503003-training-sail/Program.cs:line 174
+   at Program.<>c__DisplayClass0_0.<<Main>$>g__AdvanceDrill|18(Int32 reps, Boolean resumeSea) in /workspace/scratch/b1d3b5d96b4e/bot02-b/algo/worklog/bot02-b/503003-training-sail/Program.cs:line 227
+   at Program.<Main>$(String[] args) in /workspace/scratch/b1d3b5d96b4e/bot02-b/algo/worklog/bot02-b/503003-training-sail/Program.cs:line 85
+STOP 杭州資本門未過 n280438 t32 gold519400 rng1110059965 rscb27ca1682dd5895 fse1|pAction/OceanSceneView|tOceanSceneView/OceanSceneView|dq0|aw0|r53|h53|sa0|ev1|bp1

@@ -1,0 +1,35 @@
+PIN e63c7e7437531c3182a439eb2e4a905b3454ca9c DATA 8f495a4803c97ec0fa1136b9 START 6a230ce932dc01a7 e0|pMenu/TitleView|m9:0,1,2,3,4,5,6,7,8|tTitleView/TitleView|dq0|aw0|ev0|bp1
+SAME_PREFIX cycles12 n280438 t32 gold519400 rng1110059965 rscb27ca1682dd5895 fse1|pAction/OceanSceneView|tOceanSceneView/OceanSceneView|dq0|aw0|r53|h53|sa0|ev1|bp1
+REAL WIND t32 wind=122/10 heading=53 sail=0
+SAIL t33 xy=33491:6627 h53 sa=4 best=40 land=True
+TRAIN PRE xy=33506:6623 land=False crew=0:57:50,1:57:50 fat=0 water=300/food=300 anchor=True n280447 t39 gold519400 rng1110059965 rs2414133591c0c976 fse1|pAction/OceanSceneView|tOceanSceneView/OceanSceneView|dq0|aw0|r53|h53|sa28|ev1|bp1
+TRAIN PRE PERSON P3 stat=61,54,78,82,66,74 sea=6300 trade=3700 state=0
+TRAIN PRE PERSON P13 stat=56,61,66,75,84,65 sea=6500 trade=4600 state=0
+TRAIN PRE PERSON P14 stat=65,71,67,76,67,68 sea=2153 trade=3404 state=0
+TRAIN PRE PERSON P15 stat=84,76,66,46,81,34 sea=2804 trade=4604 state=0
+TRAIN PRE PERSON P24 stat=57,75,79,65,61,46 sea=3503 trade=3502 state=0
+TRAIN 1 xy=33506:6623 land=False crew=0:57:50,1:57:50 fat=3 water=300/food=300 anchor=True n280451 t39 gold519400 rng1110059965 rs012ec90c8ad10c64 fse1|pAction/OceanSceneView|tOceanSceneView/OceanSceneView|dq0|aw0|r53|h53|sa28|ev1|bp1
+TRAIN 1 PERSON P3 stat=61,54,78,82,66,74 sea=6315 trade=3710 state=0
+TRAIN 1 PERSON P13 stat=56,61,66,75,84,65 sea=6515 trade=4610 state=0
+TRAIN 1 PERSON P14 stat=65,71,67,76,67,68 sea=2168 trade=3414 state=0
+TRAIN 1 PERSON P15 stat=84,76,66,46,81,34 sea=2819 trade=4614 state=0
+TRAIN 1 PERSON P24 stat=57,75,79,65,61,46 sea=3518 trade=3512 state=0
+TRAIN 5 xy=33506:6623 land=False crew=0:57:50,1:57:50 fat=15 water=300/food=300 anchor=True n280467 t39 gold519400 rng1110059965 rs0a6dfd21587df24f fse1|pAction/OceanSceneView|tOceanSceneView/OceanSceneView|dq0|aw0|r53|h53|sa28|ev1|bp1
+TRAIN 5 PERSON P3 stat=61,54,78,82,66,74 sea=6375 trade=3750 state=0
+TRAIN 5 PERSON P13 stat=56,61,66,75,84,65 sea=6575 trade=4650 state=0
+TRAIN 5 PERSON P14 stat=65,71,67,76,67,68 sea=2228 trade=3454 state=0
+TRAIN 5 PERSON P15 stat=84,76,66,46,81,34 sea=2879 trade=4654 state=0
+TRAIN 5 PERSON P24 stat=57,75,79,65,61,46 sea=3578 trade=3552 state=0
+TRAIN 20 xy=33506:6623 land=False crew=0:57:50,1:57:50 fat=60 water=300/food=300 anchor=True n280527 t39 gold519400 rng1177087627 rs3d7b4bfc55a31a35 fse1|pAction/OceanSceneView|tOceanSceneView/OceanSceneView|dq0|aw0|r53|h53|sa28|ev1|bp1
+TRAIN 20 PERSON P3 stat=61,54,78,82,66,74 sea=6600 trade=3900 state=0
+TRAIN 20 PERSON P13 stat=57,61,68,75,84,65 sea=6800 trade=4800 state=0
+TRAIN 20 PERSON P14 stat=66,72,67,76,67,68 sea=2453 trade=3604 state=0
+TRAIN 20 PERSON P15 stat=85,77,67,46,81,34 sea=3104 trade=4804 state=0
+TRAIN 20 PERSON P24 stat=58,76,81,65,61,47 sea=3803 trade=3702 state=0
+TRAIN 50 xy=33506:6623 land=False crew=0:57:50,1:57:50 fat=100 water=300/food=300 anchor=True n280647 t39 gold519400 rng2435898243 rs3c4e825912814c92 fse1|pAction/OceanSceneView|tOceanSceneView/OceanSceneView|dq0|aw0|r53|h53|sa28|ev1|bp1
+TRAIN 50 PERSON P3 stat=62,55,80,82,66,74 sea=7050 trade=4200 state=0
+TRAIN 50 PERSON P13 stat=57,61,68,76,84,67 sea=7250 trade=5100 state=0
+TRAIN 50 PERSON P14 stat=66,72,67,76,70,69 sea=2903 trade=3904 state=0
+TRAIN 50 PERSON P15 stat=85,77,67,46,81,35 sea=3554 trade=5104 state=0
+TRAIN 50 PERSON P24 stat=58,76,81,65,61,47 sea=4253 trade=4002 state=0
+STOP 外海安全探索 50 次；未完賽 n280647 t39 gold519400 rng2435898243 rs3c4e825912814c92 fse1|pAction/OceanSceneView|tOceanSceneView/OceanSceneView|dq0|aw0|r53|h53|sa28|ev1|bp1

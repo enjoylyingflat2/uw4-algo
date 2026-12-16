@@ -1,0 +1,33 @@
+PIN e63c7e7437531c3182a439eb2e4a905b3454ca9c DATA 8f495a4803c97ec0fa1136b9 START 6a230ce932dc01a7 e0|pMenu/TitleView|m9:0,1,2,3,4,5,6,7,8|tTitleView/TitleView|dq0|aw0|ev0|bp1
+SAME_PREFIX cycles2 n73051 t0 gold120000 rng3473886835 rs1da18a6669350650 fse1|pAction/TownSceneView|tTownSceneView/TownSceneView|dq0|aw0|ev1|bp1
+PLAN n73052 t0 g120000 shop0 #1 pool=94 rng0=2401779562 clicks=26038 expected_item=94 expected_rng_end=3938676769
+PRIZE item94 clicks26038 diceops52074 n125129 t0 gold120000 rng3938676769 rs8bdcb8d0d176d3e3 fse1|pMenu/PlazaMenu|m4:0,1,2,7|tPlazaMenu/PlazaMenu|dq0|aw0|ev1|bp1
+CYCLE 3 gain=40000 click=26038 spent_ticks=0 item94=8:54 n125140 t0 gold160000 rng3994019747 rsd111550134bd9be4 fse1|pAction/TownSceneView|tTownSceneView/TownSceneView|dq0|aw0|ev1|bp1
+PLAN n125141 t0 g160000 shop0 #1 pool=94 rng0=644297690 clicks=2410 expected_item=94 expected_rng_end=416727065
+PRIZE item94 clicks2410 diceops4818 n129962 t0 gold160000 rng416727065 rs17b9fcd40209bfb7 fse1|pMenu/PlazaMenu|m4:0,1,2,7|tPlazaMenu/PlazaMenu|dq0|aw0|ev1|bp1
+CYCLE 4 gain=40000 click=2410 spent_ticks=0 item94=8:54 n129973 t0 gold200000 rng3579475803 rsece487eef2d68d5f fse1|pAction/TownSceneView|tTownSceneView/TownSceneView|dq0|aw0|ev1|bp1
+PLAN n129974 t0 g200000 shop0 #1 pool=94 rng0=3990643890 clicks=2594 expected_item=94 expected_rng_end=564667073
+PRIZE item94 clicks2594 diceops5186 n135163 t0 gold200000 rng564667073 rsdbc4e4320be21290 fse1|pMenu/PlazaMenu|m4:0,1,2,7|tPlazaMenu/PlazaMenu|dq0|aw0|ev1|bp1
+CYCLE 5 gain=40000 click=2594 spent_ticks=0 item94=8:54 n135174 t0 gold240000 rng975908675 rs343aa3dd5ebaea56 fse1|pAction/TownSceneView|tTownSceneView/TownSceneView|dq0|aw0|ev1|bp1
+PLAN n135175 t0 g240000 shop0 #1 pool=94 rng0=1476123898 clicks=6659 expected_item=94 expected_rng_end=3757369067
+PRIZE item94 clicks6659 diceops13316 n148494 t0 gold240000 rng3757369067 rs8c67732f6903eb4d fse1|pMenu/PlazaMenu|m4:0,1,2,7|tPlazaMenu/PlazaMenu|dq0|aw0|ev1|bp1
+CYCLE 6 gain=40000 click=6659 spent_ticks=0 item94=8:54 n148505 t0 gold280000 rng3991348413 rsa66325f9a02267f8 fse1|pAction/TownSceneView|tTownSceneView/TownSceneView|dq0|aw0|ev1|bp1
+PLAN n148506 t0 g280000 shop0 #1 pool=94 rng0=174744716 clicks=7363 expected_item=94 expected_rng_end=1200814629
+PRIZE item94 clicks7363 diceops14724 n163233 t0 gold280000 rng1200814629 rs182e4224d88ecd1d fse1|pMenu/PlazaMenu|m4:0,1,2,7|tPlazaMenu/PlazaMenu|dq0|aw0|ev1|bp1
+CYCLE 7 gain=40000 click=7363 spent_ticks=0 item94=8:54 n163244 t0 gold320000 rng22897095 rse33f344c7fad64a0 fse1|pAction/TownSceneView|tTownSceneView/TownSceneView|dq0|aw0|ev1|bp1
+PLAN n163245 t0 g320000 shop0 #1 pool=94 rng0=4015805806 clicks=14256 expected_item=94 expected_rng_end=730874969
+PRIZE item94 clicks14256 diceops28510 n191758 t0 gold320000 rng730874969 rs1a4f96cca0a3bcd0 fse1|pMenu/PlazaMenu|m4:0,1,2,7|tPlazaMenu/PlazaMenu|dq0|aw0|ev1|bp1
+CYCLE 8 gain=40000 click=14256 spent_ticks=0 item94=8:54 n191769 t0 gold360000 rng1251614107 rsb520da91e7f993d8 fse1|pAction/TownSceneView|tTownSceneView/TownSceneView|dq0|aw0|ev1|bp1
+PLAN n191770 t0 g360000 shop0 #1 pool=94 rng0=1762030066 clicks=2596 expected_item=94 expected_rng_end=3206213653
+PRIZE item94 clicks2596 diceops5190 n196963 t0 gold360000 rng3206213653 rs04345c8ee390b545 fse1|pMenu/PlazaMenu|m4:0,1,2,7|tPlazaMenu/PlazaMenu|dq0|aw0|ev1|bp1
+CYCLE 9 gain=40000 click=2596 spent_ticks=0 item94=8:54 n196974 t0 gold400000 rng4182673207 rsef84a1df60800fc0 fse1|pAction/TownSceneView|tTownSceneView/TownSceneView|dq0|aw0|ev1|bp1
+PLAN n196975 t0 g400000 shop0 #1 pool=94 rng0=2244650270 clicks=8280 expected_item=94 expected_rng_end=3518571865
+PRIZE item94 clicks8280 diceops16558 n213536 t0 gold400000 rng3518571865 rs618c8ddbc38d927b fse1|pMenu/PlazaMenu|m4:0,1,2,7|tPlazaMenu/PlazaMenu|dq0|aw0|ev1|bp1
+CYCLE 10 gain=40000 click=8280 spent_ticks=0 item94=8:54 n213547 t0 gold440000 rng963774107 rs579eb943061f2183 fse1|pAction/TownSceneView|tTownSceneView/TownSceneView|dq0|aw0|ev1|bp1
+PLAN n213548 t0 g440000 shop0 #1 pool=94 rng0=2976036594 clicks=17055 expected_item=94 expected_rng_end=668979419
+PRIZE item94 clicks17055 diceops34108 n247659 t0 gold440000 rng668979419 rs839331e42f3d429e fse1|pMenu/PlazaMenu|m4:0,1,2,7|tPlazaMenu/PlazaMenu|dq0|aw0|ev1|bp1
+CYCLE 11 gain=40000 click=17055 spent_ticks=0 item94=8:54 n247670 t0 gold480000 rng2624773677 rs534ee3aab369db74 fse1|pAction/TownSceneView|tTownSceneView/TownSceneView|dq0|aw0|ev1|bp1
+PLAN n247671 t0 g480000 shop0 #1 pool=94 rng0=1213790268 clicks=16358 expected_item=94 expected_rng_end=2993386987
+PRIZE item94 clicks16358 diceops32714 n280388 t0 gold480000 rng2993386987 rs4c1a4903ca25f432 fse1|pMenu/PlazaMenu|m4:0,1,2,7|tPlazaMenu/PlazaMenu|dq0|aw0|ev1|bp1
+CYCLE 12 gain=40000 click=16358 spent_ticks=0 item94=8:54 n280399 t0 gold520000 rng1110059965 rs87839d1eeb05bcca fse1|pAction/TownSceneView|tTownSceneView/TownSceneView|dq0|aw0|ev1|bp1
+STOP 杭州資本硬門達成；未完賽 n280399 t0 gold520000 rng1110059965 rs87839d1eeb05bcca fse1|pAction/TownSceneView|tTownSceneView/TownSceneView|dq0|aw0|ev1|bp1

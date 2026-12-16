@@ -1,0 +1,34 @@
+PIN e63c7e7437531c3182a439eb2e4a905b3454ca9c DATA 8f495a4803c97ec0fa1136b9 START 6a230ce932dc01a7 e0|pMenu/TitleView|m9:0,1,2,3,4,5,6,7,8|tTitleView/TitleView|dq0|aw0|ev0|bp1
+BATCH_CHECK all input/result/tick/gold/flow and every training-as-a-batch end rule; rules=15361; official pending
+SAME_PREFIX cycles12 n340507 t65 gold519400 rng4174732102 rs863a7e94c8931ddc fse1|pYesNo/YesNoDialog|q72|tYesNoDialog/OceanSceneView|dq0|aw0|r205|h205|sa216|ev1|bp1
+DOCK_ASK q=72 text=停靠在杭州嗎？ xy=33490:6635
+HOME xy=33490:6635 land=True crew= fat=80 water=/food= anchor= n340508 t65 gold519400 rng3551995121 rsea24b36302ce3fe8 fse1|pAction/TownSceneView|tTownSceneView/TownSceneView|dq0|aw0|ev1|bp1
+HOME PERSON P3 stat=100,100,100,100,100,100 sea=231300 trade=153700 state=1
+HOME PERSON P13 stat=100,100,100,100,100,100 sea=231500 trade=154600 state=0
+HOME PERSON P14 stat=100,100,100,100,100,100 sea=227153 trade=153404 state=0
+HOME PERSON P15 stat=100,100,100,97,100,83 sea=227804 trade=154604 state=0
+HOME PERSON P24 stat=100,100,100,100,100,100 sea=228503 trade=153502 state=0
+ONE_NIGHT_T54 xy=33490:6635 land=True crew= fat=74 water=/food= anchor= n340514 t113 gold519399 rng3843923014 rs705a0ab46597f675 fse1|pAction/TownSceneView|tTownSceneView/TownSceneView|dq0|aw0|ev1|bp1
+ONE_NIGHT_T54 PERSON P3 stat=100,100,100,100,100,100 sea=231300 trade=153700 state=0
+ONE_NIGHT_T54 PERSON P13 stat=100,100,100,100,100,100 sea=231500 trade=154600 state=0
+ONE_NIGHT_T54 PERSON P14 stat=100,100,100,100,100,100 sea=227153 trade=153404 state=0
+ONE_NIGHT_T54 PERSON P15 stat=100,100,100,97,100,83 sea=227804 trade=154604 state=0
+ONE_NIGHT_T54 PERSON P24 stat=100,100,100,100,100,100 sea=228503 trade=153502 state=0
+BUY29 quote=74000 t113 gold519399
+BUY29 id9 tick_change=0 cost=74000 n340522 t113 gold445399 rng3843923014 rs92f216a040c05d80 fse1|pMenu/ShipyardMenu|m6:0,1,2,3,4,5|tShipyardMenu/ShipyardMenu|dq0|aw0|ev1|bp1
+FIT29 quote=12400 days=4 hull=3 sails=13,13,13
+OUTFIT id=9 req=74 crew=80 days=4.000 goldspend=86720 xy=33490:6635 land=True crew= fat=58 water=/food= anchor= n340576 t305 gold432679 rng1848647778 rsf436ea49caee0612 fse1|pAction/TownSceneView|tTownSceneView/TownSceneView|dq0|aw0|ev1|bp1
+OUTFIT id=9 req=74 crew=80 days=4.000 goldspend=86720 PERSON P3 stat=100,100,100,100,100,100 sea=231300 trade=153700 state=0
+OUTFIT id=9 req=74 crew=80 days=4.000 goldspend=86720 PERSON P13 stat=100,100,100,100,100,100 sea=231500 trade=154600 state=0
+OUTFIT id=9 req=74 crew=80 days=4.000 goldspend=86720 PERSON P14 stat=100,100,100,100,100,100 sea=227153 trade=153404 state=0
+OUTFIT id=9 req=74 crew=80 days=4.000 goldspend=86720 PERSON P15 stat=100,100,100,97,100,83 sea=227804 trade=154604 state=0
+OUTFIT id=9 req=74 crew=80 days=4.000 goldspend=86720 PERSON P24 stat=100,100,100,100,100,100 sea=228503 trade=153502 state=0
+PREP elapsed=240 spent=86721 cash=432679 fatigue=58; shortest double test pending
+ROUTE_PANEL #55 CanAutoMove=True world_t=305
+AUTO_BEGIN from54 to55 before_supply_t=305 xy=33490:6635 n340583 t305 gold432679 rng1848647778 rs6e563436fcee6078 fse1|pAction/OceanSceneView|tOceanSceneView/OceanSceneView|dq0|aw0|r28|h28|sa0|ev1|bp1
+AUTO_END from54 to55 start=305 ask=367 arrival_t=367 pixels=871.77 ticks=62 prep_ticks=0 xy=33320:7176 n340646 t367 gold432679 rng4215452068 rs3ac21b2f98844385 fse1|pAction/TownSceneView|tTownSceneView/TownSceneView|dq0|aw0|ev1|bp1
+ROUTE_PANEL #54 CanAutoMove=True world_t=367
+AUTO_BEGIN from55 to54 before_supply_t=367 xy=33320:7176 n340654 t367 gold432663 rng4215452068 rs900127a42c95f353 fse1|pAction/OceanSceneView|tOceanSceneView/OceanSceneView|dq0|aw0|r77|h77|sa0|ev1|bp1
+AUTO_END from55 to54 start=367 ask=446 arrival_t=446 pixels=884.21 ticks=79 prep_ticks=0 xy=33480:6632 n340734 t446 gold432663 rng2111184399 rsb05eef641f0dd9c1 fse1|pAction/TownSceneView|tTownSceneView/TownSceneView|dq0|aw0|ev1|bp1
+SHORT_TOTAL out=62 back=79 ticks=141 verdict=pass
+STOP 杭州↔泉州雙向正常自航檢；未完賽 n340734 t446 gold432663 rng2111184399 rsb05eef641f0dd9c1 fse1|pAction/TownSceneView|tTownSceneView/TownSceneView|dq0|aw0|ev1|bp1

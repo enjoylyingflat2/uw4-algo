@@ -1,0 +1,42 @@
+PIN e63c7e7437531c3182a439eb2e4a905b3454ca9c DATA 8f495a4803c97ec0fa1136b9 START 6a230ce932dc01a7 e0|pMenu/TitleView|m9:0,1,2,3,4,5,6,7,8|tTitleView/TitleView|dq0|aw0|ev0|bp1
+SAME_PREFIX cycles12 n300430 t13 gold519400 rng416092335 rs5d30e6a68c643eed fse1|pAction/OceanSceneView|tOceanSceneView/OceanSceneView|dq0|aw0|r56|h56|sa40|ev1|bp1
+TRAIN PRE xy=33504:6621 land=False crew=0:57:50,1:57:50 fat=100 water=300/food=300 anchor=True n300430 t13 gold519400 rng416092335 rs5d30e6a68c643eed fse1|pAction/OceanSceneView|tOceanSceneView/OceanSceneView|dq0|aw0|r56|h56|sa40|ev1|bp1
+TRAIN PRE PERSON P3 stat=97,96,100,100,93,100 sea=81300 trade=53700 state=0
+TRAIN PRE PERSON P13 stat=93,95,100,100,100,98 sea=81500 trade=54600 state=0
+TRAIN PRE PERSON P14 stat=100,100,100,100,100,99 sea=77153 trade=53404 state=0
+TRAIN PRE PERSON P15 stat=100,100,100,71,100,58 sea=77804 trade=54604 state=0
+TRAIN PRE PERSON P24 stat=94,100,100,93,91,88 sea=78503 trade=53502 state=0
+TRAIN 7500 xy=33504:6621 land=False crew=0:57:50,1:57:50 fat=100 water=300/food=300 anchor=True n310430 t13 gold519400 rng1993974539 rsa4a50218a957a875 fse1|pAction/OceanSceneView|tOceanSceneView/OceanSceneView|dq0|aw0|r56|h56|sa40|ev1|bp1
+TRAIN 7500 PERSON P3 stat=100,100,100,100,100,100 sea=118800 trade=78700 state=0
+TRAIN 7500 PERSON P13 stat=100,100,100,100,100,100 sea=119000 trade=79600 state=0
+TRAIN 7500 PERSON P14 stat=100,100,100,100,100,100 sea=114653 trade=78404 state=0
+TRAIN 7500 PERSON P15 stat=100,100,100,78,100,68 sea=115304 trade=79604 state=0
+TRAIN 7500 PERSON P24 stat=100,100,100,100,96,98 sea=116003 trade=78502 state=0
+TRAIN 10000 xy=33504:6621 land=False crew=0:57:50,1:57:50 fat=100 water=300/food=300 anchor=True n320430 t13 gold519400 rng1996050751 rsf1dfd0970f67c41f fse1|pAction/OceanSceneView|tOceanSceneView/OceanSceneView|dq0|aw0|r56|h56|sa40|ev1|bp1
+TRAIN 10000 PERSON P3 stat=100,100,100,100,100,100 sea=156300 trade=103700 state=0
+TRAIN 10000 PERSON P13 stat=100,100,100,100,100,100 sea=156500 trade=104600 state=0
+TRAIN 10000 PERSON P14 stat=100,100,100,100,100,100 sea=152153 trade=103404 state=0
+TRAIN 10000 PERSON P15 stat=100,100,100,86,100,72 sea=152804 trade=104604 state=0
+TRAIN 10000 PERSON P24 stat=100,100,100,100,100,100 sea=153503 trade=103502 state=0
+SKILLS n320430 t13 captain=P3 survey=P13 main=14,15,24 sum=1224 helm=empty gun=P3:306,P13:308,P14:305,P15:263,P24:305
+TRAIN 15000 xy=33504:6621 land=False crew=0:57:50,1:57:50 fat=100 water=300/food=300 anchor=True n340430 t13 gold519400 rng3783373549 rs24f2172f288d22f6 fse1|pAction/OceanSceneView|tOceanSceneView/OceanSceneView|dq0|aw0|r56|h56|sa40|ev1|bp1
+TRAIN 15000 PERSON P3 stat=100,100,100,100,100,100 sea=231300 trade=153700 state=0
+TRAIN 15000 PERSON P13 stat=100,100,100,100,100,100 sea=231500 trade=154600 state=0
+TRAIN 15000 PERSON P14 stat=100,100,100,100,100,100 sea=227153 trade=153404 state=0
+TRAIN 15000 PERSON P15 stat=100,100,100,97,100,83 sea=227804 trade=154604 state=0
+TRAIN 15000 PERSON P24 stat=100,100,100,100,100,100 sea=228503 trade=153502 state=0
+SKILLS n340430 t13 captain=P3 survey=P13 main=14,15,24 sum=1376 helm=empty gun=P3:344,P13:344,P14:344,P15:314,P24:344
+SKILLS n340430 t13 captain=P3 survey=P13 main=14,15,24 sum=1376 helm=empty gun=P3:344,P13:344,P14:344,P15:314,P24:344
+RETURN t14 xy=33508:6620 wind=122 fat=100 crew=0:57:50,1:57:50 screen=OceanSceneView q=
+RETURN t22 xy=33535:6627 wind=122 fat=100 crew=0:57:50,1:57:50 screen=OceanSceneView q=
+RETURN t30 xy=33546:6643 wind=122 fat=100 crew=0:57:50,1:57:50 screen=OceanSceneView q=
+RETURN t38 xy=33546:6648 wind=122 fat=100 crew=0:57:50,1:57:50 screen=OceanSceneView q=
+RETURN t46 xy=33543:6650 wind=122 fat=100 crew=0:57:50,1:57:50 screen=OceanSceneView q=
+RETURN t54 xy=33521:6646 wind=125 fat=100 crew=0:51:50,1:51:50 screen=OceanSceneView q=
+RETURN t62 xy=33499:6638 wind=125 fat=100 crew=0:51:50,1:51:50 screen=OceanSceneView q=
+System.InvalidOperationException: 非預期靠港詢問
+   at Program.<<Main>$>g__Check|0_12(Boolean condition, String message) in /workspace/scratch/b1d3b5d96b4e/bot02-b/algo/worklog/bot02-b/503003-training-sail/Program.cs:line 175
+   at Program.<>c__DisplayClass0_0.<<Main>$>g__ReturnHangzhou|21() in /workspace/scratch/b1d3b5d96b4e/bot02-b/algo/worklog/bot02-b/503003-training-sail/Program.cs:line 339
+   at Program.<>c__DisplayClass0_0.<<Main>$>g__AdvanceDrill|18(Int32 reps, String mode) in /workspace/scratch/b1d3b5d96b4e/bot02-b/algo/worklog/bot02-b/503003-training-sail/Program.cs:line 283
+   at Program.<Main>$(String[] args) in /workspace/scratch/b1d3b5d96b4e/bot02-b/algo/worklog/bot02-b/503003-training-sail/Program.cs:line 86
+STOP 杭州資本門未過 n340507 t65 gold519400 rng4174732102 rs863a7e94c8931ddc fse1|pYesNo/YesNoDialog|q72|tYesNoDialog/OceanSceneView|dq0|aw0|r205|h205|sa216|ev1|bp1

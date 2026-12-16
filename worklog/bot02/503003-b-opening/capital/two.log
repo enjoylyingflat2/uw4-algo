@@ -1,0 +1,9 @@
+PIN e63c7e7437531c3182a439eb2e4a905b3454ca9c DATA 8f495a4803c97ec0fa1136b9 START 6a230ce932dc01a7 e0|pMenu/TitleView|m9:0,1,2,3,4,5,6,7,8|tTitleView/TitleView|dq0|aw0|ev0|bp1
+HANGZHOU n48 t0 gold40000 rng3506130498 rs925b2a28092974a1 fse1|pAction/TownSceneView|tTownSceneView/TownSceneView|dq0|aw0|ev1|bp1
+System.InvalidOperationException: n50 AdvanceDialog rejected: PlazaMenu 不接受 AdvanceDialog
+   at Program.<<Main>$>g__Check|0_12(Boolean condition, String message) in /workspace/scratch/b1d3b5d96b4e/bot02-b/algo/worklog/bot02-b/503003-hangzhou-capital/Program.cs:line 170
+   at Program.<>c__DisplayClass0_0.<<Main>$>g__Put|3(TrialOp op) in /workspace/scratch/b1d3b5d96b4e/bot02-b/algo/worklog/bot02-b/503003-hangzhou-capital/Program.cs:line 39
+   at Program.<>c__DisplayClass0_0.<<Main>$>g__Act|4(PlayerAction a, String doing) in /workspace/scratch/b1d3b5d96b4e/bot02-b/algo/worklog/bot02-b/503003-hangzhou-capital/Program.cs:line 41
+   at Program.<>c__DisplayClass0_0.<<Main>$>g__Dialogs|6() in /workspace/scratch/b1d3b5d96b4e/bot02-b/algo/worklog/bot02-b/503003-hangzhou-capital/Program.cs:line 46
+   at Program.<Main>$(String[] args) in /workspace/scratch/b1d3b5d96b4e/bot02-b/algo/worklog/bot02-b/503003-hangzhou-capital/Program.cs:line 89
+STOP 杭州資本門未過 n50 t0 gold40000 rng952384509 rsf7bb1133cc6c3d8f fse1|pMenu/PlazaMenu|m4:0,1,2,7|tPlazaMenu/PlazaMenu|dq1#42|aw0|ev1|bp1

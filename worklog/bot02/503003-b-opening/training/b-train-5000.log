@@ -1,0 +1,16 @@
+PIN e63c7e7437531c3182a439eb2e4a905b3454ca9c DATA 8f495a4803c97ec0fa1136b9 START 6a230ce932dc01a7 e0|pMenu/TitleView|m9:0,1,2,3,4,5,6,7,8|tTitleView/TitleView|dq0|aw0|ev0|bp1
+SAME_PREFIX cycles12 n292010 t13 gold519400 rng157059917 rs5bcb6ad494775d0f fse1|pAction/OceanSceneView|tOceanSceneView/OceanSceneView|dq0|aw0|r56|h56|sa40|ev1|bp1
+TRAIN PRE xy=33504:6621 land=False crew=0:57:50,1:57:50 fat=100 water=300/food=300 anchor=True n292010 t13 gold519400 rng157059917 rs5bcb6ad494775d0f fse1|pAction/OceanSceneView|tOceanSceneView/OceanSceneView|dq0|aw0|r56|h56|sa40|ev1|bp1
+TRAIN PRE PERSON P3 stat=84,84,100,99,85,97 sea=49725 trade=32650 state=0
+TRAIN PRE PERSON P13 stat=83,85,98,96,100,89 sea=49925 trade=33550 state=0
+TRAIN PRE PERSON P14 stat=97,96,100,95,98,90 sea=45578 trade=32354 state=0
+TRAIN PRE PERSON P15 stat=100,100,97,63,100,50 sea=46229 trade=33554 state=0
+TRAIN PRE PERSON P24 stat=84,100,100,84,83,77 sea=46928 trade=32452 state=0
+TRAIN 5000 xy=33504:6621 land=False crew=0:57:50,1:57:50 fat=100 water=300/food=300 anchor=True n300430 t13 gold519400 rng416092335 rs5d30e6a68c643eed fse1|pAction/OceanSceneView|tOceanSceneView/OceanSceneView|dq0|aw0|r56|h56|sa40|ev1|bp1
+TRAIN 5000 PERSON P3 stat=97,96,100,100,93,100 sea=81300 trade=53700 state=0
+TRAIN 5000 PERSON P13 stat=93,95,100,100,100,98 sea=81500 trade=54600 state=0
+TRAIN 5000 PERSON P14 stat=100,100,100,100,100,99 sea=77153 trade=53404 state=0
+TRAIN 5000 PERSON P15 stat=100,100,100,71,100,58 sea=77804 trade=54604 state=0
+TRAIN 5000 PERSON P24 stat=94,100,100,93,91,88 sea=78503 trade=53502 state=0
+SKILLS n300430 t13 captain=P3 survey=P24 main=13,14,15 sum=1012 helm=empty gun=P3:253,P13:249,P14:254,P15:202,P24:241
+STOP 外海安全探索 5000 次；未完賽 n300430 t13 gold519400 rng416092335 rs5d30e6a68c643eed fse1|pAction/OceanSceneView|tOceanSceneView/OceanSceneView|dq0|aw0|r56|h56|sa40|ev1|bp1

@@ -1,0 +1,15 @@
+PIN e63c7e7437531c3182a439eb2e4a905b3454ca9c DATA 8f495a4803c97ec0fa1136b9 START 6a230ce932dc01a7 e0|pMenu/TitleView|m9:0,1,2,3,4,5,6,7,8|tTitleView/TitleView|dq0|aw0|ev0|bp1
+SAME_PREFIX cycles0 n49 t0 gold40000 rng952384509 rsf7bb1133cc6c3d8f fse1|pMenu/PlazaMenu|m4:0,1,2,7|tPlazaMenu/PlazaMenu|dq1#42|aw0|ev1|bp1
+PLAN n50 t0 g40000 shop0 #1 pool=23,94,170 rng0=952384509 clicks=715 expected_item=23 expected_rng_end=685203674
+PRIZE item23 clicks715 diceops1428 n1481 t0 gold40000 rng685203674 rs774cbab52a85f7c6 fse1|pMenu/PlazaMenu|m4:0,1,2,7|tPlazaMenu/PlazaMenu|dq0|aw0|ev1|bp1
+KEEP 23 n1482 t0 gold40000 rng3722994741 rsc554a03feba0e6e2 fse1|pAction/TownSceneView|tTownSceneView/TownSceneView|dq0|aw0|ev1|bp1
+PLAN n1483 t0 g40000 shop0 #1 pool=94,170 rng0=1303021092 clicks=3209 expected_item=94 expected_rng_end=3894636121
+PRIZE item94 clicks3209 diceops6416 n7902 t0 gold40000 rng3894636121 rsc7e6cd7464711738 fse1|pMenu/PlazaMenu|m4:0,1,2,7|tPlazaMenu/PlazaMenu|dq0|aw0|ev1|bp1
+CYCLE 1 gain=40000 click=3209 spent_ticks=0 item94=8:54 n7913 t0 gold80000 rng1945612360 rsc543b27ca90c3fb6 fse1|pAction/TownSceneView|tTownSceneView/TownSceneView|dq0|aw0|ev1|bp1
+PLAN n7914 t0 g80000 shop0 #1 pool=94,170 rng0=2146086379 clicks=22126 expected_item=170 expected_rng_end=4197018558
+PRIZE item170 clicks22126 diceops44250 n52167 t0 gold80000 rng4197018558 rs72110069bfcf7264 fse1|pMenu/PlazaMenu|m4:0,1,2,7|tPlazaMenu/PlazaMenu|dq0|aw0|ev1|bp1
+KEEP 170 n52168 t0 gold80000 rng1434637193 rs987f6c1c6610b2f7 fse1|pAction/TownSceneView|tTownSceneView/TownSceneView|dq0|aw0|ev1|bp1
+PLAN n52169 t0 g80000 shop0 #1 pool=94 rng0=979994664 clicks=10435 expected_item=94 expected_rng_end=3346805873
+PRIZE item94 clicks10435 diceops20868 n73040 t0 gold80000 rng3346805873 rs71d9013e30e40a02 fse1|pMenu/PlazaMenu|m4:0,1,2,7|tPlazaMenu/PlazaMenu|dq0|aw0|ev1|bp1
+CYCLE 2 gain=40000 click=10435 spent_ticks=0 item94=8:54 n73051 t0 gold120000 rng3473886835 rs1da18a6669350650 fse1|pAction/TownSceneView|tTownSceneView/TownSceneView|dq0|aw0|ev1|bp1
+STOP 杭州兩輪結構驗證；未完賽 n73051 t0 gold120000 rng3473886835 rs1da18a6669350650 fse1|pAction/TownSceneView|tTownSceneView/TownSceneView|dq0|aw0|ev1|bp1

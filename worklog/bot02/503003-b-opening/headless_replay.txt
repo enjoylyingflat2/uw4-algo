@@ -1,0 +1,8 @@
+tape=/tmp/Bot02-B01.IpyXm5/short.jsonl
+total=340734
+matched=340734
+end_ok=True
+end_rule=b05eef641f0dd9c1
+end_flow=e1|pAction/TownSceneView|tTownSceneView/TownSceneView|dq0|aw0|ev1|bp1
+first_diff=none 
+seconds=4331.6

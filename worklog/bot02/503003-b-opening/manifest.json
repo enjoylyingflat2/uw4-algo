@@ -1,0 +1,13 @@
+{
+  "capital_gzip_sha256": "86a1d552e7c481529fbc3700842de123eb0618115ed8bbab4f7d737e5ba1d6d1",
+  "capital_raw_sha256": "5a811ee1e448b28db93ced0a9e3005484fb47da134795c9481e87c2fec540f61",
+  "capital_ops": 280399,
+  "tail_gzip_sha256": "0e493a56c3b853315fb01fd04b7a7de4bafda174ef29ee2ffcb72168324fa4de",
+  "full_raw_sha256": "77320b3aa1fa4816f4485588d1e1bf2ef45d9d9beedd83279acd71868d12b7c6",
+  "end_ops": 340734,
+  "end_rule": "b05eef641f0dd9c1",
+  "end_tick": 446,
+  "end_gold": 432663,
+  "training": 15000,
+  "end_flow": "e1|pAction/TownSceneView|tTownSceneView/TownSceneView|dq0|aw0|ev1|bp1"
+}
