@@ -78,7 +78,10 @@ public static class CampaignCaribbeanPart2
         ts.ClearDialogs();
         LogM($"27 型僚艦(id={escortShipId}, #114) 已安全寄放哈瓦那船塢");
 
-        // 2. 哈瓦那造船廠買 4 艘 3 型船（各 13,400 金），並將全艦槽 10、17 改裝為砲室(8)（保留 #86 笛子給 #63/#64！）
+        // 2. 哈瓦那造船廠買 2–4 艘 3 型船（各 13,400 金），並將全艦槽 10、17 改裝為砲室(8)（保留 #86 笛子給 #63/#64！）
+        //    若進場時現金不足買 2 艘 3 型船（28k），先等一次月底稅收湊足（避免單船打不過幽靈船且船塢無任命選項）
+        for (int d = 0; d < 35 && ts.Gold < 29000; d++)
+            ts.RestAtInn($"哈瓦那等月底稅收湊購3型船打幽靈船({ts.Gold:N0}/29,000)");
         int wantBuy3 = Math.Clamp((int)((ts.Gold - 15000) / 24000), 2, 4);
         BuyShipsAtCurrentPort(ts, shipTypeId: 3, count: wantBuy3, $"購{wantBuy3}艘3型船(幽靈船+將轉#63)");
         int curFleetCnt = ts.Bot.PlayerShips.Count();
@@ -754,7 +757,7 @@ public static class CampaignCaribbeanPart2
                     ts.Submit(new SteerWheel(wx, wy), $"幽靈船側舷繞射 h={h} d={dist:F0} ghostHP={ghost.Durability}", sea: true);
                     lastCmd = ts.Rules.Sailing.Atan256(wx, wy);
                 }
-                sail.TrimBattleSails(lead.Heading, allowDeadzone: true);
+                sail.TrimBattleSails(lead.Heading, allowDeadzone: false);
                 if (n % 40 == 0)
                     Console.WriteLine($"    [幽靈船戰] step={n} D{ts.Day}+{ts.RemTick} ghostHP={ghost.Durability} leadHP={lead.Durability} dist={dist:F0}");
             }
@@ -912,6 +915,7 @@ public static class CampaignCaribbeanPart2
 
     public static void AppointEscortCaptains(TapeSession ts, int[] captainIds, string doing)
     {
+        if (captainIds.Length == 0) return;
         ts.Submit(new EnterFacility(3), $"{doing}：進碼頭");
         ts.ClearDialogs();
         HandlePierSupplyPrompts(ts);
@@ -1019,13 +1023,14 @@ public static class CampaignCaribbeanPart2
     {
         if (ts.CurrentTown != 0 || !ts.IsInTownIdle()) return;
         if (ts.Rules.Proxy.IsActive(65)) return;
-        int minCash = Held(ts, 86) ? 160000 : 240000;
-        if (ts.Gold < minCash && Held(ts, 86) && ts.Gold >= 95000)
+        int minCash = Held(ts, 86) ? 147000 : 220000;
+        int floorCash = Held(ts, 86) ? 132000 : 200000;
+        if (ts.Gold < minCash && Held(ts, 86) && ts.Gold >= 90000)
         {
             for (int d = 0; d < 35 && ts.Gold < minCash; d++)
                 ts.RestAtInn($"倫敦等月結湊#65北海印鈔隊({ts.Gold:N0}/{minCash:N0})");
         }
-        if (ts.Gold < minCash)
+        if (ts.Gold < floorCash)
         {
             if (Held(ts, 86)) ts.SellGuildItem(86, "倫敦現金不足組#65先變現#86(+67.2k)");
             return;
@@ -1090,9 +1095,9 @@ public static class CampaignCaribbeanPart2
             ts.ClearDialogs();
         }
 
-        // 買 1–4 艘 10/7 型（確保買船後至少留 101.5k 組隊費！），寄放後若餘金足再買第 5 艘滿編 25 貨！
-        int shipUnitCost = sType == 7 ? 31000 : 15000;
-        int maxAfford = (int)Math.Max(0, (ts.Gold - 101500) / shipUnitCost);
+        // 買 1–4 艘 10/7 型（含改裝費，確保買改後至少留 104k 組隊費！），寄放後若餘金足再買第 5 艘滿編 25 貨！
+        int shipUnitCost = sType == 7 ? 34000 : 21000;
+        int maxAfford = (int)Math.Max(0, (ts.Gold - 104000) / shipUnitCost);
         int batch1 = Math.Min(4, Math.Min(5 - ts.Bot.PlayerShips.Count(), maxAfford));
         if (batch1 <= 0)
         {

@@ -87,4 +87,9 @@
 25. 冠軍帶 7 場景綜合展示片（`D:\UW4_PPO_keep\video_test\gem01_champion_sample.mp4`）
     25a. 以 `D:\UW4_REPLAY` 分支 `gem01/video`（修正 `VideoDriver.cs` 使 `--uw4-video-sig none` 跳過 Windows/LF 換行差異之 RuleSig 比對，同時全程保留 FlowSig＋Ok 核對）對正式冠軍帶 `submissions/20261216_A_89029_gem01_r1/run.tape.jsonl.gz`（`seed=503110`, `D1854+37`）執行 7 段 `--uw4-video-hud none --uw4-video-sig none` 乾淨錄影＋`VideoDataBuilder` 資料檔輸出（全 7 段 0 意外操作、100% 流程簽章一致）
     25b. 以後製腳本疊加頂部 120px 深藍金邊字幕條（含 AI 娘掌舵動圖、實時天數／海域／證數 X/7／金錢／倍速與滾動操作條）及 1.5 秒章節卡，合成 7 場景展示片（開局、京城 E142 劇情收乙鳳、死區手航京城→吉阿丁→麻六甲、倫敦成立北海第 3 隊 `#65`、倫敦交易所購 5 洋槍＋2 大砲、東南亞大白鯊 E105 五艦曲射砲 0 傷海戰、打撈第 7 證 `#153` 返杭州結局 E54），輸出 `1280×1080 @ 30fps`、`4 分 05 秒`、`H.264 + AAC 48kHz`，並逐段抽樣截圖目視驗收通過 → 證據：`D:\UW4_PPO_keep\video_test\gem01_champion_sample.mp4`
+26. **新版 Core `release/core-1216`（commit `f65a9713`，移除 64～192 帆角死區＋原版經驗成長亂數修正＋LF 簽章）A 版全面適配與重跑**
+    26a. `SailingEngine.cs` 移除死區並實作 `FindBestReachableSailPlan`／`TrimSailToBest`（以真實 `SailingRules.LinkedSailAngle(sa, ±4)` 雙向 32 步利用 127 合法角跨跳找最少步數最佳合法帆角，發送前檢查 `!Sail.SailButtonsLocked`，沿岸懲罰維持 `1.25f`，並修正海戰幽靈船／大白鯊 `allowDeadzone: false`）→ 首次適配測跑 `503110` 直抵 Seg5（`seg1b=D262`、`seg4=D1615`），同步抓出 4 處新版卡點（南美返哈瓦那 `maxDays` 過緊、F19 救援低金點公會選單、Seg2B2 低金買船、`F16` 封鎖改道誤選敵港、倫敦 `#65` 買船估價漏改裝費）
+    26b. 修復上述卡點＋放寬 `maxDays`（`1.6x` → `1.8x` 最低 55 天）→ 新版 Core 首批全破完賽出爐：**`503110 D2,216+38`（`tick=106,406`）**、**`503102 D2,062+08`（`tick=98,984`, 倫敦滿編 5 艘 `#65`, 抵麻六甲 669.6k 走 `F16First`）**
+    26c. 試改 `turnPenalty=2.5` 激進搶風 → 失敗：`503102` 退步至 `D2,516+23`、`503110` 地中海遇海盜掉旗艦 → 結論：還原 `turnPenalty=4.0`
+    26d. 新增**東非 F12 收官停戰鎖港**（`CampaignAfricaIndia.cs`：全探殘港 `≤24%` 時零等日發停戰凍結 F12 反買，同東南亞 F16 機制）→ 實測 **`503102` 一舉由 `D2,062+08` 壓至 `D2,028+22`（`tick=97,366`, `-33.7` 天，`seg4` 省 53 天，正式低於 A 版及格線 2,050 天！）** → 打包 `linux-x64`（以官方乾淨版 `rel1216` 編譯）上 Colab Pro 8-vCPU 掃描 320 顆新版種子衝刺極限
 ```

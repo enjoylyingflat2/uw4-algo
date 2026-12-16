@@ -122,7 +122,7 @@ public static class CampaignCaribbean
                     else
                     {
                         ts.DepartManual(true, "伯南布哥→返哈瓦那");
-                        sail.SailToPort(61, mode, 35, "伯南布哥→返哈瓦那");
+                        sail.SailToPort(61, mode, 55, "伯南布哥→返哈瓦那");
                     }
                 }
                 if (!Held(ts, 84) && (ts.World.Items[84].Flags & 2) == 0)
@@ -268,7 +268,7 @@ public static class CampaignCaribbean
                     ts.DepartManual(true, $"赴T{gp}對F19停戰救援");
                     sail.SailToPort(gp, mode, 35, $"F19停戰救援→T{gp}");
                 }
-                if (ts.Rules.Town.IsFacilityOpen(ts.CurrentTown, 5) && SchemeRules.State(ts.World, 3, 19) == 2)
+                if (ts.Rules.Town.IsFacilityOpen(ts.CurrentTown, 5) && SchemeRules.State(ts.World, 3, 19) == 2 && ts.Gold >= 3000)
                 {
                     for (int w = 0; w < 2 && SchemeRules.State(ts.World, 3, 19) == 2; w++)
                     {
@@ -303,16 +303,16 @@ public static class CampaignCaribbean
                 {
                     ts.DepartManual(true, "搜#86");
                     sail.SailToSearchItem(86, mode, 35, "救援海搜#86");
-                    sail.SailToPort(69, mode, 20, "#86→伯南布哥(T69)");
+                    sail.SailToPort(69, mode, 35, "#86→伯南布哥(T69)");
                     if ((ts.World.Items[201].Flags & 1) == 0 && !Held(ts, 201)) ts.TreatTavern("救援開 #201");
                     if ((ts.World.Items[201].Flags & 1) != 0 && !Held(ts, 201))
                     {
                         ts.DepartManual(true, "搜#201");
                         sail.SailToSearchItem(201, mode, 60, "救援海搜#201");
-                        sail.SailToPort(61, mode, 30, "#201→哈瓦那");
+                        sail.SailToPort(61, mode, 50, "#201→哈瓦那");
                         ts.SellGuildItem(201, "#201");
                     }
-                    else { ts.DepartManual(true, "返哈瓦那"); sail.SailToPort(61, mode, 35, "T69→哈瓦那"); }
+                    else { ts.DepartManual(true, "返哈瓦那"); sail.SailToPort(61, mode, 55, "T69→哈瓦那"); }
                 }
                 if (!Held(ts, 84) && (ts.World.Items[84].Flags & 2) == 0)
                 {
@@ -606,14 +606,14 @@ public static class CampaignCaribbean
                 ts.DepartManual(true, "離伯南布哥搜 #201");
                 var leg201 = sail.SailToSearchItem(201, mode, 60, "海搜 #201");
                 LogM($"★取得 #201！(耗{leg201.Ticks}刻)");
-                var legHav201 = sail.SailToPort(61, mode, 35, "#201→返哈瓦那");
+                var legHav201 = sail.SailToPort(61, mode, 50, "#201→返哈瓦那");
                 ts.SellGuildItem(201, "#201");
                 LogM($"返哈瓦那賣 #201 完(耗{legHav201.Ticks}刻)");
             }
             else if (ts.CurrentTown != 61)
             {
                 ts.DepartManual(true, "伯南布哥→返哈瓦那");
-                sail.SailToPort(61, mode, 35, "伯南布哥→返哈瓦那");
+                sail.SailToPort(61, mode, 55, "伯南布哥→返哈瓦那");
             }
         }
 

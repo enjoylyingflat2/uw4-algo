@@ -1364,9 +1364,19 @@ public static class CampaignSeaEastEnd
                         skipUntil[nextTarget] = f16Rounds + 2;
                         if (ts.Session.Pending.Screen == ScreenId.OceanSceneView)
                         {
-                            int fb = SeaPorts.Where(p => p != nextTarget && Pct(ts.World, p, 16) < 100)
-                                .OrderBy(p => Math.Abs(ts.Bot.PlayerFleet.PosX - ts.World.TownStatics[p].SeaEntryX) + Math.Abs(ts.Bot.PlayerFleet.PosY - ts.World.TownStatics[p].SeaEntryY)).First();
-                            sail.SailToPort(fb, mode, 30, $"T{nextTarget}封鎖改靠安全港→T{fb}");
+                            var fbCands = SeaPorts
+                                .Where(p => p != nextTarget && (ts.World.Towns[p].TownFlags & 2) != 0 && Pct(ts.World, p, 16) < 100)
+                                .OrderBy(p => Pct(ts.World, p, 16) == 0 ? 0 : 1)
+                                .ThenBy(p => Math.Abs(ts.Bot.PlayerFleet.PosX - ts.World.TownStatics[p].SeaEntryX) + Math.Abs(ts.Bot.PlayerFleet.PosY - ts.World.TownStatics[p].SeaEntryY))
+                                .ToList();
+                            if (!fbCands.Contains(47)) fbCands.Add(47);
+                            foreach (int fb in fbCands)
+                            {
+                                var legFb = sail.SailToPort(fb, mode, 35, $"T{nextTarget}封鎖改靠安全港→T{fb}", maxRetreats: 3);
+                                if (!legFb.AbortedByBlockade || ts.Session.Pending.Screen != ScreenId.OceanSceneView) break;
+                            }
+                            if (ts.Session.Pending.Screen == ScreenId.OceanSceneView)
+                                sail.SailToPort(47, mode, 45, $"T{nextTarget}全港封鎖保底返麻六甲→T47");
                         }
                     }
                     else continue;
@@ -2235,8 +2245,8 @@ public static class CampaignSeaEastEnd
                 // 初始或低速時挑風速較快的繞行方向，避免頂風龜速被鯊魚追咬！
                 if (around == 0)
                 {
-                    int spdPos = sail.EstimateBattleSpeed((bearing + 64) & 255, true);
-                    int spdNeg = sail.EstimateBattleSpeed((bearing - 64) & 255, true);
+                    int spdPos = sail.EstimateBattleSpeed((bearing + 64) & 255, false);
+                    int spdNeg = sail.EstimateBattleSpeed((bearing - 64) & 255, false);
                     around = spdPos >= spdNeg ? 1 : -1;
                 }
 
@@ -2252,7 +2262,7 @@ public static class CampaignSeaEastEnd
                     {
                         int cand = (bearing + 128 + off) & 255;
                         if (Blocked(cand)) continue;
-                        int spd = sail.EstimateBattleSpeed(cand, true);
+                        int spd = sail.EstimateBattleSpeed(cand, false);
                         if (spd > bestSpd) { bestSpd = spd; bestAway = cand; }
                     }
                     h = bestAway;
@@ -2268,7 +2278,7 @@ public static class CampaignSeaEastEnd
                     {
                         if (Blocked(cand)) continue;
                         int away = Math.Abs(SailingEngine.SignedAngle(cand - bearing));
-                        int spdBonus = sail.EstimateBattleSpeed(cand, true) / 16;
+                        int spdBonus = sail.EstimateBattleSpeed(cand, false) / 16;
                         int score;
                         if (dist > outerPull)
                             score = 220 - away + spdBonus;
@@ -2290,8 +2300,8 @@ public static class CampaignSeaEastEnd
                     ts.Submit(new SteerWheel(wx, wy), $"獵鯊繞射 h={h} d={dist:F0} sharkHP={shark.Durability}", sea: true);
                     lastCmd = sRules.Atan256(wx, wy);
                 }
-                // 關鍵加速：海戰中同步執行 TurnSail 最佳帆角調帆，船速翻倍，徹底甩開鯊魚撞擊！
-                sail.TrimBattleSails(lead.Heading, allowDeadzone: true);
+                // 關鍵加速：海戰中同步執行 TurnSail 合法最佳帆角調帆（無死區）
+                sail.TrimBattleSails(lead.Heading, allowDeadzone: false);
                 if (n % 60 == 0)
                 {
                     var hps = string.Join('/', nb.Ships.Where(x => x.FleetId == ts.World.PlayerFleetId).OrderBy(x => x.MobileSlot).Select(x => x.Durability));

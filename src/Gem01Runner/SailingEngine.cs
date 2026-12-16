@@ -102,16 +102,18 @@ public sealed class SailingEngine
         return speed;
     }
 
-    /// <summary>對指定船頭與海況，找出最佳帆角（可選是否允許 64..192，以及同餘類 mod 4）。</summary>
+    /// <summary>對指定船頭與海況，找出合法帆角（0..63, 193..255，新版 Core 已無 64..192 死區）中的最佳帆角。</summary>
     public (int BestAngle, int BestSpeed) FindBestSailAngle(
         Ship ship, SailPower p, int heading, SeaConditions sea, int fatigue,
         bool hasEagle, bool hasDevil, bool allowDeadzone, int remainderMod4)
     {
-        int bestA = remainderMod4 & 3;
+        // 12/16 Core 修正：TurnSail 與 HoldControls 皆走 LinkedSailAngle，64..192 必跳到另一邊；
+        // 且合法角共 127 個（與 4 互質），跨跳可達全部合法帆角。
+        int bestA = 0;
         int bestS = -1;
-        for (int a = remainderMod4 & 3; a < 256; a += 4)
+        for (int a = 0; a < 256; a++)
         {
-            if (!allowDeadzone && a > 63 && a < 193) continue;
+            if (a > 63 && a < 193) continue;
             int spd = ExactRawSpeed(ship, p, heading, a, false, sea, fatigue, hasEagle, hasDevil);
             if (spd > bestS)
             {
@@ -120,6 +122,61 @@ public sealed class SailingEngine
             }
         }
         return (bestA, bestS);
+    }
+
+    /// <summary>
+    /// 以真實 Core LinkedSailAngle(sa, ±4) 雙向模擬，找出從 curSa 出發在 maxSteps 步內可達之最快合法帆角與最少按鍵計畫。
+    /// </summary>
+    public (int Dir, int Steps, int TargetSa, int TargetSpd) FindBestReachableSailPlan(
+        Ship ship, SailPower p, int heading, SeaConditions sea, int fatigue,
+        bool hasEagle, bool hasDevil, int curSa, int maxSteps = 32)
+    {
+        bool curValid = curSa <= 63 || curSa >= 193;
+        int curSpd = curValid ? ExactRawSpeed(ship, p, heading, curSa, false, sea, fatigue, hasEagle, hasDevil) : -1;
+        int bestDir = 0, bestSteps = 0, bestSa = curSa, bestSpd = curSpd;
+
+        foreach (int dir in new[] { 4, -4 })
+        {
+            int sa = curSa;
+            for (int step = 1; step <= maxSteps; step++)
+            {
+                sa = SailingRules.LinkedSailAngle(sa, dir);
+                int spd = ExactRawSpeed(ship, p, heading, sa, false, sea, fatigue, hasEagle, hasDevil);
+                // 速度明顯更好，或幾乎同速（差 <= 2）但步數更少時替換
+                if (spd > bestSpd + 2 || (spd >= bestSpd - 2 && bestSteps > 0 && step < bestSteps && spd >= bestSpd))
+                {
+                    bestSpd = spd;
+                    bestSa = sa;
+                    bestDir = dir;
+                    bestSteps = step;
+                }
+            }
+        }
+        return (bestDir, bestSteps, bestSa, bestSpd);
+    }
+
+    /// <summary>在帆鈕未鎖定且有顯著速度提升時，依 LinkedSailAngle 精準送出 TurnSail(±4)。</summary>
+    private void TrimSailToBest(
+        Ship ship, SailPower power, int heading, SeaConditions sea, int fatigue,
+        bool hasEagle, bool hasDevil, bool wantHalf, bool burst, int minGain,
+        ref int turnSailOps, string tag)
+    {
+        if (wantHalf || Sail.SailButtonsLocked) return;
+        int curSa = W.PlayerFleetSailAngle;
+        int curSpd = ExactRawSpeed(ship, power, heading, curSa, false, sea, fatigue, hasEagle, hasDevil);
+        var (dir, steps, bestSa, bestSpd) = FindBestReachableSailPlan(ship, power, heading, sea, fatigue, hasEagle, hasDevil, curSa, maxSteps: 32);
+        bool inDeadzone = curSa > 63 && curSa < 193;
+        int reqGain = steps <= 2 ? Math.Min(minGain, 6) : minGain;
+        if (steps > 0 && (inDeadzone || bestSpd > curSpd + reqGain))
+        {
+            int toSend = burst ? steps : 1;
+            for (int k = 0; k < toSend; k++)
+            {
+                if (Sail.SailButtonsLocked) break;
+                _ts.Submit(new TurnSail(dir), $"{tag} {curSa}→{bestSa}", sea: true);
+                turnSailOps++;
+            }
+        }
     }
 
     /// <summary>取得港口實際靠港圓心與靠港半徑。</summary>
@@ -131,7 +188,7 @@ public sealed class SailingEngine
     }
 
     /// <summary>時間最佳化風場 A*：在 16px 格網上以「穿越耗刻數」找最快路徑，回傳平滑後的航點列。</summary>
-    public List<(int X, int Y)> FindWindOptimalPath(int startX, int startY, int goalX, int goalY, bool allowDeadzone)
+    public List<(int X, int Y)> FindWindOptimalPath(int startX, int startY, int goalX, int goalY, bool useLookahead)
     {
         const int WGrid = PassMap.W;
         const int HGrid = PassMap.H;
@@ -189,7 +246,7 @@ public sealed class SailingEngine
             var sea = Sail.ConditionsAt(px, py);
             int h = dirHeadings[dirIdx];
             // 考慮小幅搶風 ±16 格，同時保留正方向
-            var (_, spd) = FindBestSailAngle(ship, power, h, sea, fatigue, hasEagle, hasDevil, allowDeadzone, 0);
+            var (_, spd) = FindBestSailAngle(ship, power, h, sea, fatigue, hasEagle, hasDevil, false, 0);
             double pxpt = Math.Max(0.5, spd / (double)FineScale);
             speedCache[key] = pxpt;
             return pxpt;
@@ -237,7 +294,7 @@ public sealed class SailingEngine
 
                 double pxpt = GetDirPxPerTick(nx, ny, d);
                 // 沿岸格加懲罰（避免無謂貼岸擦邊；BaselineHold 沒前瞻需要較高離岸安全邊距）
-                float penalty = lvl == 1 ? (allowDeadzone ? 1.25f : 1.50f) : 1.0f;
+                float penalty = lvl == 1 ? (useLookahead ? 1.25f : 1.50f) : 1.0f;
                 float ng = cg + (float)(stepPx[d] / pxpt) * penalty;
                 int nIdx = ny * WGrid + nx;
                 if (ng < gCost[nIdx])
@@ -352,11 +409,12 @@ public sealed class SailingEngine
 
         int startTick = (int)_ts.Tick;
         int startX = _ts.Bot.PlayerFleet.PosX, startY = _ts.Bot.PlayerFleet.PosY;
-        bool allowDeadzone = mode is SailMode.LookaheadDeadzoneFullCrew or SailMode.LookaheadDeadzoneEmptyMain;
+        bool allowDeadzone = false; // 12/16 Core 已移除 64..192 帆角死區
+        bool useLookahead = mode != SailMode.BaselineHold;
 
         // 最後逼近港區：使用港口的真實海上入口 SeaEntry（已保證在可進港的港灣側），避免切到陸地背面！
         var (goalX, goalY) = PickBestApproachPoint(startX, startY, cx, cy, dockR, st.SeaEntryX, st.SeaEntryY);
-        var path = FindWindOptimalPath(startX, startY, goalX, goalY, allowDeadzone);
+        var path = FindWindOptimalPath(startX, startY, goalX, goalY, useLookahead);
         int wpIdx = path.Count > 1 ? 1 : 0;
 
         // 開局船預設可能是半帆，先關閉
@@ -376,6 +434,8 @@ public sealed class SailingEngine
         int escapeLockTicks = 0;
         int escapeLockH = 0;
         int escapeRetry = 0;
+        // 新版 Core 無帆角死區，逆風航段略慢，自動放寬 1.8 倍（最低 55 天）避免假超時
+        maxDays = Math.Max(maxDays, Math.Max(55, (int)Math.Ceiling(maxDays * 1.8)));
         uint deadlineTick = _ts.Tick + (uint)(maxDays * 48);
 
         while (_ts.Tick <= deadlineTick)
@@ -466,7 +526,7 @@ public sealed class SailingEngine
                 if (_ts.Session.Pending.Screen == ScreenId.OceanSceneView)
                 {
                     var pfAfter = _ts.Bot.PlayerFleet;
-                    path = FindWindOptimalPath(pfAfter.PosX, pfAfter.PosY, goalX, goalY, allowDeadzone);
+                    path = FindWindOptimalPath(pfAfter.PosX, pfAfter.PosY, goalX, goalY, useLookahead);
                     wpIdx = path.Count > 1 ? 1 : 0;
                     bestWpDist = double.MaxValue;
                     noProgTicks = 0;
@@ -530,7 +590,7 @@ public sealed class SailingEngine
             else noProgTicks++;
             if (stuckTicks >= 6 || noProgTicks >= 32)
             {
-                path = FindWindOptimalPath(fxNow, fyNow, goalX, goalY, allowDeadzone);
+                path = FindWindOptimalPath(fxNow, fyNow, goalX, goalY, useLookahead);
                 wpIdx = path.Count > 1 ? 1 : 0;
                 stuckTicks = 0;
                 noProgTicks = 0;
@@ -662,31 +722,10 @@ public sealed class SailingEngine
                 if (cmdH != curRudder)
                     _ts.Submit(new SteerRudder(cmdH), $"轉舵 {cmdH}", sea: true);
 
-                // 選擇這一刻真正會用的帆角（注意：本刻是先以 curH 移動，移動後才轉向！）
-                int curSa = W.PlayerFleetSailAngle;
-                var (bestSa, bestSpd) = FindBestSailAngle(ship, power, curH, sea, fleet.Fatigue, hasEagle, hasDevil, allowDeadzone, curSa & 3);
-                int curSpd = ExactRawSpeed(ship, power, curH, curSa, wantHalf, sea, fleet.Fatigue, hasEagle, hasDevil);
-
-                // 只在有顯著速度提升（> 1.5%）或目前在無效角度時送 TurnSail，避免每刻無謂發大量操作
-                if (!wantHalf && bestSpd > curSpd + Math.Max(12, curSpd / 80))
-                {
-                    int diffSa = SignedAngle(bestSa - curSa);
-                    int steps = Math.Abs(diffSa) / 4;
-                    int dir = diffSa >= 0 ? 4 : -4;
-                    if (useDirectBurstTurnSail)
-                    {
-                        for (int k = 0; k < steps; k++)
-                        {
-                            _ts.Submit(new TurnSail(dir), $"調帆 {curSa}→{bestSa}", sea: true);
-                            turnSailOps++;
-                        }
-                    }
-                    else if (steps > 0)
-                    {
-                        _ts.Submit(new TurnSail(dir), $"逐刻調帆→{bestSa}", sea: true);
-                        turnSailOps++;
-                    }
-                }
+                // 選擇這一刻真正會用的合法帆角（注意：本刻是先以 curH 移動，移動後才轉向！）
+                int curSpd0 = ExactRawSpeed(ship, power, curH, W.PlayerFleetSailAngle, wantHalf, sea, fleet.Fatigue, hasEagle, hasDevil);
+                TrimSailToBest(ship, power, curH, sea, fleet.Fatigue, hasEagle, hasDevil, wantHalf,
+                    burst: useDirectBurstTurnSail, minGain: Math.Max(10, curSpd0 / 100), ref turnSailOps, "調帆");
             }
 
             if (Sail.IsHalfSail) halfSailTicks++;
@@ -720,10 +759,11 @@ public sealed class SailingEngine
 
         int startTick = (int)_ts.Tick;
         int startX = _ts.Bot.PlayerFleet.PosX, startY = _ts.Bot.PlayerFleet.PosY;
-        bool allowDeadzone = mode is SailMode.LookaheadDeadzoneFullCrew or SailMode.LookaheadDeadzoneEmptyMain;
+        bool allowDeadzone = false;
+        bool useLookahead = mode != SailMode.BaselineHold;
 
         var (goalX, goalY) = PickBestApproachPoint(startX, startY, cx, cy, 28, cx, cy);
-        var path = FindWindOptimalPath(startX, startY, goalX, goalY, allowDeadzone);
+        var path = FindWindOptimalPath(startX, startY, goalX, goalY, useLookahead);
         int wpIdx = path.Count > 1 ? 1 : 0;
 
         if (Sail.IsHalfSail)
@@ -733,6 +773,8 @@ public sealed class SailingEngine
         int stuckTicks = 0, prevFineX = -1, prevFineY = -1;
         double bestWpDist = double.MaxValue;
         int noProgTicks = 0;
+        // 新版 Core 無帆角死區，逆風航段略慢，自動放寬 1.8 倍（最低 55 天）避免假超時
+        maxDays = Math.Max(maxDays, Math.Max(55, (int)Math.Ceiling(maxDays * 1.8)));
         uint deadlineTick = _ts.Tick + (uint)(maxDays * 48);
 
         while (_ts.Tick <= deadlineTick)
@@ -801,11 +843,12 @@ public sealed class SailingEngine
         label ??= $"海搜 #{itemId}({tx},{ty})";
         int startTick = (int)_ts.Tick;
         int startX = _ts.Bot.PlayerFleet.PosX, startY = _ts.Bot.PlayerFleet.PosY;
-        bool allowDeadzone = mode is SailMode.LookaheadDeadzoneFullCrew or SailMode.LookaheadDeadzoneEmptyMain;
+        bool allowDeadzone = false;
+        bool useLookahead = mode != SailMode.BaselineHold;
 
         int searchR = Math.Max(20, _ts.Rules.SeaSearch.Radius() - 4);
         var (goalX, goalY) = PickBestApproachPoint(startX, startY, tx, ty, searchR, tx, ty);
-        var path = FindWindOptimalPath(startX, startY, goalX, goalY, allowDeadzone);
+        var path = FindWindOptimalPath(startX, startY, goalX, goalY, useLookahead);
         int wpIdx = path.Count > 1 ? 1 : 0;
 
         if (Sail.IsHalfSail)
@@ -815,6 +858,8 @@ public sealed class SailingEngine
         int stuckTicks = 0, prevFineX = -1, prevFineY = -1;
         double bestWpDist = double.MaxValue;
         int noProgTicks = 0;
+        // 新版 Core 無帆角死區，逆風航段略慢，自動放寬 1.8 倍（最低 55 天）避免假超時
+        maxDays = Math.Max(maxDays, Math.Max(55, (int)Math.Ceiling(maxDays * 1.8)));
         uint deadlineTick = _ts.Tick + (uint)(maxDays * 48);
 
         while (_ts.Tick <= deadlineTick)
@@ -917,7 +962,7 @@ public sealed class SailingEngine
 
         if (stuckTicks >= 6 || noProgTicks >= 28)
         {
-            path = FindWindOptimalPath(fxNow, fyNow, goalX, goalY, allowDeadzone);
+            path = FindWindOptimalPath(fxNow, fyNow, goalX, goalY, mode != SailMode.BaselineHold);
             wpIdx = path.Count > 1 ? 1 : 0;
             stuckTicks = 0;
             noProgTicks = 0;
@@ -970,20 +1015,9 @@ public sealed class SailingEngine
         if (cmdH != curRudder)
             _ts.Submit(new SteerRudder(cmdH), $"轉舵 {cmdH}", sea: true);
 
-        int curSa = W.PlayerFleetSailAngle;
-        var (bestSa, bestSpd) = FindBestSailAngle(ship, power, curH, sea, fleet.Fatigue, hasEagle, hasDevil, allowDeadzone, curSa & 3);
-        int curSpd = ExactRawSpeed(ship, power, curH, curSa, wantHalf, sea, fleet.Fatigue, hasEagle, hasDevil);
-        if (!wantHalf && bestSpd > curSpd + Math.Max(12, curSpd / 80))
-        {
-            int diffSa = SignedAngle(bestSa - curSa);
-            int steps = Math.Abs(diffSa) / 4;
-            int dir = diffSa >= 0 ? 4 : -4;
-            for (int k = 0; k < steps; k++)
-            {
-                _ts.Submit(new TurnSail(dir), $"調帆 {curSa}→{bestSa}", sea: true);
-                turnSailOps++;
-            }
-        }
+        int curSpd0 = ExactRawSpeed(ship, power, curH, W.PlayerFleetSailAngle, wantHalf, sea, fleet.Fatigue, hasEagle, hasDevil);
+        TrimSailToBest(ship, power, curH, sea, fleet.Fatigue, hasEagle, hasDevil, wantHalf,
+            burst: true, minGain: Math.Max(10, curSpd0 / 100), ref turnSailOps, "調帆");
         if (Sail.IsHalfSail) halfSailTicks++;
         if (W.PlayerFleetSailAngle >= 64 && W.PlayerFleetSailAngle <= 192) deadzoneTicks++;
         if (_ts.Tick % 240 == 0)
@@ -1376,23 +1410,16 @@ public sealed class SailingEngine
 
     internal void TrimBattleSails(int curH, bool allowDeadzone, int minGain = 16)
     {
+        if (Sail.SailButtonsLocked) return;
         var pf = _ts.Bot.PlayerFleet;
         var ship = W.Ships[pf.ShipInstanceIds[0]];
         var power = _ts.Rules.Ships.SailPower(ship);
         var sea = Sail.ConditionsAt(pf.PosX, pf.PosY);
         bool hasEagle = _ts.Bot.PlayerShips.Any(s => s.SpecialFlags == 0);
         bool hasDevil = _ts.Bot.PlayerShips.Any(s => s.SpecialFlags == 7);
-        int curSa = W.PlayerFleetSailAngle;
-        var (bestSa, bestSpd) = FindBestSailAngle(ship, power, curH & 255, sea, pf.Fatigue, hasEagle, hasDevil, allowDeadzone, curSa & 3);
-        int curSpd = ExactRawSpeed(ship, power, curH & 255, curSa, false, sea, pf.Fatigue, hasEagle, hasDevil);
-        if (bestSpd > curSpd + minGain)
-        {
-            int diffSa = SignedAngle(bestSa - curSa);
-            int steps = Math.Abs(diffSa) / 4;
-            int dir = diffSa >= 0 ? 4 : -4;
-            for (int k = 0; k < steps; k++)
-                _ts.Submit(new TurnSail(dir), $"海戰調帆→{bestSa}", sea: true);
-        }
+        int dummy = 0;
+        TrimSailToBest(ship, power, curH & 255, sea, pf.Fatigue, hasEagle, hasDevil,
+            wantHalf: Sail.IsHalfSail, burst: true, minGain: minGain, ref dummy, "海戰調帆");
     }
 
     private bool SimulateClear(

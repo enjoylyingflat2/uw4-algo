@@ -707,6 +707,26 @@ public static class CampaignAfricaIndia
                 }
             }
 
+            // ★F12 收官停戰鎖港：當全部殘港已探索且總敵股 ≤ 24%，若人在有公會港(如 T34/T35)且 rel12==2，
+            //   零等日先發停戰信凍結 F12 月底反買 (杜絕 150 天打 T36/T74 地鼠！)，再由 4 槽壞話一次收光解散！
+            {
+                var rem12 = AllF12Ports();
+                bool allKnown12 = rem12.All(p => (ts.World.Towns[p].TownFlags & 2) != 0);
+                int sum12 = rem12.Sum(p => Pct(ts.World, p, 12));
+                if (allKnown12 && sum12 <= 24 && SchemeRules.State(ts.World, 3, 12) == 2
+                    && ts.Rules.Town.IsFacilityOpen(ts.CurrentTown, 5)
+                    && ts.World.SchemeSlots.Count(s => s.ForceA == 3 && s.ForceB == 12 && s.Kind == 3) == 0
+                    && ts.Rules.Schemes.FreePlayerSlot() >= 0)
+                {
+                    CampaignCaribbean.EnsureHuameiHealthy(ts);
+                    ts.SwapCabinSlots(14, 15, "F12收官停戰鎖港換華梅");
+                    int truceCnt = Math.Min(3, ts.World.SchemeSlots.Count(s => s.ForceA == 26));
+                    if (truceCnt < 1) truceCnt = 1;
+                    ts.SendDiplomacyLetter(3, 12, truceCnt, $"F12收官停戰鎖港防反買(餘{sum12}%)");
+                    ts.SwapCabinSlots(15, 14, "還原副官");
+                }
+            }
+
             // 所有剩餘 F12 敵股皆 <= 15%（或高股港暫被封鎖）：原地由華梅坐鎮參謀室，對所有剩餘敵港發絕殺壞話並守港迎接解散！
             CampaignCaribbean.WithHuameiAsStaff(ts, () =>
             {

@@ -10,7 +10,7 @@ namespace Gem01Runner;
 /// </summary>
 public static class CampaignRound2
 {
-    public static int RunFull(BotSession.GameData data, string commit, string outDir, R2Options opt, SailMode mode = SailMode.LookaheadDeadzoneFullCrew)
+    public static int RunFull(BotSession.GameData data, string commit, string outDir, R2Options opt, SailMode mode = SailMode.LookaheadSides)
     {
         if (opt.WriteTape) Directory.CreateDirectory(outDir);
         string? tapePath = opt.WriteTape ? Path.Combine(outDir, "run.tape.jsonl") : null;
