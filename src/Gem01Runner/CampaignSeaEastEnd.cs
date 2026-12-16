@@ -911,10 +911,11 @@ public static class CampaignSeaEastEnd
                 }
                 else
                 {
-                    // ★Wave 11E：把當前港 (T50) 排第 1 順位開缺，宣戰一生效且當前港已 <100% 立刻開買，絕不白等遠港開缺！
+                    // ★Wave 12D：把當前港 (T50) 排第 1、最近下一港 (T84) 排第 2 順位並發開缺，免於清完 T50 後白等 12 天開 T84 缺口！
                     var gapTargets = AllF16Ports()
                         .OrderBy(p => p == ts.CurrentTown ? 0 : 1)
-                        .ThenBy(BestInvCost)
+                        .ThenBy(p => Math.Abs(ts.World.TownStatics[ts.CurrentTown].SeaEntryX - ts.World.TownStatics[p].SeaEntryX)
+                                   + Math.Abs(ts.World.TownStatics[ts.CurrentTown].SeaEntryY - ts.World.TownStatics[p].SeaEntryY))
                         .Take(7)
                         .ToList();
                     CampaignCaribbean.WithHuameiAsStaff(ts, () =>
@@ -928,8 +929,8 @@ public static class CampaignSeaEastEnd
                             {
                                 if (Pct(ts.World, tgt, 16) < 100 || (ts.World.Towns[tgt].TownFlags & 2) == 0) continue;
                                 int inFlight = ts.World.SchemeSlots.Count(s => s.ForceA == 3 && s.ForceB == 16 && s.Kind == 8 && s.TargetTownId == tgt);
-                                int capSlots = tgt == ts.CurrentTown ? 2 : 1;
-                                if (inFlight < capSlots && CampaignCaribbean.CanPlanToday(ts, ts.CurrentTown) && ts.Rules.Schemes.FreePlayerSlot() >= 0)
+                                int capS = (tgt == ts.CurrentTown || tgt == 84) ? 2 : 1;
+                                if (inFlight < capS && CampaignCaribbean.CanPlanToday(ts, ts.CurrentTown) && ts.Rules.Schemes.FreePlayerSlot() >= 0)
                                 {
                                     int s = ts.SendTavernBadmouth(16, tgt, 1, $"宣戰期開缺→T{tgt}");
                                     if (s > 0) { sent = true; break; }
@@ -1215,18 +1216,36 @@ public static class CampaignSeaEastEnd
 
                 if (nextTarget >= 0)
                 {
-                    // 啟航去清便宜港前，若首都 T50 還高（>20%）且今天有空槽，順手朝首都丟 1 封壞話免費削血（省 3~4 萬買斷費！）
-                    if (ts.IsInTownIdle() && cap16 < 97 && cap16 != nextTarget && Pct(ts.World, cap16, 16) > 20
+                    // 啟航去清外港前：① 若首都只剩底限 (≤8%) 且只剩 2 港（正要去清最後一座外港），把全部 4 槽先射滿首都絕殺壞話（到港清完外港同步解散，省 30 天！）；
+                    // ② 否則若首都 >20% 順手射 1 封削血！
+                    if (ts.IsInTownIdle() && cap16 < 97 && cap16 != nextTarget
                         && (ts.World.Towns[cap16].TownFlags & 2) != 0
-                        && ts.World.SchemeSlots.Count(s => s.ForceA == 3 && s.ForceB == 16 && s.Kind == 8 && s.TargetTownId == cap16) < 2
                         && ts.Rules.Schemes.FreePlayerSlot() >= 0)
                     {
-                        CampaignCaribbean.WithHuameiAsStaff(ts, () =>
+                        bool finalCapKill = allEnemy.Count == 2 && Pct(ts.World, cap16, 16) <= 8 && CanBadmouthFromHere(cap16);
+                        if (finalCapKill)
                         {
-                            if (CampaignCaribbean.CanPlanToday(ts, ts.CurrentTown) && ts.Rules.Schemes.FreePlayerSlot() >= 0)
-                                ts.SendTavernBadmouth(16, cap16, 1, $"清外港順手削F16首都T{cap16}({Pct(ts.World, cap16, 16)}%)");
-                        });
-                        CampaignCaribbean.SeatBestSpareInStaffRoom(ts);
+                            CampaignCaribbean.WithHuameiAsStaff(ts, () =>
+                            {
+                                for (int k = 0; k < 4 && CampaignCaribbean.CanPlanToday(ts, ts.CurrentTown) && ts.Rules.Schemes.FreePlayerSlot() >= 0; k++)
+                                {
+                                    int inF = ts.World.SchemeSlots.Count(s => s.ForceA == 3 && s.ForceB == 16 && s.Kind == 8 && s.TargetTownId == cap16);
+                                    if (inF >= 4) break;
+                                    ts.SendTavernBadmouth(16, cap16, 1, $"清最後外港T{nextTarget}前預射F16首都T{cap16}絕殺壞話");
+                                }
+                            });
+                            CampaignCaribbean.SeatBestSpareInStaffRoom(ts);
+                        }
+                        else if (Pct(ts.World, cap16, 16) > 20
+                            && ts.World.SchemeSlots.Count(s => s.ForceA == 3 && s.ForceB == 16 && s.Kind == 8 && s.TargetTownId == cap16) < 2)
+                        {
+                            CampaignCaribbean.WithHuameiAsStaff(ts, () =>
+                            {
+                                if (CampaignCaribbean.CanPlanToday(ts, ts.CurrentTown) && ts.Rules.Schemes.FreePlayerSlot() >= 0)
+                                    ts.SendTavernBadmouth(16, cap16, 1, $"清外港順手削F16首都T{cap16}({Pct(ts.World, cap16, 16)}%)");
+                            });
+                            CampaignCaribbean.SeatBestSpareInStaffRoom(ts);
+                        }
                     }
                     if (!TrySailAndClearPort(nextTarget))
                     {
