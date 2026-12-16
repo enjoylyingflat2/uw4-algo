@@ -225,7 +225,7 @@ public static class CampaignSeaEastEnd
         }
 
         LogM("承接 07-africa-india 起點（麻六甲 T47）");
-        bool f16First = opt.Round2 && opt.F16First && (ts.Gold >= 450000 || (ts.Gold >= 350000 && ts.Rules.Proxy.IsActive(65)));
+        bool f16First = opt.Round2 && opt.F16First && (ts.Gold >= 450000 || (ts.Gold >= 210000 && ts.Rules.Proxy.IsActive(65)));
 
         // ════════════════════════════════════════════════════════════════════════
         // 1. 動態資金雙軌制（P0-2）：
