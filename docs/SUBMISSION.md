@@ -24,7 +24,7 @@
   "days": 1043,
   "tick": 50071,
   "seed": 20261124,
-  "game_repo_commit": "e63c7e7437531c3182a439eb2e4a905b3454ca9c",
+  "game_repo_commit": "f65a9713691fa784f2ab7332ec59044dd190a08a",
   "rules_commit": "開工時 uw4-algo main 的 commit",
   "data_fingerprint": "8f495a4803c97ec0fa1136b9",
   "tape": "run.tape.jsonl.gz",
