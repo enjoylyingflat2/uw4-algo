@@ -42,6 +42,7 @@ public static class Program
             "seg5" => CampaignSeaEastEnd.RunSeg5(data, commit, args[2], args[3], args.Length > 4 ? (SailMode)int.Parse(args[4]) : SailMode.LookaheadDeadzoneFullCrew),
             "early-bench" => EarlyBench.Run(data, commit),
             "r2" => CampaignRound2.RunFull(data, commit, outDir, R2Options.ParseArgs(args, 3)),
+            "audit" => TapeAudit.Run(data, args[2], args[3]),
             _ => throw new ArgumentException($"未知命令：{cmd}")
         };
     }
