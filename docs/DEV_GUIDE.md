@@ -28,7 +28,7 @@ dotnet --list-sdks                      # 要有 10.0.x
 git switch -c bot01/huamei-a            # 換成自己的代號與組別
 algo="$PWD"
 cd ..
-rev=e63c7e7437531c3182a439eb2e4a905b3454ca9c
+rev=f65a9713691fa784f2ab7332ec59044dd190a08a
 git init -q uw4-game && cd uw4-game
 git config core.autocrlf false          # 一定要在 checkout 前設，否則換行會改變資料指紋
 git remote add origin https://github.com/enjoylyingflat2/uw4-game.git
