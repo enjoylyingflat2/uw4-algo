@@ -1,0 +1,10 @@
+DENY environment R3WIND_START missing or wrong
+DENY environment R3WEST_INN missing or wrong
+DENY environment R3WEST_CROSS missing or wrong
+DENY environment R3WEST_CARGO missing or wrong
+DENY environment R3WEST_E29 missing or wrong
+DENY environment BASRA_REST missing or wrong
+DENY environment R5CAP missing or wrong
+DENY environment BOT02_MODE missing or wrong
+DENY environment R5G missing or wrong
+DENY environment R6CASH missing or wrong

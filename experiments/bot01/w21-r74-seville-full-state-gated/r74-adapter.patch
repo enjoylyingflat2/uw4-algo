@@ -1,0 +1,602 @@
+--- a/CampaignNorthLime.cs
++++ b/CampaignNorthLime.cs
+@@ -163,12 +163,14 @@
+         if(Held(ts,21))ts.VisitFacilityForEvent(5,"R3倫敦公會再入");
+         if(Held(ts,21)||!ts.Session.EventRecordState(257).Completed)throw new Exception("E257 loan failed");
+         LogM($"[R3WEST] first loan D{ts.Day}");
++        R73DirectNorth.BeginOriginalCrossing(ts);
+         ts.DepartManual(true,"R3借出後直航新大陸");
+         if(Environment.GetEnvironmentVariable("R3WEST_CROSS")!="1"){
+             sail.SailToPort(32,mode,35,"R3綠角補給");
+             ts.DepartManual(true,"R3綠角離港");
+         }
+-        sail.SailToPort(71,mode,48,"R3赴卡恩內");
++        var r74Atlantic = sail.SailToPort(71,mode,48,"R3赴卡恩內");
++        R73DirectNorth.FinishOriginalCrossing(ts,r74Atlantic.Ticks,r74Atlantic.AbortedByBlockade);
+         LogM("[R3WEST] arrived T71");
+         }
+         // 在卡恩內酒館喝兩次認識 F18(馬爾德納德) 與 F19(埃斯康特 P54)（不進小海域 19 港，保留 #40 休眠！）
+--- a/R57Veracruz.cs
++++ b/R57Veracruz.cs
+@@ -3,6 +3,7 @@
+ using Uw4.Core.Flow;
+ using Uw4.Core.Original;
+ using Uw4.Core.Rules;
++using Uw4.Core.Time;
+ using Uw4.Data;
+ 
+ namespace Gem01Runner;
+@@ -10,7 +11,7 @@
+ internal static class R57Veracruz
+ {
+     const int Town=65,F19=19,NoShip=208;
+-    const uint TickGate=17887,OriginalE127=18448;
++    const int PriorMeasuredLoopTicks=561; // fixed review envelope, not a forecast for this date
+     const long BatchLimit=500000,Reserve=320000;
+     static readonly int[] WantedPorts={65,66,70};
+     static readonly List<int> bought=new();
+@@ -25,7 +26,7 @@
+     static void Log(TapeSession t,string tag,object value)=>Console.WriteLine($"[R58] t={t.Tick} n={t.Ops} {tag} {JsonSerializer.Serialize(value)}");
+     static void Need(bool yes,string why){if(!yes)throw new R54Stop("R58 native UI: "+why);}
+     static byte[] Stock(IEnumerable<int> values)=>values.Select(x=>(byte)(x==23?24:x)).ToArray();
+-    static uint Due(uint now,uint expire)=>Math.Max((now/48+1)*48,(uint)(((ulong)expire+47)/48*48));
++    static uint Due(uint now,uint expire)=>R74Guard.Due(now,expire);
+     static int War(TapeSession t)=>SchemeRules.State(t.World,3,F19);
+     static int[] Positive(TapeSession t)=>Enumerable.Range(0,t.World.Towns.Length).Where(p=>Share(t,p,F19)>0).ToArray();
+     static bool Dead(TapeSession t)=>t.World.Forces[F19].CapitalTownId==98&&War(t)==4&&Positive(t).Length==0;
+@@ -68,10 +69,17 @@
+     {
+         if(examined)return false;
+         examined=true;
+-        var pre=new {tick=t.Tick,n=t.Ops,sig=VideoTape.RuleSig(t.Session)};
++        var pre=new {tick=t.Tick,n=t.Ops,sig=VideoTape.RuleSig(t.Session),flow=VideoTape.FlowSig(t.Session)};
+         var w=t.World;
+         int[] old=Fleet(t),positive=Positive(t);
+-        int priorE127=(int)OriginalE127-(int)t.Tick;
++        int priorE127=PriorMeasuredLoopTicks;
++        uint start=t.Tick;
++        bool sameMonth=start<=uint.MaxValue-192
++           &&Calendar.At(start).MonthIndex==Calendar.At(start+192).MonthIndex
++           &&!Enumerable.Range(1,4).Select(k=>((ulong)start/48+(uint)k)*48)
++              .Any(d=>d<=start+192 && Calendar.At((uint)d).DateState==DateState.MonthStart);
++        int[] cabinPeople=w.FlagshipCabinPersonIds.Select(x=>(int)x).ToArray();
++        int[] motherCaps=old.Select(i=>(int)w.Ships[i].CaptainPersonId).ToArray();
+         var yard=t.Rules.Shipyard;
+         var town=w.Towns[Town];
+         var offers=yard.StandardShipChoices(Town);
+@@ -80,18 +88,14 @@
+         var k8=w.SchemeSlots.Select((x,i)=>(x,i)).Where(z=>z.x.Kind==8&&z.x.ForceA==3&&z.x.ForceB==F19)
+           .Select(z=>new{slot=z.i,p=(int)z.x.TargetTownId,actor=(int)z.x.LeaderOfForceA,expire=z.x.ExpireTick,due=Due(t.Tick,z.x.ExpireTick),
+               estimate=z.x.LeaderOfForceA<236?t.Rules.Schemes.PlanEstimate(z.x.LeaderOfForceA,F19):int.MinValue}).ToArray();
+-        var coverage=positive.Select(p=>k8.Where(x=>x.p==p&&x.estimate>40).OrderBy(x=>x.due).ThenByDescending(x=>x.estimate).FirstOrDefault()).ToArray();
+-        uint latest=coverage.Length>0&&coverage.All(x=>x!=null)?coverage.Select(x=>x!.due).Max():uint.MaxValue;
+-        bool exactK8=k8.Select(x=>(x.slot,x.p,x.actor,x.expire,x.due,x.estimate)).SequenceEqual(new[]
+-        {
+-            (5,70,3,17887u,17904u,360),(6,65,3,17983u,18000u,360),
+-            (7,66,3,17935u,17952u,360),(8,65,3,17983u,18000u,360)
+-        });
+-        bool anchor=t.Tick==TickGate&&exactK8&&w.PlayerForceId==3&&t.IsInTownIdle()&&t.CurrentTown==Town
++        var coverage=k8.Where(x=>x.actor==3&&x.estimate>=140&&x.due<=start+192).ToArray();
++        uint latest=coverage.Length>0?coverage.Select(x=>x.due).Max():uint.MaxValue;
++        bool exactK8=R74Guard.BatchClock(start,sameMonth,coverage.Select(x=>(x.slot,x.p,x.due)).ToArray());
++        bool anchor=exactK8&&w.PlayerForceId==3&&t.IsInTownIdle()&&t.CurrentTown==Town
+             &&w.Forces[F19].CapitalTownId==Town&&War(t)==2&&!t.Session.EventRecordState(127).Completed
+             &&positive.Order().SequenceEqual(WantedPorts.Order())&&Share(t,65,3)==96&&Share(t,65,F19)==4
+             &&Share(t,66,3)==99&&Share(t,66,F19)==1&&Share(t,70,3)==97&&Share(t,70,F19)==3
+-            &&positive.All(p=>(w.Towns[p].TownFlags&2)!=0);
++            &&positive.All(p=>(w.Towns[p].TownFlags&2)!=0&&TownQueries.IsActive(w,p));
+         var allocated=w.Fleets.SelectMany(f=>f.ShipInstanceIds).ToHashSet();
+         int freeSlots=Enumerable.Range(8,92).Count(i=>i<w.Ships.Length&&!allocated.Contains((byte)i)&&w.Ships[i].MaxDurability==0);
+         int req0=old.Length==2?t.Rules.Ships.RequiredCrew(w.Ships[old[0]]):999;
+@@ -105,21 +109,25 @@
+         int days=spec!=null?ShipyardRules.PrepDays(rig,spec.BaseHullFlags,stock,1,rig,spec.BaseHullFlags,plan,1):0;
+         long rawRefit=stock.Length>0?yard.CannonValue(1,plan)-yard.CannonValue(1,stock):0;
+         long refitCeiling=rawRefit>0?rawRefit*2:0;
+-        int count=latest!=uint.MaxValue&&days==2?Enumerable.Range(1,3).FirstOrDefault(k=>TickGate+48*2*k>=latest):0;
++        int count=exactK8&&days==2?2:0;
+         long maxOutlay=count*(Math.Max(offer?.Price??0,2*yard.ShipTypeBaseCost(3)+2000)+refitCeiling);
+         const int loan=6,flagTarget=74,eagleTarget=8;
+         bool exactCrew=c0==84&&c1==10&&req0==74&&req1==6&&flagTarget+eagleTarget+2*loan==c0+c1
+             &&flagTarget>=req0&&eagleTarget>=req1&&flagTarget<=c0&&eagleTarget<=c1;
+-        bool fit=offer is {Price:13400}&&spec is {BaseCannonId:1,BaseHullFlags:0}&&stock.Length==31&&stock[10]==10&&stock[17]==10
+-            &&stock.Count(x=>x==8)==0&&plan.Count(x=>x==8)==2&&rig.SequenceEqual(new byte[]{7,5,0})&&days==2&&rawRefit>0;
+-        bool dock=old.Length==2&&old[1]==8&&ShipyardRules.FigureheadOf(w.Ships[old[1]])==114&&c1>0&&c0>=req0
++        bool fit=offer is {Price:13400}&&spec is {BaseCannonId:1,BaseHullFlags:0}
++            &&stock.SequenceEqual(new byte[]{0,0,24,1,2,2,2,3,4,10,10,9,12,13,5,6,9,10,24,20,14,15,9,9,21,24,24,24,24,24,24})
++            &&plan.Count(x=>x==8)==2&&rig.SequenceEqual(new byte[]{7,5,0})&&days==2&&rawRefit==8000&&refitCeiling==16000;
++        bool dock=old.SequenceEqual(new[]{9,8})&&w.Ships[9].ShipTypeId==29&&w.Ships[8].ShipTypeId==27
++            &&w.Ships[9].Durability==80&&w.Ships[8].Durability==30
++            &&t.Rules.Shipyard.MaxDurabilityOf(w.Ships[9])==80&&t.Rules.Shipyard.MaxDurabilityOf(w.Ships[8])==30
++            &&ShipyardRules.FigureheadOf(w.Ships[old[1]])==114&&c1>0&&c0>=req0
+             &&(town.TownFlags&7)==3&&t.Rules.Town.IsFacilityOpen(Town,2)&&t.Rules.Town.IsFacilityOpen(Town,3)
+             &&t.Rules.Pier.SailableDays()>=28&&w.Fleets[w.PlayerFleetId].Fatigue<80;
+-        var post=new {tick=t.Tick,n=t.Ops,sig=VideoTape.RuleSig(t.Session)};
++        var post=new {tick=t.Tick,n=t.Ops,sig=VideoTape.RuleSig(t.Session),flow=VideoTape.FlowSig(t.Session)};
+         bool pure=pre.Equals(post);
+         bool enabled=anchor&&fit&&dock&&exactCrew&&pure&&count==2&&freeSlots>=count&&old.Length+count<=5
+             &&priorE127>0&&48*days*count<=priorE127&&maxOutlay<=BatchLimit&&t.Gold>=maxOutlay+Reserve;
+-        Log(t,"first normal K8 / shipyard gate",new{anchor,exactK8,fit,dock,exactCrew,pre,post,pure,enabled,positive,shares=PortShares(t,WantedPorts),cap=w.Forces[F19].CapitalTownId,rel=War(t),
++        Log(t,"R74 portable first normal K8 / shipyard gate",new{anchor,exactK8,sameMonth,fit,dock,exactCrew,pre,post,pure,enabled,positive,shares=PortShares(t,WantedPorts),cap=w.Forces[F19].CapitalTownId,rel=War(t),
+             k8,coverage,latest,offers,offer,stock,rig,days,rawRefit,currentRefitEstimate=yard.AdjustShipPriceByMarket(Town,rawRefit),maxOutlay,priorE127,count,loan,maxLoan,
+             flagTarget,eagleTarget,freeSlots,capGate=BatchLimit,market=town.MarketFlag,econ=town.EconomyDev,arms=town.MilitaryDev,
+             got168=Held(t,168),water=t.Rules.Pier.SailableDays(),fatigue=w.Fleets[w.PlayerFleetId].Fatigue,gold=t.Gold,ships=Ships(t)});
+@@ -167,7 +175,7 @@
+             }
+             var draft=t.Session.Screen.Remodel!;
+             Need(draft.ShipId==id&&draft.Days==2&&draft.CannonId==1&&draft.Rooms.SequenceEqual(plan.Select(x=>(int)x))
+-                &&draft.Cost>0&&draft.Cost<=refitCeiling&&quotedTotal+draft.Cost<=BatchLimit&&t.Gold>=draft.Cost+Reserve,
++                &&draft.Cost==8000&&draft.Cost<=refitCeiling&&quotedTotal+draft.Cost<=BatchLimit&&t.Gold>=draft.Cost+Reserve,
+                 "native refit bill/rooms outside policy");
+             long g=t.Gold;uint b=t.Tick;
+             Log(t,"native T65 refit quote",new{id,draft.Days,draft.Cost,draft.CannonId,draft.Rooms,quotedTotal});
+@@ -175,7 +183,7 @@
+             Need(t.Session.Screen.YesNo?.Text.Contains(FullWidthDigits.Format(draft.Cost))==true,"q1467 does not quote the verified price");
+             Answer(t,true,1467);
+             var s=w.Ships[id];quotedTotal+=draft.Cost;
+-            Need(t.Tick-b==96&&t.Session.Pending.Screen==ScreenId.ShipSelectView
++            Need(t.Tick-b==96&&g-t.Gold==draft.Cost&&t.Session.Pending.Screen==ScreenId.ShipSelectView
+                 &&s.CannonId==1&&s.RoomTypes.SequenceEqual(plan)&&s.SailConfig.SequenceEqual(rig)&&s.EquipmentFlags==spec!.BaseHullFlags,
+                 "native refit did not execute exact 96 ticks and unchanged hull/rig");
+             refitted.Add(id);
+@@ -203,7 +211,10 @@
+         Need(Fleet(t).Take(2).SequenceEqual(old)&&ShipyardRules.FigureheadOf(w.Ships[old[1]])==114
+              &&w.Ships[old[1]].SailorCount==eagleTarget&&w.Ships[old[0]].SailorCount==flagTarget
+              &&w.Ships[old[0]].SailorCount>=req0&&w.Ships[old[1]].SailorCount>=req1&&bought.All(i=>w.Ships[i].SailorCount==loan)
+-             &&t.Rules.Pier.SailableDays()>=24&&t.Tick-beforeBatch==96*count,"regular exit crew/time/water verification failed");
++             &&old.Select(i=>(int)w.Ships[i].CaptainPersonId).SequenceEqual(motherCaps)
++             &&w.FlagshipCabinPersonIds.Select(x=>(int)x).SequenceEqual(cabinPeople)&&quotedTotal==42800&&goldStart-t.Gold==42800&&t.Gold>=Reserve
++             &&!t.Session.EventRecordState(127).Completed&&t.Rules.Pier.SailableDays()>=24
++             &&t.Tick-beforeBatch==96*count,"regular exit crew/time/water/receipt verification failed");
+         transit=true;sampling=false;
+         Log(t,"relocated paid hulls ready",new{count,loan,quotedTotal,netAccount=goldStart-t.Gold,elapsed=t.Tick-beforeBatch,originalLoopBudget=priorE127,
+             born=bought.ToArray(),fitted=refitted.ToArray(),enemyDead=Dead(t),shares=PortShares(t,WantedPorts),water=t.Rules.Pier.SailableDays(),ships=Ships(t)});
+--- a/R65Bruges.cs
++++ b/R65Bruges.cs
+@@ -10,15 +10,16 @@
+ internal static class R65Bruges
+ {
+     const int T0=0,T3=3,F4=4;
+-    const uint Anchor=27320, HardEnd=Anchor+350;
+-    const int NorthN=13432178;
++    static uint anchor, HardEnd;
++    static bool considered,watchF4;
+     static readonly int[] Watched={0,1,3,4,5,61,90};
+-    static bool oldT65,proof154,detour,ordered,completed,stopped;
++    static bool detour,ordered,completed,stopped;
+     static int sailingTo=-1, playedAtStart, buys;
+     static int[] mainIds=Array.Empty<int>();
+     static string rivalToken="",lastWatch="";
+     static long goldStart,paid;
+     static uint lastTick=uint.MaxValue;
++    static int playedWatch=-1;
+     static int PayQty=0,PayStep=0,PayOwned=0,PayVacant=0;
+     static int Pct(TapeSession t,int p,int f)=>t.World.Towns[p].ForceShares.Where(x=>x.ForceId==f).Sum(x=>(int)x.SharePercent);
+     static int Vacant(TapeSession t,int p)=>100-t.World.Towns[p].ForceShares.Where(x=>x.ForceId!=26).Sum(x=>(int)x.SharePercent);
+@@ -79,13 +80,6 @@
+     public static void Before(TapeSession t,TrialOp op)
+     {
+         if(stopped)throw new InvalidOperationException("R65 bounded stop latched; no cleanup actions accepted");
+-        if(!oldT65&&t.Tick==17887&&t.Ops==13163283)
+-        {
+-            string s=VideoTape.RuleSig(t.Session);
+-            oldT65=t.CurrentTown==65&&op.Action is EnterFacility{FacilityId:2}&&s=="72f7228f44a64ddb";
+-            Log(t,"exact original R58 T65 read-only gate",new{s,oldT65,action=op.Action?.ToString()});
+-            Check(t,oldT65,"original R58 T65 gate mismatch before any variant");
+-        }
+         if(!detour)return;
+         Check(t,t.Tick<=HardEnd&&Peace(t)==0&&Foreign(t)==rivalToken&&t.Session.PlayedEvents.Count==playedAtStart&&Main(t).SequenceEqual(mainIds),
+           "detour changed peace, foreign shares, fleet or story / exceeded time");
+@@ -111,13 +105,12 @@
+     }
+     public static void After(TapeSession t,uint previous,TrialOp op,TapeRecord r)
+     {
+-        if(!proof154&&t.Tick==25671&&t.Ops==13426881)
+-        {
+-            proof154=oldT65&&Held(t,154)&&t.CurrentTown==69&&t.Session.Pending.Screen==ScreenId.OceanSceneView;
+-            Log(t,"exact old #154 prefix; not new",new{proof154,sig=VideoTape.RuleSig(t.Session),t.CurrentTown});
+-            Check(t,proof154,"original R58 #154 prefix mismatch");
+-        }
+-        if(!ordered)return;
++        if(!watchF4&&!considered&&Held(t,154))
++        {
++            watchF4=true;
++            Log(t,"R74 native #154 held; begin F4 cross-area watch",new{sig=VideoTape.RuleSig(t.Session),t.CurrentTown});
++        }
++        if(!watchF4&&!detour)return;
+         if(detour)
+         {
+             Check(t,t.Tick<=HardEnd,"native action exceeded detour cap");
+@@ -127,11 +120,11 @@
+             Check(t,t.Session.Pending.Screen is not (ScreenId.NavalBattleView or ScreenId.BoardingView or ScreenId.DuelView or ScreenId.CrewGoneMenu or ScreenId.MutinyMenu),
+                 "encountered genuine unsafe state; no new combat or evasion");
+         }
+-        if(!r.Ok&&op.Kind is TrialOpKind.Submit or TrialOpKind.YesNo)Stop(t,"native action refused; stop unchanged policy");
+-
+-        if(t.Tick!=lastTick||op.Action is CommercialInvest)
+-        {
+-            lastTick=t.Tick;
++        if(detour&&!r.Ok&&(op.Kind is TrialOpKind.Submit or TrialOpKind.YesNo))Stop(t,"native action refused; stop unchanged policy");
++
++        if(watchF4&&(t.Tick!=lastTick||r.Ok&&op.Action is CommercialInvest||playedWatch!=t.Session.PlayedEvents.Count))
++        {
++            lastTick=t.Tick;playedWatch=t.Session.PlayedEvents.Count;
+             var w=t.World;var f=w.Fleets[8];int[] ports=F4Ports(t);
+             bool outside=Cross(t,ports);
+             string state=$"{w.Forces[F4].CapitalTownId}/{Peace(t)}/{f.ActionOrderMode}/{f.CurrentTownId}/{f.ActionTargetTownId}/{f.NavigationFlags}/{f.AutoSailRouteId}/{f.AutoSailWaypointIndex}"+
+@@ -142,7 +135,12 @@
+                 Log(t,"original action / local and redirected F4 state",new{prev=previous,t=t.Tick,action=op.Action?.ToString(),op.Doing,
+                     outside,snapshot=Snap(t)});
+             }
+-            if(outside)Stop(t,"F4 has genuine non-North share; not treating cross-region revival as a win");
++            if(outside&&considered)Stop(t,"F4 has genuine non-North share; not treating cross-region revival as a win");
++            if(w.Forces[F4].CapitalTownId==98&&Peace(t)==4&&ports.Length==0)
++            {
++                watchF4=false;
++                Log(t,"R74 F4 native collapse, cross-monitor closed",new{t.Tick,t.Ops,cap=98,relation=4,ports});
++            }
+         }
+     }
+     static void Depart(TapeSession t,string tag)
+@@ -203,24 +201,24 @@
+ 
+     public static void TryOne(TapeSession t,SailingEngine sail,SailMode mode)
+     {
++        if(considered)return;
++        considered=true;
++        uint tick=t.Tick; int n=t.Ops;
+         string rule=VideoTape.RuleSig(t.Session),flow=VideoTape.FlowSig(t.Session);
+         var initial=Snap(t);
++        int vacant=Vacant(t,T3);
+         string after=VideoTape.RuleSig(t.Session),afterFlow=VideoTape.FlowSig(t.Session);
+-        var ts3=t.World.TownStatics[T3];var ts0=t.World.TownStatics[T0];
+-        Log(t,"exact E261 peaceful London preflight",new{rule,after,flow,afterFlow,oldT65,proof154,state=initial,
+-            officialLeg="original R2, nominal 125 px each way (not elapsed ETA)",
+-            entry0=new{x=ts0.SeaEntryX,y=ts0.SeaEntryY},entry3=new{x=ts3.SeaEntryX,y=ts3.SeaEntryY}});
+-        Check(t,rule==after&&flow==afterFlow&&rule=="25d06654e0d48892"&&oldT65&&proof154&&t.Tick==Anchor&&t.Ops==NorthN
+-            &&t.CurrentTown==T0&&t.IsInTownIdle()&&Event(t,261)&&!Event(t,255)&&!Event(t,90)&&Held(t,154)
++        bool outside=Cross(t,F4Ports(t));
++        if(outside)Stop(t,"F4 has genuine non-North share before Bruges; no changed action");
++        bool pure=rule==after&&flow==afterFlow&&t.Tick==tick&&t.Ops==n;
++        bool local=t.CurrentTown==T0&&t.IsInTownIdle()&&Event(t,261)&&!Event(t,255)&&!Event(t,90)&&Held(t,154)
+             &&Peace(t)==0&&t.World.Forces[F4].CapitalTownId==T0&&Pct(t,T0,3)==1&&Pct(t,T0,F4)==99&&Seaworthy(t)
+-            &&t.Rules.Pier.SailableDays()>=7&&!Cross(t,F4Ports(t)),
+-            "exact original E261/peace/security/supply do not admit visit");
+-        int vacant=Vacant(t,T3);
+-        Check(t,KnownOpen(t,T3)&&Palace(t,T3)&&Pct(t,T3,F4)==0&&vacant>0
+-          &&(Pct(t,T3,3)>0||t.World.Towns[T3].ForceShares.Any(s=>s.ForceId==26)),
+-          "T3 no true known open governor or genuine F4-free vacant share before departure");
+-        int planned=(vacant+19)/20;
+-        Check(t,planned*48<350,"actual payment count leaves no native travel budget");
++            &&t.Rules.Pier.SailableDays()>=7&&t.Rules.Town.IsFacilityOpen(T0,3);
++        bool target=KnownOpen(t,T3)&&Palace(t,T3)&&Pct(t,T3,F4)==0&&(Pct(t,T3,3)>0||t.World.Towns[T3].ForceShares.Any(s=>s.ForceId==26));
++        int planned=R74Guard.Bruges(tick,vacant,pure,local,target);
++        Log(t,planned>0?"R74 native E261 gate; may approach":"R74 T3 unactivated; no native detour action",new{rule,after,flow,afterFlow,pure,local,target,vacant,planned,state=initial});
++        if(planned==0)return;
++        anchor=tick; HardEnd=tick+350;
+         int host=t.Rules.Town.IsFacilityOpen(T3,6)?6:7;
+         mainIds=Main(t);rivalToken=Foreign(t);playedAtStart=t.Session.PlayedEvents.Count;goldStart=t.Gold;
+         ordered=true;detour=true;sailingTo=T3;
+@@ -241,7 +239,7 @@
+              &&!Event(t,255)&&!Event(t,90)&&Foreign(t)==rivalToken&&Vacant(t,T3)==0,
+              "safe exact original London street not restored in 350t");
+         detour=false;sailingTo=-1;completed=true;
+-        Log(t,"one visit and immediate normal London return verified",new{elapsed=t.Tick-Anchor,totalSpent=goldStart-t.Gold,
++        Log(t,"one visit and immediate normal London return verified",new{elapsed=t.Tick-anchor,totalSpent=goldStart-t.Gold,
+           purchases=buys,paid,outLeg,back,state=Snap(t),changedOnlyNewDetour=true});
+     }
+     public static void Milestone(TapeSession t,string name)
+--- a/R71Jakarta.cs
++++ b/R71Jakarta.cs
+@@ -8,34 +8,44 @@
+ 
+ internal static class R71Jakarta
+ {
+-    private const int Town=50,Enemy=16,Cost=1750;
+-    private static readonly int[] FleetIds={20,35,36};
+-    private static int attempt,issued,lastCap=-1,last53=-1,lastTown=-1,post53Midnights;
++    private const int Town=50,Enemy=16;
++    private static readonly int[] FleetIds={20,35,36}; // reporting only, not a replay gate
++    private static int attempt,issued,originalAsk,nativeQuote,priorOwn,priorEnemy,expectedOwn,expectedEnemy;
++    private static int lastCap=-1,last53=-1,lastTown=-1,post53Midnights;
+     private static uint? cleared53;
+     private static int stage; // 0 untouched, 1 first accepted, 2 both accepted, -1 clean fallback, -2 changed then original safe continuation
+     private static long nativeGold;
+-    private static uint nativeRng;
++    private static uint nativeRng,start;
+     private static uint lastObserved=uint.MaxValue;
+     private static bool departed, ended;
++    private static (int slot,uint expire)[] originalLetters=Array.Empty<(int,uint)>();
++    private static uint[] due=Array.Empty<uint>();
+ 
+     internal static int Plan(TapeSession t,int town,bool military,int original)
+     {
+         if(town!=Town || stage<0 || stage==2) return 0;
+-        int n=stage==0?13966407:13966413;
+-        uint tick=stage==0?40572u:40620u;
+-        if(t.Ops<n) return 0;
+         int want=stage==0?1:2;
+-        bool ok=t.Tick==tick&&t.Ops==n&&military&&(want==1?original==20:original>=3)
+-            &&t.IsInTownIdle()&&Gate(t,want==1?80:84,want==1?20:16)
+-            &&(want!=1 || t.World.RngState==3711660568u && t.Gold==14614119);
++        int own=Share(t,Town,3), foe=Share(t,Town,Enemy);
++        var orders=Orders(t);
++        uint origin=want==1?t.Tick:start;
++        bool ok=military&&t.IsInTownIdle()&&State(t,own,foe)
++          &&t.Tick==origin+(want-1)*48L&&R74Guard.JakartaClock(t.Tick,origin,orders.Select(x=>x.expire).ToArray())
++          &&(want==1?original==20&&foe>=20:original>=3&&foe>=16&&own==expectedOwn&&foe==expectedEnemy&&orders.SequenceEqual(originalLetters));
+         if(!ok)
+         {
+             stage=want==1?-1:-2;
+-            Log(t,want==1?"first gate unactivated; original action":"second gate missed; original safe continuation",new{n,tick,original,military});
++            Log(t,want==1?"R74 T50 unactivated before native decision":"R74 after first debit; original safe continuation",new{original,military,own,foe,orders});
+             return 0;
+         }
++        if(want==1)
++        {
++            start=origin;
++            originalLetters=orders;
++            due=orders.Select(x=>R74Guard.Due(t.Tick,x.expire)).ToArray();
++        }
++        priorOwn=own;priorEnemy=foe;originalAsk=original;
+         attempt=want;
+-        Log(t,"original street gate",new{part=want,original});
++        Log(t,"R74 original actual T50 street",new{part=want,original,due,start,priorOwn,priorEnemy});
+         return want;
+     }
+ 
+@@ -43,49 +53,79 @@
+     {
+         if(plan==0)return nativeBags;
+         var p=t.Session.Pending;
+-        var conditions=R71Guard.Amount(plan,t.Tick,t.Ops,p.Screen==ScreenId.InvestmentPadView&&p.Kind==PendingKind.Amount
+-            && p.MinAmount==Cost&&p.Step==Cost&&p.MaxAmount>=20*Cost,Gate(t,plan==1?80:84,plan==1?20:16),nativeBags);
+-        if(attempt!=plan||conditions==0)
++        int choice=R74Guard.JakartaAmount(plan,t.Tick,start,p.Screen==ScreenId.InvestmentPadView&&p.Kind==PendingKind.Amount,
++           p.Step,p.MinAmount,p.MaxAmount,t.Gold,originalAsk,nativeBags,priorEnemy);
++        if(attempt!=plan||choice==0||!State(t,priorOwn,priorEnemy)||!SameLetters(t))
+         {
+             stage=plan==1?-1:-2; attempt=0;
+-            Log(t,"native amount gate declined; original amount",new{plan,issued,nativeBags,p.MinAmount,p.Step,p.MaxAmount});
++            Log(t,"R74 live amount gate refused; original pending amount only",new{plan,nativeBags,p.MinAmount,p.Step,p.MaxAmount});
+             return nativeBags;
+         }
+-        nativeGold=t.Gold;
+-        nativeRng=t.World.RngState;
++        nativeGold=t.Gold; nativeRng=t.World.RngState; nativeQuote=p.Step;
++        expectedOwn=priorOwn+choice; expectedEnemy=priorEnemy-choice;
+         issued=plan;
+-        Log(t,"confirmed native amount pad",new{plan,nativeBags,realBags=conditions,p.MinAmount,p.Step,p.MaxAmount});
+-        return conditions;
++        Log(t,"R74 confirmed actual original T50 amount pad",new{plan,nativeBags,realBags=choice,p.MinAmount,p.Step,p.MaxAmount,expectedOwn,expectedEnemy});
++        return choice;
+     }
+ 
+     internal static void ImmediatelyAccepted(TapeSession t,int plan,int got)
+     {
+         if(plan==0||issued!=plan||attempt!=plan)return;
+-        var expected=plan==1?4:3;
+-        bool ok=got==expected&&t.Tick==(plan==1?40572u:40620u)
+-            &&t.Ops==(plan==1?13966411:13966417)&&nativeGold-t.Gold==got*Cost
+-            && t.World.RngState==nativeRng&&Gate(t,plan==1?84:87,plan==1?16:13)
++        int expected=plan==1?4:3;
++        bool ok=got==expected&&t.Tick==start+(plan-1)*48L&&nativeGold-t.Gold==got*(long)nativeQuote
++            &&t.World.RngState==nativeRng&&State(t,expectedOwn,expectedEnemy)&&SameLetters(t)
+             &&t.Session.Screen.Dialogs.Any(d=>d.Line.MsgId==1355);
+-        Log(t,ok?"native q1355 accepted; same RNG; original day still pending":"native amount moved but immediate readback differed",new{plan,got,ok,paid=nativeGold-t.Gold,beforeRng=nativeRng});
++        Log(t,ok?"R74 native q1355 accepted; same RNG; original day still pending":"R74 actual debit but immediate guard differed",new{plan,got,ok,paid=nativeGold-t.Gold,beforeRng=nativeRng,expectedOwn,expectedEnemy});
+         if(!ok)stage=-2;
+     }
+ 
+     internal static bool StopThisBuyout(TapeSession t,int plan,int got)
+     {
+         if(plan==0)return false;
+-        bool ok=R71Guard.Return(plan,t.Tick,t.Ops,stage>=0&&issued==plan&&attempt==plan&&t.IsInTownIdle()
+-            &&Gate(t,plan==1?84:87,plan==1?16:13),got);
++        bool ok=R74Guard.Receipt(plan,t.Tick,start,t.IsInTownIdle(),stage>=0&&issued==plan&&attempt==plan
++          &&State(t,expectedOwn,expectedEnemy)&&SameLetters(t),plan==1?4:3,got);
+         if(!ok)
+         {
+             stage=issued==0?-1:-2;attempt=0;
+-            Log(t,stage==-1?"R71 unactivated; original route only":"R71 irregular after debit; original safe continuation",new{plan,got,issued});
++            Log(t,stage==-1?"R74 unactivated; original route only":"R74 irregular after debit; original safe continuation",new{plan,got,issued});
+             return false;
+         }
+         stage=plan;attempt=0;
+-        Log(t,plan==1?"original day 1 (48t) passed; keep next native three bags":"original day 2 (48t) passed; 87/13 at departure threshold",new{plan,got,stopThisVisit=plan==2});
++        Log(t,plan==1?"R74 original day 1 completed; next original pad only":"R74 original day 2 completed; done for this buyout",new{plan,got,expectedOwn,expectedEnemy,stopThisVisit=plan==2});
+         return plan==2;
+     }
+ 
++    private static int Share(TapeSession t,int port,int f)=>t.World.Towns[port].ForceShares.Where(s=>s.ForceId==f).Sum(s=>s.SharePercent);
++    private static (int slot,uint expire)[] Orders(TapeSession t)
++    {
++        var all=t.World.SchemeSlots.Select((s,i)=>(s,i)).Where(x=>x.s.Kind==8&&x.s.ForceA==3&&x.s.ForceB==Enemy&&x.s.TargetTownId==Town).ToArray();
++        return all.Length==2&&all.All(x=>x.s.LeaderOfForceA==3)
++           ?all.Select(x=>(x.i,x.s.ExpireTick)).ToArray():Array.Empty<(int,uint)>();
++    }
++    private static bool SameLetters(TapeSession t)
++    {
++        var k=Orders(t);
++        return k.SequenceEqual(originalLetters)&&R74Guard.JakartaClock(t.Tick,start,k.Select(x=>x.expire).ToArray());
++    }
++    private static int Owner(TapeSession t,Fleet f)
++    {
++        int k=f.CommanderPersonId;
++        return k==t.World.ProtagonistId?t.World.PlayerPerson.ForceId:k<235&&k<t.World.Persons.Length?t.World.Persons[k].ForceId:26;
++    }
++    private static bool Active(TapeSession t,int i)
++    {
++        var f=t.World.Fleets[i];
++        return Owner(t,f)==Enemy&&(f.NavigationFlags&1)==0&&f.ShipInstanceIds.Any(s=>s!=Uw4Constants.NO_SHIP);
++    }
++    private static bool State(TapeSession t,int us,int foe)
++    {
++        var w=t.World;var h=w.Towns[Town];
++        return t.CurrentTown==Town && w.PlayerForceId==3&&w.Forces[Enemy].CapitalTownId==Town
++            && SchemeRules.State(w,3,Enemy)==2&&(h.TownFlags&7)==3&&TownQueries.IsActive(w,Town)
++            &&(t.Rules.Town.IsFacilityOpen(Town,6)||t.Rules.Town.IsFacilityOpen(Town,7))
++            && Share(t,Town,3)==us&&Share(t,Town,Enemy)==foe&&us+foe==100
++            &&h.ForceShares.Where(s=>s.ForceId is not (3 or Enemy)).All(s=>s.SharePercent==0);
++    }
+     internal static void Observe(TapeSession t,TrialOp op,uint oldTick)
+     {
+         if(stage!=2||ended)return;
+@@ -93,14 +133,14 @@
+            && (t.Bot.PlayerFleet.NavigationFlags&8)!=0 && op.Action is SelectDepartMenu)
+         {
+             departed=true;
+-            Log(t,"unchanged original departure input",new{exact=t.Tick==40668 && t.Ops==13966424&&Gate(t,87,13)});
++            Log(t,"unchanged original departure input",new{exact=t.Tick==start+96&&State(t,expectedOwn,expectedEnemy),start,expectedOwn,expectedEnemy,originalLetters});
+         }
+         if(!departed)return;
+         int cap=t.World.Forces[16].CapitalTownId; int pct=Share(t,53,Enemy), cur=t.CurrentTown;
+         bool milestone=cur!=lastTown&&cur is 84 or 53;
+         bool clearedHere=last53>0&&pct==0&&cur==53;
+         if(clearedHere && cleared53 is null)cleared53=t.Tick;
+-        bool timeWindow=new uint[]{40752,40800,40869,40896}.Any(x=>oldTick<x&&t.Tick>=x);
++        bool timeWindow=due.Any(x=>oldTick<x&&t.Tick>=x);
+         bool post53Clock=cleared53 is uint c&&post53Midnights<2&&t.Tick>c&&t.Tick/48>Math.Max(oldTick,c)/48;
+         if(post53Clock)post53Midnights++;
+         bool change=cap!=lastCap||pct!=last53;
+@@ -119,33 +159,6 @@
+         }
+     }
+ 
+-    private static int Share(TapeSession t,int port,int f)=>t.World.Towns[port].ForceShares.Where(s=>s.ForceId==f).Sum(s=>(int)s.SharePercent);
+-    private static bool Slot(TapeSession t,int i,uint expiry)
+-    {
+-        var s=t.World.SchemeSlots[i];
+-        return s.Kind==8&&s.ForceA==3&&s.ForceB==Enemy&&s.LeaderOfForceA==3&&s.TargetTownId==Town&&s.ExpireTick==expiry;
+-    }
+-    private static int Owner(TapeSession t,Fleet f)
+-    {
+-        // Same original public-data calculation as internal FleetQueries, without reflection.
+-        int k=f.CommanderPersonId;
+-        return k==t.World.ProtagonistId?t.World.PlayerPerson.ForceId:k<235&&k<t.World.Persons.Length?t.World.Persons[k].ForceId:26;
+-    }
+-    private static bool Active(TapeSession t,int i)
+-    {
+-        var f=t.World.Fleets[i];
+-        return Owner(t,f)==Enemy&&(f.NavigationFlags&1)==0&&f.ShipInstanceIds.Any(s=>s!=Uw4Constants.NO_SHIP);
+-    }
+-    private static bool Gate(TapeSession t,int us,int foe)
+-    {
+-        var w=t.World;var h=w.Towns[Town];
+-        return t.CurrentTown==Town && w.PlayerForceId==3&&w.Forces[Enemy].CapitalTownId==Town &&
+-            SchemeRules.State(w,3,Enemy)==2&&h.TownFlags==3&&h.EconomyDev==3599&&h.MilitaryDev==3500
+-            &&t.Rules.Palace.MilitaryStep(Town)==Cost&&t.Gold>=20*Cost
+-            && Share(t,Town,3)==us&&Share(t,Town,Enemy)==foe&&us+foe==100
+-            && Slot(t,4,40716)&&Slot(t,5,40860)
+-            &&w.Fleets.Count(f=>(f.NavigationFlags&1)==0&&Owner(t,f)==Enemy)==3&&FleetIds.All(i=>Active(t,i));
+-    }
+     private static void Log(TapeSession t,string tag,object details)
+     {
+         var w=t.World;
+--- a/R73DirectNorth.cs
++++ b/R73DirectNorth.cs
+@@ -11,7 +11,8 @@
+     private static uint treatTick;
+     private static int treatOps;
+     private static long treatGold;
+-    private static bool inTreat;
++    private static bool inTreat, loanVerified, crossing;
++    private static uint crossingDeadline;
+     internal static bool Active=>stage>0;
+     private static int Ns(TapeSession t)=>t.World.Forces[3].SeaAreaInfluence[0];
+     private static bool Has(TapeSession t,int id)=>(t.World.Items[id].Flags&DeckRules.PlayerHeldFlag)!=0;
+@@ -71,13 +72,40 @@
+         int day=t.Session.ExportEventProgress().Vars[0];
+         bool e256=t.Session.EventRecordState(256).Completed, e257=t.Session.EventRecordState(257).Completed, e258=t.Session.EventRecordState(258).Completed;
+         bool pass=R73Guard.IsProof(t.Tick,t.CurrentTown,wasHeld,Has(t,21),e256,e257,e258,day);
+-        Emit(t,pass?"SHORT POSITIVE: native E257": "SHORT NEGATIVE: native E257 not proven",new{pass,wasHeld,e256,e257,e258,
++        Emit(t,pass?"R74 kept native R73 E257; opening original crossing": "SHORT NEGATIVE: native E257 not proven",new{pass,wasHeld,e256,e257,e258,
+             loanDayVar0=day,R71=12550,saved=12550-(int)t.Tick,finishedGame=false},true);
+-        throw new R54Stop(pass?"R73 bounded positive, native E257; not a campaign finish":"R73 bounded negative: failed first loan readback");
++        if(!pass)throw new R54Stop("R73 bounded negative: failed first loan readback");
++        stage=0;
++        loanVerified=true;
++    }
++
++    internal static void BeginOriginalCrossing(TapeSession t)
++    {
++        if(!loanVerified||stage!=0||t.CurrentTown!=0||!t.IsInTownIdle()||!Waterworthy(t,31)
++          ||!t.Bot.PlayerFleet.ShipInstanceIds.Take(2).Select(x=>(int)x).SequenceEqual(new[]{9,8})
++          ||!t.Bot.PlayerShips.Select(x=>(int)x.SailorCount).SequenceEqual(new[]{84,10})
++          ||!t.Bot.PlayerShips.Select(x=>((int)x.Durability,(int)x.Water,(int)x.Food)).SequenceEqual(new[]{(80,250,250),(30,50,50)})
++          ||Has(t,21)||!t.Session.EventRecordState(257).Completed)
++            Stop(t,"R74 original T71 departure not ready",null);
++        crossing=true;
++        crossingDeadline=checked(t.Tick+1152u);
++        Emit(t,"R74 original T71 sailing safety armed",new{crossingDeadline,days=t.Rules.Pier.SailableDays()},true);
++    }
++
++    internal static void FinishOriginalCrossing(TapeSession t,int elapsed,bool aborted)
++    {
++        if(!crossing||aborted||t.Tick>crossingDeadline||t.CurrentTown!=71||!t.IsInTownIdle()||(t.Bot.PlayerFleet.NavigationFlags&8)!=0
++          ||t.Bot.PlayerFleet.CurrentTownId!=71||t.Session.Screen.TownInfo?.TownId!=71||(t.World.Towns[71].TownFlags&2)==0
++          ||!Waterworthy(t,7)||!t.Rules.Town.IsFacilityOpen(71,4))
++            Stop(t,"R74 original T71 berth/seaworthiness not verified",new{elapsed,aborted});
++        crossing=false;
++        Emit(t,"R74 native T71 berth; unchanged subsequent actions",new{elapsed},true);
+     }
+ 
+     internal static void Before(TapeSession t,TrialOp op)
+     {
++        if(crossing&&!R74Guard.CrossingTick(t.Tick,crossingDeadline,op.Action is SailStep s?s.Ticks:0))
++            Stop(t,"R74 original T71 crossing would exceed the real 1152-tick cap",new{crossingDeadline});
+         if(!inTreat)return;
+         int used=t.Ops-treatOps;
+         int nextFee=op.Kind==TrialOpKind.YesNo&&op.Yes&&(op.Doing?.StartsWith("區域勢力：確認請全場(",StringComparison.Ordinal)==true)
+@@ -88,6 +116,13 @@
+ 
+     internal static void After(TapeSession t)
+     {
++        if(crossing)
++        {
++            if(t.Tick>crossingDeadline||!Waterworthy(t,7)||t.Session.Pending.Screen is ScreenId.NavalBattleView or ScreenId.DuelView or ScreenId.BoardingView or ScreenId.MutinyMenu or ScreenId.CrewGoneMenu
++              ||(t.Bot.PlayerFleet.NavigationFlags&8)==0&&t.CurrentTown is not (0 or 71))
++                Stop(t,"R74 unsafe native T71 crossing; no substitute harbor",null);
++            return;
++        }
+         if(stage==0)return;
+         if(!R73Guard.WorldClockOkay(t.Tick))Stop(t,"native action crossed hard t12250",null);
+         if(t.Session.Pending.Screen is ScreenId.NavalBattleView or ScreenId.DuelView or ScreenId.BoardingView or ScreenId.MutinyMenu or ScreenId.CrewGoneMenu)
+--- /dev/null
++++ b/R74Guard.cs
+@@ -0,0 +1,36 @@
++namespace Gem01Runner;
++
++// Scalar decision contracts for this experiment only. No World/GameSession or player types.
++internal static class R74Guard
++{
++    internal static bool CrossingTick(uint now,uint deadline,int steps)=>steps>=0&&(ulong)now+(uint)steps<=deadline;
++    internal static uint Due(uint now,uint expire)
++    {
++        ulong next=((ulong)now/48+1)*48;
++        ulong due=((ulong)expire+47)/48*48;
++        return (uint)System.Math.Min(uint.MaxValue,System.Math.Max(next,due));
++    }
++    internal static bool BatchClock(uint start,bool sameMonth,(int slot,int p,uint due)[] letters)
++    {
++        if(!sameMonth||start>uint.MaxValue-192||letters.Any(l=>l.slot is <0 or >23)||
++          letters.Select(l=>l.slot).Distinct().Count()!=letters.Length)return false;
++        var window=letters.Where(l=>l.due>start&&l.due<=start+192).ToArray();
++        return new[]{(65,4),(66,1),(70,3)}.All(x=>6*window.Count(l=>l.p==x.Item1)>=x.Item2)
++          &&window.Any(x=>x.p==65&&x.due>start+96);
++    }
++    internal static int Bruges(uint tick,int empty,bool pure,bool local,bool venue)
++       => !pure||!local||!venue||tick>uint.MaxValue-350||empty is <=0 or >100?0:(empty+19)/20;
++    internal static bool JakartaClock(uint now,uint start,uint[] expires)
++       => start<=uint.MaxValue-96&&expires.Length==2&&expires.All(a=>a>now)
++          &&expires.Select(e=>Due(now,e)).Distinct().Count()==2
++          &&expires.All(e=>Due(now,e)>start+96);
++    internal static int JakartaAmount(int stage,uint now,uint start,bool pad,int step,int min,int max,long gold,int original,int legal,int enemy)
++    {
++        if(stage is not (1 or 2)||now!=start+(stage-1)*48L||!pad||step<=0||min!=step||
++           max<20L*step||(stage==1?original!=20:original<3))return 0;
++        int qty=stage==1?4:3;
++        return legal>=qty&&gold>=step*(long)qty&&enemy-qty-(stage==1?3:0)>=13?qty:0;
++    }
++    internal static bool Receipt(int stage,uint now,uint start,bool street,bool currentGate,int expected, int got)
++       => stage is 1 or 2 && now==start+stage*48L && street&&currentGate&&got==expected;
++}

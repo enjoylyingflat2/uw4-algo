@@ -1,0 +1,24 @@
+PASS R58 native past tick rule inclusive ceiling
+PASS R58 original live four slots
+PASS R58 relative date and slot IDs
+PASS R58 no month crossing
+PASS R58 missing T70 rejects
+PASS R58 duplicate slot rejects
+PASS R58 last T65 window after first refit
+PASS R65 shifted epoch same three receipts
+PASS R65 no shares no start
+PASS R65 changed purity or venue no start
+PASS R65 overclock no start
+PASS R71 original order window admits
+PASS R71 changed date or IDs no matching replay schedule required
+PASS R71 due before departure or coincident due rejects
+PASS R71 one letter rejects
+PASS R71 old original two real amounts
+PASS R71 honest different quote/remaining
+PASS R71 below 13 after original second rejects
+PASS R71 native twenty-minimum max keeps one existing pay even if legal capped at three
+PASS R71 read correct lower bound and original proposal
+PASS R71 two independent original 48t seals
+PASS R71 changed payment or day not a native receipt
+PASS T71 crossing deadline before and after
+R74 C# PURE PASS 23

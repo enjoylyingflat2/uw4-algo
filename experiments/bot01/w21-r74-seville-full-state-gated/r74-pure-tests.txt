@@ -1,0 +1,33 @@
+using Gem01Runner;
+using System;
+using System.Linq;
+int n=0;
+void Check(string s,bool p){if(!p)throw new Exception(s);Console.WriteLine("PASS "+s);n++;}
+var slots=new[]{(5,70,17904u),(6,65,18000u),(7,66,17952u),(8,65,18000u)};
+Check("R58 native past tick rule inclusive ceiling",R74Guard.Due(17887u,17887u)==17904&&R74Guard.Due(17887,18000)==18000);
+Check("R58 original live four slots",R74Guard.BatchClock(17887,true,slots));
+Check("R58 relative date and slot IDs",R74Guard.BatchClock(17935,true,slots.Select(x=>(x.Item1+8,x.Item2,x.Item3+48u)).ToArray()));
+Check("R58 no month crossing",!R74Guard.BatchClock(17887,false,slots));
+Check("R58 missing T70 rejects",!R74Guard.BatchClock(17887,true,slots.Where(x=>x.Item2!=70).ToArray()));
+Check("R58 duplicate slot rejects",!R74Guard.BatchClock(17887,true,slots.Select(x=>(5,x.Item2,x.Item3)).ToArray()));
+Check("R58 last T65 window after first refit",!R74Guard.BatchClock(17887,true,slots.Select(x=>x.Item2==65?(x.Item1,x.Item2,17952u):x).ToArray()));
+Check("R65 shifted epoch same three receipts",R74Guard.Bruges(26876,49,true,true,true)==3);
+Check("R65 no shares no start",R74Guard.Bruges(26876,0,true,true,true)==0);
+Check("R65 changed purity or venue no start",R74Guard.Bruges(26876,49,false,true,true)==0&&R74Guard.Bruges(26876,49,true,true,false)==0);
+Check("R65 overclock no start",R74Guard.Bruges(uint.MaxValue-349,49,true,true,true)==0);
+Check("R71 original order window admits",R74Guard.JakartaClock(40572,40572,new[]{40716u,40860u}));
+Check("R71 changed date or IDs no matching replay schedule required",R74Guard.JakartaClock(40000,40000,new[]{40144u,40288u}));
+Check("R71 due before departure or coincident due rejects",!R74Guard.JakartaClock(40572,40572,new[]{40600u,40860u})&&!R74Guard.JakartaClock(40572,40572,new[]{40716u,40720u}));
+Check("R71 one letter rejects",!R74Guard.JakartaClock(40572,40572,new[]{40716u}));
+Check("R71 old original two real amounts",R74Guard.JakartaAmount(1,40572,40572,true,1750,1750,35000,70000,20,20,20)==4
+  &&R74Guard.JakartaAmount(2,40620,40572,true,1750,1750,35000,70000,16,16,16)==3);
+Check("R71 honest different quote/remaining",R74Guard.JakartaAmount(1,40000,40000,true,1770,1770,35400,70000,20,20,22)==4);
+Check("R71 below 13 after original second rejects",R74Guard.JakartaAmount(1,40000,40000,true,1770,1770,35400,70000,20,20,19)==0);
+Check("R71 native twenty-minimum max keeps one existing pay even if legal capped at three",R74Guard.JakartaAmount(2,40620,40572,true,1750,1750,5250,70000,16,3,16)==0);
+Check("R71 read correct lower bound and original proposal",R74Guard.JakartaAmount(2,40620,40572,true,1750,1,35000,70000,16,16,16)==0
+  &&R74Guard.JakartaAmount(1,40572,40572,true,1750,1750,35000,70000,19,19,20)==0);
+Check("R71 two independent original 48t seals",R74Guard.Receipt(1,40620,40572,true,true,4,4)&&R74Guard.Receipt(2,40668,40572,true,true,3,3));
+Check("R71 changed payment or day not a native receipt",!R74Guard.Receipt(1,40621,40572,true,true,4,4)&&!R74Guard.Receipt(2,40668,40572,true,true,3,4));
+Check("T71 crossing deadline before and after",R74Guard.CrossingTick(12106+1151,12106+1152,1)&&!R74Guard.CrossingTick(12106+1151,12106+1152,2)
+ &&!R74Guard.CrossingTick(12106+1153,12106+1152,0)&&!R74Guard.CrossingTick(12106,12106+1152,-1));
+Console.WriteLine("R74 C# PURE PASS "+n);
