@@ -1,0 +1,224 @@
+--- a/CampaignNorthLime.cs
++++ b/CampaignNorthLime.cs
+@@ -51,23 +51,32 @@
+         }
+         LogM($"塞爾維亞完成 #111已裝={ts.World.GetPerson(3).EquippedItems.Contains((byte)111)} 參謀室槽={staffCabinSlot}");
+ 
+-        // 2. 塞爾維亞(T13) → 南特(T4)：買 100% 股（北海勢力 +260），喝一杯認 F5
+-        ts.DepartManual(true, "離塞爾維亞→南特");
+-        var legNan = sail.SailToPort(4, mode, 30, "塞爾維亞→南特");
+-        LogM($"抵南特(耗{legNan.Ticks}刻)");
+-        CampaignMed.BuyAllEmptySharesCheapest(ts, 4, reserveGold: 20000);
+-        ts.DrinkInTavern("南特酒館認識F5");
+-        LogM($"南特完成 T4股={Pct(ts.World, 4, 3)}%");
++        R73DirectNorth.Arm(ts,opt);
++        if (R73DirectNorth.Active)
++            ts.DepartManual(true,"R73 離塞爾維亞→阿姆斯特丹");
++        else
++        {
++            // 2. 塞爾維亞(T13) → 南特(T4)：買 100% 股（北海勢力 +260），喝一杯認 F5
++            ts.DepartManual(true, "離塞爾維亞→南特");
++            var legNan = sail.SailToPort(4, mode, 30, "塞爾維亞→南特");
++            LogM($"抵南特(耗{legNan.Ticks}刻)");
++            CampaignMed.BuyAllEmptySharesCheapest(ts, 4, reserveGold: 20000);
++            ts.DrinkInTavern("南特酒館認識F5");
++            LogM($"南特完成 T4股={Pct(ts.World, 4, 3)}%");
+ 
+-        ts.DepartManual(true,"南特直航阿姆斯特丹");
++            ts.DepartManual(true,"南特直航阿姆斯特丹");
++        }
+         if (opt.Round2 && opt.SkipDuplicateLondonStop)
+         {
+             // ★R2 省 6–8 天：海搜 #95 後直奔阿姆斯特丹(T2)賣 #95＋買 #162/#128＋投 NS≥700，省掉倫敦多餘一次停靠！
+-            var legAms = sail.SailToPort(2, mode, 25, "#95→直赴阿姆斯特丹變現");
++            var legAms = sail.SailToPort(2, mode, 25, R73DirectNorth.Active ? "R73 塞爾維亞→阿姆斯特丹" : "#95→直赴阿姆斯特丹變現");
++            if (R73DirectNorth.Active) R73DirectNorth.Sailed(ts,2,legAms.Ticks,legAms.AbortedByBlockade);
+ 
+             ts.BuyGuildItem(162, "北海地圖#162");
+             ts.BuyGuildItem(128, "瑪麗禮物#128");
++            if (R73DirectNorth.Active) R73DirectNorth.BeginTreat(ts);
+             ts.Reach(0,700);
++            if (R73DirectNorth.Active) R73DirectNorth.FinishTreat(ts);
+             LogM($"★R2直赴阿姆斯特丹賣#95完成 T2股={Pct(ts.World, 2, 3)}% #162={Held(ts, 162)} #128={Held(ts, 128)}(耗{legAms.Ticks}刻)");
+         }
+         else
+@@ -101,6 +110,7 @@
+         // 5. 返倫敦(T0)：送 #128 給瑪麗 → 碼頭 E256 → 公會 E257 開萊姆 #21 情報！
+         ts.DepartManual(true, "返倫敦開 E257 萊姆情報");
+         var legLon3 = sail.SailToPort(0, mode, 35, "返倫敦 E256/E257");
++        if (R73DirectNorth.Active) R73DirectNorth.Sailed(ts,0,legLon3.Ticks,legLon3.AbortedByBlockade);
+         // 確認已認識瑪麗並成功送出 #128（部分種子須喝 2 次才自我介紹！）
+         MainCampaign.GiftItemInTavern(ts, 128, "禮物#128");
+         for (int tr = 0; tr < 4 && Held(ts, 128); tr++)
+@@ -110,8 +120,10 @@
+         }
+         ts.VisitFacilityForEvent(3, "倫敦碼頭 E256");
+         bool heldBeforeFirstLoan=Held(ts,21);
++        if (R73DirectNorth.Active) R73DirectNorth.BeforeLoan(ts,heldBeforeFirstLoan);
+         ts.VisitFacilityForEvent(5, "倫敦公會 E257 開萊姆 #21 情報");
+         R54Lime.FirstLondonLoan(ts,heldBeforeFirstLoan);
++        if (R73DirectNorth.Active) R73DirectNorth.FinishLoan(ts,heldBeforeFirstLoan);
+         LogM($"倫敦 E256={ts.Session.EventRecordState(256).Completed} E257={ts.Session.EventRecordState(257).Completed} #21flags={ts.World.Items[21].Flags} pos=({ts.World.Items[21].PosX},{ts.World.Items[21].PosY})(耗{legLon3.Ticks}刻)");
+ 
+ 
+--- a/TapeSession.cs
++++ b/TapeSession.cs
+@@ -120,6 +120,7 @@
+         R65Bruges.Before(this,op);
+         uint r65Before=Tick;
+         var r68Marker=R68West.Before(this,op);
++        R73DirectNorth.Before(this,op);
+         var r = Driver.Execute(op);
+         R65Bruges.After(this,r65Before,op,r);
+         R68West.After(this,r65Before,op,r.Ok,r68Marker);
+@@ -135,6 +136,7 @@
+         R56Surabaya.Observe(this);
+         R57Veracruz.Observe(this);
+         R71Jakarta.Observe(this,op,r65Before);
++        R73DirectNorth.After(this);
+ 
+         return r;
+     }
+--- /dev/null
++++ b/R73DirectNorth.cs
+@@ -0,0 +1,124 @@
++using System.Text.Json;
++using Uw4.Bot.Video;
++using Uw4.Core.Flow;
++using Uw4.Core.Rules;
++namespace Gem01Runner;
++
++// Temporary, bounded research branch. Neither snapshots nor safety checks write native state.
++internal static class R73DirectNorth
++{
++    private static int stage; // inactive, T13→T2, T2 preparation, T2→T0, loan
++    private static uint treatTick;
++    private static int treatOps;
++    private static long treatGold;
++    private static bool inTreat;
++    internal static bool Active=>stage>0;
++    private static int Ns(TapeSession t)=>t.World.Forces[3].SeaAreaInfluence[0];
++    private static bool Has(TapeSession t,int id)=>(t.World.Items[id].Flags&DeckRules.PlayerHeldFlag)!=0;
++    private static bool Waterworthy(TapeSession t,int days)
++        => t.Bot.PlayerShips.Count()==2&&t.Rules.Pier.SailableDays()>=days
++            && t.Bot.PlayerShips.All(s=>s.SailorCount>=t.Rules.Ships.RequiredCrew(s)&&s.Durability>0);
++
++    internal static void Arm(TapeSession t,R2Options opt)
++    {
++        var ships=t.Bot.PlayerShips.ToArray();
++        bool berth=t.CurrentTown==13&&t.IsInTownIdle()&&t.Session.Pending.Screen==ScreenId.TownSceneView
++            && (t.Bot.PlayerFleet.NavigationFlags&8)==0&&Ns(t)==0&&t.Gold==41596462;
++        bool inventory=Enumerable.Range(148,7).Where(i=>Has(t,i)).SequenceEqual(new[]{149})&&Has(t,21)
++            &&!Has(t,162)&&!Has(t,128)&&t.World.GetPerson(3).EquippedItems.Contains((byte)111)
++            &&!t.Session.EventRecordState(257).Completed;
++        bool fleet=ships.Length==2&&t.Bot.PlayerFleet.ShipInstanceIds.Take(2).Select(x=>(int)x).SequenceEqual(new[]{9,8})
++            &&ships[0].ShipTypeId==29&&ships[1].ShipTypeId==27&&ships[0].SailorCount==84&&ships[1].SailorCount==10
++            &&ships[0].RoomTypes[12]==19&&ShipyardRules.FigureheadOf(ships[1])==114;
++        if(!R73Guard.ExactBranch(t.Tick,t.Ops,berth,inventory,fleet,Waterworthy(t,12),opt.Round2&&opt.SkipDuplicateLondonStop))
++            Stop(t,"native T13 anchor mismatch",new{berth,inventory,fleet,supply=Waterworthy(t,12)});
++        stage=1;
++        Emit(t,"T13 exact after original remodel",new{t13=t.Tick,spentTreatLimit=R73Guard.MaxTreatSpend,condition="Original native T13 supply; T2 only"},true);
++    }
++
++    internal static void Sailed(TapeSession t,int dst,int ticks,bool aborted)
++    {
++        bool correct=t.CurrentTown==dst&&t.IsInTownIdle()&&(t.Bot.PlayerFleet.NavigationFlags&8)==0;
++        if(!correct||aborted||!Waterworthy(t,6))Stop(t,"expected safe original target berth",new{dst,ticks,aborted,correct});
++        stage=dst==2?2:4;
++        Emit(t,"native berth",new{dst,ticks,aborted},true);
++    }
++
++    internal static void BeginTreat(TapeSession t)
++    {
++        if(stage!=2||t.CurrentTown!=2||!t.IsInTownIdle()||!Has(t,162)||!Has(t,128)||!Has(t,21))
++            Stop(t,"native T2 guild acquisitions not both held",null);
++        inTreat=true; treatTick=t.Tick; treatOps=t.Ops;treatGold=t.Gold;
++        Emit(t,"both original T2 items; permit original Reach",new{treatTick,treatOps,treatGold});
++    }
++    internal static void FinishTreat(TapeSession t)
++    {
++        if(!inTreat||t.Tick!=treatTick||!R73Guard.SpendOkay(treatGold-t.Gold,t.Ops-treatOps)||Ns(t)!=700||!t.IsInTownIdle())
++            Stop(t,"bounded original Reach did not end on true NS700",new{origin=treatTick,usedOps=t.Ops-treatOps,spent=treatGold-t.Gold});
++        inTreat=false;stage=3;
++        Emit(t,"original Reach finished NS700",new{origin=treatTick,usedOps=t.Ops-treatOps,spent=treatGold-t.Gold},true);
++    }
++
++    internal static void BeforeLoan(TapeSession t,bool held)
++    {
++        if(stage!=4||t.CurrentTown!=0||!t.IsInTownIdle()||!held||!t.Session.EventRecordState(256).Completed
++             || t.Session.EventRecordState(257).Completed)
++            Stop(t,"London did not reach native E256/pre-loan",new{held});
++        Emit(t,"native T0 immediately before first E257",new{held},true);
++    }
++    internal static void FinishLoan(TapeSession t,bool wasHeld)
++    {
++        int day=t.Session.ExportEventProgress().Vars[0];
++        bool e256=t.Session.EventRecordState(256).Completed, e257=t.Session.EventRecordState(257).Completed, e258=t.Session.EventRecordState(258).Completed;
++        bool pass=R73Guard.IsProof(t.Tick,t.CurrentTown,wasHeld,Has(t,21),e256,e257,e258,day);
++        Emit(t,pass?"SHORT POSITIVE: native E257": "SHORT NEGATIVE: native E257 not proven",new{pass,wasHeld,e256,e257,e258,
++            loanDayVar0=day,R71=12550,saved=12550-(int)t.Tick,finishedGame=false},true);
++        throw new R54Stop(pass?"R73 bounded positive, native E257; not a campaign finish":"R73 bounded negative: failed first loan readback");
++    }
++
++    internal static void Before(TapeSession t,TrialOp op)
++    {
++        if(!inTreat)return;
++        int used=t.Ops-treatOps;
++        int nextFee=op.Kind==TrialOpKind.YesNo&&op.Yes&&(op.Doing?.StartsWith("區域勢力：確認請全場(",StringComparison.Ordinal)==true)
++              ?t.World.Towns[2].EconomyDev/25+100:0;
++        if(used>=R73Guard.MaxTreatOps || !R73Guard.SpendOkay(treatGold-t.Gold+nextFee,used))
++            Stop(t,"bounded original Treat not authorized beyond budget",new{used,spent=treatGold-t.Gold,nextFee});
++    }
++
++    internal static void After(TapeSession t)
++    {
++        if(stage==0)return;
++        if(!R73Guard.WorldClockOkay(t.Tick))Stop(t,"native action crossed hard t12250",null);
++        if(t.Session.Pending.Screen is ScreenId.NavalBattleView or ScreenId.DuelView or ScreenId.BoardingView or ScreenId.MutinyMenu or ScreenId.CrewGoneMenu)
++            Stop(t,"unexpected unsafe native sea screen before further input",null);
++        bool sea=(t.Bot.PlayerFleet.NavigationFlags&8)!=0;
++        if(sea && !Waterworthy(t,7))Stop(t,"actual sea water/crew floor",null);
++        if(!sea)
++        {
++            bool allowed=stage switch {1=>t.CurrentTown is 13 or 2,2=>t.CurrentTown==2,3=>t.CurrentTown is 2 or 0,4=>t.CurrentTown==0,_=>false};
++            if(!allowed)Stop(t,"unexpected physical berth; no substitute port",null);
++        }
++        if(inTreat&&(t.Tick!=treatTick||!R73Guard.SpendOkay(treatGold-t.Gold,t.Ops-treatOps)))
++            Stop(t,"original T2 Treat budget/zero-time bound exceeded",new{origin=treatTick,usedOps=t.Ops-treatOps,spent=treatGold-t.Gold});
++    }
++
++    private static void Stop(TapeSession t,string why,object? data)
++    {
++        Emit(t,"SHORT STOP: "+why,data,true);
++        throw new R54Stop("R73 bounded negative: "+why);
++    }
++    private static void Emit(TapeSession t,string tag,object? data,bool sign=false)
++    {
++        var w=t.World; var f=t.Bot.PlayerFleet; var p=t.Session.Pending;
++        Console.WriteLine("[R73] "+JsonSerializer.Serialize(new{tag,stage,t.Tick,t.Ops,t.CurrentTown,t.Gold,ns=Ns(t),
++            screen=p.Screen.ToString(),kind=p.Kind.ToString(),p.MsgId,p.Text,sea=(f.NavigationFlags&8)!=0,f.PosX,f.PosY,
++            days=t.Rules.Pier.SailableDays(),rng=w.RngState,
++            holdings=new[]{21,111,128,149,162}.Select(i=>new{i,held=Has(t,i),w.Items[i].Flags}).ToArray(),
++            ships=t.Bot.PlayerShips.Select(s=>new{s.ShipTypeId,s.SailorCount,need=t.Rules.Ships.RequiredCrew(s),
++                s.Durability,s.MaxDurability,s.Water,s.Food,figure=ShipyardRules.FigureheadOf(s)}).ToArray(),
++            t4=w.Towns[4].ForceShares.Select(s=>new{s.ForceId,s.SharePercent}).ToArray(),
++            f5Met=w.GetPerson(w.Forces[5].LeaderPersonId).TalkMark, data,
++            sig=sign?VideoTape.RuleSig(t.Session):null,flow=sign?VideoTape.FlowSig(t.Session):null}));
++    }
++}
+--- /dev/null
++++ b/R73Guard.cs
+@@ -0,0 +1,13 @@
++namespace Gem01Runner;
++internal static class R73Guard
++{
++    internal const uint Deadline=12250;
++    internal const long MaxTreatSpend=6500000;
++    internal const int MaxTreatOps=205000;
++    internal static bool ExactBranch(uint tick,int n,bool street,bool inventory,bool ships,bool supply,bool mode)
++        => tick==11401&&n==13044781&&street&&inventory&&ships&&supply&&mode;
++    internal static bool WorldClockOkay(uint tick)=>tick<=Deadline;
++    internal static bool SpendOkay(long paid,int ops)=>paid>=0&&paid<=MaxTreatSpend&&ops>=0&&ops<=MaxTreatOps;
++    internal static bool IsProof(uint tick,int port,bool wasHeld,bool stillHeld,bool e256,bool e257,bool e258,int day)
++        => WorldClockOkay(tick)&&port==0&&wasHeld&&!stillHeld&&e256&&e257&&!e258&&day==(int)(tick/48);
++}
