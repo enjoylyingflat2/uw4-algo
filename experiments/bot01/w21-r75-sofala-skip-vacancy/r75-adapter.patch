@@ -1,0 +1,69 @@
+--- a/CampaignAfricaIndia.cs
++++ b/CampaignAfricaIndia.cs
+@@ -115,7 +115,9 @@
+         }
+         ts.DepartManual(true, "直航索法拉(T34)");
+         sail.SailToPort(34, mode, 45, "→索法拉(T34)");
+-        if (EmptyPct(ts.World, 34) > 0) CampaignMed.BuyAllEmptySharesCheapest(ts, 34, reserveGold: 80000);
++        int initialSofalaVacancy = EmptyPct(ts.World, 34);
++        bool r75SkipSofalaVacancy = R75Sofala.SkipVacancy(ts, initialSofalaVacancy);
++        if (initialSofalaVacancy > 0 && !r75SkipSofalaVacancy) CampaignMed.BuyAllEmptySharesCheapest(ts, 34, reserveGold: 80000);
+         LogM($"抵索法拉 T34！F12=[{string.Join(',', AllAfricaSafePorts.Where(p => Pct(ts.World, p, 12) > 0).Select(p => $"T{p}:{Pct(ts.World, p, 12)}%"))}]");
+ 
+         // 若抵索法拉時處於和平期(rel12=0)但軍費不足 (<260k) 且 F12 總持股仍高 (≥200%)：
+--- /dev/null
++++ b/R75Guard.cs
+@@ -0,0 +1,15 @@
++namespace Gem01Runner;
++internal static class R75Guard
++{
++    internal readonly record struct Sofala(
++        long Tick, int Town, bool NativeStreet, int Vacancy,
++        bool E49, bool Held176, bool Held183, bool E119, bool Held157,
++        int F12Capital, int F12Relation, bool AnyF12Shares,
++        int Africa, int OtherBest, bool PierOpen, long Gold, int NativeSupplyCost);
++    internal static bool Skip(Sofala v) =>
++        v.Tick == 35233 && v.Town == 34 && v.NativeStreet && v.Vacancy > 0 &&
++        v.E49 && v.Held176 && v.Held183 && !v.E119 && !v.Held157 &&
++        v.F12Capital == 98 && v.F12Relation == 4 && !v.AnyF12Shares &&
++        v.Africa >= 1000 && v.Africa > v.OtherBest &&
++        v.PierOpen && v.Gold >= v.NativeSupplyCost;
++}
+--- /dev/null
++++ b/R75Sofala.cs
+@@ -0,0 +1,35 @@
++using System.Text.Json;
++using Uw4.Core.Rules;
++namespace Gem01Runner;
++internal static class R75Sofala
++{
++    internal static bool SkipVacancy(TapeSession t, int vacancy)
++    {
++        const int port=34, player=3, enemy=12, africa=2;
++        var w=t.World;
++        var f=t.Bot.PlayerFleet;
++        var pier=t.Rules.Pier;
++        var fs=t.Bot.PlayerShips.ToArray();
++        var want=pier.FullSupplyLoad(w.SupplyWaterRatio);
++        int water=fs.Sum(s=>s.Water), food=fs.Sum(s=>s.Food);
++        int cost=Math.Max(0,want.Water-water)*pier.WaterPrice(port)
++               + Math.Max(0,want.Food-food)*pier.FoodPrice(port);
++        bool Held(int id)=>(w.Items[id].Flags&DeckRules.PlayerHeldFlag)!=0;
++        int others=w.Forces.Take(24).Where((e,i)=>i!=player&&e.CapitalTownId!=98)
++                    .Select(e=>(int)e.SeaAreaInfluence[africa]).DefaultIfEmpty(0).Max();
++        bool street=t.IsInTownIdle()&&t.Session.Screen.TownInfo?.TownId==port&&f.CurrentTownId==port
++                    &&(f.NavigationFlags&8)==0&&TownQueries.IsActive(w,port)&&(w.Towns[port].TownFlags&2)!=0;
++        var data=new R75Guard.Sofala(t.Tick,t.CurrentTown,street,vacancy,t.Session.EventRecordState(49).Completed,
++            Held(176),Held(183),t.Session.EventRecordState(119).Completed,Held(157),
++            w.Forces[enemy].CapitalTownId,SchemeRules.State(w,player,enemy),
++            w.Towns.Any(p=>p.ForceShares.Any(s=>s.ForceId==enemy&&s.SharePercent>0)),
++            w.Forces[player].SeaAreaInfluence[africa],others,t.Rules.Town.IsFacilityOpen(port,3),t.Gold,cost);
++        bool accepted=R75Guard.Skip(data);
++        Console.WriteLine("[R75] "+JsonSerializer.Serialize(new { accepted,n=t.Ops,data,water,food,
++            fullWater=want.Water,fullFood=want.Food,supply=pier.SailableDays(),
++            shares=w.Towns[port].ForceShares.Select(s=>new { s.ForceId,s.SharePercent }),
++            ships=fs.Select(s=>new {s.ShipTypeId,s.SailorCount,s.Durability}),
++            pending=t.Session.Pending.Screen.ToString(),story=t.Session.Screen.Event!=null }));
++        return accepted;
++    }
++}

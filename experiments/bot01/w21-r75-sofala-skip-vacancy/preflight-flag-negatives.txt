@@ -1,0 +1,10 @@
+missing R3WIND_START → exit 78
+missing R3WEST_INN → exit 78
+missing R3WEST_CROSS → exit 78
+missing R3WEST_CARGO → exit 78
+missing R3WEST_E29 → exit 78
+missing BASRA_REST → exit 78
+missing R5CAP → exit 78
+missing BOT02_MODE → exit 78
+missing R5G → exit 78
+missing R6CASH → exit 78

@@ -1,0 +1,22 @@
+PASS exact
+PASS early
+PASS late
+PASS wrong town
+PASS event or wrong native street
+PASS no native vacancy
+PASS E49 still playing
+PASS missing176
+PASS missing183
+PASS E119 already set
+PASS map already held
+PASS capital remains
+PASS wrong relation
+PASS remote F12 remnant
+PASS AF under threshold
+PASS AF influence tied
+PASS AF rival wins
+PASS no pier
+PASS can't buy full supplies
+PASS can buy exact cost
+PASS AF exactly 1000 still first
+R75 C# PURE PASS 21

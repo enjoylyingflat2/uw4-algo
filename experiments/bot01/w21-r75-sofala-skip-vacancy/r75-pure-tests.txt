@@ -1,0 +1,20 @@
+using Gem01Runner;
+var a=new R75Guard.Sofala(35233,34,true,100,true,true,true,false,false,98,4,false,1028,995,true,28442561,830);
+var cases=new (string,R75Guard.Sofala,bool)[] {
+ ("exact",a,true),("early",a with{Tick=35232},false),("late",a with{Tick=35234},false),
+ ("wrong town",a with{Town=35},false),("event or wrong native street",a with{NativeStreet=false},false),
+ ("no native vacancy",a with{Vacancy=0},false),("E49 still playing",a with{E49=false},false),
+ ("missing176",a with{Held176=false},false),("missing183",a with{Held183=false},false),
+ ("E119 already set",a with{E119=true},false),("map already held",a with{Held157=true},false),
+ ("capital remains",a with{F12Capital=34},false),("wrong relation",a with{F12Relation=2},false),
+ ("remote F12 remnant",a with{AnyF12Shares=true},false),("AF under threshold",a with{Africa=999},false),
+ ("AF influence tied",a with{Africa=995,OtherBest=995},false),("AF rival wins",a with{OtherBest=1029},false),
+ ("no pier",a with{PierOpen=false},false),("can't buy full supplies",a with{Gold=829},false),
+ ("can buy exact cost",a with{Gold=830},true),("AF exactly 1000 still first",a with{Africa=1000},true)
+};
+foreach(var (name,v,expected) in cases){
+ var got=R75Guard.Skip(v);
+ if(got!=expected)throw new InvalidOperationException(name);
+ Console.WriteLine($"PASS {name}");
+}
+Console.WriteLine($"R75 C# PURE PASS {cases.Length}");
