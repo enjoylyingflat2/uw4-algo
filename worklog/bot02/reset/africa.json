@@ -1,0 +1,376 @@
+{
+  "script": "africa.py @ 588fbf86e087cf56f5c94a825a80b8ca0a275ea8",
+  "command": "python3 africa.py GAME out d2,d4,r0,r2",
+  "note": "Research cash/EXP; not ranked. x2 base 59375 ticks; three (d4) rather than two letters at T37->34 gave 60 ticks net benefit. No RNG read/write.",
+  "runs": [
+    {
+      "variant": "x2d2",
+      "seed": 503003,
+      "baseline": "1418fa6b842810bcf05d77ae959f0a05cdea835c",
+      "core": "f65a9713691fa784f2ab7332ec59044dd190a08a",
+      "research": true,
+      "tape": false,
+      "start": "2026-12-17T09:32:01.032285+00:00",
+      "run_sec": 37.921,
+      "end": "2026-12-17T09:32:38.953593+00:00",
+      "exit_code": 0,
+      "run_sha256": "0fdca52aad3976f0820cc109a3c2d06135cc1ed4a55606ca0d64324900add380",
+      "result": {
+        "seed": 503003,
+        "ok": true,
+        "day": 1326,
+        "remTick": 46,
+        "tick": 63694,
+        "ops": 1713765,
+        "gold": 50610216,
+        "sec": 37.5,
+        "rs": "",
+        "err": null,
+        "splits": {
+          "seg1a_malacca": 70,
+          "seg1b_149": 190,
+          "seg2a_cayenne": 247,
+          "seg2b1_f19": 343,
+          "seg2b2_154": 515,
+          "seg3_148": 707,
+          "seg4_151": 986,
+          "seg5_end": 1326
+        },
+        "flags": {
+          "v4": true,
+          "skipLon": true,
+          "dualNow": true,
+          "f64NoRem": false,
+          "sell86": true,
+          "singleIndia": true,
+          "f16Factor": 0.88,
+          "f16Cap": 440000
+        }
+      },
+      "finished": true,
+      "observed_sig": "43b8e9a03dbc4917",
+      "proofs": [
+        [
+          "190+35",
+          "9155",
+          "149"
+        ],
+        [
+          "515+43",
+          "24763",
+          "154"
+        ],
+        [
+          "699+3",
+          "33555",
+          "148"
+        ],
+        [
+          "906+17",
+          "43505",
+          "150"
+        ],
+        [
+          "965+14",
+          "46334",
+          "151"
+        ],
+        [
+          "1217+0",
+          "58416",
+          "152"
+        ],
+        [
+          "1321+21",
+          "63429",
+          "153"
+        ]
+      ],
+      "milestones": [
+        "[FINISH] tick=63694 rs=43b8e9a03dbc4917 seven=True E54=True E56=True title=True"
+      ],
+      "F12": [
+        "[Seg4] D836+30 (t=40158 n=1016678) [AF] x2d2 T37→34 2 letters | T37 金=72,334,387 AF=2365 IN=30 F12(cap=34,rel=2) 船=2 軍貨=0/0/0",
+        "[Seg4] D896+20 (t=43028 n=1019736) ★★★埃斯皮諾沙商會 F12 正式解散！！★★★ | T34 金=72,306,457 AF=2552 IN=30 F12(cap=98,rel=4) 船=2 軍貨=0/0/0"
+      ]
+    },
+    {
+      "variant": "x2d4",
+      "seed": 503003,
+      "baseline": "1418fa6b842810bcf05d77ae959f0a05cdea835c",
+      "core": "f65a9713691fa784f2ab7332ec59044dd190a08a",
+      "research": true,
+      "tape": false,
+      "start": "2026-12-17T09:32:01.032491+00:00",
+      "run_sec": 34.931,
+      "end": "2026-12-17T09:32:35.963444+00:00",
+      "exit_code": 0,
+      "run_sha256": "588d7693cda5309ea5519733e92a7017361f3192d00f7d31405e2848b650e2a4",
+      "result": {
+        "seed": 503003,
+        "ok": true,
+        "day": 1235,
+        "remTick": 35,
+        "tick": 59315,
+        "ops": 1670736,
+        "gold": 52044926,
+        "sec": 34.56,
+        "rs": "",
+        "err": null,
+        "splits": {
+          "seg1a_malacca": 70,
+          "seg1b_149": 190,
+          "seg2a_cayenne": 247,
+          "seg2b1_f19": 343,
+          "seg2b2_154": 515,
+          "seg3_148": 707,
+          "seg4_151": 924,
+          "seg5_end": 1235
+        },
+        "flags": {
+          "v4": true,
+          "skipLon": true,
+          "dualNow": true,
+          "f64NoRem": false,
+          "sell86": true,
+          "singleIndia": true,
+          "f16Factor": 0.88,
+          "f16Cap": 440000
+        }
+      },
+      "finished": true,
+      "observed_sig": "74995c7500137525",
+      "proofs": [
+        [
+          "190+35",
+          "9155",
+          "149"
+        ],
+        [
+          "515+43",
+          "24763",
+          "154"
+        ],
+        [
+          "699+3",
+          "33555",
+          "148"
+        ],
+        [
+          "858+20",
+          "41204",
+          "150"
+        ],
+        [
+          "907+20",
+          "43556",
+          "151"
+        ],
+        [
+          "1147+35",
+          "55091",
+          "152"
+        ],
+        [
+          "1228+3",
+          "58947",
+          "153"
+        ]
+      ],
+      "milestones": [
+        "[FINISH] tick=59315 rs=74995c7500137525 seven=True E54=True E56=True title=True"
+      ],
+      "F12": [
+        "[Seg4] D837+30 (t=40206 n=1016693) [AF] x2d4 T37→34 3 letters | T37 金=72,333,387 AF=2365 IN=30 F12(cap=34,rel=2) 船=2 軍貨=0/0/0",
+        "[Seg4] D848+18 (t=40722 n=1017840) ★★★埃斯皮諾沙商會 F12 正式解散！！★★★ | T34 金=72,333,273 AF=2365 IN=30 F12(cap=98,rel=4) 船=2 軍貨=0/0/0"
+      ]
+    },
+    {
+      "variant": "x2r0",
+      "seed": 503003,
+      "baseline": "1418fa6b842810bcf05d77ae959f0a05cdea835c",
+      "core": "f65a9713691fa784f2ab7332ec59044dd190a08a",
+      "research": true,
+      "tape": false,
+      "start": "2026-12-17T09:32:35.967593+00:00",
+      "run_sec": 51.334,
+      "end": "2026-12-17T09:33:27.301237+00:00",
+      "exit_code": 0,
+      "run_sha256": "5f4a4792732989956c9b0d0c8a0be7035f422b33d4c47c7a574e78298c7bf862",
+      "result": {
+        "seed": 503003,
+        "ok": true,
+        "day": 1323,
+        "remTick": 36,
+        "tick": 63540,
+        "ops": 1704244,
+        "gold": 50610914,
+        "sec": 50.75,
+        "rs": "",
+        "err": null,
+        "splits": {
+          "seg1a_malacca": 70,
+          "seg1b_149": 190,
+          "seg2a_cayenne": 247,
+          "seg2b1_f19": 343,
+          "seg2b2_154": 515,
+          "seg3_148": 707,
+          "seg4_151": 965,
+          "seg5_end": 1323
+        },
+        "flags": {
+          "v4": true,
+          "skipLon": true,
+          "dualNow": true,
+          "f64NoRem": false,
+          "sell86": true,
+          "singleIndia": true,
+          "f16Factor": 0.88,
+          "f16Cap": 440000
+        }
+      },
+      "finished": true,
+      "observed_sig": "cd6408e3abf815a7",
+      "proofs": [
+        [
+          "190+35",
+          "9155",
+          "149"
+        ],
+        [
+          "515+43",
+          "24763",
+          "154"
+        ],
+        [
+          "699+3",
+          "33555",
+          "148"
+        ],
+        [
+          "901+47",
+          "43295",
+          "150"
+        ],
+        [
+          "944+18",
+          "45330",
+          "151"
+        ],
+        [
+          "1222+10",
+          "58666",
+          "152"
+        ],
+        [
+          "1318+27",
+          "63291",
+          "153"
+        ]
+      ],
+      "milestones": [
+        "[FINISH] tick=63540 rs=cd6408e3abf815a7 seven=True E54=True E56=True title=True"
+      ],
+      "F12": [
+        "[Seg4] D810+19 (t=38899 n=1014779) [AF] x2r0 T37 now=0 | T37 金=72,625,803 AF=1428 IN=30 F12(cap=34,rel=2) 船=2 軍貨=0/0/0",
+        "[Seg4] D817+11 (t=39227 n=1015005) [AF] x2r0 T75 now=0 | T75 金=72,588,313 AF=1563 IN=30 F12(cap=34,rel=2) 船=2 軍貨=0/0/0",
+        "[Seg4] D826+6 (t=39654 n=1015550) [AF] x2r0 T36 now=0 | T36 金=72,484,087 AF=1981 IN=30 F12(cap=34,rel=2) 船=2 軍貨=0/0/0",
+        "[Seg4] D888+37 (t=42661 n=1022641) ★★★埃斯皮諾沙商會 F12 正式解散！！★★★ | T36 金=72,311,087 AF=2514 IN=30 F12(cap=98,rel=4) 船=2 軍貨=0/0/0"
+      ]
+    },
+    {
+      "variant": "x2r2",
+      "seed": 503003,
+      "baseline": "1418fa6b842810bcf05d77ae959f0a05cdea835c",
+      "core": "f65a9713691fa784f2ab7332ec59044dd190a08a",
+      "research": true,
+      "tape": false,
+      "start": "2026-12-17T09:32:38.956328+00:00",
+      "run_sec": 46.415,
+      "end": "2026-12-17T09:33:25.371824+00:00",
+      "exit_code": 0,
+      "run_sha256": "69d954c5f3cf401e93dd0556e4040873fb391270c1e12c40c620df115b96399c",
+      "result": {
+        "seed": 503003,
+        "ok": true,
+        "day": 1277,
+        "remTick": 47,
+        "tick": 61343,
+        "ops": 1712012,
+        "gold": 50336452,
+        "sec": 45.79,
+        "rs": "",
+        "err": null,
+        "splits": {
+          "seg1a_malacca": 70,
+          "seg1b_149": 190,
+          "seg2a_cayenne": 247,
+          "seg2b1_f19": 343,
+          "seg2b2_154": 515,
+          "seg3_148": 707,
+          "seg4_151": 967,
+          "seg5_end": 1277
+        },
+        "flags": {
+          "v4": true,
+          "skipLon": true,
+          "dualNow": true,
+          "f64NoRem": false,
+          "sell86": true,
+          "singleIndia": true,
+          "f16Factor": 0.88,
+          "f16Cap": 440000
+        }
+      },
+      "finished": true,
+      "observed_sig": "2fb3cc27e27ad466",
+      "proofs": [
+        [
+          "190+35",
+          "9155",
+          "149"
+        ],
+        [
+          "515+43",
+          "24763",
+          "154"
+        ],
+        [
+          "699+3",
+          "33555",
+          "148"
+        ],
+        [
+          "899+9",
+          "43161",
+          "150"
+        ],
+        [
+          "947+3",
+          "45459",
+          "151"
+        ],
+        [
+          "1192+35",
+          "57251",
+          "152"
+        ],
+        [
+          "1271+39",
+          "61047",
+          "153"
+        ]
+      ],
+      "milestones": [
+        "[FINISH] tick=61343 rs=2fb3cc27e27ad466 seven=True E54=True E56=True title=True"
+      ],
+      "F12": [
+        "[Seg4] D810+19 (t=38899 n=1014779) [AF] x2r2 T37 now=0 | T37 金=72,625,803 AF=1428 IN=30 F12(cap=34,rel=2) 船=2 軍貨=0/0/0",
+        "[Seg4] D817+11 (t=39227 n=1015005) [AF] x2r2 T75 now=0 | T75 金=72,588,313 AF=1563 IN=30 F12(cap=34,rel=2) 船=2 軍貨=0/0/0",
+        "[Seg4] D826+6 (t=39654 n=1015550) [AF] x2r2 T36 now=0 | T36 金=72,484,087 AF=1981 IN=30 F12(cap=34,rel=2) 船=2 軍貨=0/0/0",
+        "[Seg4] D833+43 (t=40027 n=1016516) [AF] x2r2 T34→34 2 letters | T34 金=72,481,937 AF=1981 IN=30 F12(cap=34,rel=2) 船=2 軍貨=0/0/0",
+        "[Seg4] D884+43 (t=42475 n=1019279) ★★★埃斯皮諾沙商會 F12 正式解散！！★★★ | T36 金=72,324,034 AF=2514 IN=30 F12(cap=98,rel=4) 船=2 軍貨=0/0/0"
+      ]
+    }
+  ]
+}
