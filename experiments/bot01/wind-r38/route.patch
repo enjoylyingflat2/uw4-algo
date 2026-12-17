@@ -1,0 +1,96 @@
+--- a/SailingEngine.cs
++++ b/SailingEngine.cs
+@@ -220,7 +220,7 @@
+     }
+ 
+     /// <summary>時間最佳化風場 A*：在 16px 格網上以「穿越耗刻數」找最快路徑，回傳平滑後的航點列。</summary>
+-    public List<(int X, int Y)> FindWindOptimalPath(int startX, int startY, int goalX, int goalY, bool useLookahead)
++    public List<(int X, int Y)> FindWindOptimalPath(int startX, int startY, int goalX, int goalY, bool useLookahead, bool windKeep38 = false)
+     {
+         const int WGrid = PassMap.W;
+         const int HGrid = PassMap.H;
+@@ -352,10 +352,37 @@
+         raw[^1] = (goalX, goalY);
+ 
+         // 路徑抽樣平滑：保留轉彎處與風帶切換處，每段不超過 260px，避免跨太長直線忽略風場弧線
+-        return SmoothPath(raw);
++        if(!windKeep38) return SmoothPath(raw);
++        double Estimate((int X,int Y) a,(int X,int Y) b)
++        {
++            int dx=PassMap.WrapDx(b.X-a.X), dy=b.Y-a.Y;
++            double dist=PassMap.PixelDistance(a.X,a.Y,b.X,b.Y);
++            if(dist<1) return 0;
++            int hd=Sail.DirectionTo(a.X,a.Y,b.X,b.Y);
++            double ticks=0;
++            for(int k=1;k<=5;k+=2)
++            {
++                int x=(a.X+dx*k/6+(PassMap.W*PassMap.Tile))%(PassMap.W*PassMap.Tile), y=a.Y+dy*k/6;
++                var sea=Sail.ConditionsAt(x,y);
++                var (_,speed)=FindBestSailAngle(ship,power,hd,sea,fatigue,hasEagle,hasDevil,false,0);
++                ticks+=(dist/3)/Math.Max(0.5,speed/(double)FineScale);
++            }
++            return ticks;
++        }
++        var orig=SmoothPath(raw);
++        var time = new double[raw.Count];
++        for(int k=1;k<raw.Count;k++) time[k]=time[k-1]+Estimate(raw[k-1],raw[k]);
++        int retained=0;
++        var chosen=SmoothPath(raw,(a,b)=>{
++            bool keep=Estimate(raw[a],raw[b])>1.10*(time[b]-time[a]);
++            if(keep) retained++;
++            return !keep;
++        });
++        Console.WriteLine($"[R38] t={_ts.Tick} raw={raw.Count} baseline={orig.Count} kept={chosen.Count} rejected={retained}");
++        return chosen;
+     }
+ 
+-    private List<(int X, int Y)> SmoothPath(List<(int X, int Y)> raw)
++    private List<(int X, int Y)> SmoothPath(List<(int X, int Y)> raw, Func<int,int,bool>? acceptTime=null)
+     {
+         if (raw.Count <= 2) return raw;
+         var res = new List<(int X, int Y)> { raw[0] };
+@@ -369,7 +396,7 @@
+                 bool ok = (i == 0 || j == raw.Count - 1)
+                     ? LineClearStrict(raw[i].X, raw[i].Y, raw[j].X, raw[j].Y)
+                     : LineClearOpenWater(raw[i].X, raw[i].Y, raw[j].X, raw[j].Y);
+-                if (ok)
++                if (ok && (acceptTime==null || acceptTime(i,j)))
+                 {
+                     best = j;
+                     break;
+@@ -881,7 +908,7 @@
+ 
+         int searchR = Math.Max(20, _ts.Rules.SeaSearch.Radius() - 4);
+         var (goalX, goalY) = PickBestApproachPoint(startX, startY, tx, ty, searchR, tx, ty);
+-        var path = FindWindOptimalPath(startX, startY, goalX, goalY, useLookahead);
++        var path = FindWindOptimalPath(startX, startY, goalX, goalY, useLookahead, itemId==154);
+         int wpIdx = path.Count > 1 ? 1 : 0;
+ 
+         if (Sail.IsHalfSail)
+@@ -942,7 +969,7 @@
+ 
+             StepOneOceanTick(ref path, ref wpIdx, goalX, goalY, tx, ty, searchR, allowDeadzone, mode, label,
+                 ref blockedTicks, ref halfSailTicks, ref turnSailOps, ref deadzoneTicks,
+-                ref stuckTicks, ref prevFineX, ref prevFineY, ref bestWpDist, ref noProgTicks);
++                ref stuckTicks, ref prevFineX, ref prevFineY, ref bestWpDist, ref noProgTicks, windKeep38:itemId==154);
+         }
+         throw new TimeoutException($"{label} 超過 {maxDays} 天未抵海搜點 ({tx},{ty})（目前 {_ts.Bot.PlayerFleet.PosX},{_ts.Bot.PlayerFleet.PosY}）");
+     }
+@@ -951,7 +978,7 @@
+         ref List<(int X, int Y)> path, ref int wpIdx, int goalX, int goalY, int cx, int cy, int arriveR,
+         bool allowDeadzone, SailMode mode, string label,
+         ref int blockedTicks, ref int halfSailTicks, ref int turnSailOps, ref int deadzoneTicks,
+-        ref int stuckTicks, ref int prevFineX, ref int prevFineY, ref double bestWpDist, ref int noProgTicks)
++        ref int stuckTicks, ref int prevFineX, ref int prevFineY, ref double bestWpDist, ref int noProgTicks, bool windKeep38=false)
+     {
+         if (_ts.Session.Pending.Screen == ScreenId.NavalBattleView)
+         {
+@@ -995,7 +1022,7 @@
+ 
+         if (stuckTicks >= 6 || noProgTicks >= 28)
+         {
+-            path = FindWindOptimalPath(fxNow, fyNow, goalX, goalY, mode != SailMode.BaselineHold);
++            path = FindWindOptimalPath(fxNow, fyNow, goalX, goalY, mode != SailMode.BaselineHold, windKeep38);
+             wpIdx = path.Count > 1 ? 1 : 0;
+             stuckTicks = 0;
+             noProgTicks = 0;
