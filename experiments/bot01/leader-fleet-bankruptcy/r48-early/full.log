@@ -1,0 +1,26 @@
+[gem01] commit=f65a9713691fa784f2ab7332ec59044dd190a08a data_fp=8f495a4803c97ec0fa1136b9
+=== SoloMax RESEARCH 全程極限跑 (seed=503003, v4=True, skipLon=True, dualNow=True, f64NoRem=False, sell86=True, singleIN=True, f16Fac=0.88, tape=False, sign=False) ===
+[R63-CASH] #94 sold=3 clicks=62525 gold=160000 tick=0 n=125140
+[1A] D0+0 (t=0 n=125140) 27,28,29,30,31,32 | T54 金=160,000 關係17=2 續航=0日
+Hull 0
+Hull after 3
+[1A] D6+0 (t=288 n=125202) fleet 29/70 | T54 金=88,600 關係17=2 續航=0日
+[R62-TRAIN] tick=496 n=245359 x=33569 y=6580 fat=100 levels=200,200,200,200,200 stores=250/250
+[VISIBLE-STEER-FIRST-DELTA] n=245504 t=584 request=5 genuine=6 mode=sea-pixel
+[1A] D13+29 (t=653 n=245675) 京城買 #142 完成(耗173刻，乙鳳=True) | T57 金=76,220 關係17=2 續航=37日
+[VISIBLE-STEER-FIRST-DELTA] n=245812 t=886 request=127 genuine=126 mode=wheel
+[1A] D26+6 (t=1254 n=246367) 抵吉阿丁補給(耗409刻) | T81 金=72,254 關係17=2 續航=20日
+[1A] D30+16 (t=1456 n=246993) 抵麻六甲(耗202刻) | T47 金=72,102 關係17=2 續航=25日
+[R63-RELAY] start #105 held=True T47 n=247065 gold=72102 tick=1456
+[R63-CASH] #105 sold=100 clicks=891559 gold=7672102 tick=1456 n=2031588
+[R63-CASH] #105 sold=200 clicks=1588626 gold=15272102 tick=1456 n=3427022
+[R63-CASH] #105 sold=300 clicks=2427749 gold=22872102 tick=1456 n=5106568
+[R63-CASH] #105 sold=400 clicks=3202385 gold=30472102 tick=1456 n=6657140
+[R63-CASH] #105 sold=500 clicks=4126562 gold=38072102 tick=1456 n=8506794
+[R63-CASH] #105 sold=600 clicks=5048839 gold=45672102 tick=1456 n=10352648
+[R63-CASH] #105 sold=700 clicks=5873613 gold=53272102 tick=1456 n=12003496
+[R63-CASH] #105 sold=736 clicks=6129986 gold=56008102 tick=1456 n=12516710
+R48 BASE t=1456 n=12516710 day=30+16 wealth=56008102 treasury=102876 rel=0 capital=50 screen=TownSceneView/Action/ pos=31330,9753 f20=(P51,T83,target=50,mode=1,nav=8,xy=32425/10633,ships=170,106,172,108,107)
+R48 BASE f16all=20~P51~T83~8~5;35~P67~T53~8~4;36~P68~T50~0~5 own=29~P3~3/1~80/80~84~217/217
+R48 FINAL FAIL baseline mismatch t=1456 n=12516710 day=30+16 wealth=56008102 treasury=102876 rel=0 capital=50 screen=TownSceneView/Action/ pos=31330,9753 f20=(P51,T83,target=50,mode=1,nav=8,xy=32425/10633,ships=170,106,172,108,107)
+R48 FINAL FAIL baseline mismatch f16all=20~P51~T83~8~5;35~P67~T53~8~4;36~P68~T50~0~5 own=29~P3~3/1~80/80~84~217/217

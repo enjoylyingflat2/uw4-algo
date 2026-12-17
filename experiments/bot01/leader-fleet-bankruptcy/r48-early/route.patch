@@ -1,0 +1,328 @@
+--- a/MainCampaign.cs
++++ b/MainCampaign.cs
+@@ -77,6 +77,7 @@
+         ts.Goal = "目標：麻六甲觸發 E132 變現 #105，買 7 型改裝 [13,13,13]+首帆+4物資艙並配 27 型僚艦";
+         ts.VisitFacilityForEvent(1, "麻六甲交易所 E132");
+         R6Open.Cash(ts,105,int.Parse(Environment.GetEnvironmentVariable("R6CASH")!));
++        EarlyKoenProbe.Execute(ts,sail,mode);
+         CampaignCaribbeanPart2.BuyShipsAtCurrentPort(ts,27,1,"大鷲載艦");
+         Act(new EnterFacility(3));while(ts.Session.Pending.Kind==PendingKind.YesNo)Yes();
+         Act(new SelectPierMenu(1));Act(new SelectDockMenu(0));Act(new OpenDockCrewAlloc());
+--- a/SailingEngine.cs
++++ b/SailingEngine.cs
+@@ -1288,13 +1288,30 @@
+     /// <summary>
+     /// 遇海盜或敵艦進入海戰時的安全脫離：全速朝遠離可見敵旗艦的方向航行直到回到 OceanSceneView。
+     /// </summary>
+-    internal void RetreatFromNavalBattle(bool allowDeadzone)
++    internal void R48AdvanceTo(int x,int y,uint end,SailMode mode)
++    {
++        var pf=_ts.Bot.PlayerFleet;
++        var p=FindWindOptimalPath(pf.PosX,pf.PosY,x,y,mode!=SailMode.BaselineHold);
++        if(p.Count==0)return;
++        int ix=p.Count>1?1:0, blocked=0,half=0,trim=0,dead=0,stuck=0,px=-1,py=-1,no=0;
++        double best=double.MaxValue;
++        if(Sail.IsHalfSail)_ts.Submit(new ToggleHalfSail(false),"R48 全帆",sea:true);
++        while(_ts.Tick<end)
++        {
++            _ts.ClearDialogs();
++            if(_ts.Session.Pending.Screen!=ScreenId.OceanSceneView||_ts.Session.Pending.Kind==PendingKind.YesNo)return;
++            StepOneOceanTick(ref p,ref ix,x,y,x,y,145,false,mode,"R48 航向目標",
++                ref blocked,ref half,ref trim,ref dead,ref stuck,ref px,ref py,ref best,ref no);
++        }
++    }
++
++    internal void RetreatFromNavalBattle(bool allowDeadzone, uint maxTick = uint.MaxValue)
+     {
+         Console.WriteLine($"    [海戰撤退] D{_ts.Day}+{_ts.RemTick} pos=({_ts.Bot.PlayerFleet.PosX},{_ts.Bot.PlayerFleet.PosY}) status={W.PlayerFleetStatus}");
+         int lastRetreatCmd = -999;
+         int stuckRotate = 0;
+         int lastCheckX = -1, lastCheckY = -1;
+-        for (int step = 0; step < 600; step++)
++        for (int step = 0; step < 600 && _ts.Tick < maxTick; step++)
+         {
+             _ts.ClearDialogs();
+             if (_ts.Session.Pending.Screen == ScreenId.BoardingView)
+--- /dev/null
++++ b/EarlyKoenProbe.cs
+@@ -0,0 +1,280 @@
++using Uw4.Core.Flow;
++using Uw4.Core.Rules;
++using Uw4.Data;
++
++namespace Gem01Runner;
++
++internal static class EarlyKoenProbe
++{
++    private const uint Hard = 60 * 48 + 16;
++    private const uint LatestBattle = 44 * 48;
++    private const int Leader = 20;
++
++    private static void Exit(TapeSession t, string verdict)
++    {
++        Dump(t, "FINAL " + verdict);
++        Console.Out.Flush();
++        Environment.Exit(0); // Research verdict is printed, never a campaign completion.
++    }
++
++    private static int ShipCount(Fleet f) => f.ShipInstanceIds.Count(v=>v!=208);
++    private static void Dump(TapeSession t, string stage)
++    {
++        var w=t.World;
++        var f=w.Fleets[Leader];
++        var own=t.Bot.PlayerFleet;
++        Console.WriteLine($"R48 {stage} t={t.Tick} n={t.Ops} day={t.Day}+{t.RemTick} wealth={t.Gold} treasury={w.Forces[16].TreasuryGold} rel={SchemeRules.State(w,3,16)} capital={w.Forces[16].CapitalTownId} screen={t.Session.Pending.Screen}/{t.Session.Pending.Kind}/{t.Session.Pending.MsgId} pos={own.PosX},{own.PosY} f20=(P{f.CommanderPersonId},T{f.CurrentTownId},target={f.ActionTargetTownId},mode={f.ActionOrderMode},nav={f.NavigationFlags},xy={f.PosX}/{f.PosY},ships={string.Join(',',f.ShipInstanceIds)})");
++        Console.WriteLine($"R48 {stage} f16all={string.Join(';',w.Fleets.Select((q,i)=>(q,i)).Where(v=>v.q.CommanderPersonId!=236&&w.GetPerson(v.q.CommanderPersonId).ForceId==16).Select(v=>$"{v.i}~P{v.q.CommanderPersonId}~T{v.q.CurrentTownId}~{v.q.NavigationFlags}~{ShipCount(v.q)}"))} own={string.Join(';',t.Bot.PlayerShips.Select(q=>$"{q.ShipTypeId}~P{q.CaptainPersonId}~{q.CannonId}/{q.RoomTypes.Count(x=>x==8)}~{q.Durability}/{q.MaxDurability}~{q.SailorCount}~{q.Food}/{q.Water}"))}");
++    }
++
++    private static void Act(TapeSession t, PlayerAction a, string tag, bool sea=false)
++    {
++        t.Submit(a, "R48 "+tag, sea);
++        t.ClearDialogs();
++    }
++
++    private static void Fit(TapeSession t, int slot)
++    {
++        Act(t,new EnterFacility(2),"造船廠");
++        if(t.Session.Pending.Kind==PendingKind.YesNo&&t.Session.Pending.MsgId==947){t.Answer(true,"R48 修船");t.ClearDialogs();}
++        Act(t,new SelectShipyardMenu(3),"改裝");
++        Act(t,new SelectShipSlot(slot),"選改裝艦");
++        var old=t.Session.Screen.Remodel;
++        if(old==null){Exit(t,"FAIL no legal refit screen");return;}
++        var roomOrder=new[]{24,25,9,10,17,16,18,22,23,27};
++        foreach(int p in roomOrder)
++        {
++            var rv=t.Session.Screen.Remodel!;
++            if(rv.Rooms.Count(v=>v==8)>=4)break;
++            if(p>=rv.Rooms.Count||rv.Rooms[p] is not (7 or 9 or 10)||t.World.FlagshipCabinPersonIds[p]!=236&&slot==0)continue;
++            if(rv.Rooms[p]==9&&rv.Rooms.Count(v=>v==9)<=3)continue;
++            for(int j=0;j<8&&t.Session.Screen.Remodel!.Rooms[p]!=8;j++)
++                Act(t,new RemodelAction(p),$"艙位{p}選擇砲艙");
++        }
++        if(t.Session.Screen.Remodel!.CannonId!=1&&t.Session.Screen.Remodel!.Cannons.Any(c=>c.CannonId==1))
++        {
++            Act(t,new OpenCannonSelect(),"開砲種選單");
++            Act(t,new SelectCannon(1),"曲射砲");
++        }
++        var offered=t.Session.Screen.Remodel!;
++        Console.WriteLine($"R48 refit slot={slot} decks={offered.Rooms.Count(v=>v==8)} cannon={offered.CannonId} offered={string.Join(',',offered.Cannons.Select(c=>c.CannonId))} days={offered.Days} cost={offered.Cost}");
++        if(offered.Rooms.Count(v=>v==8)<3||offered.CannonId!=1||offered.Gold<offered.Cost) {Exit(t,"FAIL refit offer not viable");return;}
++        Act(t,new ConfirmRemodel(),"確定改裝");
++        if(t.Session.Pending.Kind==PendingKind.YesNo){t.Answer(true,"R48 付改裝費");t.ClearDialogs();}
++        if(t.Session.Pending.Screen==ScreenId.DeckRemodelView){Exit(t,"FAIL remodel not completed");return;}
++        if(t.Session.Pending.Screen==ScreenId.ShipSelectView)Act(t,new SelectShipSlot(-1),"退船選");
++        if(t.Session.Pending.Screen==ScreenId.ShipyardMenu)Act(t,new SelectShipyardMenu(5),"出造船廠");
++    }
++
++    private static BattleTargetOption? OpenVisibleTarget(TapeSession t)
++    {
++        Act(t,new OpenBattleTargetSelect(),"開選敵畫面",true);
++        if(t.Session.Pending.Screen!=ScreenId.IntoBattleView) return null;
++        var opt=t.Session.Pending.BattleTargets?.FirstOrDefault(o=>o.TargetKind=="npc_fleet"&&o.FleetId==Leader&&o.TargetId==Leader&&o.Label.Contains("庫恩"));
++        var hit=t.Session.Screen.BattleHotspots?.FirstOrDefault(h=>h.TargetKind=="npc_fleet"&&h.TargetId==Leader&&h.W>0&&h.H>0);
++        if(opt!=null&&hit!=null)
++        {
++            Console.WriteLine($"R48 legitimate option t={t.Tick} n={t.Ops} id={opt.TargetId} side={opt.Side} label={opt.Label.Replace('\n','/')} hotspot={hit.X},{hit.Y},{hit.W},{hit.H}");
++            return opt;
++        }
++        Act(t,new CancelBattleTargetSelect(),"未見對手，取消選敵",true);
++        return null;
++    }
++
++    private static bool ReadBattleTarget(TapeSession t,SailingEngine sail,SailMode mode,uint end,bool after)
++    {
++        var w=t.World;
++        int checks=0;
++        while(t.Tick<end&&t.Tick<Hard)
++        {
++            t.ClearDialogs();
++            if(t.Session.Pending.Screen==ScreenId.NavalBattleView)
++            {
++                Dump(t,"unexpected encounter: retreat and stop");
++                sail.RetreatFromNavalBattle(false,Hard);
++                Exit(t,"FAIL unexpected encounter");
++                return false;
++            }
++            if(t.Session.Pending.Kind==PendingKind.YesNo)
++            {
++                if(t.Session.Pending.MsgId is >=70 and <=76 or 1523){t.Answer(false,"R48 不靠港、不介入別場");t.ClearDialogs();continue;}
++                Dump(t,"unrecognized sea question");return false;
++            }
++            if(t.Session.Pending.Screen!=ScreenId.OceanSceneView) {Dump(t,"unexpected sea view");return false;}
++            var own=t.Bot.PlayerFleet; var target=w.Fleets[Leader];
++            var cap=w.TownStatics[50];
++            int dc=t.Rules.NavalBattle.DistClass(own.PosX,own.PosY,target.PosX,target.PosY);
++            if(dc<=2&&target.ActionOrderMode!=6&&(target.NavigationFlags&1)==0&&ShipCount(target)>0)
++            {
++                checks++;
++                var opt=OpenVisibleTarget(t);
++                if(opt!=null)
++                {
++                    if(after)
++                    {
++                        Act(t,new CancelBattleTargetSelect(),"確認第二次可選，只取消不開打",true);
++                        return true;
++                    }
++                    Dump(t,"SELECT #20");
++                    Act(t,new SelectBattleTarget(opt.TargetKind,opt.TargetId),"點真實庫恩艦隊",true);
++                    if(t.Session.Pending.Kind==PendingKind.YesNo)
++                    {
++                        string msg=t.Session.Screen.YesNo?.Text??"";
++                        if(t.Session.Pending.MsgId is not (>=1730 and <=1744)&&!msg.Contains("宣戰")&&!msg.Contains("庫恩"))
++                        {
++                            Dump(t,"unexpected selection dialog "+msg);return false;
++                        }
++                        Console.WriteLine($"R48 neutral confirmation q={t.Session.Pending.MsgId} {msg.Replace('\n',' ')}");
++                        t.Answer(true,"R48 對 #20 正常選敵畫面宣戰確認");t.ClearDialogs();
++                    }
++                    if(t.Session.Pending.Screen==ScreenId.NavalBattleView
++                        && !t.Rules.NavalBattle.InSiege
++                        && t.Session.Screen.NavalBattle?.Ships.Any(x=>x.FleetId==Leader&&x.Side==2)==true
++                        && t.Session.Screen.NavalBattle?.Ships.Any(x=>x.FleetId!=Leader&&x.Side is 2 or 3)==false)
++                        return true;
++                    if(t.Session.Pending.Screen==ScreenId.NavalBattleView) {sail.RetreatFromNavalBattle(false,Hard);Exit(t,"FAIL unexpected participants");}
++                    Dump(t,"target did not start battle");return false;
++                }
++            }
++            if(t.Rules.Pier.SailableDays()<=1){Dump(t,"stop before water loss");return false;}
++            // At a safe ring off the rebuilding capital, wait for mode 6 to clear, then re-open actual selector.
++            if(after&&dc<=2&&!t.Rules.NavalBattle.IsWithinPortAttackRange(50))
++            {
++                if(!t.Rules.Sailing.IsAnchored)Act(t,new ToggleAnchor(true),"安全處下錨等正常模式",true);
++                t.SeaStep(1,"R48 近港等待");
++                continue;
++            }
++            if(t.Rules.Sailing.IsAnchored)Act(t,new ToggleAnchor(false),"起錨",true);
++            int tx=target.PosX,ty=target.PosY;
++            // For a docked/returning target project to the closest safe approach along the capital ring.
++            if(after||((target.NavigationFlags&8)==0&&target.CurrentTownId==50))
++            {
++                int cx=cap.MapX+24,cy=cap.MapY+24;
++                var v=(X:own.PosX-cx,Y:own.PosY-cy);
++                var d=Math.Sqrt(v.X*v.X+v.Y*v.Y);
++                if(d>0)
++                {
++                    var ring=Enumerable.Range(0,24).Select(k=>{
++                        double a=k*Math.PI/12;
++                        return (X:cx+(int)Math.Round(148*Math.Cos(a)),Y:cy+(int)Math.Round(148*Math.Sin(a)));
++                    }).Where(p=>!t.Rules.Sailing.IsBlocked(p.X*128,p.Y*128))
++                    .OrderBy(p=>(p.X-own.PosX)*(p.X-own.PosX)+(p.Y-own.PosY)*(p.Y-own.PosY)).ToList();
++                    if(ring.Count>0)(tx,ty)=ring[0];
++                }
++            }
++            if(t.Tick%48==0)Console.WriteLine($"R48 tracking t={t.Tick} own={own.PosX},{own.PosY} target={target.PosX},{target.PosY} mode={target.ActionOrderMode} dc={dc} checks={checks} via={tx},{ty}");
++            sail.R48AdvanceTo(tx,ty,Math.Min(end, t.Tick+(uint)(dc<=2?1:dc==3?8:8)),mode);
++        }
++        Console.WriteLine($"R48 target window ended t={t.Tick} checks={checks} after={after}");
++        return false;
++    }
++
++    private static string Fight(TapeSession t,SailingEngine sail,uint start)
++    {
++        int spin=0,last=-999,steps=0;
++        int savedHp=999;
++        uint stop=Math.Min(Hard-48,start+15*48);
++        string finish="none";
++        while(t.Tick<stop&&steps<1000)
++        {
++            if(t.Rules.NavalBattle.LastFinishReason.ToString()!="None")finish=t.Rules.NavalBattle.LastFinishReason.ToString();
++            t.ClearDialogs();
++            if(t.Session.Pending.Screen==ScreenId.BoardingView){Act(t,new ContinueBoarding(),"繼續白兵",true);continue;}
++            if(t.Session.Pending.Screen==ScreenId.DuelView){Act(t,new ContinueDuel(),"繼續一騎討",true);continue;}
++            if(t.Session.Pending.Screen==ScreenId.CrewAllocView)
++            {
++                var ships=t.Bot.PlayerShips.ToArray();int remaining=t.Session.Screen.CrewAlloc?.Target??0;
++                for(int i=ships.Length-1;i>=0;i--)t.Submit(new AdjustCrewAlloc(i,0),"R48 戰後水手歸零",true);
++                for(int i=0;i<ships.Length;i++){int crew=Math.Min(remaining,t.Rules.Ships.MaxCrewCapacity(ships[i]));remaining-=crew;t.Submit(new AdjustCrewAlloc(i,crew),"R48 戰後分配水手",true);}
++                Act(t,new ConfirmCrewAlloc(),"戰後水手確認",true);
++                continue;
++            }
++            if(t.Session.Pending.Screen!=ScreenId.NavalBattleView)break;
++            var bv=t.Session.Screen.NavalBattle;
++            var own=bv?.Ships.FirstOrDefault(x=>x.FleetId==t.World.PlayerFleetId&&x.MobileSlot==0);
++            var enemies=bv?.Ships.Where(x=>x.FleetId==Leader&&x.BattleState is not(4 or 5 or 6)&&x.Durability>0)
++                .OrderBy(x=>x.MobileSlot%5==0?1:0).ThenBy(x=>x.Durability).ToArray();
++            if(own==null||enemies==null||enemies.Length==0){t.SeaStep(1,"R48 等海戰結算");steps++;continue;}
++            if(own.Durability<=20||own.SailorCount<16||t.Rules.Pier.SailableDays()<=1)
++            {Dump(t,"combat resource guard");sail.RetreatFromNavalBattle(false,Hard);return "retreated"; }
++            var e=enemies[0];
++            if(steps%2==0)
++            {
++                int dx=(int)Math.Round(e.FineX-own.FineX),dy=(int)Math.Round(e.FineY-own.FineY);
++                double dist=Math.Sqrt((double)dx*dx+(double)dy*dy);
++                int bearing=t.Rules.Sailing.Atan256(dx,dy);
++                double hold=e.Durability>e.MaxDurability/3?83:55;
++                if(spin==0) spin=SailingEngine.SignedAngle(own.Heading-bearing)<0?-1:1;
++                var port=t.World.TownStatics[50];
++                int turn=dist>113?10:dist<37?102:(int)Math.Clamp(66-0.95*(dist-hold),20,108);
++                int ideal=(bearing+spin*turn)&255;
++                var hChoices=new[]{ideal,(bearing-spin*turn)&255,(ideal+12)&255,(ideal-12)&255,(bearing+128)&255};
++                int h=hChoices.OrderBy(q=>{
++                    int n=Enumerable.Range(1,8).Count(k=>!t.Rules.Sailing.IsBlocked(((int)own.FineX+(int)(k*6*Math.Sin(q*Math.PI/128)))*128,((int)own.FineY-(int)(k*6*Math.Cos(q*Math.PI/128)))*128));
++                    return -n*100+(q==ideal?0:1);
++                }).First();
++                if(last<0||Math.Abs(SailingEngine.SignedAngle(h-last))>=5)
++                {
++                    int wx=(int)Math.Round(30*Math.Sin(h*Math.PI/128)),wy=-(int)Math.Round(30*Math.Cos(h*Math.PI/128));
++                    t.Submit(new SteerWheel(wx,wy),"R48 正常舵輪砲戰",true);
++                    last=t.Rules.Sailing.Atan256(wx,wy);
++                }
++                sail.TrimBattleSails(own.Heading,false);
++                if(steps%32==0||e.Durability!=savedHp)
++                {
++                    Console.WriteLine($"R48 battle tick={t.Tick} step={steps} looking={e.MobileSlot} hp={e.Durability}/{e.MaxDurability} ships={string.Join(',',bv!.Ships.Where(v=>v.FleetId==20).Select(v=>$"{v.MobileSlot}:{v.Durability}:{v.BattleState}"))} myHp={own.Durability} myCrew={own.SailorCount} dist={dist:F1} h={own.Heading}->{h}");
++                    savedHp=e.Durability;
++                }
++            }
++            t.SeaStep(1,"R48 正常海戰前進");
++            if(t.Session.Screen.NavalBattle?.Ships.Any(v=>v.FleetId==Leader&&v.MobileSlot%5==0&&v.BattleState is 4 or 5)==true)
++            {
++                Console.WriteLine($"R48 observed flagship 4/5 t={t.Tick} states={string.Join(',',t.Session.Screen.NavalBattle.Ships.Where(v=>v.FleetId==Leader).Select(v=>$"{v.MobileSlot}:{v.Durability}:{v.BattleState}"))}");
++            }
++            steps++;
++        }
++        t.ClearDialogs();
++        if(t.Session.Pending.Screen==ScreenId.NavalBattleView){Dump(t,"fight window guard");sail.RetreatFromNavalBattle(false,Hard);return "guard";}
++        return finish;
++    }
++
++    public static void Execute(TapeSession t,SailingEngine sail,SailMode mode)
++    {
++        var w=t.World; var f=w.Fleets[Leader];
++        Dump(t,"BASE");
++        if(t.Tick!=1456||t.Ops!=12516710||t.Gold!=56008102||w.Forces[16].TreasuryGold!=102876||f.CommanderPersonId!=51||ShipCount(f)!=1||f.ShipInstanceIds[0]!=106)
++        {Exit(t,"FAIL baseline mismatch");return;}
++        t.Phase="R48診斷";t.Goal="單一總司令戰快篩，不做全清";
++        Fit(t,0); 
++        var ship=t.Bot.PlayerShips.First();
++        int gun=Array.IndexOf(ship.RoomTypes,(byte)8);
++        int pid=t.Rules.Deck.CompanionPool().Where(p=>p is not(3 or 13 or 15 or 24)&&t.Rules.Deck.CheckPlace(p,8).Ok)
++            .OrderByDescending(p=>t.Rules.Ability.GetPersonStat(p,6,8,0)).FirstOrDefault(-1);
++        if(gun<0||pid<0){Exit(t,"FAIL no actual gunner");return;}
++        MainCampaign.SeatOfficer(t,pid,gun,"R48 旗艦砲手");
++        int ab=t.Rules.Ability.GetRoleStat(9,6,0);
++        int en=t.Rules.Ability.GetPersonStat(51,6,MeleeQueries.CabinRoomOf(w,51),0);
++        Console.WriteLine($"R48 role gunner={t.Rules.Crew.FindFlagshipRolePerson(9)} stat={ab} enemyStat={en} gunCabin={gun} gunCannon={ship.CannonId} req={t.Rules.Ships.RequiredCrew(ship)}");
++        if(ab<=300||ship.RoomTypes.Count(v=>v==8)<3){Exit(t,"FAIL ship/crew power gate");return;}
++        t.SupplyAtPier("R48 軍裝後碼頭正常補給與最低員額");
++        Dump(t,"READY");
++        if(t.Tick>=LatestBattle||t.Rules.Pier.SailableDays()<7||ship.SailorCount<t.Rules.Ships.RequiredCrew(ship)*3/4){Exit(t,"FAIL departure supply/day gate");return;}
++        t.DepartManual(true,"R48 正常手航，找可見 #20");
++        uint depart=t.Tick;
++        Dump(t,"DEPART");
++        uint seek=Math.Min(LatestBattle,depart+6*48);
++        if(!ReadBattleTarget(t,sail,mode,seek,false)||t.Tick>=LatestBattle){Exit(t,"FAIL no valid first battle in 6d/before D44");return;}
++        uint start=t.Tick;uint before=w.Forces[16].TreasuryGold;int firstShips=ShipCount(f);
++        Dump(t,"BATTLE_START");
++        string reason=Fight(t,sail,start);
++        Dump(t,$"BATTLE_END reason={reason} ticks={t.Tick-start} before={before} firstShips={firstShips}");
++        bool wipe=w.Forces[16].CapitalTownId==98||f.ActionOrderMode==6&&(f.NavigationFlags&8)==0&&f.CurrentTownId==w.Forces[16].CapitalTownId&&w.Forces[16].TreasuryGold<before;
++        if(!wipe){Exit(t,"FAIL no verified fleet wipe/rebuild");return;}
++        if(w.Forces[16].CapitalTownId==98){Exit(t,"PASS dissolved in first battle; no 2nd sought");return;}
++        uint bt=t.Tick;uint next4=(bt/48+4)*48;
++        if(next4>=Hard)next4=Hard;
++        bool found=ReadBattleTarget(t,sail,mode,next4+1,true);
++        Exit(t,$"{(found?"PASS next legitimate target, NOT selected":"FAIL no normal 2nd target in 4 midnights")} nextElapsed={t.Tick-bt}");
++    }
++}
++
