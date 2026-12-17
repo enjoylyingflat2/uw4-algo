@@ -56,11 +56,13 @@ printf '%s\n' "$base"
 BASRA_REST=0 python3 "$lab/relay-x2-mix.py" "$lab/r6" "$GameRoot" "$base/u1281" 56000000 --source "$src"
 PYTHONPATH="$PWD/$lab" R4=early python3 "$lab/r4/real.py" "$lab/r6" "$GameRoot" "$base/u1250" 56000000 --source "$src"
 python3 "$lab/r5/cargo.py" "$lab" "$lab/r6" "$GameRoot" "$src" "$base/u1223" joint
+python3 "$lab/r5/cape.py" "$lab" "$lab/r6" "$GameRoot" "$src" "$base/u1213" joint99
 python3 "$lab/r3/west.py" "$GameRoot" "$base/u1237" 56000000 --source "$src"
 ```
 - 1281：61,517 刻，11a40c938ad0bbf2。#105 麻六甲接力至 5,600 萬＋新大陸 99% ＋E29迴旋 47＋打鯊 46、留150人。這次不走早萊姆。
 - 1250：60,034 刻，2ff9609d0bc4d3ff。在 T53 看到 T84 被反買10%，當場四封壞話，後續不必返回。
 - 1223：58,735 刻，492c41cc133a74dc。**第一輪只跑這行即可。** 1281 主線改北海取貨。若發現缺料，原線保留補貨，不把未達成交付當作捷徑。
+- 1213：58,261 刻，8b30a3964c3c0f78。T35 只佔99%，T36 發信。沿用舊轉舵的研究線，不是正式輸入；見 [B02-068](findings.md)。
 - 1237：59,423 刻，bbd2cec17ef4565d。改在首趟非洲 T32 開勢力、清 #51、T29 首訪委託接消取萊姆，先倫敦借藥才渡洋。不同路徑不拼帶。比較時查 `[FINISH]` 內的末簽、四門、真刻與 `[R3WEST]` 的在場狀況，不使用無帶模式舊字串或空 rs 欄。
 - [ ] 交付前先核轉舵等價、請酒推骰段標記與逐步簽章，操作不等價先改控制器再重跑，不能只改日誌或借用舊末簽。
 
