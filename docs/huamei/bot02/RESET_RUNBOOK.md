@@ -50,7 +50,15 @@ printf '%s\n' "$base"
 - x2mix 預期 58,615 刻、1dfe5d5e08f55c55；控制 x2join 58,965、x2helm 59,241。x2.py 的全零組為 59,375，671d37bf3457fb93。
 - UI 56M 預期 65,676 刻，7625371e5e93d392。程式標題保留上游研究字串，以 TapeSession 是否保留 ResearchInit、實際金額和操作序列為準。壓縮前尚需重新產帶與官驗。
 
-## 正常資源的新整局：不注入，操作等價性與官驗待核
+## 可見轉舵新基準：不注入、無帶，未官驗
+從已釘版的輸入重跑；不把舵角替換套到舊帶。接上節的 `lab`、`src`、`base` 與 `GameRoot`，保留 [VisibleSteering.cs 6a1d93e](https://github.com/enjoylyingflat2/uw4-algo/blob/6a1d93e8a0ae548cbe48930e222e98a8c0f95fff/worklog/bot02/reset/audit/VisibleSteering.cs)。
+```bash
+python3 "$lab/r5/visible.py" "$lab" "$lab/r6" "$GameRoot" "$src" "$base/v1232" joint99
+grep -E '^\[(FINISH|VISIBLE-STEER-SUMMARY)\]' "$base/v1232/joint99.log"
+```
+期望 59,158 刻、177a7341a1d49df3、四旗標 True；14,201,221 操作，操舵按分類加總 17,594。此數是新跑，並非原輸出覆寫。單機同時只開負擔得起的局數，每席最多一局。人工把堆積上限壓在約 1.15 GiB 的長局曾到巴斯拉掉出 OutOfMemoryException，不能當作遊戲敗局。
+
+## 以下為舊舵研究對照：正常資源、不注入，輸入不可原樣交付
 接上面的 `lab`、`src`、`base`，使用本分支整棵 worklog/bot02/reset，並以乾淨環境執行。每行都是從標題跑一整局，**不用全跑才能得到第三行**。對照時不可混用 R4／R5 等外部環境開關。R4 程式在子目錄，需要把 reset 加入 Python 搜尋路徑。
 ```bash
 BASRA_REST=0 python3 "$lab/relay-x2-mix.py" "$lab/r6" "$GameRoot" "$base/u1281" 56000000 --source "$src"
@@ -61,7 +69,7 @@ python3 "$lab/r3/west.py" "$GameRoot" "$base/u1237" 56000000 --source "$src"
 ```
 - 1281：61,517 刻，11a40c938ad0bbf2。#105 麻六甲接力至 5,600 萬＋新大陸 99% ＋E29迴旋 47＋打鯊 46、留150人。這次不走早萊姆。
 - 1250：60,034 刻，2ff9609d0bc4d3ff。在 T53 看到 T84 被反買10%，當場四封壞話，後續不必返回。
-- 1223：58,735 刻，492c41cc133a74dc。**第一輪只跑這行即可。** 1281 主線改北海取貨。若發現缺料，原線保留補貨，不把未達成交付當作捷徑。
+- 1223：58,735 刻，492c41cc133a74dc。舊舵對照；要測可見舵請改用前節。 1281 主線改北海取貨。若發現缺料，原線保留補貨，不把未達成交付當作捷徑。
 - 1213：58,261 刻，8b30a3964c3c0f78。T35 只佔99%，T36 發信。沿用舊轉舵的研究線，不是正式輸入；見 [B02-068](findings.md)。
 - 1237：59,423 刻，bbd2cec17ef4565d。改在首趟非洲 T32 開勢力、清 #51、T29 首訪委託接消取萊姆，先倫敦借藥才渡洋。不同路徑不拼帶。比較時查 `[FINISH]` 內的末簽、四門、真刻與 `[R3WEST]` 的在場狀況，不使用無帶模式舊字串或空 rs 欄。
 - [ ] 交付前先核轉舵等價、請酒推骰段標記與逐步簽章，操作不等價先改控制器再重跑，不能只改日誌或借用舊末簽。
