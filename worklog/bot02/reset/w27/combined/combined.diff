@@ -1,0 +1,410 @@
+--- w27/W27Proxy.cs
++++ w27/combined/W27Proxy.cs
+@@ -1,6 +1,9 @@
+ using Uw4.Core.Flow;
+ using Uw4.Core.Rules;
+ using Uw4.Data;
++using Uw4.Core.Time;
++using Uw4.Core.Dialogue;
++using System.Text.Json;
+ 
+ namespace Gem01Runner;
+ 
+@@ -8,26 +11,46 @@
+ {
+     const int Person = 28, Port = 34, Enemy = 12;
+     const int LimitFunds = 500_000, LimitTraining = 3500;
+-    private static bool onApproach, trained, atSea, hostileSea, contact, enemyLoss;
++    const uint Deadline = 6480;
++    private static bool active, onApproach, trained, atSea, hostileSea, contact, enemyLoss;
+     private static int fleet = -1, training;
+-    private static uint setupTick, lastTick;
+-    private static long setupGold, directCharge;
+-    private static string? lastKey, lastContactKey;
++    private static uint setupTick, lastLedgerTick, beforeTick;
++    private static long directCharge, settledExpense, lastSeenLedger, lastSeq = -1;
++    private static uint? pendingClose;
++    private static string? lastKey;
+     private static Watch? prior;
+     private static readonly int[] watchFleets = [16, 27];
+-    private record EnemyFleet(int Id,int Leader,int X,int Y,int Flags,int Order,int Town,string Ships);
++    private record EnemyHull(int Id,string Name);
++    private record EnemyFleet(int Id,int Leader,int X,int Y,int Flags,int Order,int Town,string Ships,EnemyHull[] Hulls);
+     private record Watch(long EnemyTreasury, int EnemyShares, int Relation, bool E47, EnemyFleet[] EnemyFleets);
+ 
+     private static InvalidOperationException Stop(string msg) => new("[W27 STOP] "+msg);
+     private static void Log(TapeSession ts,string msg) => Console.WriteLine($"[W27] t={ts.Tick} n={ts.Ops} D{ts.Day}+{ts.RemTick} T{ts.CurrentTown} g={ts.Gold} {msg}");
+-    private static bool Held(TapeSession ts,int id) => (ts.World.Items[id].Flags&4)!=0;
+-    private static bool Candidate(TapeSession ts) => ts.Rules.Proxy.CandidateCommanders().Contains(Person)
++    private static bool EagleOnOriginalEscort(TapeSession ts)
++    {
++        var slots=ts.Bot.PlayerFleet.ShipInstanceIds;
++        if(slots.Length<2||slots[1]==Uw4Constants.NO_SHIP||slots[1]>=ts.World.Ships.Length)return false;
++        var ship=ts.World.Ships[slots[1]];
++        return ship.ShipTypeId==27&&ShipyardRules.FigureheadOf(ship)==114;
++    }
++    private static bool HealthyIdle(TapeSession ts) => ts.World.GetPerson(Person).ForceId==3
++        && ts.World.GetPerson(Person).State==0&&!Busy(ts);
++    private static bool Candidate(TapeSession ts) => HealthyIdle(ts)&&ts.Rules.Proxy.CandidateCommanders().Contains(Person)
+         && ts.Rules.Shipyard.CaptainRefusalLine(Person)==null;
+     private static bool Busy(TapeSession ts) => ts.World.FlagshipCabinPersonIds.Contains((byte)Person)
+         || ts.Bot.PlayerShips.Any(s=>s.CaptainPersonId==Person);
+-    private static string OwnFleet(TapeSession ts) => string.Join(',',ts.Bot.PlayerFleet.ShipInstanceIds
+-        .Where(i=>i!=Uw4Constants.NO_SHIP).Select(i=>{var s=ts.World.Ships[i];
+-            return $"{i}/{s.ShipTypeId}/{s.SailorCount}/{s.Water}/{s.Food}/{s.CaptainPersonId}/{s.SpecialFlags}";}));
++    private static string OwnFleet(TapeSession ts) => JsonSerializer.Serialize(new {
++        commander = ts.Bot.PlayerFleet.CommanderPersonId,
++        slots = ts.Bot.PlayerFleet.ShipInstanceIds,
++        posts = ts.World.FlagshipCabinPersonIds,
++        ships = ts.Bot.PlayerFleet.ShipInstanceIds.Where(i=>i!=Uw4Constants.NO_SHIP)
++            .Select(i=>new { id=i, ship=ts.World.Ships[i], figurehead=ShipyardRules.FigureheadOf(ts.World.Ships[i]) })
++    });
++    private static string RosterBindings(TapeSession ts) => JsonSerializer.Serialize(Enumerable
++        .Range(0,ts.World.Persons.Length).Where(i=>ts.World.GetPerson(i).ForceId==3).Select(i=>{
++            var p=ts.World.GetPerson(i);
++            return new { id=i,p.ForceId,p.State,p.EquippedItems };
++        }));
+     private static string ShipState(TapeSession ts,int id)
+     {
+         var f=ts.World.Fleets[id];
+@@ -37,7 +60,9 @@
+     private static Watch Snapshot(TapeSession ts)
+     {
+         var e=watchFleets.Select(i=>{var f=ts.World.Fleets[i];
+-            return new EnemyFleet(i,f.CommanderPersonId,f.PosX,f.PosY,f.NavigationFlags,f.ActionOrderMode,f.CurrentTownId,ShipState(ts,i));}).ToArray();
++            var hulls=f.ShipInstanceIds.Where(id=>id!=Uw4Constants.NO_SHIP).Select(id=>new EnemyHull(id,
++                id<100?ts.Data.Texts.ShipDisplayName(ts.World,id):ts.Data.Texts.Battle.NpcShips.ElementAtOrDefault(id-100)?.Name??"")).ToArray();
++            return new EnemyFleet(i,f.CommanderPersonId,f.PosX,f.PosY,f.NavigationFlags,f.ActionOrderMode,f.CurrentTownId,ShipState(ts,i),hulls);}).ToArray();
+         var shares=Enumerable.Range(0,ts.World.Towns.Length).Sum(i=>ts.Rules.Town.GetForceShare(i,Enemy));
+         return new(ts.World.Forces[Enemy].TreasuryGold,shares,SchemeRules.State(ts.World,3,Enemy),
+             ts.Session.EventRecordState(47).Completed,e);
+@@ -52,11 +77,11 @@
+ 
+     public static void Approach(TapeSession ts)
+     {
+-        if(ts.CurrentTown!=42||ts.Tick!=3531||ts.Ops!=12521246||!Held(ts,114))
++        if(ts.CurrentTown!=42||ts.Tick!=3531||ts.Ops!=12521246||!EagleOnOriginalEscort(ts))
+             throw Stop("byte-pinned W26 prefix T42/t3531/n12521246/#114 differs");
+         Log(ts,$"prefix matched P28Force={ts.World.GetPerson(Person).ForceId} P28lead={ts.Rules.Proxy.Leadership(Person)} P28state={ts.World.GetPerson(Person).State} P28busy={Busy(ts)} main=[{OwnFleet(ts)}]");
+-        if(ts.World.GetPerson(Person).ForceId!=3||Busy(ts))throw Stop("P28 unavailable without removing a current main-fleet post");
+-        onApproach=true;
++        if(!HealthyIdle(ts))throw Stop("P28 not healthy and idle in the player roster at T42");
++        active=true;onApproach=true;
+     }
+ 
+     public static void TryTrain(TapeSession ts)
+@@ -69,10 +94,13 @@
+           ||ts.Rules.Pier.SailableDays()<4)return;
+         if(ts.World.Fleets.Where((f,i)=>i!=ts.World.PlayerFleetId&&(f.NavigationFlags&9)==8)
+             .Any(f=>Math.Abs(f.PosX-p.PosX)+Math.Abs(f.PosY-p.PosY)<640))return;
+-        if(Busy(ts))throw Stop("P28 reallocated on main fleet, no training");
++        if(!HealthyIdle(ts))throw Stop("P28 not healthy and idle at the legal offshore entry");
+         string phase=ts.Phase;ts.Phase="推骰";
+         uint tick=ts.Tick;long gold=ts.Gold;
+-        var before=OwnFleet(ts);int initial=ts.Rules.Proxy.Leadership(Person);
++        var before=OwnFleet(ts);var roster=RosterBindings(ts);int initial=ts.Rules.Proxy.Leadership(Person);
++        int x=p.PosX,y=p.PosY;
++        var person=ts.World.GetPerson(Person);
++        uint seaExp=person.SeaExp,tradeExp=person.TradeExp;
+         Log(ts,$"safe sea train begin xy={p.PosX},{p.PosY} P28lead={initial} fatigue={p.Fatigue} water/food={s.Screen.Ocean.Water}/{s.Screen.Ocean.Food}");
+         ts.Submit(new ToggleAnchor(true),"W27合法下錨");
+         for(int i=1;i<=LimitTraining&&!Candidate(ts);i++)
+@@ -85,20 +113,24 @@
+             if(s.Screen.Dialogs.FirstOrDefault()?.Line.MsgId!=327)throw Stop("ordinary fatigue dialog absent");
+             ts.Submit(new AdvanceDialog(),"W27確認疲勞");
+             training=i;
+-            if(ts.Tick!=tick||ts.Gold!=gold||s.Screen.Ocean?.Anchored!=true)throw Stop("zero-tick/zero-cost search invariant changed");
++            if(ts.Tick!=tick||ts.Gold!=gold||p.PosX!=x||p.PosY!=y||s.Screen.Ocean?.Anchored!=true)
++                throw Stop("zero-tick/zero-cost/same-coordinate search invariant changed");
+         }
+         trained=true;
+-        Log(ts,$"safe sea train end P28lead={initial}→{ts.Rules.Proxy.Leadership(Person)} attempts={training} fatigue={p.Fatigue} main-unchanged={OwnFleet(ts)==before}");
+-        if(!Candidate(ts)||OwnFleet(ts)!=before)throw Stop("training cap or main ships/crew/supplies changed");
++        Log(ts,$"safe sea train end P28lead={initial}→{ts.Rules.Proxy.Leadership(Person)} health={person.State} attempts={training} fatigue={p.Fatigue} native-exp={seaExp}/{tradeExp}→{person.SeaExp}/{person.TradeExp} xy={p.PosX},{p.PosY} main-unchanged={OwnFleet(ts)==before} roster-bindings-unchanged={RosterBindings(ts)==roster}");
++        if(!Candidate(ts)||OwnFleet(ts)!=before||RosterBindings(ts)!=roster)
++            throw Stop("training cap or main-fleet/roster invariant changed");
+         ts.Submit(new ToggleAnchor(false),"W27正常起錨續原航線");
++        if(ts.Tick!=tick||ts.Gold!=gold||p.PosX!=x||p.PosY!=y||OwnFleet(ts)!=before||RosterBindings(ts)!=roster)
++            throw Stop("normal release changed time/cash/position/main fleet or roster");
+         ts.Phase=phase;
+     }
+ 
+     public static void Setup(TapeSession ts)
+     {
+         onApproach=false;
+-        if(ts.CurrentTown!=34||!ts.IsInTownIdle()||!Held(ts,114))throw Stop("original route did not dock safely at T34 with #114");
+-        setupTick=ts.Tick;setupGold=ts.Gold;
++        if(ts.CurrentTown!=34||!ts.IsInTownIdle()||!EagleOnOriginalEscort(ts))throw Stop("original route did not dock safely at T34 with #114");
++        setupTick=ts.Tick;
+         var world=ts.World;var town=world.Towns[Port];
+         int own=ts.Rules.Town.GetForceShare(Port,3);
+         int free=100-town.ForceShares.Where(s=>s.ForceId<26).Sum(s=>(int)s.SharePercent);
+@@ -117,6 +149,7 @@
+             ts.Answer(true,"W27確認當前正常操作");ts.ClearDialogs();
+         }
+         var main=OwnFleet(ts);
++        var roster=RosterBindings(ts);
+         int[] mainIds=ts.Bot.PlayerFleet.ShipInstanceIds.Where(i=>i!=Uw4Constants.NO_SHIP).Select(i=>(int)i).ToArray();
+         if(own==0)
+         {
+@@ -129,9 +162,10 @@
+             if(price<=0||price>LimitFunds-2*stock.Price-100000||ts.Session.Pending.MaxAmount<price)
+                 throw Stop("one share is not for sale within the cap");
+             A(new CommercialInvest(price));
++            directCharge+=price; // native, confirmed one-share amount; unrelated monthly credits cannot offset it
+             if(ts.Session.Pending.Screen==ScreenId.PalaceMenu)A(new LeaveFacility());
+         }
+-        if(ts.Rules.Town.GetForceShare(Port,3)!=1||!ts.IsInTownIdle()||OwnFleet(ts)!=main||ts.Tick-setupTick>48)
++        if(ts.Rules.Town.GetForceShare(Port,3)!=1||!ts.IsInTownIdle()||OwnFleet(ts)!=main||RosterBindings(ts)!=roster||ts.Tick-setupTick>48)
+             throw Stop("ordinary exact single share or no extra crew/supplies/time check failed");
+         A(new EnterFacility(2));
+         if(ts.Session.Pending.Screen!=ScreenId.ShipyardMenu||ts.Session.Pending.Kind==PendingKind.YesNo)
+@@ -144,16 +178,24 @@
+             int ix=buys.FindIndex(a=>a.ShipTypeId==4&&a.Enabled);
+             if(ix<0||buys[ix].Price!=stock.Price||ts.Session.Pending.Screen!=ScreenId.ShipSelectView)
+                 throw Stop("ordinary standard type4 row or quoted price changed");
+-            A(new SelectShipSlot(ix));Confirm();
+-            A(new ConfirmShipName());
+-            if(ts.Session.Pending.Kind==PendingKind.YesNo)Confirm();
+-        }
+-        A(new SelectShipyardBuyMenu(2));A(new SelectShipyardMenu(5));
++            if(directCharge+buys[ix].Price+ProxyFleetRules.Deposit>LimitFunds)
++                throw Stop("purchase and deposit would exceed cap");
++            A(new SelectShipSlot(ix));Confirm(257);
++            directCharge+=buys[ix].Price;
++            A(new ConfirmShipName());Confirm(310);
++        }
++        A(new SelectShipyardBuyMenu(2));
++        if(ts.Session.Pending.Screen!=ScreenId.ShipyardMenu||ts.Session.Pending.MenuOptions?.Any(m=>m.Index==4&&m.Enabled)!=true)
++            throw Stop("native shipyard dock option missing");
+         int[] ids=ts.Bot.PlayerFleet.ShipInstanceIds.Where(i=>i!=Uw4Constants.NO_SHIP&&!mainIds.Contains(i)).Select(i=>(int)i).ToArray();
+-        if(ids.Length!=2||ids.Any(i=>ts.World.Ships[i].ShipTypeId!=4||ts.World.Ships[i].SailorCount!=0))
++        if(ids.Length!=2||ids.Any(i=>ts.World.Ships[i].ShipTypeId!=4||ts.World.Ships[i].SailorCount!=0
++           ||ts.World.Ships[i].Water!=0||ts.World.Ships[i].Food!=0))
+             throw Stop("did not receive exactly two standard type4 hulls with empty crews");
+-        if(setupGold-ts.Gold+100000>LimitFunds||ts.Tick-setupTick>240)throw Stop("cannot pay deposit within authorized cap");
+-        A(new EnterFacility(3));A(new SelectPierMenu(1));A(new SelectDockMenu(0));
++        if(directCharge+ProxyFleetRules.Deposit>LimitFunds||ts.Tick-setupTick>240)
++            throw Stop("cannot pay deposit within authorized cap");
++        A(new SelectShipyardMenu(4));
++        if(ts.Session.Pending.Screen!=ScreenId.DockMenu)throw Stop("normal shipyard dock did not show");
++        A(new SelectDockMenu(0));
+         var slots=ts.Session.Screen.DockShipSwap;
+         if(slots==null)throw Stop("pier dock swap missing");
+         foreach(int id in ids)
+@@ -163,12 +205,16 @@
+             A(new DockShipSwapOp("fleet_to_dock",card.Slot));
+         }
+         A(new ConfirmDockShipSwap());
+-        if(OwnFleet(ts)!=main||!ids.All(i=>ts.Rules.Shipyard.DockedShips(Port).Contains(i)))
++        if(OwnFleet(ts)!=main||RosterBindings(ts)!=roster||!ids.All(i=>ts.Rules.Shipyard.DockedShips(Port).Contains(i)))
+             throw Stop("dock did not preserve original main fleet exactly");
+         if(ts.Session.Pending.MenuOptions?.Any(m=>m.Index==3&&m.Enabled)!=true)
+             throw Stop("ordinary form local fleet menu item missing");
+         fleet=ts.Rules.Proxy.FreeFleetSlot();
+-        A(new SelectDockMenu(3));A(new SelectPerson(Person));Confirm(272);
++        A(new SelectDockMenu(3));
++        if(!Candidate(ts)||ts.Session.Pending.Screen!=ScreenId.CaptainSelectView
++           ||ts.Session.Screen.CaptainSelect?.Rows.Any(p=>p.PersonId==Person&&p.Leadership>=150)!=true)
++            throw Stop("healthy idle P28 is not eligible in native captain selection");
++        A(new SelectPerson(Person));Confirm(272);
+         foreach(int id in ids)
+         {
+             var card=ts.Session.Screen.DockShipSwap?.DockSlots.SingleOrDefault(q=>q.ShipId==id);
+@@ -181,54 +227,126 @@
+         A(new ChooseMenuItem(1));
+         if(ts.Session.Pending.Screen!=ScreenId.ProxyTownSelect||!ts.Session.Pending.PortChoices!.Contains(Port))
+             throw Stop("T34 not selectable in native route-map order");
++        long preDeposit=ts.Gold;
+         A(new SelectProxyTown(Port));
+-        A(new SelectDockMenu(6));A(new SelectPierMenu(3));
++        if(preDeposit-ts.Gold!=ProxyFleetRules.Deposit)throw Stop("native deposit did not match 100000");
++        directCharge+=preDeposit-ts.Gold;
++        if(ts.Session.Pending.Screen!=ScreenId.DockMenu)throw Stop("proxy order did not return to ordinary shipyard dock");
++        A(new SelectDockMenu(6));
++        if(ts.Session.Pending.Screen!=ScreenId.ShipyardMenu)throw Stop("dock exit did not return to the same shipyard");
++        A(new SelectShipyardMenu(5));
+         var pf=world.Fleets[fleet];
+         if(!ts.IsInTownIdle()||pf.CommanderPersonId!=Person||pf.ActionOrderMode!=4||pf.CurrentTownId!=Port||pf.ActionTargetTownId!=Port
+-          ||!ids.All(x=>pf.ShipInstanceIds.Contains((byte)x))||OwnFleet(ts)!=main||setupGold-ts.Gold>LimitFunds||ts.Tick-setupTick>240)
++          ||pf.ShipInstanceIds.Count(x=>x!=Uw4Constants.NO_SHIP)!=2||!ids.All(x=>pf.ShipInstanceIds.Contains((byte)x))
++          ||OwnFleet(ts)!=main||RosterBindings(ts)!=roster||directCharge>LimitFunds||ts.Tick-setupTick>240)
+             throw Stop("formed fleet, primary fleet or cost/day limit gate");
+-        var ledger=ts.Rules.Proxy.Ledger(fleet);
+-        if(ledger.Expense>LimitFunds-(setupGold-ts.Gold))throw Stop("including incurred expenses would exceed cap");
+-        Log(ts,$"formed cost={setupGold-ts.Gold} dt={ts.Tick-setupTick} main-same={OwnFleet(ts)==main} {State(ts)}");
+-        lastTick=ts.Tick;
+-        directCharge=setupGold-ts.Gold;
++        lastLedgerTick=ts.Tick;
++        lastSeenLedger=LiveExpense(ts);
++        if(directCharge+lastSeenLedger>LimitFunds)throw Stop("including issued expense would exceed cap");
+         prior=Snapshot(ts);
++        Log(ts,$"formed cost={directCharge} open-ledger={lastSeenLedger} dt={ts.Tick-setupTick} main-same={OwnFleet(ts)==main} roster-bindings-same={RosterBindings(ts)==roster} {State(ts)}");
++    }
++
++    private static long LiveExpense(TapeSession ts)
++    {
++        var e=ts.Rules.Proxy.Ledger(fleet);
++        return (long)e.Expense+e.Invest;
++    }
++
++    public static void Before(TapeSession ts)
++    {
++        if(!active)return;
++        beforeTick=ts.Tick;
++        var native=ts.Session.DialogLog;
++        lastSeq=native.Count==0?-1:native[^1].Seq;
++    }
++
++    private static void Account(TapeSession ts)
++    {
++        for(uint t=lastLedgerTick+1;t<=ts.Tick;t++)
++            if(Calendar.At(t).DateState==DateState.MonthEnd)
++            {
++                if(pendingClose!=null)throw Stop("multiple unclosed proxy ledger months");
++                pendingClose=t;
++            }
++        lastLedgerTick=ts.Tick;
++        long live=LiveExpense(ts);
++        // A native month-end dialog can pause while WorldTick is already the last tick.
++        // Count Prev exactly once after visibly resetting Current, or once a later tick proves settlement completed.
++        if(pendingClose is uint endTick&&(ts.Tick>endTick||live<lastSeenLedger))
++        {
++            var closed=ts.World.ProxyFleetRecords[fleet-ProxyFleetRules.FirstProxyFleet];
++            long debit=(long)closed.PrevExpense+closed.PrevCarryoverLoss;
++            if(debit<lastSeenLedger)
++                throw Stop("unreliable proxy rollover ledger; do not treat reset as waived expenses");
++            settledExpense+=debit;
++            Log(ts,$"native ledger close tick={endTick} expense={debit} cumulative-closed={settledExpense} live={live}");
++            pendingClose=null;
++        }
++        else if(pendingClose==null&&live<lastSeenLedger)
++            throw Stop("proxy expensed amount unexpectedly decreased without a verified month close");
++        lastSeenLedger=live;
++        if(directCharge+settledExpense+live>LimitFunds)
++            throw Stop("gross proxy cost including both closed and open ledgers exceeds 500000");
+     }
+ 
+     public static void After(TapeSession ts)
+     {
+-        if(prior==null)return;
++        if(!active)return;
+         if(ts.Session.Pending.Screen==ScreenId.NavalBattleView||ts.Session.Screen.InNavalBattle==true
+            ||ts.Session.Pending.MsgId==1523)
+             throw Stop("main-fleet battle/support prompt; no main fleet fight or rescue permitted");
++        if(ts.Tick>Deadline||(ts.Tick==Deadline&&ts.CurrentTown!=29))
++        {
++            Log(ts,$"deadline (T29 not reached in time) contact={contact} identified-loss={enemyLoss}");
++            throw Stop("t6480 cutoff; no extension");
++        }
++        if(prior==null)return;
++        Account(ts);
+         var p=ts.World.Fleets[fleet];
+-        if(ts.Tick==lastTick)return;
+-        var localLedger=ts.Rules.Proxy.Ledger(fleet);
+-        if(directCharge+localLedger.Expense+localLedger.Invest>LimitFunds)
+-            throw Stop("local fleet expense broke initial 500k hard cap");
+-        lastTick=ts.Tick;
+         Watch old=prior;
+         var current=Snapshot(ts);
+-        var dialogs=ts.Session.Screen.Dialogs.Select(d=>d.Line).Where(d=>d.SpeakerPersonId==Person&&d.MsgId is >=2550 and <=2586).ToArray();
+-        bool sea=(p.NavigationFlags&9)==8&&p.ActionOrderMode==4&&p.ActionTargetTownId==Port, war=current.Relation==2&&current.E47;
++        var native=ts.Session.DialogLog;
++        var newlySeen=new List<DialogLine>();
++        for(int i=native.Count-1;i>=0&&native[i].Seq>lastSeq;i--)newlySeen.Add(native[i]);
++        newlySeen.Reverse();
++        var ownLines=newlySeen.Where(d=>d.SpeakerPersonId==Person).ToArray();
++        bool sea=(p.NavigationFlags&9)==8&&p.ActionOrderMode==4&&p.ActionTargetTownId==Port;
++        bool war=current.Relation==2&&current.E47;
+         if(sea)atSea=true;
+         if(sea&&war)hostileSea=true;
+-        var curFleetIndex = current.EnemyFleets.Where(a=>ts.Rules.NavalBattle.DistClass(p.PosX,p.PosY,a.X,a.Y)==0).Select(a=>a.Id);
+-        var oldFleetIndex = old.EnemyFleets.Where(a=>ts.Rules.NavalBattle.DistClass(p.PosX,p.PosY,a.X,a.Y)==0).Select(a=>a.Id);
+-        string close=string.Join(',',curFleetIndex.Concat(oldFleetIndex).Distinct());
+-        bool fight=war&&close.Length>0&&dialogs.Length>0;
+-        var changes=string.Join(',', current.EnemyFleets.Where((e,i)=>e.Ships!=old.EnemyFleets[i].Ships).Select(e=>e.Id));
+-        if(fight)
+-        {
+-            string words=string.Join('|',dialogs.Select(d=>$"{d.MsgId}:{d.Text}"));
+-            string key=$"{close}/{words}/{changes}/{current.EnemyTreasury}/{current.EnemyShares}";
+-            if(key!=lastContactKey)
+-                Log(ts,$"candidate contact nearby F{close}, P28 visible dialog [{words}], changed F{changes}, cash {old.EnemyTreasury}→{current.EnemyTreasury}, shares {old.EnemyShares}→{current.EnemyShares}. BEFORE {Format(old)} AFTER {Format(current)} own {State(ts)}");
+-            lastContactKey=key;
+-            contact=true;
+-            if(dialogs.Any(d=>d.MsgId is >=2560 and <=2572)
+-               &&(current.EnemyShipsLost(old, close)||current.EnemyTreasury<old.EnemyTreasury||current.EnemyShares<old.EnemyShares))
+-                enemyLoss=true;
++        string opponent=ts.Rules.Schemes.ForceName(Enemy);
++        var starts=ownLines.Where(d=>d.MsgId is >=2550 and <=2554).ToArray();
++        var ends=ownLines.Where(d=>d.MsgId is >=2560 and <=2586).ToArray();
++        if(starts.Length!=0||ends.Length!=0)
++        {
++            var candidates=old.EnemyFleets.Select(o=>{
++                var n=current.EnemyFleets.Single(f=>f.Id==o.Id);
++                var removed=o.Hulls.Where((h,i)=>o.Hulls.Take(i+1).Count(q=>q.Id==h.Id)>n.Hulls.Count(q=>q.Id==h.Id)).ToArray();
++                var name=ts.Data.Texts.FindPerson(o.Leader);
++                return (before:o,after:n,removed,name);
++            }).ToArray();
++            bool named=war&&opponent.Length>0&&starts.Length==1&&starts[0].ShownText.Contains(opponent,StringComparison.Ordinal);
++            long namedStartSeq=named?starts[0].Seq:long.MaxValue;
++            var matching=candidates.Where(c=>c.name!=null&&c.name.FirstName.Length>0
++                &&ends.Any(e=>e.Seq>namedStartSeq
++                    && e.ShownText.Contains(c.name.FirstName,StringComparison.Ordinal)
++                    &&(c.name.LastName.Length==0||e.ShownText.Contains(c.name.LastName,StringComparison.Ordinal)))).ToArray();
++            bool linked=named&&matching.Length==1&&ends.Length==1;
++            if(linked)
++            {
++                contact=true;
++                var m=matching[0];
++                var sinks=ownLines.Where(d=>d.Seq>starts[0].Seq&&d.Seq<ends[^1].Seq
++                    &&(d.MsgId is >=2614 and <=2616 or >=2620 and <=2622)).ToArray();
++                var confirmed=m.removed.Where(x=>x.Name.Length>0&&sinks.Any(k=>k.ShownText.Contains(x.Name,StringComparison.Ordinal))).ToArray();
++                if(confirmed.Length>0)
++                {
++                    enemyLoss=true;
++                    Log(ts,$"verified named F12 #{m.before.Id}/P{m.before.Leader} lost hull id(s) {string.Join(',',confirmed.Select(x=>$"{x.Id}:{x.Name}"))}");
++                }
++            }
++            Log(ts,$"contact action t={beforeTick}→{ts.Tick} F12-start={named} named-#16/#27={linked} atSeaWitness={hostileSea}; cumulative-cost={directCharge+settledExpense+lastSeenLedger}; Seq {string.Join('|',ownLines.Select(d=>$"{d.Seq}/{d.MsgId}:{d.ShownText}"))}; BEFORE {Format(old)} AFTER {Format(current)} own {State(ts)}");
+         }
+         string signal=$"{sea}/{war}/{p.ActionOrderMode}/{p.ActionTargetTownId}/{p.NavigationFlags}/{ShipState(ts,fleet)}";
+         if(signal!=lastKey)
+@@ -239,19 +357,11 @@
+         prior=current;
+     }
+ 
+-    private static bool EnemyShipsLost(this Watch current,Watch previous,string close)
+-    {
+-        int Count(string s)=>s.Length==0?0:s.Split(',').Length;
+-        var nearby=close.Split(',').Select(int.Parse).ToHashSet();
+-        return current.EnemyFleets.Where(f=>nearby.Contains(f.Id))
+-            .Any(f=>Count(f.Ships)<Count(previous.EnemyFleets.Single(q=>q.Id==f.Id).Ships));
+-    }
+-
+     public static void Ending(TapeSession ts)
+     {
+         if(ts.CurrentTown!=29||!ts.IsInTownIdle())
+             throw Stop("original legs did not reach the first ordinary T29 stop");
+-        Log(ts,$"FIRST T29 compare W26 t6240, coast-actions extra setup only; mode4-at-sea={atSea} hostile-at-sea={hostileSea} contact={contact} enemy-real-loss={enemyLoss} {State(ts)} {Format(Snapshot(ts))}");
++        Log(ts,$"FIRST T29 compare W26 t6240, coast-actions extra setup only; mode4-at-sea={atSea} hostile-at-sea={hostileSea} contact={contact} enemy-real-loss={enemyLoss} gross={directCharge+settledExpense+lastSeenLedger} {State(ts)} {Format(Snapshot(ts))}");
+         throw Stop("planned first T29 cutoff; no full campaign or repeat");
+     }
+ }
+--- w27/w27-sofala.py
++++ w27/combined/w27-sofala.py
+@@ -32,13 +32,13 @@
+     f=stage/'TapeSession.cs'
+     s=f.read_text()
+     k='        var r = Driver.Execute(op);'
+-    f.write_text(once(s,k,k+'\n        W27Proxy.After(this);'))
++    f.write_text(once(s,k,'        W27Proxy.Before(this);\n'+k+'\n        W27Proxy.After(this);'))
+     f=stage/'CampaignRound2.cs'
+     s=f.read_text()
+     # The scoped probe cannot continue into a full campaign even if the first T29 hook is bypassed.
+     k='            CampaignMed.ExecuteSeg1B(ts, sail, mode, opt);'
+     f.write_text(once(s,k,k+'\n            throw new InvalidOperationException("[W27 STOP] no early probe cutoff recorded");'))
+-p=here/'w11-seeds.py'
++p=here.parent/'w11-seeds.py'
+ s=p.read_text()
+ s=once(s,'    s=stage/"R2Options.cs"','    adjust(stage)\n    s=stage/"R2Options.cs"')
+ s=once(s,'env=dict(os.environ,BOT02_MODE=', 'env=dict(os.environ,R3WIND_START="loan",BOT02_MODE=')
