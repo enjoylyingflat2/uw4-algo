@@ -1,0 +1,6 @@
+ Program.cs           |    2 +
+ R6Open.cs            |    3 +
+ TapeSession.cs       |    5 +
+ R71FormalPrefix.cs   |   71 +++++++++++++++++++++
+ r71-formal-sample.py |  173 ++++++++++++++++++++++++++++++++++++++++++++++++++
+ 5 files changed, 253 insertions(+), 1 deletion(-)

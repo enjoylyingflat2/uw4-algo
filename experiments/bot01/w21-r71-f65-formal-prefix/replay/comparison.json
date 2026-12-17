@@ -1,0 +1,36 @@
+{
+  "record": {
+    "stage": "record",
+    "pid": 28,
+    "started_utc": "2026-12-17T18:49:20.187440+00:00",
+    "finished_utc": "2026-12-17T18:52:22.745781+00:00",
+    "wall_s": 182.558,
+    "wait4_maxrss_kib": 307364,
+    "exit_code": 0,
+    "wait_status_exit_code": 0,
+    "timed_out": false
+  },
+  "replay": {
+    "stage": "replay",
+    "pid": 29,
+    "started_utc": "2026-12-17T18:53:19.243852+00:00",
+    "finished_utc": "2026-12-17T18:56:29.317291+00:00",
+    "wall_s": 190.073,
+    "wait4_maxrss_kib": 387964,
+    "exit_code": 0,
+    "wait_status_exit_code": 0,
+    "timed_out": false
+  },
+  "official_cli": {
+    "tape": "$UW4_WORKSPACE/uw4-recovery-20261217-lean/bot01-w11r4-33/w21-r71-f65-formal-prefix/evidence-formal-prefix/prefix.tape.jsonl",
+    "total": "32768",
+    "matched": "32768",
+    "end_ok": "True",
+    "end_rule": "06651b8d2f89aa08",
+    "end_flow": "e1|pMenu/PlazaMenu|m4:0,1,2,7|tPlazaMenu/PlazaMenu|dq0|aw0|ev1|bp1",
+    "first_diff": "none ",
+    "seconds": "189.6"
+  },
+  "verified": true,
+  "completion": "PREFIX_NOT_FINISH"
+}

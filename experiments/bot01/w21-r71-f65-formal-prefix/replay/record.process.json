@@ -1,0 +1,12 @@
+{
+  "stage": "record",
+  "pid": 28,
+  "started_utc": "2026-12-17T18:49:20.187440+00:00",
+  "cmd": [
+    "$UW4_WORKSPACE/uw4-recovery-20261217-lean/dotnet-sdk/dotnet",
+    "$UW4_WORKSPACE/uw4-recovery-20261217-lean/bot01-w11r4-33/w21-r71-f65-formal-prefix/bin/Release/net10.0/Sprint.dll",
+    "sample-r71-prefix",
+    "$UW4_WORKSPACE/uw4-recovery-20261217-lean/bot01-game-f65",
+    "$UW4_WORKSPACE/uw4-recovery-20261217-lean/bot01-w11r4-33/w21-r71-f65-formal-prefix/evidence-formal-prefix"
+  ]
+}

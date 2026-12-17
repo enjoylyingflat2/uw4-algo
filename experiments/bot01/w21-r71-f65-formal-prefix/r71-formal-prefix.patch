@@ -1,0 +1,311 @@
+diff --git a/Program.cs b/Program.cs
+--- a/Program.cs
++++ b/Program.cs
+@@ -10,6 +10,8 @@
+ {
+     public static int Main(string[] args)
+     {
++        if (args.Length==3 && args[0]=="sample-r71-prefix")
++            return R71FormalPrefix.Record(Path.GetFullPath(args[1]),Path.GetFullPath(args[2]),GitHead(Path.GetFullPath(args[1])));
+         if (args.Length < 3 || args.Length > 4 || (args.Length==4 && args[3]!="--notape") || args[0] is not ("r2" or "verify"))
+             throw new ArgumentException("r2|verify <gameRoot> <runDir> [--notape]");
+         string cmd=args[0], gameRoot=Path.GetFullPath(args[1]), outDir=Path.GetFullPath(args[2]);
+diff --git a/R6Open.cs b/R6Open.cs
+--- a/R6Open.cs
++++ b/R6Open.cs
+@@ -7,7 +7,7 @@
+ namespace Gem01Runner;
+ 
+ internal static class R6Open {
+- public static void Cash(TapeSession ts,int prize,int target) {
++ public static void Cash(TapeSession ts,int prize,int target,Func<TapeSession,bool>? stopAfterShop = null) {
+   var s=ts.Session;
+   int port=ts.CurrentTown;
+   uint tick=ts.Tick;
+@@ -31,6 +31,7 @@
+    if(s.Screen.Dialogs.Any(d=>d.Line.MsgId is 727 or 728 or 729 or 806 or 807 or 808 or 809 or 810))block.Add(shop.Index);
+    if(Held(prize)&&!s.Screen.Dialogs.Any(d=>d.Line.MsgId==366))throw new Exception("prize not shown");
+    while(s.Screen.Dialogs.Count>0){if(s.Pending.Kind==PendingKind.EventDialog)throw new Exception("unexpected story");ts.Dismiss("店主對話");}
++   if(stopAfterShop?.Invoke(ts)==true){ts.Phase=phase;return;}
+    if(!Held(prize))continue;
+    ts.Submit(new LeaveFacility(),"離廣場");ts.ClearDialogs();Enter(5);
+    ts.Submit(new SelectGuildMenu(1),"寶物出售");ts.ClearDialogs();
+diff --git a/TapeSession.cs b/TapeSession.cs
+--- a/TapeSession.cs
++++ b/TapeSession.cs
+@@ -106,9 +106,12 @@
+     }
+ 
+     internal R54Probe? Probe54 { get; set; }
++    internal bool FormalPrefixMode { get; init; }
+ 
+     public TapeRecord Exec(TrialOp op, bool? signOverride = null)
+     {
++        if (FormalPrefixMode && (Ops>=R71FormalPrefix.MaxOps || Tick!=0))
++            throw new InvalidOperationException($"sample operation/time cap n={Ops} t={Tick}; no further input");
+         uint observeTick = Probe54!=null?Tick:0;
+         Probe54?.BeforeAction(op);
+         if (op.Action is SelectAutoSailTarget)
+@@ -130,6 +133,8 @@
+         r.Day = r.Tick / 48;
+         bool sign = signOverride ?? _signEveryStep;
+         if (sign) r.RuleSig = Driver.SignNow();
++        if(FormalPrefixMode && (r.Tick!=0 || r.Ok==false || string.IsNullOrEmpty(r.RuleSig) || string.IsNullOrEmpty(r.FlowSig)))
++            throw new InvalidOperationException($"sample input postcondition failed n={r.N} t={r.Tick}, refusing to seal");
+         _writer?.Write(r);
+         Probe54?.Observe(Tick!=observeTick);
+         R56Surabaya.Observe(this);
+diff --git a/R71FormalPrefix.cs b/R71FormalPrefix.cs
+new file mode 100644
+--- /dev/null
++++ b/R71FormalPrefix.cs
+@@ -0,0 +1,71 @@
++using System.Text.Json;
++using Uw4.Bot.Harness;
++using Uw4.Bot.Video;
++using Uw4.Core.Flow;
++using Uw4.Core.Prompts;
++
++namespace Gem01Runner;
++
++internal static class R71FormalPrefix
++{
++    internal const int MinOps=32768, MaxOps=33024;
++    internal const string Commit="f65a9713691fa784f2ab7332ec59044dd190a08a";
++    private const string Fingerprint="8f495a4803c97ec0fa1136b9";
++    private static readonly (string Key,string Value)[] Pins =
++    [
++        ("R3WIND_START","loan"), ("R3WEST_INN","0"), ("R3WEST_CROSS","1"),
++        ("R3WEST_CARGO","1"), ("R3WEST_E29","3"), ("BASRA_REST","1"),
++        ("R5CAP","joint99"), ("BOT02_MODE","x2"), ("R5G","mix"), ("R6CASH","56000000")
++    ];
++
++    internal static int Record(string gameRoot,string outDir,string commit)
++    {
++        foreach(var (key,value) in Pins)
++            if(Environment.GetEnvironmentVariable(key)!=value)
++                throw new InvalidOperationException($"sample environment pin {key} absent or wrong");
++        if(commit!=Commit)throw new InvalidOperationException("sample Core commit is not the fixed f65 pin");
++        if(!Directory.Exists(outDir))throw new IOException("sample requires a new, dedicated output directory");
++        string tape=Path.Combine(outDir,"prefix.tape.jsonl");
++        if(File.Exists(tape))throw new IOException("will not overwrite sample output");
++        var data=BotSession.GameData.Load(gameRoot);
++        var fp=VideoTape.DataFingerprint(data.Root,3);
++        if(fp!=Fingerprint)throw new InvalidOperationException($"wrong sample data fingerprint {fp}");
++
++        Console.WriteLine($"[FORMAL-PREFIX] commit={commit} fp={fp} seed=503003 cap={MaxOps}");
++        using var ts=new TapeSession(data,503003,tape,"R71 f65 normal prefix (not a finish)",commit,signEveryStep:true)
++            {AutoRepairBeforeDepart=true,FormalPrefixMode=true};
++        if(ts.Session.Pending.Screen!=ScreenId.TitleView || ts.Tick!=0 || ts.Ops!=0)
++            throw new InvalidOperationException("did not start at original Title");
++        ts.StartHuameiFromTitle();
++        if(!ts.IsInTownIdle() || ts.CurrentTown!=54 || ts.Tick!=0 || ts.Gold!=40000 || ts.World.ProtagonistId!=3)
++            throw new InvalidOperationException("R71 original Hangzhou street opening mismatch");
++        Console.WriteLine("[FORMAL-PREFIX] native opening "+JsonSerializer.Serialize(
++            new {ts.Ops,ts.Tick,ts.Gold,ts.CurrentTown,Screen=ts.Session.Pending.Screen.ToString()}));
++
++        bool hit=false;
++        R6Open.Cash(ts,94,160000,c=>
++        {
++            if(c.Ops<MinOps)return false;
++            var s=c.Session;
++            bool stable=c.Ops<=MaxOps && c.Tick==0 && c.CurrentTown==54 && (c.Bot.PlayerFleet.NavigationFlags&8)==0
++                && s.Pending.Screen==ScreenId.PlazaMenu && s.Pending.Kind==PendingKind.Menu
++                && s.Screen.TopScreen==ScreenId.PlazaMenu && s.Screen.BaseScreen==ScreenId.PlazaMenu
++                && s.Screen.Dialogs.Count==0 && !s.Screen.AwaitsAdvance && s.Screen.Event==null && s.Screen.YesNo==null
++                && s.Screen.Plaza!=null && s.Pending.MenuOptions?.Any(o=>o.Enabled)==true;
++            if(!stable)throw new InvalidOperationException($"no safe end boundary at n={c.Ops} t={c.Tick}, {s.Pending.Screen}/{s.Pending.Kind}");
++            hit=true;
++            return true;
++        });
++        if(!hit)throw new InvalidOperationException("ordinary #94 policy completed before bounded sample boundary");
++
++        var (rs,fs)=ts.Finish("PREFIX_NOT_FINISH");
++        Console.WriteLine("[FORMAL-PREFIX] sealed "+JsonSerializer.Serialize(new
++        {
++            ts.Ops, ts.Tick, ts.Day, ts.Gold, ts.CurrentTown,
++            Screen=ts.Session.Pending.Screen.ToString(), Pending=ts.Session.Pending.Kind.ToString(),
++            Dialogs=ts.Session.Screen.Dialogs.Count, Event=ts.Session.Screen.Event!=null,
++            rs,fs
++        }));
++        return 0;
++    }
++}
+diff --git a/r71-formal-sample.py b/r71-formal-sample.py
+new file mode 100644
+--- /dev/null
++++ b/r71-formal-sample.py
+@@ -0,0 +1,173 @@
++#!/usr/bin/env python3
++"""Only --launch runs the one bounded f65 recorder, then the official CLI once."""
++import hashlib, json, os, pathlib, resource, shutil, signal, subprocess, sys, time
++from datetime import datetime, timezone
++
++P = pathlib.Path
++here = P(__file__).resolve().parent
++root = here.parents[1]
++base = here.parent / 'w21-r71-t50-capital-buff'
++game = root / 'bot01-game-f65'
++runtime = root / 'dotnet-sdk/dotnet'
++official = game / 'src/Uw4.Bot/bin/Release/net10.0/Uw4.Bot.dll'
++runner = here / 'bin/Release/net10.0/Sprint.dll'
++result = here / 'evidence-formal-prefix'
++pin = 'f65a9713691fa784f2ab7332ec59044dd190a08a'
++data_fp = '8f495a4803c97ec0fa1136b9'
++file_cap = 16 * 1024 * 1024
++required = dict(
++    R3WIND_START='loan', R3WEST_INN='0', R3WEST_CROSS='1', R3WEST_CARGO='1', R3WEST_E29='3',
++    BASRA_REST='1', R5CAP='joint99', BOT02_MODE='x2', R5G='mix', R6CASH='56000000',
++)
++official_hashes = {
++    'Uw4.Bot.dll':'e2a56ca728b01e96b1f658c302119867fa5571b84ec67d0dd04a11baf42a66f2',
++    'Uw4.Core.dll':'18b5c2d6ca4fbd9aa0e5dc1f2f42d0073666d9a3731af6c6e475ab0ae7ded1a5',
++    'Uw4.Data.dll':'e82b4d14057eeb284ffe140b2c57a4a6af01f908f5dc466dde775341fc5f059b',
++}
++def require(ok, why):
++    if not ok:
++        raise SystemExit('DENY '+why)
++def sha(p):
++    with p.open('rb') as f:
++        return hashlib.file_digest(f,'sha256').hexdigest()
++def check_env(env):
++    for k,v in required.items():
++        require(env.get(k)==v,'environment '+k+' absent or wrong')
++        print('PIN '+k+'='+v)
++def no_game():
++    found=[]
++    for p in P('/proc').iterdir():
++        if not p.name.isdecimal(): continue
++        try:
++            comm=(p/'comm').read_text().strip().lower()
++            cmd=(p/'cmdline').read_bytes().split(bytes([0]))
++        except (OSError,ProcessLookupError,PermissionError):
++            continue
++        if comm in ('sprint','uw4','godot','uw4.bot','uw4.replay') or (
++            comm=='dotnet' and any(P(os.fsdecode(x)).name in ('Sprint.dll','Uw4.Bot.dll','Uw4.Replay.dll') for x in cmd[1:])
++        ):
++            found.append(p.name)
++    require(not found,'active game or replay PID(s) '+','.join(found))
++def manifest(p, directory):
++    for row in p.read_text().splitlines():
++        h,name=row.split('  ',1)
++        require(sha(directory/name)==h,'hash '+name)
++def preflight():
++    require((here/'canonical-env.txt').read_text().splitlines()==[k+'='+v for k,v in required.items()],
++            'canonical ten flags differ')
++    env=dict(os.environ,**required,DOTNET_ROOT=str(runtime.parent),DOTNET_CLI_HOME=str(root/'dotnet-home'),
++             DOTNET_CLI_TELEMETRY_OPTOUT='1',DOTNET_NOLOGO='1')
++    check_env(env)
++    git=lambda *a: subprocess.check_output(['git','-C',str(game),*a],text=True).strip()
++    require(git('rev-parse','HEAD')==pin,'wrong Core pin')
++    require(not git('status','--porcelain'),'dirty Core tree')
++    h=hashlib.sha256()
++    for p in sorted(q for q in (game/'data').iterdir() if q.is_file())+[game/'saves/newgame_3.json']:
++        h.update(p.name.encode()+bytes([0]))
++        h.update(p.read_bytes())
++    require(h.hexdigest()[:24]==data_fp,'wrong game data')
++    require(sha(runtime)=='99eb018192769d9964612afa04914e3c56187d87de1918426c0ade866db467a8','wrong offline SDK')
++    manifest(here/'r71-source-sha256.txt',base)
++    manifest(here/'formal-artifact-sha256.txt',here)
++    changed=sorted(p.name for p in base.glob('*.cs') if p.read_bytes()!=(here/p.name).read_bytes())
++    added=sorted(p.name for p in here.glob('*.cs') if not (base/p.name).is_file())
++    require(changed==['Program.cs','R6Open.cs','TapeSession.cs'] and added==['R71FormalPrefix.cs'],'adapter delta scope')
++    require((here/'Sprint.csproj').read_bytes()==(base/'Sprint.csproj').read_bytes(),'adapter project delta')
++    for name,expected in official_hashes.items():
++        require(sha(official.with_name(name))==expected,'official executable dependency '+name)
++        require(sha(runner.with_name(name))==expected,'recorder executable dependency '+name)
++    cap=shutil.disk_usage(here).free
++    require(cap>=256*1024*1024,'less than 256 MiB available')
++    require(not result.exists(),'result directory exists; preserve the first attempt')
++    no_game()
++    print(f'PASS clean {pin} data={data_fp} SDK+adapter+official SHA, isolated delta, no game, disk_available={cap}')
++    return env
++def now():
++    return datetime.now(timezone.utc).isoformat()
++def writej(path,d):
++    with path.open('x') as f:
++        json.dump(d,f,ensure_ascii=False,indent=2)
++        f.write('\n')
++def child(stage, cmd, cwd, env, timeout):
++    started=now()
++    start=time.monotonic()
++    with (result/(stage+'.stdout.txt')).open('xb') as f:
++        # Linux process-local hard byte cap; no engine/recorder source changes.
++        p=subprocess.Popen(cmd,cwd=cwd,env=env,stdout=f,stderr=subprocess.STDOUT,
++                           start_new_session=True,
++                           preexec_fn=lambda:resource.setrlimit(resource.RLIMIT_FSIZE,(file_cap,file_cap)))
++        writej(result/(stage+'.process.json'),{'stage':stage,'pid':p.pid,'started_utc':started,'cmd':cmd})
++        print(f'{stage} PID={p.pid} UTC={started}',flush=True)
++        timed_out=False
++        while True:
++            got,status,usage=os.wait4(p.pid,os.WNOHANG)
++            if got: break
++            if time.monotonic()-start>=timeout:
++                timed_out=True
++                try: os.killpg(p.pid,signal.SIGKILL)
++                except ProcessLookupError: pass
++                got,status,usage=os.wait4(p.pid,0)
++                break
++            time.sleep(0.10)
++        p.returncode=os.waitstatus_to_exitcode(status)
++    metrics={'stage':stage,'pid':p.pid,'started_utc':started,'finished_utc':now(),'wall_s':round(time.monotonic()-start,3),
++             'wait4_maxrss_kib':usage.ru_maxrss,'exit_code':124 if timed_out else p.returncode,
++             'wait_status_exit_code':p.returncode,'timed_out':timed_out}
++    writej(result/(stage+'.metrics.json'),metrics)
++    print(metrics,flush=True)
++    require(metrics['exit_code']==0,stage+' stopped; no retry')
++    return metrics
++def validate(tape):
++    require(0<tape.stat().st_size<=file_cap,'sample byte cap')
++    with tape.open(encoding='utf-8') as f:
++        h=json.loads(next(f))
++        require(h['t']=='head' and h['format']=='uw4-video-tape/1','tape header format')
++        require((h['hero'],h['seed'],h['botSeed'],h['commit'],h['data'])==(3,503003,503003,pin,data_fp),'tape header identity')
++        require(h['rs0'] and 'TitleView' in h['fs0'],'tape title signatures')
++        n=0; last=None; end=None
++        for line in f:
++            x=json.loads(line)
++            if x['t']=='end':
++                require(x['stop']=='PREFIX_NOT_FINISH' and x['ops']==n and x['days']==0,'tail scope')
++                require(32768<=n<=33024 and last is not None,'tape bounded operation count')
++                require(x['rs']==last['rs'] and x['fs']==last['fs'] and next(f,None) is None,'tail signatures or extra lines')
++                require('|pMenu/PlazaMenu|' in x['fs'] and '|tPlazaMenu/PlazaMenu|dq0|aw0|' in x['fs'],'tail normal clean PlazaMenu')
++                end=x
++                break
++            n+=1
++            require(x['t']=='op' and x['n']==n and x['k'] in ('a','y','d','c'),'invalid/extra record or gap')
++            require(x['tick']==0 and x['day']==0 and x.get('ok') is not False,'time advance or rejected record')
++            require(all(isinstance(x.get(k),str) and x[k] for k in ('rs','fs','phase','goal','doing')),
++                    'missing signatures or labels')
++        require(end is not None,'tape missing tail')
++    return {'ops':n,'lines':n+2,'bytes':tape.stat().st_size,'sha256':sha(tape),'header':h,'tail':end}
++
++mode=sys.argv[1] if len(sys.argv)==2 else '--preflight'
++if mode=='--check-env-only':
++    check_env(os.environ)
++    sys.exit(0)
++require(mode in ('--preflight','--launch'),'mode')
++env=preflight()
++if mode=='--preflight':
++    sys.exit(0)
++result.mkdir()
++writej(result/'machine.json',{'utc':now(),'disk_free_bytes':shutil.disk_usage(here).free,
++      'cpu_count':os.cpu_count(),'affinity_count':len(os.sched_getaffinity(0)),
++      'memory_summary':[x for x in P('/proc/meminfo').read_text().splitlines() if x.startswith(('MemTotal','MemAvailable'))],
++      'official_sha256':official_hashes,'adapter_sha256':sha(runner),'ten_flags':required})
++tape=result/'prefix.tape.jsonl'
++record=child('record',[str(runtime),str(runner),'sample-r71-prefix',str(game),str(result)],here,env,300)
++struct=validate(tape)
++writej(result/'tape-validation.json',struct)
++print(f"record verified ops={struct['ops']} bytes={struct['bytes']} sha256={struct['sha256']}",flush=True)
++no_game()
++replay=child('replay',[str(runtime),str(official),'video-tape','--replay',str(tape)],game,env,900)
++report=tape.with_suffix('.selfreplay.txt')
++require(report.is_file(),'official replay report missing')
++s=dict(l.split('=',1) for l in report.read_text().splitlines() if '=' in l)
++end=struct['tail']
++require(s['total']==s['matched']==str(struct['ops']) and s['first_diff'].strip()=='none','official CLI mismatch')
++require(s['end_ok']=='True' and s['end_rule']==end['rs'] and s['end_flow']==end['fs'],'official tail mismatch')
++require(sha(tape)==struct['sha256'],'input bytes changed during replay')
++writej(result/'comparison.json',{'record':record,'replay':replay,'official_cli':s,'verified':True,'completion':'PREFIX_NOT_FINISH'})
++print('PASSED f65 official CLI for bounded prefix, not a race finish')

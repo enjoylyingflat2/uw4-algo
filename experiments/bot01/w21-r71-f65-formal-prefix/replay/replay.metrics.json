@@ -1,0 +1,11 @@
+{
+  "stage": "replay",
+  "pid": 29,
+  "started_utc": "2026-12-17T18:53:19.243852+00:00",
+  "finished_utc": "2026-12-17T18:56:29.317291+00:00",
+  "wall_s": 190.073,
+  "wait4_maxrss_kib": 387964,
+  "exit_code": 0,
+  "wait_status_exit_code": 0,
+  "timed_out": false
+}

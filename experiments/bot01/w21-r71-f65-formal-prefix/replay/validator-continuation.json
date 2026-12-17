@@ -1,0 +1,10 @@
+{
+  "source_sha256": "0673db8f1d26b8768b73ca8fada2eaba6eca8aab757e639898f83776f4eee8d6",
+  "outer_first_exit": 1,
+  "outer_first_report": "DENY tape bounded operation count",
+  "cause": "last was initialized to None and the op branch lacked last=x",
+  "original_tape_sha256": "1628b124771f713d8373faff2f269584aaff7a70edf485c937773e07b0fee57c",
+  "record_restarted": false,
+  "official_cli_previously_started": false,
+  "correction": "set last=x after each independently validated op; run official CLI only on original tape"
+}

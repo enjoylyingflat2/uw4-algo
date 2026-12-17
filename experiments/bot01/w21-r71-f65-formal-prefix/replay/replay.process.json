@@ -1,0 +1,12 @@
+{
+  "stage": "replay",
+  "pid": 29,
+  "started_utc": "2026-12-17T18:53:19.243852+00:00",
+  "cmd": [
+    "$UW4_WORKSPACE/uw4-recovery-20261217-lean/dotnet-sdk/dotnet",
+    "$UW4_WORKSPACE/uw4-recovery-20261217-lean/bot01-game-f65/src/Uw4.Bot/bin/Release/net10.0/Uw4.Bot.dll",
+    "video-tape",
+    "--replay",
+    "$UW4_WORKSPACE/uw4-recovery-20261217-lean/bot01-w11r4-33/w21-r71-f65-formal-prefix/evidence-formal-prefix/prefix.tape.jsonl"
+  ]
+}

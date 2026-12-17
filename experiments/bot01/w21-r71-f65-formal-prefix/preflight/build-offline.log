@@ -1,0 +1,16 @@
+  Determining projects to restore...
+  Restored $UW4_WORKSPACE/uw4-recovery-20261217-lean/bot01-w11r4-33/w21-r71-f65-formal-prefix/Sprint.csproj (in 83 ms).
+$UW4_WORKSPACE/uw4-recovery-20261217-lean/bot01-w11r4-33/w21-r71-f65-formal-prefix/R65Bruges.cs(29,18): warning CS0028: 'R65Bruges.Main(TapeSession)' has the wrong signature to be an entry point [$UW4_WORKSPACE/uw4-recovery-20261217-lean/bot01-w11r4-33/w21-r71-f65-formal-prefix/Sprint.csproj]
+$UW4_WORKSPACE/uw4-recovery-20261217-lean/bot01-w11r4-33/w21-r71-f65-formal-prefix/R54Lime.cs(168,20): warning CS8602: Dereference of a possibly null reference. [$UW4_WORKSPACE/uw4-recovery-20261217-lean/bot01-w11r4-33/w21-r71-f65-formal-prefix/Sprint.csproj]
+$UW4_WORKSPACE/uw4-recovery-20261217-lean/bot01-w11r4-33/w21-r71-f65-formal-prefix/R54Lime.cs(170,124): warning CS8602: Dereference of a possibly null reference. [$UW4_WORKSPACE/uw4-recovery-20261217-lean/bot01-w11r4-33/w21-r71-f65-formal-prefix/Sprint.csproj]
+  Sprint -> $UW4_WORKSPACE/uw4-recovery-20261217-lean/bot01-w11r4-33/w21-r71-f65-formal-prefix/bin/Release/net10.0/Sprint.dll
+
+Build succeeded.
+
+$UW4_WORKSPACE/uw4-recovery-20261217-lean/bot01-w11r4-33/w21-r71-f65-formal-prefix/R65Bruges.cs(29,18): warning CS0028: 'R65Bruges.Main(TapeSession)' has the wrong signature to be an entry point [$UW4_WORKSPACE/uw4-recovery-20261217-lean/bot01-w11r4-33/w21-r71-f65-formal-prefix/Sprint.csproj]
+$UW4_WORKSPACE/uw4-recovery-20261217-lean/bot01-w11r4-33/w21-r71-f65-formal-prefix/R54Lime.cs(168,20): warning CS8602: Dereference of a possibly null reference. [$UW4_WORKSPACE/uw4-recovery-20261217-lean/bot01-w11r4-33/w21-r71-f65-formal-prefix/Sprint.csproj]
+$UW4_WORKSPACE/uw4-recovery-20261217-lean/bot01-w11r4-33/w21-r71-f65-formal-prefix/R54Lime.cs(170,124): warning CS8602: Dereference of a possibly null reference. [$UW4_WORKSPACE/uw4-recovery-20261217-lean/bot01-w11r4-33/w21-r71-f65-formal-prefix/Sprint.csproj]
+    3 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:05.69

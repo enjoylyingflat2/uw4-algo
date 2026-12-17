@@ -1,0 +1,28 @@
+{
+  "ops": 32768,
+  "lines": 32770,
+  "bytes": 10334753,
+  "sha256": "1628b124771f713d8373faff2f269584aaff7a70edf485c937773e07b0fee57c",
+  "header": {
+    "t": "head",
+    "format": "uw4-video-tape/1",
+    "source": "R71 f65 normal prefix (not a finish)",
+    "hero": 3,
+    "seed": 503003,
+    "botSeed": 503003,
+    "start": "StartAtTitle（標題→新遊戲；GameOptions.Original with NewGameRngSeed＝seed；記憶體設定與存檔槽）",
+    "data": "8f495a4803c97ec0fa1136b9",
+    "commit": "f65a9713691fa784f2ab7332ec59044dd190a08a",
+    "rs0": "6a230ce932dc01a7",
+    "fs0": "e0|pMenu/TitleView|m9:0,1,2,3,4,5,6,7,8|tTitleView/TitleView|dq0|aw0|ev0|bp1",
+    "created": "2026-12-18 02:49:21"
+  },
+  "tail": {
+    "t": "end",
+    "stop": "PREFIX_NOT_FINISH",
+    "ops": 32768,
+    "days": 0,
+    "rs": "06651b8d2f89aa08",
+    "fs": "e1|pMenu/PlazaMenu|m4:0,1,2,7|tPlazaMenu/PlazaMenu|dq0|aw0|ev1|bp1"
+  }
+}

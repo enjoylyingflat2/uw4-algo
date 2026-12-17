@@ -1,0 +1,28 @@
+{
+  "utc": "2026-12-17T18:49:20.186494+00:00",
+  "disk_free_bytes": 13898674176,
+  "cpu_count": 9,
+  "affinity_count": 9,
+  "memory_summary": [
+    "MemTotal:       10206444 kB",
+    "MemAvailable:    9490756 kB"
+  ],
+  "official_sha256": {
+    "Uw4.Bot.dll": "e2a56ca728b01e96b1f658c302119867fa5571b84ec67d0dd04a11baf42a66f2",
+    "Uw4.Core.dll": "18b5c2d6ca4fbd9aa0e5dc1f2f42d0073666d9a3731af6c6e475ab0ae7ded1a5",
+    "Uw4.Data.dll": "e82b4d14057eeb284ffe140b2c57a4a6af01f908f5dc466dde775341fc5f059b"
+  },
+  "adapter_sha256": "2ca0cc10797f9464582b60927494222c7cb797855b59d8d8d4a7f9f574ffdde6",
+  "ten_flags": {
+    "R3WIND_START": "loan",
+    "R3WEST_INN": "0",
+    "R3WEST_CROSS": "1",
+    "R3WEST_CARGO": "1",
+    "R3WEST_E29": "3",
+    "BASRA_REST": "1",
+    "R5CAP": "joint99",
+    "BOT02_MODE": "x2",
+    "R5G": "mix",
+    "R6CASH": "56000000"
+  }
+}

@@ -1,0 +1,3 @@
+[FORMAL-PREFIX] commit=f65a9713691fa784f2ab7332ec59044dd190a08a fp=8f495a4803c97ec0fa1136b9 seed=503003 cap=33024
+[FORMAL-PREFIX] native opening {"Ops":48,"Tick":0,"Gold":40000,"CurrentTown":54,"Screen":"TownSceneView"}
+[FORMAL-PREFIX] sealed {"Ops":32768,"Tick":0,"Day":0,"Gold":80000,"CurrentTown":54,"Screen":"PlazaMenu","Pending":"Menu","Dialogs":0,"Event":false,"rs":"06651b8d2f89aa08","fs":"e1|pMenu/PlazaMenu|m4:0,1,2,7|tPlazaMenu/PlazaMenu|dq0|aw0|ev1|bp1"}

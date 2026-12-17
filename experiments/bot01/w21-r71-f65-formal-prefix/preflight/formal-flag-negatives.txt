@@ -1,0 +1,11 @@
+PASS independently absent R3WIND_START denied before any process
+PASS independently absent R3WEST_INN denied before any process
+PASS independently absent R3WEST_CROSS denied before any process
+PASS independently absent R3WEST_CARGO denied before any process
+PASS independently absent R3WEST_E29 denied before any process
+PASS independently absent BASRA_REST denied before any process
+PASS independently absent R5CAP denied before any process
+PASS independently absent BOT02_MODE denied before any process
+PASS independently absent R5G denied before any process
+PASS independently absent R6CASH denied before any process
+PASS all ten at once accepted; no program DLL started

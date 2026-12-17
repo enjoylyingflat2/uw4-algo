@@ -1,0 +1,8 @@
+tape=$UW4_WORKSPACE/uw4-recovery-20261217-lean/bot01-w11r4-33/w21-r71-f65-formal-prefix/evidence-formal-prefix/prefix.tape.jsonl
+total=32768
+matched=32768
+end_ok=True
+end_rule=06651b8d2f89aa08
+end_flow=e1|pMenu/PlazaMenu|m4:0,1,2,7|tPlazaMenu/PlazaMenu|dq0|aw0|ev1|bp1
+first_diff=none 
+seconds=189.6
