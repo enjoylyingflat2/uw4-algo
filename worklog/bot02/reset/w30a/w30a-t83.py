@@ -7,7 +7,7 @@ base,game,stage=[Path(x).resolve() for x in sys.argv[1:]]
 assert not stage.exists()
 files=sorted([*base.glob('*.cs'),base/'Sprint.csproj'],key=lambda p:p.name)
 def sha(b): return hashlib.sha256(b).hexdigest()
-assert sha(''.join(f'{sha(p.read_bytes()).hexdigest()}  {p.name}\n' for p in files).encode())=='f642af2ee8746d3fb45a8ae5d9181e94a2e4fca82238436d5fd26800d455f1db'
+assert sha(''.join(f'{sha(p.read_bytes())}  {p.name}\n' for p in files).encode())=='f642af2ee8746d3fb45a8ae5d9181e94a2e4fca82238436d5fd26800d455f1db'
 assert sha((base/'CampaignSeaEastEnd.cs').read_bytes())=='47ac3845e128df8b060d077187afa1097e1670cca9395b5888d8fa2e01d1c4d4'
 assert sha((base/'SailingEngine.cs').read_bytes())=='47d4979c2a5ac2bd963279f585cd89678327d9fe37e89a546f112826b5d4d2a2'
 assert subprocess.check_output(['git','-C',str(game),'rev-parse','HEAD'],text=True).strip()=='f65a9713691fa784f2ab7332ec59044dd190a08a'
