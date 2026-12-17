@@ -1,0 +1,11 @@
+--- a/R57Veracruz.cs
++++ b/R57Veracruz.cs
+@@ -116,7 +116,7 @@
+             &&(town.TownFlags&7)==3&&t.Rules.Town.IsFacilityOpen(Town,2)&&t.Rules.Town.IsFacilityOpen(Town,3)
+             &&t.Rules.Pier.SailableDays()>=28&&w.Fleets[w.PlayerFleetId].Fatigue<80;
+         var post=new {tick=t.Tick,n=t.Ops,sig=VideoTape.RuleSig(t.Session)};
+-        bool pure=pre==post;
++        bool pure=pre.Equals(post);
+         bool enabled=anchor&&fit&&dock&&exactCrew&&pure&&count==2&&freeSlots>=count&&old.Length+count<=5
+             &&priorE127>0&&48*days*count<=priorE127&&maxOutlay<=BatchLimit&&t.Gold>=maxOutlay+Reserve;
+         Log(t,"first normal K8 / shipyard gate",new{anchor,exactK8,fit,dock,exactCrew,pre,post,pure,enabled,positive,shares=PortShares(t,WantedPorts),cap=w.Forces[F19].CapitalTownId,rel=War(t),

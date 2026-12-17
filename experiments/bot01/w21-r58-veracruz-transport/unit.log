@@ -1,0 +1,11 @@
+two independent equal snapshots pass: PASS
+tick alone changed rejects: PASS
+operation count alone changed rejects: PASS
+rule signature alone changed rejects: PASS
+archived four native K8 slots match exact expected fork: PASS
+archived T65/T66/T70 canonical shares and war match: PASS
+one native 96-tick construction before due; two reach due: PASS
+native 94 crew can allocate 74/8/6/6 without changing necessary crewing: PASS
+archived 3-type offer, harbour, material and spend gates: PASS
+pinned stock cannon 1 and two ordinary changeable room positions: PASS
+No game assembly, assets runtime, or game process used by this unit.
