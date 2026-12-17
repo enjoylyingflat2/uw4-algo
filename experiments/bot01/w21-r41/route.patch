@@ -1,0 +1,52 @@
+--- a/CampaignSeaEastEnd.cs
++++ b/CampaignSeaEastEnd.cs
+@@ -562,6 +562,7 @@
+             // ★關鍵突破（根絕 600 天打地鼠！）：若開戰清完數港後現金見底 (<105k) 且仍有 ≥2 個大港 (>20%)，
+             //   立刻對 F16 寄停戰信切回 rel16=0（凍結 SectionAttackSoutheastAsia，F16 絕對無法反買我方 100% 港！），
+             //   和平蓄款 2 個月兼每日免費壞話削弱首都 T50，滿血第二波 20 天直接收光解散！！
++            bool tail41=false;
+             int f16Rounds = 0;
+             int truceWavesUsed = 0;
+             var skipUntil = new Dictionary<int, int>();
+@@ -680,6 +681,41 @@
+                     Pct(ts.World, p, 3) == 0
+                         ? Pct(ts.World, p, 16) > sailThreshZero
+                         : Pct(ts.World, p, 16) > sailThreshOur));
++                if (!tail41 && allTinyDiscovered && ts.IsInTownIdle() && ts.CurrentTown==51 && cap16==50
++                    && SchemeRules.State(ts.World,3,16)==2 && allEnemy.Count==2 && allEnemy.Contains(50) && allEnemy.Contains(83)
++                    && Pct(ts.World,50,16) is >5 and <=12 && Pct(ts.World,83,16) is >0 and <=12
++                    && Pct(ts.World,50,3)>0 && ts.Rules.Town.IsFacilityOpen(50,5) && ts.Rules.Town.IsFacilityOpen(50,4)
++                    && ts.Rules.Pier.SailableDays()>=12 && ts.Gold>=250000)
++                {
++                    tail41=true;
++                    CampaignCaribbean.WithHuameiAsStaff(ts,()=>{
++                        if (CampaignCaribbean.CanPlanToday(ts,51) && ts.Rules.Schemes.FreePlayerSlot()>=0 &&
++                            !ts.World.SchemeSlots.Any(q=>q.Kind==8 && q.ForceA==3 && q.ForceB==16 && q.TargetTownId==83))
++                        {
++                            int sent=ts.SendTavernBadmouth(16,83,1,"收尾先寄T83再走雅加達");
++                            LogM($"[R41] T83 K8 sent={sent}");
++                        }
++                    });
++                    CampaignCaribbean.SeatBestSpareInStaffRoom(ts);
++                    if (ts.World.Forces[16].CapitalTownId==98) break;
++                    if (Pct(ts.World,50,3)>0 && Pct(ts.World,50,16)<100) {
++                        LogM($"[R41] T51→T50 T50={Pct(ts.World,50,16)} T83={Pct(ts.World,83,16)} water={ts.Rules.Pier.SailableDays()}");
++                        ts.DepartManual(true,"小股收尾轉雅加達");
++                        var l41=sail.SailToPort(50,mode,35,"小股收尾 T51→T50",maxRetreats:2);
++                        LogM($"[R41] T50 leg={l41.Ticks} stopped={l41.AbortedByBlockade}");
++                        if (l41.AbortedByBlockade)
++                        {
++                            var ret41=sail.SailToPort(51,mode,35,"收尾遇阻返回T51",maxRetreats:2);
++                            if(ret41.AbortedByBlockade) throw new InvalidOperationException("T50轉移和安全返回均遇海戰阻斷");
++                        }
++                        else if (ts.CurrentTown==50 && SchemeRules.State(ts.World,3,16)==2 && Pct(ts.World,50,16)>5)
++                        {
++                            BuyOutF16Complete(50,reserveGold:35000);
++                            LogM($"[R41] after capital buy T50={Pct(ts.World,50,16)} T83={Pct(ts.World,83,16)} rel={SchemeRules.State(ts.World,3,16)}");
++                        }
++                        continue; // existing capital, truce and distant-share logic uses live state next round.
++                    }
++                }
+                 // ★Wave 11D 絕不回頭打地鼠！先一氣順時針掃清所有大港 (≥40%)，再清無法本地壞話的孤島港，最後才補小殘港；僅剩小殘港時原地 4 槽齊發壞話收光！
+                 var nextTarget = allEnemy
+                     .Where(p => p != ts.CurrentTown && WorthSailingBuy(p) && (!skipUntil.TryGetValue(p, out int sr) || f16Rounds >= sr))
