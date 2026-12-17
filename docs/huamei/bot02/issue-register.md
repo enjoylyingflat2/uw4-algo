@@ -1,4 +1,6 @@
 # Bot02 回饋主線：驗證、問題和候選
+> **B 線接收位置：** `uw4-algo/bot02/huamei-b` 同路徑，Core f65a9713；以下 A 線的釘版和分支名稱是保留的既有紀錄。
+
 
 **固定收件位置：** `uw4-algo` → `bot02/huamei-a` → `docs/huamei/bot02/issue-register.md`。共同知識庫維護者可以從這頁抓新項目；我不直接改 `main`、Core 或其他工作分支。
 
@@ -425,3 +427,7 @@ E51 在相關小海域19街道掃描，單純海上發現 T64 不算進港。E51
 ### B02-067｜B 版工具：長推骰帶的無頭 CLI 成本
 
 **12/17，bot02/huamei-b，f65 靜態確認，性能待驗，不擋路線實驗。** [14,181,629 操作實跑](https://github.com/enjoylyingflat2/uw4-algo/blob/5be7d8eb740277b713caf34831fa23ab453bf5aa/worklog/bot02/reset/relay-x2-mix.stdout.log)是無帶全局，非官方驗帶。規則容許連續推骰段僅段尾寫簽，現版 CLI 仍將全部操作留在 List，且每筆重算簽章。建議維護端評估逐行讀取、逐筆送操作、只在普通步和推骰段尾強核的模式，由主人決定工具是否可作官驗。當前仍以指定 CLI 為準。[原始檔行、重現與避免漏核](findings.md#b02-067推骰段允許省存簽章但-f65-無頭-cli-仍逐筆計算並常駐全帶)。
+
+### B02-068｜操舵 API 可送不代表當下按得出來
+
+**Bot02 已有重現，已改實驗輸入，未官驗。** [同路線探針統計](https://github.com/enjoylyingflat2/uw4-algo/blob/3fab8aa8d06dc2d75f42f5ee615b505d2f85a2b3/worklog/bot02/reset/audit/joint-steering-probe.json)：n=245504、t=584 當下要求角 5，八向鍵／舵輪／海面像素無一能輸入；截至探針中止共 467 次找不到同角見證，不是全局數。[新舵角介面](https://github.com/enjoylyingflat2/uw4-algo/blob/6a1d93e8a0ae548cbe48930e222e98a8c0f95fff/worklog/bot02/reset/audit/VisibleSteering.cs) 取可按的近角再從頭跑。建議 KB 在迴避測試入口之外，也提醒作者對照實體按鍵與像素。詳 [findings.md](findings.md) B02-068，勿歸因於原版遊戲。
