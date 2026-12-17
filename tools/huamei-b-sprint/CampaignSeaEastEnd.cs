@@ -989,17 +989,15 @@ public static class CampaignSeaEastEnd
         if (ts.World.Forces[17].CapitalTownId != 98 && SchemeRules.State(ts.World, 3, 17) == 2 && Pct(ts.World, 59, 17) >= 95)
         {
             sail.SailToPort(54, mode, 45, "#152→先赴杭州(T54)停戰F17");
-            for (int tw = 0; tw < 3 && SchemeRules.State(ts.World, 3, 17) == 2; tw++)
-            {
-                for (int d = 0; d < 6 && ts.Rules.Schemes.FreePlayerSlot() < 0; d++) ts.RestAtInn("等槽寄F17停戰");
-                ts.SwapCabinSlots(14, 15, "杭州寄F17停戰換華梅");
-                ts.SendDiplomacyLetter(3, 17, 4, "杭州對F17停戰以便和平進大阪");
-                ts.SwapCabinSlots(15, 14, "還原副官");
-                for (int d = 0; d < 14 && SchemeRules.State(ts.World, 3, 17) == 2; d++) ts.RestAtInn("杭州等F17停戰生效");
-            }
-            ts.DepartManual(true, "F17已停戰赴大阪(T59)");
+            for (int d = 0; d < 6 && ts.Rules.Schemes.FreePlayerSlot() < 0; d++) ts.RestAtInn("等槽寄F17停戰");
+            ts.SwapCabinSlots(14, 15, "杭州寄F17停戰換華梅");
+            ts.SendDiplomacyLetter(3, 17, 3, "杭州對F17停戰以便和平進大阪");
+            ts.SwapCabinSlots(15, 14, "還原副官");
+            // 三封信寄完即離港，讓文書與大阪航段重疊。
+            ts.DepartManual(true, "寄信後直航大阪(T59)");
         }
         sail.SailToPort(59, mode, 75, "#152→大阪(T59)");
+        LogM($"抵大阪時 F17 關係={SchemeRules.State(ts.World,3, 17)}");
         ts.DrinkInTavern("大阪酒館認識櫻子"); ts.Reach(5,CampaignAfricaIndia.MaxRivalInfluence(ts,5)+80);
         ts.VisitFacilityForEvent(4, "大阪酒館 E278");
         if (!ts.Session.EventRecordState(278).Completed) ts.VisitFacilityForEvent(4, "大阪酒館再進 E278");
