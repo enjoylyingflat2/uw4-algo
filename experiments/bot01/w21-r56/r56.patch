@@ -1,0 +1,150 @@
+--- a/CampaignSeaEastEnd.cs
++++ b/CampaignSeaEastEnd.cs
+@@ -434,6 +434,8 @@
+             void BuyOutF16Complete(int pId, int reserveGold = 48000)
+             {
+                 if (ts.World.Forces[16].CapitalTownId == 98) return;
++                R56Surabaya.EnterFirstBuyout(ts,pId);
++                if (R56Surabaya.BlockSameVisitBuyout(ts,pId)) return;
+                 if (Pct(ts.World, pId, 3) == 0 && EmptyPct(ts.World, pId) == 0)
+                 {
+                     CampaignCaribbean.WithHuameiAsStaff(ts, () =>
+@@ -487,8 +489,12 @@
+                         int bags = Math.Min(20, Math.Min(removable, avail / step));
+                         if (bags > 0)
+                         {
+-                            if (useMil) ts.InvestMilitary(bags, $"精算買斷F16(軍{bags}袋) T{pId}");
+-                            else ts.InvestCommercial(bags, $"精算買斷F16(商{bags}袋) T{pId}");
++                            int ask=R56Surabaya.Bags(ts,pId,ep,emp,floor,bags);
++                            uint before=ts.Tick;
++                            long goldBefore=ts.Gold;
++                            int bought=useMil?ts.InvestMilitary(ask, $"精算買斷F16(軍{ask}袋) T{pId}")
++                                             :ts.InvestCommercial(ask, $"精算買斷F16(商{ask}袋) T{pId}");
++                            if (R56Surabaya.ReadBack(ts,before,goldBefore,bags,ask,bought)) break;
+                             // 僅於「已處首都底限 (≤6% 且無空股)」且投入後敵股毫無下降時才跳出，避免空轉 16 輪也絕不誤判敵艦加股！
+                             if (pId == ts.World.Forces[16].CapitalTownId && ep <= 6 && emp == 0 && Pct(ts.World, pId, 16) >= ep) break;
+                             continue;
+@@ -555,6 +561,7 @@
+                 RepairIfNeeded($"抵T{pId}修船");
+                 BuyOutF16Complete(pId, reserveGold: 32000);
+                 LogM($"清港 T{pId}({ts.World.TownStatics[pId].Name}) 完 | F16=[{string.Join(',', AllF16Ports().Select(p => $"T{p}:{Pct(ts.World, p, 16)}%"))}]");
++                R56Surabaya.PortCleared(ts,pId,AllF16Ports());
+                 return true;
+             }
+ 
+@@ -688,6 +695,7 @@
+                     && ts.Rules.Pier.SailableDays()>=12 && ts.Gold>=250000)
+                 {
+                     tail41=true;
++                    R56Surabaya.Stage(ts,"existing R41 exact double-port branch entered",allEnemy);
+                     CampaignCaribbean.WithHuameiAsStaff(ts,()=>{
+                         if (CampaignCaribbean.CanPlanToday(ts,51) && ts.Rules.Schemes.FreePlayerSlot()>=0 &&
+                             !ts.World.SchemeSlots.Any(q=>q.Kind==8 && q.ForceA==3 && q.ForceB==16 && q.TargetTownId==83))
+@@ -868,6 +876,7 @@
+             if (ts.World.Forces[16].CapitalTownId != 98)
+                 throw new InvalidOperationException($"F16 尚未解散！(cap={ts.World.Forces[16].CapitalTownId}, rem={string.Join(',', AllF16Ports().Select(p => $"T{p}:{Pct(ts.World, p, 16)}%"))})");
+             LogM("★★★庫恩商會 F16 正式解散！！★★★");
++            R56Surabaya.Stage(ts,"F16 formally disbanded",AllF16Ports());
+         }
+ 
+         // ════════════════════════════════════════════════════════════════════════
+--- a/TapeSession.cs
++++ b/TapeSession.cs
+@@ -127,6 +127,7 @@
+         if (sign) r.RuleSig = Driver.SignNow();
+         _writer?.Write(r);
+         Probe54?.Observe(Tick!=observeTick);
++        R56Surabaya.Observe(this);
+ 
+         return r;
+     }
+--- /dev/null
++++ b/R56Surabaya.cs
+@@ -0,0 +1,87 @@
++using System.Text.Json;
++using Uw4.Core.Flow;
++using Uw4.Core.Persistence;
++using Uw4.Core.Rules;
++
++namespace Gem01Runner;
++
++internal static class R56Surabaya
++{
++    const int Town=84,Enemy=16,NoForce=26;
++    static bool firstWindow,firstDeparture,attempted,heldOne,sampling,firstT51;
++    static string lastSample="";
++    static int Pct(TapeSession t,int p,int f)
++        => t.World.Towns[p].ForceShares.Where(x=>x.ForceId==f).Sum(x=>(int)x.SharePercent);
++    static object Shares(TapeSession t)
++        => t.World.Towns[Town].ForceShares.Select(s=>new {f=s.ForceId,pct=s.SharePercent}).ToArray();
++    static void Log(TapeSession t,string tag,object o)
++        => Console.WriteLine($"[R56] t={t.Tick} n={t.Ops} {tag} {JsonSerializer.Serialize(o)}");
++    public static void EnterFirstBuyout(TapeSession t,int p)
++    {
++        if(firstWindow||p!=Town||t.CurrentTown!=Town)return;
++        firstWindow=true;sampling=true;
++        Log(t,"first contested T84 buyout starts",new {p,shares=Shares(t)});
++        Observe(t);
++    }
++    public static bool BlockSameVisitBuyout(TapeSession t,int p)
++        => heldOne&&!firstDeparture&&p==Town&&t.CurrentTown==Town;
++    public static int Bags(TapeSession t,int p,int ep,int emp,int floor,int bags)
++    {
++        if(!firstWindow||firstDeparture||attempted||p!=Town||t.Tick<41778)return bags;
++        var w=t.World;
++        bool exact=t.Tick==41778&&t.CurrentTown==Town&&t.IsInTownIdle()&&ep==20&&emp==0&&floor==0&&bags==20
++            &&w.PlayerForceId==3&&Pct(t,Town,3)==80&&Pct(t,Town,Enemy)==20&&w.Towns[Town].ForceShares.Count(s=>s.ForceId==NoForce)==1
++            &&w.Forces[Enemy].CapitalTownId==50&&SchemeRules.State(w,3,Enemy)==2;
++        attempted=true;
++        Log(t,"final original T84 bag gate",new {exact,p,ep,emp,floor,originalBags=bags,want=exact?19:bags,shares=Shares(t),cap=w.Forces[Enemy].CapitalTownId,
++            war=SchemeRules.State(w,3,Enemy),mode36=w.Fleets[36].ActionOrderMode,activeK8=w.SchemeSlots.Where(s=>s.Kind==8&&s.TargetTownId==Town).Select(s=>s.ExpireTick).ToArray()});
++        return exact?19:bags;
++    }
++    public static bool ReadBack(TapeSession t,uint before,long gold,int original,int ask,int bought)
++    {
++        if(ask==original)return false;
++        heldOne=original==20&&ask==19&&bought==19&&t.Tick-before==48&&t.CurrentTown==Town&&t.IsInTownIdle()
++            &&Pct(t,Town,3)==99&&Pct(t,Town,Enemy)==1&&t.World.Towns[Town].ForceShares.Count(s=>s.ForceId==NoForce)==1;
++        Log(t,heldOne?"one normal 19-bag investment verified; no same-visit top-up":"investment readback mismatch; normal fallback",
++            new {original,ask,bought,elapsed=t.Tick-before,goldSpent=gold-t.Gold,shares=Shares(t),heldOne});
++        return heldOne;
++    }
++    public static void Observe(TapeSession t)
++    {
++        if(!sampling)return;
++        var w=t.World;
++        if(!firstDeparture&&(t.CurrentTown!=Town||((w.Fleets[w.PlayerFleetId].NavigationFlags&8)!=0&&t.Session.Pending.Screen==ScreenId.OceanSceneView)))
++        {
++            firstDeparture=true;
++            Log(t,"first native T84 departure; only original buyouts henceforth",new {from=Town,loc=t.CurrentTown,heldOne,attempted,shares=Shares(t)});
++        }
++        var sample=new
++        {
++            shares=Shares(t),
++            tracked=new[]{20,35,36}.Select(i=> {var f=w.Fleets[i];return new{fid=i,p=f.CommanderPersonId,force=f.CommanderPersonId==236?NoForce:f.CommanderPersonId==w.ProtagonistId?w.PlayerPerson.ForceId:w.Persons[f.CommanderPersonId].ForceId,mode=f.ActionOrderMode,town=f.CurrentTownId,
++               target=f.ActionTargetTownId,atSea=(f.NavigationFlags&8)!=0,active=(f.NavigationFlags&1)==0};}).ToArray(),
++            orders=w.SchemeSlots.Select((s,i)=>(s,i)).Where(e=>e.s.Kind is 8 or 9&&e.s.TargetTownId==Town)
++              .Select(e=>new {slot=e.i,e.s.Kind,e.s.ForceA,e.s.ForceB,e.s.TargetTownId,e.s.ExpireTick}).ToArray(),
++            inn=WorldExtras.GetInnBattleRecords(w).Where(r=>!r.IsEmpty&&r.TownId==Town)
++              .Select(r=>new {r.Field4,r.Field5,r.Flags,r.Month}).ToArray(),
++        };
++        string key=JsonSerializer.Serialize(sample);
++        if(key==lastSample)return;
++        lastSample=key;
++        Log(t,"T84 share/orders changed read-only",new {main=t.CurrentTown,treasury=w.Forces[Enemy].TreasuryGold,sample});
++    }
++    public static void PortCleared(TapeSession t,int port,List<int> enemies)
++    {
++        if(port!=51||firstT51||!sampling)return;
++        firstT51=true;
++        Observe(t);
++        Stage(t,"first T51 buyout ended",enemies);
++        sampling=false;
++    }
++    public static void Stage(TapeSession t,string tag,List<int> enemies)
++    {
++        Log(t,tag,new {loc=t.CurrentTown,attempted,heldOne,firstDeparture,shares=Shares(t),treasury=t.World.Forces[Enemy].TreasuryGold,
++            cap=t.World.Forces[Enemy].CapitalTownId,ports=enemies.Select(x=>new {t=x,us=Pct(t,x,3),f16=Pct(t,x,Enemy)}).ToArray(),
++            t84Over12=Pct(t,Town,Enemy)>12,exactT50T83=enemies.Count==2&&enemies.Contains(50)&&enemies.Contains(83)});
++    }
++}

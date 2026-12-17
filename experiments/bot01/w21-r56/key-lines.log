@@ -1,0 +1,38 @@
+[gem01] commit=f65a9713691fa784f2ab7332ec59044dd190a08a data_fp=8f495a4803c97ec0fa1136b9
+=== SoloMax RESEARCH 全程極限跑 (seed=503003, v4=True, skipLon=True, dualNow=True, f64NoRem=False, sell86=True, singleIN=True, f16Fac=0.88, tape=False, sign=False) ===
+  [SPLIT] seg1a_malacca  D  73+27 | 金=55,956,972 | T42 | n=12521246 | elapsed=80.4s
+  [SPLIT] seg1b_149      D 226+39 | 金=41,606,262 | T22 | n=13044106 | elapsed=87.4s
+[R54-LIME] t=12550 n=13156372 first London original E257 check {"town":0,"heldBefore":true,"heldAfter":false,"E257":true,"E258":false,"loanDayVar0":261,"item21Flags":2,"gold":37847623}
+  [SPLIT] seg2a_cayenne  D 279+17 | 金=37,844,211 | T71 | n=13157949 | elapsed=89.2s
+  [SPLIT] seg2b1_f19     D 387+47 | 金=30,251,523 | T61 | n=13427053 | elapsed=92.4s
+  [SPLIT] seg2b2_154     D 560+45 | 金=30,184,311 | T69 | n=13444385 | elapsed=95.5s
+  [SPLIT] seg3_148       D 681+17 | 金=29,727,264 | T8 | n=13451549 | elapsed=96.8s
+  [SPLIT] seg4_151       D 822+29 | 金=13,906,215 | T47 | n=13970661 | elapsed=103.4s
+[R56] t=41778 n=13975906 final original T84 bag gate {"exact":true,"p":84,"ep":20,"emp":0,"floor":0,"originalBags":20,"want":19,"shares":[{"f":3,"pct":80},{"f":16,"pct":20},{"f":26,"pct":0}],"cap":50,"war":2,"mode36":1,"activeK8":[41840,41936]}
+[R56] t=41826 n=13975912 one normal 19-bag investment verified; no same-visit top-up {"original":20,"ask":19,"bought":19,"elapsed":48,"goldSpent":4503,"shares":[{"f":3,"pct":99},{"f":16,"pct":1},{"f":26,"pct":0}],"heldOne":true}
+[Seg5] D871+18 (t=41826 n=13975912) 清港 T84(泗水) 完 | F16=[T50:3%,T51:61%,T52:54%,T53:95%,T83:78%,T84:1%] | T84 金=13,682,854 證=5/7 SEA=541 EA=175 F16(cap=50,rel=2) [#63:T34/s5/n-3k #64:OFF]
+[R56] t=41826 n=13975917 first native T84 departure; only original buyouts henceforth {"from":84,"loc":84,"heldOne":true,"attempted":true,"shares":[{"f":3,"pct":99},{"f":16,"pct":1},{"f":26,"pct":0}]}
+[R56] t=41856 n=13976022 T84 share/orders changed read-only {"main":84,"treasury":888993,"sample":{"shares":[{"f":3,"pct":99},{"f":26,"pct":1},{"f":26,"pct":0}],"tracked":[{"fid":20,"p":51,"force":16,"mode":1,"town":83,"target":53,"atSea":true,"active":true},{"fid":35,"p":67,"force":16,"mode":1,"town":51,"target":84,"atSea":true,"active":true},{"fid":36,"p":68,"force":16,"mode":1,"town":83,"target":84,"atSea":true,"active":true}],"orders":[{"slot":5,"Kind":8,"ForceA":3,"ForceB":16,"TargetTownId":84,"ExpireTick":41936}],"inn":[]}}
+[R56] t=41950 n=13976267 T84 share/orders changed read-only {"main":84,"treasury":888565,"sample":{"shares":[{"f":3,"pct":99},{"f":26,"pct":1},{"f":26,"pct":0}],"tracked":[{"fid":20,"p":51,"force":16,"mode":1,"town":53,"target":53,"atSea":false,"active":true},{"fid":35,"p":67,"force":16,"mode":1,"town":51,"target":84,"atSea":true,"active":true},{"fid":36,"p":68,"force":16,"mode":1,"town":84,"target":84,"atSea":false,"active":true}],"orders":[{"slot":5,"Kind":8,"ForceA":3,"ForceB":16,"TargetTownId":84,"ExpireTick":41936}],"inn":[]}}
+[R56] t=41952 n=13976270 T84 share/orders changed read-only {"main":84,"treasury":896477,"sample":{"shares":[{"f":3,"pct":99},{"f":26,"pct":1},{"f":26,"pct":0}],"tracked":[{"fid":20,"p":51,"force":16,"mode":1,"town":53,"target":52,"atSea":false,"active":true},{"fid":35,"p":67,"force":16,"mode":1,"town":51,"target":84,"atSea":true,"active":true},{"fid":36,"p":68,"force":16,"mode":1,"town":84,"target":84,"atSea":false,"active":true}],"orders":[],"inn":[]}}
+[Seg5] D879+33 (t=42225 n=13976345) 清港 T83(馬加撒) 完 | F16=[T50:3%,T51:61%,T52:56%,T53:97%] | T83 金=13,660,276 證=5/7 SEA=661 EA=175 F16(cap=50,rel=2) [#63:T34/s5/n-3k #64:OFF]
+[Seg5] D891+36 (t=42804 n=13977075) 清港 T53(安勃那) 完 | F16=[T50:3%,T51:61%,T52:56%,T83:10%] | T53 金=13,564,919 證=5/7 SEA=1135 EA=175 F16(cap=50,rel=2) [#63:T34/s5/n-3k #64:OFF]
+[Seg5] D900+12 (t=43212 n=13977624) 清港 T52(德爾納特) 完 | F16=[T50:3%,T51:63%,T83:10%] | T52 金=13,464,147 證=5/7 SEA=1440 EA=175 F16(cap=50,rel=2) [#63:T34/s5/n-3k #64:OFF]
+[Seg5] D915+6 (t=43926 n=13978868) 清港 T51(巴鄰旁) 完 | F16=[T50:7%,T83:10%] | T51 金=13,300,716 證=5/7 SEA=2080 EA=175 F16(cap=50,rel=2) [#63:T34/s5/n-3k #64:OFF]
+[R56] t=43926 n=13978868 first T51 buyout ended {"loc":51,"attempted":true,"heldOne":true,"firstDeparture":true,"shares":[{"f":3,"pct":99},{"f":26,"pct":1},{"f":26,"pct":0}],"treasury":907864,"cap":50,"ports":[{"t":50,"us":93,"f16":7},{"t":83,"us":88,"f16":10}],"t84Over12":false,"exactT50T83":true}
+[R56] t=43926 n=13978868 existing R41 exact double-port branch entered {"loc":51,"attempted":true,"heldOne":true,"firstDeparture":true,"shares":[{"f":3,"pct":99},{"f":26,"pct":1},{"f":26,"pct":0}],"treasury":907864,"cap":50,"ports":[{"t":50,"us":93,"f16":7},{"t":83,"us":88,"f16":10}],"t84Over12":false,"exactT50T83":true}
+[Seg5] D916+6 (t=43974 n=13978885) [R41] T83 K8 sent=1 | T51 金=13,299,716 證=5/7 SEA=2080 EA=175 F16(cap=50,rel=2) [#63:T34/s5/n-3k #64:OFF]
+[Seg5] D916+6 (t=43974 n=13978894) [R41] T51→T50 T50=7 T83=10 water=22 | T51 金=13,299,716 證=5/7 SEA=2080 EA=175 F16(cap=50,rel=2) [#63:T34/s5/n-3k #64:OFF]
+[Seg5] D920+26 (t=44186 n=13979795) [R41] T50 leg=212 stopped=True | T51 金=13,299,558 證=5/7 SEA=1866 EA=175 F16(cap=50,rel=2) [#63:T34/s5/n-3k #64:OFF]
+[Seg5] D948+23 (t=45527 n=13980209) ★★★庫恩商會 F16 正式解散！！★★★ | T51 金=13,284,472 證=5/7 SEA=1946 EA=175 F16(cap=98,rel=4) [#63:T34/s5/n-3k #64:OFF]
+[R56] t=45527 n=13980209 F16 formally disbanded {"loc":51,"attempted":true,"heldOne":true,"firstDeparture":true,"shares":[{"f":3,"pct":99},{"f":26,"pct":1},{"f":26,"pct":0}],"treasury":892092,"cap":98,"ports":[],"t84Over12":false,"exactT50T83":false}
+[Seg5] D949+42 (t=45594 n=13980539) ★★★麻六甲 E263 完成（SEA 已滿且無敵艦干擾！）立即組艦獵鯊！★★★ | T47 金=13,284,380 證=5/7 SEA=1946 EA=175 F16(cap=98,rel=4) [#63:T34/s5/n-3k #64:OFF]
+[R44] depart T47 t=46362 target=84
+  [鯊魚 E105 觸發!!] 第 7 次出港 D976+3 開打！
+[R44] won t=47639 tries=7 #4=True
+[Seg5] D998+37 (t=47941 n=13987632) ★麻六甲 E113 完成！啟程赴關島 V20 (#185) → 馬尼拉 E114 (#159) → 海搜第六證 #152！ | T47 金=13,204,170 證=5/7 SEA=2002 EA=175 F16(cap=98,rel=4) [#63:T34/s5/n-3k #64:OFF]
+[Seg5] D1029+28 (t=49420 n=13990592) ★★★第六證 #152 庫德利之衣入手！(6/7，耗146刻)★★★ | T49 金=13,197,762 證=6/7 SEA=2062 EA=175 F16(cap=98,rel=4) [#63:T34/s5/n-3k #64:OFF]
+[Seg5] D1102+8 (t=52904 n=14180407) ★杭州 E108/E109 完成！出海搜第七證 #153！ | T54 金=7,389,361 證=6/7 SEA=2062 EA=966 F16(cap=98,rel=4) [#63:T34/s5/n-3k #64:OFF]
+[Seg5] D1106+14 (t=53102 n=14180878) ★★★第七證 #153 竹藝品的組合說明圖入手！(7/7 齊全！！耗198刻)★★★ | T54 金=7,388,861 證=7/7 SEA=2062 EA=1016 F16(cap=98,rel=4) [#63:T34/s5/n-3k #64:OFF]
+[FINISH] tick=53454 rs=643e9be76b360a94 seven=True E54=True E56=True title=True
+  [SPLIT] seg5_end       D1113+30 | 金= 7,388,861 | T54 | n=14181944 | elapsed=108.5s
