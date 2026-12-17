@@ -1,0 +1,374 @@
+diff --git a/CampaignSeaEastEnd.cs b/CampaignSeaEastEnd.cs
+--- a/CampaignSeaEastEnd.cs
++++ b/CampaignSeaEastEnd.cs
+@@ -1408,8 +1408,10 @@
+         int targetHuntPort = (ts.World.Towns[huntPortId].TownFlags & 2) != 0 ? huntPortId : 80;
+         Console.WriteLine($"[R44] depart T47 t={ts.Tick} target={targetHuntPort}");
+         if (buyFin != null && targetHuntPort != 84) throw new InvalidOperationException("R44 T84 not discovered");
++        R62Shark.WatchOriginalApproach(ts,targetHuntPort);
+         ts.DepartManual(true, $"離麻六甲赴T{targetHuntPort}觸發鯊魚E105");
+         sail.SailToPort(targetHuntPort, mode, 15, $"麻六甲→T{targetHuntPort}");
++        R62Shark.EndOriginalApproach(ts);
+ 
+         int tries = 0;
+         sail.FightSharkOnEncounter = true;
+@@ -1418,8 +1420,10 @@
+         while (!Held(ts, 4) && tries < 95)
+         {
+             tries++;
++            if (tries==1) R62Shark.MaybePrime(ts,targetHuntPort);
+             if (ts.IsInTownIdle())
+                 ts.DepartManual(true, $"第{tries}次出T{targetHuntPort}試觸發鯊魚E105");
++            if (tries==1) R62Shark.EndOriginalFirstDeparture(ts);
+             ts.ClearDialogs();
+             if (ts.Session.Pending.Screen == ScreenId.NavalBattleView && ts.Session.Screen.NavalBattle?.Ships.Any(x => x.FleetId == 62) != true)
+             {
+@@ -1652,6 +1656,7 @@
+             var lead = nb.Ships.FirstOrDefault(x => x.FleetId == ts.World.PlayerFleetId && x.MobileSlot == 0);
+             var shark = nb.Ships.FirstOrDefault(x => x.FleetId == 62);
+             if (lead == null || shark == null) break;
++            if (n==0) R62Shark.Battle0(ts,nb,shark);
+             if (n % 4 == 0)
+             {
+                 int dx = (int)Math.Round(shark.FineX - lead.FineX);
+diff --git a/R62Shark.cs b/R62Shark.cs
+new file mode 100644
+--- /dev/null
++++ b/R62Shark.cs
+@@ -0,0 +1,317 @@
++using System.Text.Json;
++using Uw4.Bot.Video;
++using Uw4.Core.Flow;
++using Uw4.Core.Rules;
++using Uw4.Core.Time;
++using Uw4.Data;
++
++namespace Gem01Runner;
++
++// Own BOT01 adapter only. The one RNG calculator never sees a World object.
++internal static class R62Shark
++{
++    private const int Town=84;
++    private static bool approach, seenDock, activated, watchDepart, sawDepart, originalFirstDone;
++    private static int dockScans, dockPlayed, armedPlayed, stage;
++    private static uint dockTick, anchorTick, departureSeed, departureRollState;
++    private static long anchorGold;
++    private static string heldState="", inputStores="";
++    private static SupplyDraft? supply;
++
++    private sealed record Click(uint State,int Msg,int GiftRoll);
++    private sealed record Plan(uint In,Click[] Shops,uint Out,int? ExitRoll,int Roll,uint RollState);
++    private sealed record SupplyDraft(int? Prompt,long Cost,string StoresAfter);
++
++    public static int Preview(ref uint copy,int mod)
++    {
++        copy=unchecked(copy*214013u+2531011u);
++        return (int)((copy>>16)&32767u)%mod;
++    }
++
++    private static void Log(TapeSession t,string text,object? detail=null)
++    {
++        var p=t.Session.Pending;var f=t.Bot.PlayerFleet;
++        Console.WriteLine("[R62-T84] "+text+" "+JsonSerializer.Serialize(new {
++            t=t.Tick,n=t.Ops,d=t.Day,rem=t.RemTick,town=t.CurrentTown,x=f.PosX,y=f.PosY,t.Gold,
++            readRng=t.World.RngState,screen=p.Screen.ToString(),kind=p.Kind.ToString(),q=p.MsgId,activated,stage,
++            rs=VideoTape.RuleSig(t.Session),detail
++        }));
++    }
++
++    private static void Verify(TapeSession t,bool yes,string why)
++    {
++        if(yes)return;
++        Log(t,"HARD STOP AFTER ACTIVATION: "+why,new {
++            p=t.Session.Pending.MenuOptions,yes=t.Session.Screen.YesNo?.Text,
++            dialogues=t.Session.Screen.Dialogs.Select(x=>x.Line.MsgId),played=t.Session.PlayedEvents.TakeLast(6)
++        });
++        throw new InvalidOperationException("R62 attempted / no second try: "+why);
++    }
++
++    public static void WatchOriginalApproach(TapeSession t,int target)
++        =>approach=target==Town&&t.Tick==46362&&t.CurrentTown==47;
++
++    public static void EndOriginalApproach(TapeSession t)
++    {
++        approach=false;
++        Log(t,"original first approach completed",new {seenDock,dockTick,addedScans=seenDock?t.Session.EventScans.Skip(dockScans).ToArray():null,
++            newEvents=seenDock?t.Session.PlayedEvents.Skip(dockPlayed).ToArray():null});
++    }
++
++    private static string Stores(TapeSession t)=>string.Join(';',t.Bot.PlayerShips.Select(s=>$"{s.Water}/{s.Food}"));
++
++    // Excludes the UI, tick, gold, supplies and RNG, which are compared separately.
++    private static string Relevant(TapeSession t)
++    {
++        var w=t.World;var f=t.Bot.PlayerFleet;var town=w.Towns[Town];
++        return JsonSerializer.Serialize(new {
++            ids=f.ShipInstanceIds.Select(x=>(int)x),cabins=w.FlagshipCabinPersonIds.Select(x=>(int)x),
++            ships=t.Bot.PlayerShips.Select(s=>new {s.ShipTypeId,s.Durability,s.SailorCount,s.CaptainPersonId,s.CannonId,
++                rooms=s.RoomTypes.Select(x=>(int)x),goods=s.CargoSlots.Select(c=>new {c.CommodityId,c.Grade,c.BuyPrice})}),
++            items=w.Items.Select(x=>new {x.Flags,x.HomeTownId}),obtained=w.ItemObtainedMask.Select(x=>(int)x),
++            flags=w.EventFlags,progress=t.Session.ExportEventProgress(),quest=t.Rules.Requests.Active,questOn=t.Rules.Requests.HasActive,questDone=t.Rules.Requests.Achieved,
++            town.EconomyDev,town.MilitaryDev,town.MarketFlag,town.TownFlags,town.FacilityBitmask,
++            shares=town.ForceShares.Select(s=>new {s.ForceId,s.SharePercent}),
++            trends=town.TrendSlots.Select(x=>new {x.CommodityId,x.TrendRate}),w.ProtagonistFlags,f.Fatigue
++        });
++    }
++
++    private static bool IsHeld(TapeSession t,int i)=>(t.World.Items[i].Flags&4)!=0;
++    private static bool HasRoleMember(TapeSession t,int i)=>t.World.GetPerson(i).ForceId==3 && t.Rules.Deck.CompanionPool().Contains(i);
++    private static string TownName(TapeSession t)=>t.World.TownStatics[Town].Name;
++    private static bool NativeMenu(TapeSession t,ScreenId screen,int index,string label)=>
++        t.Session.Pending.Screen==screen&&t.Session.Pending.Kind==PendingKind.Menu&&
++        t.Session.Pending.MenuOptions?.Any(m=>m.Index==index&&m.Enabled&&m.Text==label)==true;
++
++    private static SupplyDraft? NativeSupply(TapeSession t)
++    {
++        var ships=t.Bot.PlayerShips.ToArray();
++        int[] rooms=ships.Select(s=>s.RoomTypes.Count(r=>r==9)).ToArray();
++        int sum=rooms.Sum(),p=t.World.SupplyWaterRatio;
++        if(sum<=0||p is <=0 or >=100)return null;
++        int w=p*sum,f=(100-p)*sum;
++        int haveW=ships.Sum(s=>s.Water),haveF=ships.Sum(s=>s.Food);
++        if(haveW>=w&&haveF>=f)return new SupplyDraft(null,0,Stores(t));
++        // Stay on native one-offer supply branch. Do not model discard/change-ratio/credit branches.
++        if(haveW>w||haveF>f)return null;
++        long cost=(long)(w-haveW)*t.Rules.Pier.WaterPrice(Town)+(long)(f-haveF)*t.Rules.Pier.FoodPrice(Town);
++        if(cost>t.Gold)return null;
++        return new SupplyDraft(cost>0?54:958,cost,string.Join(';',rooms.Select(r=>$"{r*p}/{r*(100-p)}")));
++    }
++
++    private static bool NoDepartEncounter(TapeSession t)
++    {
++        var w=t.World;var f=t.Bot.PlayerFleet;
++        if(w.BattleParticipantSlots.Skip(1).Any(p=>p.FleetId!=70))return false;
++        if(w.Fleets.Where((q,i)=>i!=w.PlayerFleetId&&i!=62&&(q.NavigationFlags&1)==0
++             &&q.ShipInstanceIds[0]!=Uw4Constants.NO_SHIP&&q.CommanderPersonId!=236)
++             .Any(q=>t.Rules.NavalBattle.DistClass(f.PosX,f.PosY,q.PosX,q.PosY)==0))return false;
++        // FindAttackingPort(): conservative whole 128px circle around every known hostile sole owner.
++        for(int i=0;i<w.Towns.Length;i++)
++        {
++            var town=w.Towns[i];var own=town.ForceShares[0];
++            if((town.TownFlags&3)!=3 || own.SharePercent<100 || own.ForceId>=w.Forces.Length || own.ForceId==3
++                ||SchemeRules.State(w,3,own.ForceId)!=2) continue;
++            var st=w.TownStatics[i];int off=st.IsMajorPort?24:16;
++            int xd=Math.Abs(st.MapX+off-f.PosX);
++            xd=Math.Min(xd,Uw4Constants.WORLD_PIXEL_WIDTH-xd);
++            int yd=st.MapY+off-f.PosY;
++            if(xd*xd+yd*yd<128*128)return false;
++        }
++        return true;
++    }
++
++    public static void BeforeAction(TapeSession t,TrialOp op)
++    {
++        if(approach&&!seenDock&&op.Kind==TrialOpKind.YesNo&&op.Yes&&t.Session.Pending.MsgId is >=70 and <=76
++            && (t.Session.Screen.YesNo?.Text??"").Contains(TownName(t)))
++        {
++            seenDock=true;dockScans=t.Session.EventScans.Count;dockPlayed=t.Session.PlayedEvents.Count;dockTick=t.Tick;
++        }
++        if(!watchDepart)return;
++        var p=t.Session.Pending;
++        if(sawDepart)
++        {
++            Verify(t,(op.Action is AdvanceDialog && p.Kind==PendingKind.EventDialog)||op.Kind==TrialOpKind.Dismiss,
++                "unexpected original step during expected E105 animation");
++            return;
++        }
++        Verify(t,t.Tick==anchorTick&&t.World.RngState==departureSeed&&Relevant(t)==heldState,
++            "original departure lost expected RNG / state before "+op.Action);
++        bool allowed=op.Kind==TrialOpKind.Dismiss
++            || (stage==0&&op.Action is EnterFacility{FacilityId:3}&&t.IsInTownIdle())
++            || (stage==1&&op.Kind==TrialOpKind.YesNo&&op.Yes&&p.MsgId==supply!.Prompt)
++            || (stage==2&&op.Action is SelectPierMenu{Index:0}&&NativeMenu(t,ScreenId.PierMenu,0,"出港"))
++            || (stage==3&&op.Action is SelectDepartMenu{Index:0}&&NativeMenu(t,ScreenId.DepartMenu,0,"出海"));
++        Verify(t,allowed,"unexpected original native action/screen "+op.Action+" / "+p.Screen+" q"+p.MsgId);
++        if(op.Action is SelectDepartMenu)
++        {
++            Verify(t,NoDepartEncounter(t),"departure encounter proof no longer holds");
++            Log(t,"native SelectDepartMenu(0) about to execute",new {expectedRngAfterRoll=departureRollState,stage});
++        }
++    }
++
++    public static void AfterAction(TapeSession t,TrialOp op)
++    {
++        if(!watchDepart)return;
++        if(op.Action is SelectDepartMenu{Index:0})
++        {
++            sawDepart=true;stage=4;
++            Verify(t,t.World.RngState==departureRollState&&t.Tick==anchorTick&&t.Gold==anchorGold-supply!.Cost&&Stores(t)==supply.StoresAfter
++                &&t.Session.PlayedEvents.Skip(armedPlayed).SequenceEqual(new[]{105})
++                && t.Session.Pending.Kind==PendingKind.EventDialog,
++                "expected exact norm departure roll / first E105 event dialogue");
++            Log(t,"actual E105 first original depart draw verified");
++            return;
++        }
++        if(sawDepart)
++        {
++            Verify(t,t.Tick==anchorTick&&t.Gold==anchorGold-supply!.Cost&&Stores(t)==supply.StoresAfter
++                &&t.Session.PlayedEvents.Skip(armedPlayed).SequenceEqual(new[]{105}),"unexpected native story side effect");
++            return;
++        }
++        if(op.Action is EnterFacility{FacilityId:3})stage=supply!.Prompt.HasValue?1:2;
++        else if(op.Kind==TrialOpKind.YesNo)stage=2;
++        else if(op.Action is SelectPierMenu{Index:0})stage=3;
++        long wantGold=stage>=2?anchorGold-supply!.Cost:anchorGold;
++        string wantStores=stage>=2?supply!.StoresAfter:inputStores;
++        Verify(t,t.Tick==anchorTick&&t.Gold==wantGold&&Stores(t)==wantStores&&t.World.RngState==departureSeed
++              &&Relevant(t)==heldState&&t.Session.PlayedEvents.Count==armedPlayed,"original pier model discrepancy after "+op.Action);
++    }
++
++    private static Plan? SmallestPlan(uint seed,bool exitRoll,int market,int themeMsg)
++    {
++        uint copy=seed;Preview(ref copy,2);
++        uint plazaIn=copy;var clicks=new List<Click>();
++        for(int n=0;n<=12;n++)
++        {
++            uint outState=copy;
++            int? e65=exitRoll?Preview(ref outState,1000):null;
++            uint dep=outState;int draw=Preview(ref dep,1000);
++            if((e65==null||e65>=100)&&draw<=70)return new Plan(plazaIn,clicks.ToArray(),outState,e65,draw,dep);
++            if(n==12)break;
++            int gift=Preview(ref copy,10000);
++            if(gift==0)break; // every longer prefix would include this unsafe native click
++            int talk=Preview(ref copy,4);
++            int msg=talk switch {0=>730,1=>731,2=>market<=4?758+market:market==12?732:763,_=>themeMsg};
++            clicks.Add(new Click(copy,msg,gift));
++        }
++        return null;
++    }
++
++    public static void MaybePrime(TapeSession t,int target)
++    {
++        var w=t.World;var town=w.Towns[Town];var fleet=t.Bot.PlayerFleet;
++        var ships=t.Bot.PlayerShips.ToArray();var cal=Calendar.At(t.Tick);
++        var seed=w.RngState;var baseAfter=seed;int roll=Preview(ref baseAfter,1000);
++        void Skip(string why)=>Log(t,"no activation: "+why,new {nominalRoll=roll,seenDock,dockTick,logical=cal,
++            crew=ships.Select(x=>new {x.SailorCount,need=t.Rules.Ships.RequiredCrew(x),x.Durability,x.MaxDurability,x.Water,x.Food}),
++            p20=Array.IndexOf(w.FlagshipCabinPersonIds,(byte)20),p25=Array.IndexOf(w.FlagshipCabinPersonIds,(byte)25)});
++        if(target!=Town||t.CurrentTown!=Town||!t.IsInTownIdle()||!seenDock||dockTick!=t.Tick
++            ||w.TownStatics[Town].SeaAreaId!=15||!t.Session.EventsEnabled
++            ||!t.Session.EventScans.Skip(dockScans).Any(s=>s.Kind==4&&s.W1==Town)
++            ||t.Session.EventScans.Skip(dockScans).LastOrDefault() is not {Kind:5,W1:Town}
++            ||t.Session.PlayedEvents.Count!=dockPlayed)
++        {Skip("not clean exact R56 first native T84 entry");return;}
++
++        var e105=t.Session.EventRecordState(105);
++        if((fleet.NavigationFlags&8)!=0||w.PlayerFleetStatus!=Uw4Constants.FLEET_STATUS_NORMAL||!t.Session.EventRecordState(263).Completed||t.Session.EventRecordState(264).Completed||t.Session.EventRecordState(265).Completed
++            ||e105.Completed||e105.Locked||e105.EdgeMark||IsHeld(t,4)||!HasRoleMember(t,20)||!HasRoleMember(t,25)
++            ||IsHeld(t,152)||!t.Session.EventRecordState(112).Locked||IsHeld(t,178)||IsHeld(t,185)
++            ||w.Forces[16].CapitalTownId!=98||!NoDepartEncounter(t)
++            ||ships.Length!=3||ships.Any(s=>s.SailorCount<t.Rules.Ships.RequiredCrew(s)||s.Durability<s.MaxDurability*92/100)
++            ||ships.Sum(s=>(int)s.SailorCount)<4+ships.Sum(s=>t.Rules.Ships.RequiredCrew(s))
++            ||!t.Rules.Town.IsFacilityOpen(Town,3)||(town.TownFlags&4)!=0
++            ||(supply=NativeSupply(t))==null)
++        {Skip("native E105/pre-depart/nonrandom and supply gates not all established");return;}
++
++        // Existing departure contains no town re-entry. E65 only matters in the extra Plaza path.
++        Log(t,"original departure prediction from pristine T84; no extra draws",new {roll,baseAfter,supply,day=cal.DayInMonth,month=cal.MonthIndex});
++        if(roll<=70){Skip("already 0..70 on original input");return;}
++
++        var plaza=new PlazaRules(t.Rules);
++        var req=t.Rules.Requests.Active;
++        var e65=t.Session.EventRecordState(65);
++        // ScanAsync clears EdgeMark even for nonmatching locations in a scanned group.
++        // These are the only unlocked-if-played edge setters in pinned Huamei group 7.
++        int[] unlockedEdgeSetters={136,231,235,239,242,245,248,251,254,259,260,283};
++        bool wouldClearEdge=unlockedEdgeSetters.Select(t.Session.EventRecordState).Any(s=>!s.Locked&&s.EdgeMark);
++        if(wouldClearEdge||!t.Rules.Town.IsFacilityOpen(Town,0)||plaza.ShouldAkobAppear(Town)
++            ||(t.Rules.Requests.HasActive&&req.Kind==3&&req.TargetTownId==Town)
++            ||(!t.Session.EventRecordState(151).Locked&&cal.MonthIndex==11&&cal.DayInMonth==27)
++            ||(!e65.Locked&&e65.EdgeMark))
++        {Skip("plaza may run active shop interruption, quest, calendar or E65/group7 edge change");return;}
++
++        bool NoTrend(int cid)=>cid!=Uw4Constants.NO_COMMODITY&&cid<w.Commodities.Length&&cid>=0&&
++            town.TrendSlots.All(x=>x.CommodityId==Uw4Constants.NO_COMMODITY||x.CommodityId>=w.Commodities.Length||
++                w.Commodities[x.CommodityId].CategoryId!=w.Commodities[cid].CategoryId);
++        var shop=plaza.Shops(Town).FirstOrDefault(s=>NoTrend(s.CommodityId));
++        if(shop==null){Skip("no purely nontrend shop");return;}
++        int theme=(town.ForceShares.Any(s=>s.ForceId==3&&s.SharePercent>0)?764:785)+w.TownStatics[Town].SubRegionId;
++        var plan=SmallestPlan(seed,!e65.Locked,town.MarketFlag,theme);
++        if(plan==null){Skip("no fully proved safe prefix up to twelve clicks");return;}
++
++        anchorTick=t.Tick;anchorGold=t.Gold;armedPlayed=t.Session.PlayedEvents.Count;
++        heldState=Relevant(t);inputStores=Stores(t);activated=true;
++        departureSeed=plan.Out;departureRollState=plan.RollState;
++        Log(t,"activating minimal proved native plaza prefix",new {initialRng=seed,shop,plan,supply,sailors=ships.Select(s=>s.SailorCount),
++            originalRoll=roll,e65.Locked});
++        t.Submit(new EnterFacility(0),"R62 native T84 plaza once");
++        PlazaCheck(t,plan.In,"enter plaza");
++        CloseNormal(t,plan.In,new[]{142});
++        Verify(t,t.Session.Pending.Screen==ScreenId.PlazaMenu&&t.Session.Pending.Kind==PendingKind.Menu&&
++            t.Session.Screen.Plaza?.Shops.Any(s=>s.Index==shop.Index&&s.CommodityId==shop.CommodityId&&s.Name==shop.Name)==true
++            &&NativeMenu(t,ScreenId.PlazaMenu,shop.Index,shop.Name),"no exact visible ordinary shop");
++        foreach(var click in plan.Shops)
++        {
++            Verify(t,NativeMenu(t,ScreenId.PlazaMenu,shop.Index,shop.Name),"same visible shop not present");
++            t.Submit(new ChooseMenuItem(shop.Index),"R62 ordinary nontrend shop");
++            PlazaCheck(t,click.State,"shop talk");
++            Verify(t,t.Session.Screen.Dialogs.Count==1&&t.Session.Screen.Dialogs[0].Line.MsgId==click.Msg,"nontrend shop reply differs");
++            CloseNormal(t,click.State,new[]{click.Msg});
++        }
++        Verify(t,t.Session.Pending.Screen==ScreenId.PlazaMenu,"not on plaza menu before exit");
++        t.Submit(new LeaveFacility(),"R62 native leave T84 plaza");
++        PlazaCheck(t,plan.Out,"leave plaza and E65");
++        CloseNormal(t,plan.Out,Array.Empty<int>());
++        Verify(t,t.IsInTownIdle()&&t.CurrentTown==Town&&NoDepartEncounter(t),"not back at same safe town before ordinary departure");
++        Log(t,"verified post-exit seed; unchanged clock/gold/inventory/crew",new {plan.ExitRoll,plan.Roll,plan.RollState,clickCount=plan.Shops.Length});
++        watchDepart=true;stage=0;
++    }
++
++    private static void PlazaCheck(TapeSession t,uint seed,string act) =>
++        Verify(t,t.Tick==anchorTick&&t.Gold==anchorGold&&Stores(t)==inputStores&&t.World.RngState==seed
++            &&t.Session.PlayedEvents.Count==armedPlayed&&Relevant(t)==heldState,"world / expected seed mismatch at "+act);
++
++    private static void CloseNormal(TapeSession t,uint seed,int[] allowed)
++    {
++        for(int k=0;k<4&&t.Session.Screen.Dialogs.Count>0;k++)
++        {
++            var line=t.Session.Screen.Dialogs[0].Line.MsgId;
++            Verify(t,t.Session.Pending.Kind!=PendingKind.EventDialog&&line.HasValue&&allowed.Contains(line.Value),"unexpected native plaza dialogue");
++            t.Dismiss("R62 close verified native line");
++            PlazaCheck(t,seed,"dismiss native line");
++        }
++        Verify(t,t.Session.Screen.Dialogs.Count==0,"unexpected plaza dialogues in queue");
++    }
++
++    public static void EndOriginalFirstDeparture(TapeSession t)
++    {
++        originalFirstDone=true;
++        if(watchDepart)
++        {
++            Verify(t,sawDepart&&t.Tick==anchorTick&&t.Session.Pending.Screen==ScreenId.NavalBattleView
++                &&t.Session.Screen.NavalBattle?.Ships.Any(s=>s.FleetId==62&&s.ShipTypeId==36)==true,
++                "first native E105 did not materialize actual type36/#62 battle");
++            watchDepart=false;
++        }
++        Log(t,"original first T84 departure outcome",new {played=t.Session.PlayedEvents.TakeLast(6),actualShark=t.Session.Screen.NavalBattle?.Ships.Any(s=>s.FleetId==62)});
++    }
++
++    public static void Battle0(TapeSession t,NavalBattleViewState b,BattleShipView shark)
++    {
++        Log(t,"actual #62 battle step0",new {originalFirstDone,shark.FleetId,shark.ShipTypeId,shark.Durability,
++            flagRole9=t.Rules.Crew.FindFlagshipRolePerson(9),
++            my=b.Ships.Where(s=>s.FleetId==t.World.PlayerFleetId).Select(s=>new {s.MobileSlot,s.ShipSlot,s.ShipTypeId,s.Durability,s.SailorCount})});
++    }
++}
+diff --git a/TapeSession.cs b/TapeSession.cs
+--- a/TapeSession.cs
++++ b/TapeSession.cs
+@@ -117,6 +117,7 @@
+             throw new InvalidOperationException("禁止指定 SailStep.FramePhase（違反 A 版規則）");
+ 
+         op=VisibleSteering.Map(this,op);
++        R62Shark.BeforeAction(this,op);
+         var r = Driver.Execute(op);
+         if (op.Kind is TrialOpKind.Submit or TrialOpKind.YesNo && r.Ok == false)
+             throw new InvalidOperationException($"操作被拒 n={r.N} {op.Kind} {op.Action}: {r.Reason} | screen={VideoTape.FlowSig(Session)}");
+@@ -128,6 +129,7 @@
+         _writer?.Write(r);
+         Probe54?.Observe(Tick!=observeTick);
+         R56Surabaya.Observe(this);
++        R62Shark.AfterAction(this,op);
+ 
+         return r;
+     }
