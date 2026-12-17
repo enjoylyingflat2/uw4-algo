@@ -1,0 +1,11 @@
+--- a/SailingEngine.cs
++++ b/SailingEngine.cs
+@@ -253,7 +253,7 @@
+         int[] dirHeadings = { 0, 32, 64, 96, 128, 160, 192, 224 };
+         double[] stepPx = { 16.0, 22.6274, 16.0, 22.6274, 16.0, 22.6274, 16.0, 22.6274 };
+ 
+-        bool prefixOk = Environment.GetEnvironmentVariable("R3WIND_START")!="loan" || _ts.Session.EventRecordState(257).Completed;
++        bool prefixOk = Environment.GetEnvironmentVariable("R3WIND_START")!="loan" || _ts.Session.EventRecordState(257).Completed || (W.Items[149].Flags & DeckRules.PlayerHeldFlag) != 0;
+         bool widen = prefixOk && useLookahead && PassMap.PixelDistance(startX,startY,goalX,goalY)>=1800;
+         if(widen){
+             dxs=dxs.Concat(new[]{1,2,2,1,-1,-2,-2,-1}).ToArray();
