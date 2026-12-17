@@ -11,8 +11,9 @@
 
 ### 下一實驗門：未任意開局
 - 唯讀 [遠洋搶風和內部航點](https://github.com/enjoylyingflat2/uw4-algo/blob/d70264099cd3c9ce74cfe210b8bcdab0afbdb5d3/worklog/bot02/reset/r3/blue-water-waypoint-review.md) 已用 [同一6.3實作席15種公開風情境](https://github.com/enjoylyingflat2/uw4-algo/blob/1cf514fb49e1f20f4683350664726248d09bfbc6/worklog/bot02/reset/w29/helm-feasibility/RESULT.md) 結案：三條真航行835/1288/1197刻，雙舷會合相對現有逐刻搶風約23刻，即極寬鬆整腿上盤457刻，皆非1200刻窗口，不開局。
-- f65 [攻港原生進場](https://github.com/enjoylyingflat2/uw4-game/blob/f65a9713691fa784f2ab7332ec59044dd190a08a/src/Uw4.Core/Rules/NavalBattleRules.Siege.cs#L32-L50) 只對已發現交戰且敵100%港；[單城開降結算](https://github.com/enjoylyingflat2/uw4-game/blob/f65a9713691fa784f2ab7332ec59044dd190a08a/src/Uw4.Core/Rules/NpcFleetRules.AutoSiege.cs#L283-L356) 單一股東100→88、攻方+10，只開缺非攻下整區，後續87%不能再觸發。基準 T1=88%、T34=98%、T84=96%，沒現成進場門，結案不跑。
+- f65 [攻港原生進場](https://github.com/enjoylyingflat2/uw4-game/blob/f65a9713691fa784f2ab7332ec59044dd190a08a/src/Uw4.Core/Rules/NavalBattleRules.Siege.cs#L32-L50) 只對已發現交戰且敵100%港；[單城開降結算](https://github.com/enjoylyingflat2/uw4-game/blob/f65a9713691fa784f2ab7332ec59044dd190a08a/src/Uw4.Core/Rules/NpcFleetRules.AutoSiege.cs#L283-L356) 單一股東100→88、攻方+10，只開缺非攻下整區，降到88%後不能再觸發。基準 T1=88%、T34=98%、T84=96%，沒現成進場門，結案不跑。
 - 非洲在 [華梅原生劇情資料](https://github.com/enjoylyingflat2/uw4-game/blob/f65a9713691fa784f2ab7332ec59044dd190a08a/data/event_all_triggers_3.json) 確認 #183 無正常發售港、唯一入手 E49:i47，鎖 T34 廣場＋AF首位＋F12散/附我方；E119雖可在非洲任一碼頭合 #176/#183，拿後半仍需 T34。E47 是區域2固定開戰，首程必要登港不能只選不同城市免掉。K3不取消五個剩股和必去索法拉；K1共同敵人不直接替締約方把第三家改成敵方，已測K7也無可維持成果。皆不開局。
+- [早哈瓦那 F19 領袖線](../../../worklog/bot02/reset/r3/w29-early-f19-feasibility.md) 刻值否決：同端點 t13762→E127 t17914，若連整備和碰面省25日須≤t16714。四次早撤戰不知敵名；已有對照唯一確認首領#23是 t17545，甚至只扣2%、無全殲。首訪3型未證解鎖且現已將宣戰空窗用來商投；無實際國庫／救援隊證據證明不能重建。不是舊E298提前或W25尾信提改，仍不開局。
 - 下一個可測候選必須把斷點放在可靠的原生選單、配對既有 t。有兩種合理路徑：長段有剔除約≥1200刻之反證門，或有已量多段回報的單一正常策略狀態變因、限1–3個完整對照。拒絕盲掃種子／金額或隊伍已淘汰的細微變體。W29 先保為最快；119日尚未克服。
 
 ### 現行交接：W27 已關閉，W28 凍結，W29 已測完
