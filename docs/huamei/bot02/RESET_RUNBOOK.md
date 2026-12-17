@@ -4,30 +4,31 @@
 ## 操作順序
 1. [x] 固定來源。主規則 [README §2、§8](https://github.com/enjoylyingflat2/uw4-algo/blob/4e63d68754dc84c00b148e73143a28afaddad4ed/README.md)、[環境](https://github.com/enjoylyingflat2/uw4-algo/blob/4e63d68754dc84c00b148e73143a28afaddad4ed/docs/DEV_GUIDE.md)、[交付](https://github.com/enjoylyingflat2/uw4-algo/blob/4e63d68754dc84c00b148e73143a28afaddad4ed/docs/SUBMISSION.md)。只用雲端、獨立輸出，舊證據不重寫。升版先驗 5 fixtures、指紋 8f495a4803c97ec0fa1136b9、範例 6651/6651；不符停止回報。
 2. [x] R0 從標題跑完整局，不能還原歷史前綴。來源 [Sprint 1418fa6](https://github.com/enjoylyingflat2/uw4-algo/tree/1418fa6b842810bcf05d77ae959f0a05cdea835c/tools/huamei-b-sprint)，只在自己的複本附加終點觀測；控制碼不變。R0 503003，遊戲 61,200 刻＝D1275+00、1,712,732 步，七證、E54、E56、標題皆真，末簽 700108e2ec3e50ed，餘金 51,390,175，exit 0。這不是新紀錄。此模式初始金 99,990,000、入隊兩項經驗各 300,000，不是正式開局。
-3. [ ] R1 只測跨站成本：保塞維亞 #111 和參謀室，T13→T2 直走，刪南特整站；若補給不足，僅留下南特補給、跳過買股和喝酒。保留 #162、#128 及北海勢力 700。比較 #154、#148、E56；短測過關不等於候選勝出。最多這兩個切法，不陷入逐港調參。
-4. [ ] R2 刪重複北海折返：首次西行 T29 公會前檢查 #191、#21、勢力與委託，依 [KB03](https://github.com/enjoylyingflat2/uw4-algo/blob/4e63d68754dc84c00b148e73143a28afaddad4ed/kb/03_劇情條件.md) 取萊姆、過地中海後直接往新大陸；拿 #154 後再阿姆斯特丹買禮物和地圖、倫敦 E256/257。用事件實況決定借藥日，不能硬等 E258。若首趟任務不可取得，保基線路，不用編造事件。先看 E127 和 #180 都完成是否早於 D465+2，再看 #154、#148、片尾。
+3. [x] R1 只測跨站成本：保塞維亞 #111 和參謀室，T13→T2 直走，刪南特整站；若補給不足，僅留下南特補給、跳過買股和喝酒。保留 #162、#128 及北海勢力 700。比較 #154、#148、E56；短測過關不等於候選勝出。**皆否決**：R1 #154 早 12 天 46 刻，之後 #148 反晚，第 1144 天 26 刻四證敗局。R1b #148 早 1 天 28 刻，最後卻是 67,836 刻（D1413+12），比對照慢 138 天 12 刻。
+4. [ ] R2 刪重複北海折返：兩港空股僅約 144 勢力，單靠買空股不夠。西行 T29 公會先買 #165，請酒補非洲勢力到 500，經過 T32 北順撈 #51 (18096,7664)，清掉已聞情報的優先權。過地中海 #149、塞維亞 #111/參謀室後直航 T29，檢查 #191、#21、剩餘勢力與委託，依 [KB03](https://github.com/enjoylyingflat2/uw4-algo/blob/4e63d68754dc84c00b148e73143a28afaddad4ed/kb/03_劇情條件.md) 接取第 9 類 #21 委託、取消、聖多美外搜萊姆後往新大陸；拿 #154 後再阿姆斯特丹買禮物和地圖、倫敦 E256/257。用事件實況決定借藥日，不能硬等 E258。若委託不可取得，記首次真失敗點與旗標，保基線路，不用編造事件。先看 E127 和 #180 都完成是否早於 D465+2，再看 #154、#148、片尾。
 5. [ ] R3 快速航路：Sprint 原路手航。重訪先試出港→自動移動→切區（必要才切）→港資訊→確認，必須滿足測量室、艦長室、水糧與全線持股；不使用 SelectAutoSailTarget 或指定 FramePhase。六港休達往返連簽約成本與最晚 30 日一併比較；只在反覆通過的長邊能回本才擴展。
 6. [ ] R4 壓清家與返航：對照先退 F19 再幽靈船、非洲不停戰，測跨月前後主艦隊清退或分隊代辦，監測實際退場、E127/#180、索法拉 E49、回購與抵達下一證日；不拿單一港口或單戰勝利算完成。固定其餘段，先追 <48,000 刻，再挑戰 ≤43,200 刻。
 7. [ ] 正式 B 另線移除全部 ResearchInit。正常標題新遊戲、40,000 起步，正常玩家操作取得零刻金錢與訓練。首次持證記 148–154，推骰段標「推骰」。齊證、E54、E56 並首次回標題才可收帶。正式壓縮帶解壓後無頭重播：exit 0、total=matched=ops、first_diff=none、end_ok=True。按 SUBMISSION §1 交正式資料夾。不拼帶、不用診斷帶申報。
 
-## R0 乾淨重現（研究專用）
-在已釘版建置好的 GameRoot 及獨立的空白可寫工作目錄執行；不要把工具專案放進遊戲樹。以下為 Git 可用時的等價手動重現指令，不是宣稱雲端已執行過該段 shell。
+## 可直接重現 R0、R1、R1b（僅研究）
+取本分支 [程式與指紋表](https://github.com/enjoylyingflat2/uw4-algo/blob/b6ea7bb02569788955425b35c4b14c6edf912939/worklog/bot02/reset/run.py)；已建好 Release 的乾淨 GameRoot 與獨立輸出目錄，Python 3.10+、.NET 10、Git。從本專案根目錄執行（下列為有 Git 時的重現方法），路徑不能是遊戲樹：
 ```bash
 set -eu
-: "${GameRoot:?set absolute GameRoot to uw4-game}"
+: "${GameRoot:?set absolute path to uw4-game}"
 test "$(git -C "$GameRoot" rev-parse HEAD)" = f65a9713691fa784f2ab7332ec59044dd190a08a
-git clone --filter=blob:none --no-checkout --single-branch -b codex/huamei-b-sprint https://github.com/enjoylyingflat2/uw4-algo.git sprint-src
-git -C sprint-src sparse-checkout set tools/huamei-b-sprint
-git -C sprint-src checkout --detach 1418fa6b842810bcf05d77ae959f0a05cdea835c
-cp -R sprint-src/tools/huamei-b-sprint ./r0
-sed -i '/bool atTitle = ts.Session.Pending.Screen == ScreenId.TitleView;/a\        Console.WriteLine($"OBS seven={all7} E54={ts.Session.EventRecordState(54).Completed} E56={e56} title={atTitle} rs={ts.Driver.SignNow()}");' r0/CampaignSeaEastEnd.cs
-dotnet build r0/Sprint.csproj -c Release -p:GameRoot="$GameRoot"
-time dotnet r0/bin/Release/net10.0/Sprint.dll r2 "$GameRoot" r0-run --notape >r0.log 2>&1
-grep -E 'OBS |RESULT_JSON|\[SPLIT\]' r0.log
+git fetch origin codex/huamei-b-sprint
+base=$(mktemp -d)
+git show b6ea7bb02569788955425b35c4b14c6edf912939:worklog/bot02/reset/run.py > "$base/run.py"
+python3 "$base/run.py" "$GameRoot" "$base/r0" r0
+python3 "$base/run.py" "$GameRoot" "$base/r1" r1 & p1=$!
+python3 "$base/run.py" "$GameRoot" "$base/r1b" r1b & p2=$!
+wait "$p1" || test "$?" -eq 3
+wait "$p2"
+printf '%s\n' "$base"
 ```
-原版無帶程式只查七證/E56/Title，額外觀測 E54 和末簽不可省。若要驗參照自己的研究帶，另指定新輸出目錄、移除 --notape 產帶，再跑 `dotnet r0/bin/Release/net10.0/Sprint.dll verify "$GameRoot" r0-tape`（前一步須同名），這不取代正式官方 CLI。
+[實跑 R0 原始文字](../../../worklog/bot02/reset/r0.stdout.log)。核 report.json 的 matches_baseline、finished、observed_sig；R1 中途敗局，預期 exit 3，另核 run.log。R1b 變慢仍需 finished=true。r2 的 RESULT_JSON 自身只查七證/E56/Title，額外觀測 E54 和末簽不可省。舊 Sprint 程式來源含 Gem01 先前作品；保留作者與釘版。無帶執行不等於官方重播。
 
 ## 避免再丟工
 - 模型、責任、程式 commit、參數、起訖與第一個失敗點跟著每個候選一起交接；研究跑可以沒有大帶，必須明標。起跑前先查磁碟；若只能留暫存，先把能從零重建的程式差異、設定存入自己 Git 分支，跑完立即保存小摘要與驗收輸出，讀回對照。
-- 第一次 10 分鐘未出結果，當場回報卡在下載／建置／載入／哪一關／驗證，不能拿暖跑時間抵整體。以整局終點判斷；候選失敗一次先處理首個真阻塞，無效變體回退，少一張證不能跟完整局比。
+- 研究與建置分開計。單一已建置實驗從程序啟動到退出，預期 1–3 分鐘內，超過 600 秒即中止該實驗，回報卡在載入、哪一關或收尾；不把產帶、官驗或開發時間併進遊戲耗時。以整局終點判斷；候選失敗一次先處理首個真阻塞，無效變體回退，少一張證不能跟完整局比。
 - 正式錄帶務必先有足量持久空間；gzip 封帶另存，從持久副本核對筆數、端點與雜湊，公開正式四件。暫存、截圖、歷史訊息或單一雜湊都不是可恢復的完整副本。
