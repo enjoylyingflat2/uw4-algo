@@ -1,0 +1,19 @@
+--- a/CampaignSeaEastEnd.cs
++++ b/CampaignSeaEastEnd.cs
+@@ -247,7 +247,7 @@
+         {
+             // ★Wave 11E+12H 百萬富豪「保留大鷲像 #114 +25% 航速 → 一氣滅 F16 → 再無敵艦和平獵鯊拿 #178」神速線（零 5A、零停戰、零等待！）：
+             // 按地理順路 T51 → T50(買#168) → T84 → T83 → T53 → T52 → (T93若F16有股)，消除 T50↔T51 折返且沿途進港預開 100% 滿港缺口＋免費融殘港！
+-            foreach (int pId in new[] { 51, 50, 84, 83, 93, 53, 52 })
++            foreach (int pId in new[] { 51, 50, 84, 83 })
+             {
+                 if (pId == 93 && Pct(ts.World, 93, 16) <= 0) continue;
+                 if (pId == 50 && Held(ts, 168) && (ts.World.Towns[pId].TownFlags & 2) != 0) continue;
+@@ -288,6 +288,7 @@
+             }
+             for (int d = 0; d < 240 && ts.Gold < 320000; d++)
+                 ts.RestAtInn($"雅加達和平蓄閃電戰軍費({ts.Gold:N0}/320,000)");
++            LogM($"[R42] 縮後和平探港 T51/T50/T84/T83，見={string.Join(',',new[]{51,50,84,83,93,53,52}.Select(p=>$"T{p}:{(ts.World.Towns[p].TownFlags&2)!=0}/{Pct(ts.World,p,16)}"))}");
+             LogM($"和平探港完 #168={Held(ts, 168)} 估餘費={CalcF16BuyoutCost():N0} F16港={string.Join(',', AllF16Ports().Select(p => $"T{p}:{Pct(ts.World, p, 16)}%"))}");
+         }
+ 
