@@ -1,0 +1,98 @@
+--- a/TapeSession.cs
++++ b/TapeSession.cs
+@@ -117,7 +117,9 @@
+             throw new InvalidOperationException("禁止指定 SailStep.FramePhase（違反 A 版規則）");
+ 
+         op=VisibleSteering.Map(this,op);
++        var havanaBefore=R56HavanaSeen.Before(this);
+         var r = Driver.Execute(op);
++        R56HavanaSeen.After(this,op,havanaBefore);
+         if (op.Kind is TrialOpKind.Submit or TrialOpKind.YesNo && r.Ok == false)
+             throw new InvalidOperationException($"操作被拒 n={r.N} {op.Kind} {op.Action}: {r.Reason} | screen={VideoTape.FlowSig(Session)}");
+ 
+--- /dev/null
++++ b/R56HavanaSeen.cs
+@@ -0,0 +1,83 @@
++using System.Text.Json;
++using Uw4.Bot.Video;
++using Uw4.Core.Rules;
++using Uw4.Core.Time;
++
++namespace Gem01Runner;
++
++internal static class R56HavanaSeen
++{
++    static readonly uint[] Anchors = {20243u,20256u,20278u,20304u,20326u,20352u};
++    private static uint Lcg(uint n)=>unchecked(n*214013u+2531011u);
++    private static int? CountLcg(uint start,uint end)
++    {
++        for(int i=0;i<=200000;i++)
++        {
++            if(start==end)return i;
++            start=Lcg(start);
++        }
++        return null;
++    }
++    internal sealed record Heard(uint Tick,int Ops,uint Rng,object Snapshot);
++    internal static Heard? Before(TapeSession t)
++        => t.Tick>=20195&&t.Tick<=20353?Read(t):null;
++    internal static void After(TapeSession t,TrialOp op,Heard? before)
++    {
++        if(before is null)return;
++        uint end=t.Tick;
++        var near=Anchors.Where(k=>(long)before.Tick>=(long)k-1&&(long)before.Tick<=k+1
++              ||(long)end>=(long)k-1&&(long)end<=k+1||before.Tick<k&&end>=k).ToArray();
++        if(near.Length==0)return;
++        var after=Read(t);
++        var crossed=Enumerable.Range((int)before.Tick/48+1,Math.Max(0,(int)end/48-(int)before.Tick/48))
++            .Select(x=>x*48).ToArray();
++        Console.WriteLine($"[R56-HAVANA] t={after.Tick} n={after.Ops} "+JsonSerializer.Serialize(new
++        {
++            near,crossed,kind=op.Kind.ToString(),action=op.Action?.ToString(),op.Doing,
++            fromT=before.Tick,fromN=before.Ops,toT=end,toN=after.Ops,
++            rngBefore=before.Rng,rngAfter=after.Rng,wholeActionLcgAdvances=CountLcg(before.Rng,after.Rng),
++            before=before.Snapshot,after=after.Snapshot
++        }));
++    }
++    private static Heard Read(TapeSession t)
++    {
++        var w=t.World;
++        var f=w.Fleets[w.PlayerFleetId];
++        var ocean=t.Session.Screen.Ocean;
++        var sail=t.Rules.Sailing;
++        var cal=Calendar.At(t.Tick);
++        var sea=sail.ConditionsAt(f.PosX,f.PosY);
++        var ships=f.ShipInstanceIds.Select((sid,i)=>(sid,i)).Where(x=>x.sid!=208&&x.sid<w.Ships.Length).Select(x=>
++        {
++            var s=w.Ships[x.sid];
++            int mi=f.MobileShipIds[x.i];
++            var m=mi<w.MobileShips.Length&&w.MobileShips[mi].ShipSlot==x.sid?w.MobileShips[mi]:null;
++            return new {slot=x.i,id=x.sid,type=s.ShipTypeId,captain=s.CaptainPersonId,baseHp=s.Durability,maxHp=s.MaxDurability,
++                baseCrew=s.SailorCount,liveHp=m?.Durability,liveCrew=m?.SailorCount,liveBattle=m?.BattleState,
++                fineX=m?.FinePosX,fineY=m?.FinePosY,s.Water,s.Food,s.CannonId,guns=s.RoomTypes.Count(r=>r==8),
++                sailConfig=s.SailConfig,s.SpecialFlags,s.EquipmentFlags};
++        }).ToArray();
++        var officers=new[]{20,25}.Select(p=>
++        {
++            var x=w.Persons[p];
++            return new {p,x.ForceId,x.State,x.PersonType,mainCabin=Array.IndexOf(w.FlagshipCabinPersonIds,(byte)p),
++              mainCaptain=ships.Any(s=>s.captain==p),fleetMember=t.Rules.Crew.IsPlayerFleetMember(p),
++              eligible=x.ForceId==w.PlayerForceId&&x.State!=6&&t.Rules.Crew.IsPlayerFleetMember(p)};
++        }).ToArray();
++        var monster=w.Fleets[62];
++        return new Heard(t.Tick,t.Ops,w.RngState,new
++        {
++            t.CurrentTown,screen=t.Session.Pending.Screen.ToString(),pending=t.Session.Pending.Kind.ToString(),t.Session.Pending.MsgId,
++            pos=new {f.PosX,f.PosY,f.Fatigue,f.NavigationFlags},atSea=(f.NavigationFlags&8)!=0,
++            status=w.PlayerFleetStatus,normal=w.PlayerFleetStatus==SeaHazardRules.Normal,anchor=sail.IsAnchored,half=sail.IsHalfSail,
++            w.PlayerFleetNavControlFlags,w.PlayerFleetSailAngle,w.PlayerFleetArrivalTick,w.PlayerFleetVoyageStartTick,
++            w.WeatherType,w.WindAngleOffset,w.WindGustFlag,conditions=sea,oceanHeading=ocean?.Heading,oceanRudder=ocean?.Rudder,
++            date=new {cal.DayIndex,cal.HourTick,cal.Month,cal.Day,cal.IsMidnight,dateState=cal.DateState.ToString()},
++            supplyDays=t.Rules.Pier.SailableDays(),ships,officers,flagRole9=t.Rules.Crew.ListFlagshipRolePersons(9),
++            namedGunner=t.Rules.Crew.FindFlagshipRolePerson(9),artillery=t.Rules.Ability.GetRoleStat(9,6,0),
++            monster=new {monster.NavigationFlags,ship=monster.ShipInstanceIds[0]},
++            e29=t.Session.EventRecordState(29).Completed,e296=t.Session.EventRecordState(296).Completed,
++            e102=t.Session.EventRecordState(102).Completed,item4=w.Items[4].Flags,item180=w.Items[180].Flags
++        });
++    }
++}
