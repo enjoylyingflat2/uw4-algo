@@ -58,6 +58,16 @@ grep -E '^\[(FINISH|VISIBLE-STEER-SUMMARY)\]' "$base/v1232/joint99.log"
 ```
 期望 59,158 刻、177a7341a1d49df3、四旗標 True；14,201,221 操作，操舵按分類加總 17,594。此數是新跑，並非原輸出覆寫。單機同時只開負擔得起的局數，每席最多一局。人工把堆積上限壓在約 1.15 GiB 的長局曾到巴斯拉掉出 OutOfMemoryException，不能當作遊戲敗局。
 
+### 採用的東非重疊與提前借藥比較
+以下各自從標題出發，不接續舊結果；一列跑完再跑下一列。相依的完整生成器、自有補丁與日誌在同一 `worklog/bot02/reset/` 目錄下。不要用上一節已建置的 DLL 取代這兩支生成器。
+```bash
+BASRA_REST=2 python3 "$lab/r5/return.py" "$lab" "$lab/r6" "$GameRoot" "$src" "$base/v1223" joint99
+grep -E '^\[FINISH\]' "$base/v1223/joint99.log"
+R3WEST_CROSS=1 R3WEST_CARGO=1 R3WEST_E29=3 BASRA_REST=1 python3 "$lab/r3/west4.py" "$GameRoot" "$base/v1229" 56000000 --source "$src"
+grep -E '^\[FINISH\]' "$base/v1229/run.log"
+```
+預期同 seed 503003，第一局 [rest2](../../../worklog/bot02/reset/r5/rest2.log) 58,727 刻、74141822da47b157；第二局 [WEST4](../../../worklog/bot02/reset/r3/visible-west.log) 59,001 刻、ac2885e3ed513fab。兩局都要求七證、E54、E56、首次 title 四欄 True。前者 T37 K8 在途即前往 T34 取圖，巴斯拉住兩夜。後者倫敦提前借出萊姆，跨洋來回後直接領回，巴斯拉住一夜。
+
 ## 以下為舊舵研究對照：正常資源、不注入，輸入不可原樣交付
 接上面的 `lab`、`src`、`base`，使用本分支整棵 worklog/bot02/reset，並以乾淨環境執行。每行都是從標題跑一整局，**不用全跑才能得到第三行**。對照時不可混用 R4／R5 等外部環境開關。R4 程式在子目錄，需要把 reset 加入 Python 搜尋路徑。
 ```bash
