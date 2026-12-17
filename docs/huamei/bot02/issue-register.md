@@ -435,3 +435,7 @@ E51 在相關小海域19街道掃描，單純海上發現 T64 不算進港。E51
 ### B02-069｜攻略順序不是劇情鎖：#154 首證、F4 先滅後還藥
 
 **可供 KB 收錄，非遊戲錯誤。** 正常資源、可見舵，未官驗。[W12](https://github.com/enjoylyingflat2/uw4-algo/blob/94cf8e32e4c63971d2484e7b41f8eae60b1190be/worklog/bot02/reset/r3/nw-first.log) 在聖喬治先改參謀室，無需先到塞維亞拿 #111 也不用先拿地中海證，D277+33 F19 解散，D461+08 首證 #154；[W13](https://github.com/enjoylyingflat2/uw4-algo/blob/94cf8e32e4c63971d2484e7b41f8eae60b1190be/worklog/bot02/reset/r3/nw-med-loan.log) 倫敦借藥期間先打完整場 F4，D680+08 解散，D682+16 才過 E261。只證明順序可換，並未比 W11 快。詳 [findings.md](findings.md) B02-069。
+
+### B02-070｜F4 可能把本據移到哈瓦那，北海清零仍然存活
+
+[W14 未完賽](https://github.com/enjoylyingflat2/uw4-algo/blob/0e9c968f1cbe8dfd49a5d253bd70db9da76b4a86/worklog/bot02/reset/r3/north-first-partial.log) 在 D365+04 觀察到 F4 本據 T61，D381+04 北海已無 F4 股；舊策略只補揭北海，故空等到 D582+47。[W15 對照](https://github.com/enjoylyingflat2/uw4-algo/blob/0e9c968f1cbe8dfd49a5d253bd70db9da76b4a86/worklog/bot02/reset/r3/north-open.log) 無此遷都，先北海、再交軍貨、後新大陸能通關。建議 KB 將「沒有觀察到跨區股」限定到所測局，不推成普遍規則。遷都規則與檢查方法詳 [findings.md](findings.md) B02-070；**未證 K5 可提前**。
