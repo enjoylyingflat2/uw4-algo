@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <GameRoot Condition="'$(GameRoot)'==''">../game_rel1216</GameRoot>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="$(GameRoot)/src/Uw4.Bot/bin/Release/net10.0/Uw4.*.dll"/>
+  </ItemGroup>
+</Project>
