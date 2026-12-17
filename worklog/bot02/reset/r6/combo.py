@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""R6.4: one-process UI-only opening wired into pinned Sprint; never submit --notape output."""
+"""R6.5: one-process UI-only opening wired into pinned Sprint; never submit --notape output."""
 import argparse, pathlib, subprocess, time, os, sys, json, hashlib
 P=pathlib.Path
 from run import SOURCE, CORE, git
@@ -182,7 +182,7 @@ def apply(name,s):
         s=s.replace('            TreatTavern("區域勢力");','''            if(Gold<100000)throw new Exception($"R62 resource stop T{CurrentTown} area={area} got={w.Forces[3].SeaAreaInfluence[area]}/{target} spend={beforeReach-Gold}");
             TreatTavern("區域勢力");''')
         marker="            if (Session.Pending.Kind == PendingKind.YesNo && Session.Pending.MsgId == 815)"
-        s=replace(s,marker,"""            if (Session.Pending.Kind == PendingKind.YesNo && Session.Pending.MsgId == 884)
+        s=replace(s,marker,"""            if (Session.Pending.Kind == PendingKind.YesNo && Session.Pending.MsgId == 884 && !(CurrentTown==84 && (World.Items[4].Flags&4)!=0))
             {
                 Console.WriteLine($"[R64] q884 T{CurrentTown} tick={Tick} n={Ops} decline");
                 Answer(false, "保留原產物，先回答交易所主管");
@@ -201,7 +201,27 @@ def apply(name,s):
         line="        bool atTitle = ts.Session.Pending.Screen == ScreenId.TitleView;"
         s=s.replace(line,line+'\n        Console.WriteLine($"[FINISH] tick={ts.Tick} rs={ts.Driver.SignNow()} seven={all7} E54={ts.Session.EventRecordState(54).Completed} E56={e56} title={atTitle}");')
     assert "ResearchInit" not in s
-    return direct(name,s)
+    s=direct(name,s)
+    if name=="CampaignAfricaIndia.cs":
+        anchor='                if (ts.Session.Pending.Screen != ScreenId.OceanSceneView) ts.DepartManual(true, "R2單程赴卡利亥特(T42)");'
+        s=replace(s,anchor,"""                if(ts.CurrentTown==38 && ts.IsInTownIdle()){
+                    int nap=int.Parse(Environment.GetEnvironmentVariable("R65_STAY")??"2");
+                    int distance=ts.World.Fleets.Where(f=>f.ForceId!=3 && (f.NavigationFlags&1)==0 && f.ShipInstanceIds[0]<ts.World.Ships.Length && (f.ForceId>=24||SchemeRules.State(ts.World,3,f.ForceId)==2||ts.Rules.NavalBattle.ClassifyEncounter(f)!=NavalBattleRules.EncounterKind.None)).Select(f=>Math.Max(Math.Abs(f.PosX-25352),Math.Abs(f.PosY-6714))).DefaultIfEmpty(9999).Min();
+                    LogM($"[R65] T38 hostile={distance} stay={nap}");
+                    for(int w=0;w<nap;w++)ts.RestAtInn("巴斯拉讓開出港水道");
+                }
+"""+anchor)
+    if name=="CampaignMed.cs":
+        anchor='        ts.DepartManual(true, "離開普敦→卡里比布V9");'
+        s=replace(s,anchor,'        if(Environment.GetEnvironmentVariable("R65_LOW")=="1"&&ts.Rules.Town.IsFacilityOpen(35,4)) ts.Reach(2,500);\n'+anchor)
+        anchor='        ts.BuyGuildItem(164,"神殿地圖");'
+        s=replace(s,anchor,anchor+'\n        if(Environment.GetEnvironmentVariable("R65_LOW")=="1"&&ts.Rules.Town.IsFacilityOpen(19,4)) ts.Reach(1,1360);')
+    if name=="CampaignCaribbean.cs":
+        anchor='            LogM($"逆向清港{p} [K8] {cfg} sent={volley}");'
+        s=replace(s,anchor,'            if(Environment.GetEnvironmentVariable("R65_LOW")=="1" && p==67 && ts.Rules.Town.IsFacilityOpen(67,4)) ts.Reach(6,1100);\n'+anchor)
+    if name=="CampaignNorthLime.cs":
+        s=replace(s,'if (ts.Rules.Pier.SailableDays() >= 28)','if (ts.Rules.Pier.SailableDays() >= int.Parse(Environment.GetEnvironmentVariable("R65_PIER")??"28"))')
+    return s
 def build(game,stage,src):
     for name in sorted(BLOBS):
         if name=="ResearchReplay.cs":continue
