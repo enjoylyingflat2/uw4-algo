@@ -1,0 +1,335 @@
+--- a/CampaignCaribbean.cs
++++ b/CampaignCaribbean.cs
+@@ -290,6 +290,13 @@
+             }
+ 
+             // 情況 1：還有 ≥ 2 個外港不為 0% → 先去清最大外港（絕不把 3–4 個 10–16% 港丟給壞話硬磨 28 天讓 AI 每月反買 +10% 拖乾現金！）
++            if (R57Veracruz.TryBatch(ts))
++            {
++                if (R57Veracruz.RoutesMaySkip(ts)) break;
++                // Process fresh live shares with the old first-round fallback, no new optional letter or wait.
++                rounds--;
++                continue;
++            }
+             bool allTinyKnown = allF19.All(p => (ts.World.Towns[p].TownFlags & 2) != 0) && dirtyOuters.Count <= 1 && allF19.Sum(p => Pct(ts.World, p, 19)) <= 12;
+             if (dirtyOuters.Count >= 2 && !allTinyKnown && ts.Gold >= 20000)
+             {
+@@ -425,6 +432,7 @@
+                 sail.SailToPort(65, mode, 25, "前往委拉克路斯 E127");
+             }
+             ts.VisitFacilityForEvent(7, "委拉克路斯總督府 E127");
++            R57Veracruz.E127(ts);
+             CampaignMed.BuyAllEmptySharesCheapest(ts, 65, reserveGold: 25000);
+             LogM($"委拉克路斯 E127={ts.Session.EventRecordState(127).Completed}");
+         }
+--- a/CampaignCaribbeanPart2.cs
++++ b/CampaignCaribbeanPart2.cs
+@@ -21,6 +21,7 @@
+         ts.Goal = "目標：哈瓦那組 5 艦擊沉幽靈船過 E29/E299/E102(#180)，成立加勒比第一地方艦隊 #63";
+ 
+         // 1. 記錄原 27 型僚艦（帶大鷲像 #114）的 ShipId，調水手至旗艦後寄放哈瓦那船塢！
++        int[] prepaid=R57Veracruz.EndTransitAtHavana(ts);
+         int escortShipId = ts.Bot.PlayerFleet.ShipInstanceIds[1];
+         if (ShipyardRules.FigureheadOf(ts.World.Ships[escortShipId]) != 114)
+             throw new InvalidOperationException($"預期僚艦(id={escortShipId})掛大鷲像 #114！");
+@@ -36,6 +37,8 @@
+         ts.ClearDialogs();
+         int totalInitCrew = ts.Bot.PlayerShips.Sum(s => s.SailorCount);
+         int flagMaxCrew = ts.Rules.Ships.MaxCrewCapacity(ts.World.Ships[ts.Bot.PlayerFleet.ShipInstanceIds[0]]);
++        for(int i=2;i<2+prepaid.Length;i++)
++            ts.Submit(new AdjustCrewAlloc(i, 0), "R57 既有翼艦移員回原旗艦，照原流程重新募配");
+         ts.Submit(new AdjustCrewAlloc(1, 0), "僚艦水手歸 0");
+         ts.Submit(new AdjustCrewAlloc(0, Math.Min(flagMaxCrew, totalInitCrew)), "水手全移旗艦");
+         ts.Submit(new ConfirmCrewAlloc(), "確認水手分配");
+@@ -56,12 +59,15 @@
+         for (int d = 0; d < 35 && ts.Gold < 29000; d++)
+             ts.RestAtInn($"哈瓦那等月底稅收湊購3型船打幽靈船({ts.Gold:N0}/29,000)");
+         int wantBuy3 = Environment.GetEnvironmentVariable("R5G") switch { "light"=>2, "heavy"=>4, _=>3 };
+-        BuyShipsAtCurrentPort(ts, shipTypeId: 3, count: wantBuy3, $"購{wantBuy3}艘3型船(幽靈船)");
++        int remaining=wantBuy3-prepaid.Length;
++        if(remaining<0)throw new R54Stop("R57 prebuilt count exceeds original fleet");
++        if(remaining>0)BuyShipsAtCurrentPort(ts, shipTypeId: 3, count: remaining, $"購{remaining}艘3型船(幽靈船)");
+         int curFleetCnt = ts.Bot.PlayerShips.Count();
+         var combatIds = ts.Bot.PlayerFleet.ShipInstanceIds.Skip(1).Take(curFleetCnt - 1).Select(x => (int)x).ToArray();
+         LogM($"{curFleetCnt - 1} 艘 3 型船買妥 ids={string.Join(',', combatIds)}");
+ 
+-        RemodelShipsRooms(ts, Enumerable.Range(0, curFleetCnt).ToArray(), new[] { (10, 8), (17, 8) }, $"{curFleetCnt}船改雙砲室打幽靈船");
++        int[] pendingRefits=Enumerable.Range(0,curFleetCnt).Where(k=>!R57Veracruz.PaidRefit(ts.Bot.PlayerFleet.ShipInstanceIds[k])).ToArray();
++        RemodelShipsRooms(ts, pendingRefits, new[] { (10, 8), (17, 8) }, $"{pendingRefits.Length}船改雙砲室打幽靈船");
+         // ★Wave 8：若哈瓦那造船廠有售曲射砲 #1 (射程 98!) 且資金寬裕，給 5 艦換裝曲射砲，拉 64px 遠距無傷砲沉幽靈船，4 艘 3 型船 100% 存活！
+         bool ghostCulverin = TryEquipCulverinAtHavana(ts, curFleetCnt);
+         LogM($"{curFleetCnt}船改雙砲室完成 (曲射砲#1={ghostCulverin})");
+--- a/TapeSession.cs
++++ b/TapeSession.cs
+@@ -128,6 +128,7 @@
+         _writer?.Write(r);
+         Probe54?.Observe(Tick!=observeTick);
+         R56Surabaya.Observe(this);
++        R57Veracruz.Observe(this);
+ 
+         return r;
+     }
+@@ -563,9 +564,10 @@
+         if (AutoRepairBeforeDepart && IsInTownIdle() && Rules.Town.IsFacilityOpen(CurrentTown, 4) && Gold > 2000)
+         {
+             var ships = Bot.PlayerShips.ToList();
+-            int totalReq = ships.Sum(s => Rules.Ships.RequiredCrew(s));
+-            int totalCur = ships.Sum(s => s.SailorCount);
+-            if (totalCur < totalReq + 4 || ships.Any(s => s.SailorCount < Rules.Ships.RequiredCrew(s)))
++            var autoCrewTargets=R57Veracruz.TransitAutoCrewTargets(this,ships);
++            int totalReq = autoCrewTargets.Sum(s => Rules.Ships.RequiredCrew(s));
++            int totalCur = autoCrewTargets.Sum(s => s.SailorCount);
++            if (totalCur < totalReq + 4 || autoCrewTargets.Any(s => s.SailorCount < Rules.Ships.RequiredCrew(s)))
+             {
+                 Submit(new EnterFacility(4), $"{doing}：補齊最低水手({totalCur}/{totalReq})進酒館");
+                 ClearDialogs();
+--- a/R56Surabaya.cs
++++ b/R56Surabaya.cs
+@@ -27,13 +27,15 @@
+         => heldOne&&!firstDeparture&&p==Town&&t.CurrentTown==Town;
+     public static int Bags(TapeSession t,int p,int ep,int emp,int floor,int bags)
+     {
+-        if(!firstWindow||firstDeparture||attempted||p!=Town||t.Tick<41778)return bags;
++        bool shifted=R57Veracruz.Active;
++        if(!firstWindow||firstDeparture||attempted||p!=Town||(!shifted&&t.Tick<41778))return bags;
+         var w=t.World;
+-        bool exact=t.Tick==41778&&t.CurrentTown==Town&&t.IsInTownIdle()&&ep==20&&emp==0&&floor==0&&bags==20
++        bool exact=(shifted||t.Tick==41778)&&t.CurrentTown==Town&&t.IsInTownIdle()&&ep==20&&emp==0&&floor==0&&bags==20
+             &&w.PlayerForceId==3&&Pct(t,Town,3)==80&&Pct(t,Town,Enemy)==20&&w.Towns[Town].ForceShares.Count(s=>s.ForceId==NoForce)==1
+             &&w.Forces[Enemy].CapitalTownId==50&&SchemeRules.State(w,3,Enemy)==2;
++        if(shifted&&!exact)return bags;
+         attempted=true;
+-        Log(t,"final original T84 bag gate",new {exact,p,ep,emp,floor,originalBags=bags,want=exact?19:bags,shares=Shares(t),cap=w.Forces[Enemy].CapitalTownId,
++        Log(t,"final original T84 bag gate",new {exact,shifted,p,ep,emp,floor,originalBags=bags,want=exact?19:bags,shares=Shares(t),cap=w.Forces[Enemy].CapitalTownId,
+             war=SchemeRules.State(w,3,Enemy),mode36=w.Fleets[36].ActionOrderMode,activeK8=w.SchemeSlots.Where(s=>s.Kind==8&&s.TargetTownId==Town).Select(s=>s.ExpireTick).ToArray()});
+         return exact?19:bags;
+     }
+--- /dev/null
++++ b/R57Veracruz.cs
+@@ -0,0 +1,226 @@
++using System.Text.Json;
++using Uw4.Core.Flow;
++using Uw4.Core.Original;
++using Uw4.Core.Rules;
++using Uw4.Data;
++
++namespace Gem01Runner;
++
++internal static class R57Veracruz
++{
++    const int Town=65,F19=19,NoShip=208;
++    const uint TickGate=17887,OriginalE127=18448;
++    const long BatchLimit=500000,Reserve=320000;
++    static readonly int[] WantedPorts={65,66,70};
++    static readonly List<int> bought=new();
++    static readonly HashSet<int> refitted=new();
++    static bool examined,transit,sampling;
++    static string lastState="";
++    internal static bool Active => refitted.Count>0;
++    static int[] Fleet(TapeSession t)=>t.World.Fleets[t.World.PlayerFleetId].ShipInstanceIds.Where(i=>i!=NoShip).Select(i=>(int)i).ToArray();
++    static int Share(TapeSession t,int p,int f)=>t.World.Towns[p].ForceShares.Where(s=>s.ForceId==f).Sum(x=>(int)x.SharePercent);
++    static bool Held(TapeSession t,int i)=>(t.World.Items[i].Flags&DeckRules.PlayerHeldFlag)!=0;
++    static void Log(TapeSession t,string tag,object value)=>Console.WriteLine($"[R57] t={t.Tick} n={t.Ops} {tag} {JsonSerializer.Serialize(value)}");
++    static void Need(bool yes,string why){if(!yes)throw new R54Stop("R57 native UI: "+why);}
++    static byte[] Stock(IEnumerable<int> values)=>values.Select(x=>(byte)(x==23?24:x)).ToArray();
++    static uint Due(uint now,uint expire)=>Math.Max((now/48+1)*48,(uint)(((ulong)expire+47)/48*48));
++    static int War(TapeSession t)=>SchemeRules.State(t.World,3,F19);
++    static int[] Positive(TapeSession t)=>Enumerable.Range(0,t.World.Towns.Length).Where(p=>Share(t,p,F19)>0).ToArray();
++    static bool Dead(TapeSession t)=>t.World.Forces[F19].CapitalTownId==98&&War(t)==4&&Positive(t).Length==0;
++    static object PortShares(TapeSession t,IEnumerable<int> ports)=>ports.Select(p=>new{p,us=Share(t,p,3),f19=Share(t,p,F19),flags=t.World.Towns[p].TownFlags}).ToArray();
++    static object Ships(TapeSession t)=>Fleet(t).Select(i=>
++    {
++        var s=t.World.Ships[i];
++        return new {sid=i,s.ShipTypeId,s.CannonId,guns=s.RoomTypes.Count(r=>r==8),crew=s.SailorCount,req=t.Rules.Ships.RequiredCrew(s),s.Water,s.Food,
++            hp=s.Durability,max=s.MaxDurability,fig=ShipyardRules.FigureheadOf(s),s.CaptainPersonId};
++    }).ToArray();
++    static object Pending(TapeSession t)=>new{screen=t.Session.Pending.Screen.ToString(),kind=t.Session.Pending.Kind.ToString(),t.Session.Pending.MsgId,
++        text=t.Session.Screen.YesNo?.Text,options=t.Session.Pending.MenuOptions?.Where(m=>m.Enabled).Select(m=>m.Index).ToArray()};
++    static void Act(TapeSession t,PlayerAction a)
++    {
++        t.Submit(a,"R57 T65 native "+a);
++        t.ClearDialogs();
++        Log(t,"native UI",new {a=a.ToString(),pending=Pending(t)});
++    }
++    static void Answer(TapeSession t,bool yes,int id)
++    {
++        Need(t.Session.Pending.Kind==PendingKind.YesNo&&t.Session.Pending.MsgId==id,$"expected q{id}");
++        Log(t,"native answer",new {yes,id,pending=Pending(t),gold=t.Gold});
++        t.Answer(yes,"R57 T65 native q"+id);
++        t.ClearDialogs();
++    }
++    static void Yard(TapeSession t)
++    {
++        Act(t,new EnterFacility(2));
++        if(t.Session.Pending.Kind==PendingKind.YesNo)Answer(t,false,947);
++        Need(t.Session.Pending.Screen==ScreenId.ShipyardMenu,"shipyard menu not reached");
++    }
++    static void CloseYard(TapeSession t)
++    {
++        Need(t.Session.Pending.Screen==ScreenId.ShipyardMenu,"cannot close unexpected shipyard screen");
++        Act(t,new SelectShipyardMenu(5));
++        Need(t.IsInTownIdle(),"did not return to native street");
++    }
++    static bool Available(TapeSession t,int menu)=>t.Session.Pending.MenuOptions?.Any(z=>z.Index==menu&&z.Enabled)==true;
++    internal static bool TryBatch(TapeSession t)
++    {
++        if(examined)return false;
++        examined=true;
++        var w=t.World;
++        int[] old=Fleet(t),positive=Positive(t);
++        int priorE127=(int)OriginalE127-(int)t.Tick;
++        var yard=t.Rules.Shipyard;
++        var town=w.Towns[Town];
++        var offers=yard.StandardShipChoices(Town);
++        var offer=offers.SingleOrDefault(s=>s.ShipTypeId==3&&s.Enabled);
++        var spec=yard.BuildableSpecs(Town,4).SingleOrDefault(s=>s.Id==3);
++        var k8=w.SchemeSlots.Select((x,i)=>(x,i)).Where(z=>z.x.Kind==8&&z.x.ForceA==3&&z.x.ForceB==F19)
++          .Select(z=>new{slot=z.i,p=(int)z.x.TargetTownId,actor=(int)z.x.LeaderOfForceA,expire=z.x.ExpireTick,due=Due(t.Tick,z.x.ExpireTick),
++              estimate=z.x.LeaderOfForceA<236?t.Rules.Schemes.PlanEstimate(z.x.LeaderOfForceA,F19):int.MinValue}).ToArray();
++        var coverage=positive.Select(p=>k8.Where(x=>x.p==p&&x.estimate>40).OrderBy(x=>x.due).ThenByDescending(x=>x.estimate).FirstOrDefault()).ToArray();
++        uint latest=coverage.Length>0&&coverage.All(x=>x!=null)?coverage.Select(x=>x!.due).Max():uint.MaxValue;
++        bool anchor=t.Tick==TickGate&&t.Ops==13163259&&w.PlayerForceId==3&&t.IsInTownIdle()&&t.CurrentTown==Town
++            &&w.Forces[F19].CapitalTownId==Town&&War(t)==2&&!t.Session.EventRecordState(127).Completed
++            &&positive.Order().SequenceEqual(WantedPorts.Order())&&Share(t,65,3)==96&&Share(t,65,F19)==4
++            &&Share(t,66,3)==99&&Share(t,66,F19)==1&&Share(t,70,3)==97&&Share(t,70,F19)==3
++            &&positive.All(p=>(w.Towns[p].TownFlags&2)!=0);
++        var allocated=w.Fleets.SelectMany(f=>f.ShipInstanceIds).ToHashSet();
++        int freeSlots=Enumerable.Range(8,92).Count(i=>i<w.Ships.Length&&!allocated.Contains((byte)i)&&w.Ships[i].MaxDurability==0);
++        int req0=old.Length==2?t.Rules.Ships.RequiredCrew(w.Ships[old[0]]):999;
++        int req1=old.Length==2?t.Rules.Ships.RequiredCrew(w.Ships[old[1]]):999;
++        int c0=old.Length==2?w.Ships[old[0]].SailorCount:0;
++        int c1=old.Length==2?w.Ships[old[1]].SailorCount:0;
++        int maxLoan=Math.Max(0,Math.Min(c0-req0,c0+c1-req0-req1-4));
++        var stock=spec!=null?Stock(spec.DefaultCabins):Array.Empty<byte>();
++        var rig=spec!=null?spec.DefaultRigging.Select(x=>(byte)x).ToArray():Array.Empty<byte>();
++        var plan=stock.Select((v,i)=>i is 10 or 17?(byte)8:v).ToArray();
++        int days=spec!=null?ShipyardRules.PrepDays(rig,spec.BaseHullFlags,stock,1,rig,spec.BaseHullFlags,plan,1):0;
++        long rawRefit=stock.Length>0?yard.CannonValue(1,plan)-yard.CannonValue(1,stock):0;
++        long refitCeiling=rawRefit>0?rawRefit*2:0;
++        int count=latest!=uint.MaxValue&&days==2?Enumerable.Range(1,3).FirstOrDefault(k=>TickGate+48*2*k>=latest):0;
++        long maxOutlay=count*(Math.Max(offer?.Price??0,2*yard.ShipTypeBaseCost(3)+2000)+refitCeiling);
++        int loan=count>0&&maxLoan>=6*count?Math.Min(10,maxLoan/count):0;
++        bool fit=offer is {Price:>0}&&spec is {BaseCannonId:1,BaseHullFlags:0}&&stock.Length==31&&stock[10]==10&&stock[17]==10
++            &&stock.Count(x=>x==8)==0&&plan.Count(x=>x==8)==2&&rig.SequenceEqual(new byte[]{7,5,0})&&days==2&&rawRefit>0;
++        bool dock=old.Length==2&&old[1]==8&&ShipyardRules.FigureheadOf(w.Ships[old[1]])==114&&c1>0&&c0>=req0
++            &&(town.TownFlags&7)==3&&t.Rules.Town.IsFacilityOpen(Town,2)&&t.Rules.Town.IsFacilityOpen(Town,3)
++            &&t.Rules.Pier.SailableDays()>=12&&w.Fleets[w.PlayerFleetId].Fatigue<80;
++        bool enabled=anchor&&fit&&dock&&count is >=1 and <=3&&freeSlots>=count&&old.Length+count<=5&&loan>=6
++            &&priorE127>0&&48*days*count<=priorE127&&maxOutlay<=BatchLimit&&t.Gold>=maxOutlay+Reserve;
++        Log(t,"first normal K8 / shipyard gate",new{anchor,fit,dock,enabled,positive,shares=PortShares(t,WantedPorts),cap=w.Forces[F19].CapitalTownId,rel=War(t),
++            k8,coverage,latest,offers,offer,stock,rig,days,rawRefit,currentRefitEstimate=yard.AdjustShipPriceByMarket(Town,rawRefit),maxOutlay,priorE127,count,loan,maxLoan,
++            freeSlots,capGate=BatchLimit,market=town.MarketFlag,econ=town.EconomyDev,arms=town.MilitaryDev,
++            got168=Held(t,168),water=t.Rules.Pier.SailableDays(),fatigue=w.Fleets[w.PlayerFleetId].Fatigue,gold=t.Gold,ships=Ships(t)});
++        if(!enabled)
++        {
++            Log(t,"unactivated; untouched original R56 branch",new{anchor,fit,dock,count,loan,latest,gold=t.Gold});
++            return false;
++        }
++        long goldStart=t.Gold,quotedTotal=0;
++        uint beforeBatch=t.Tick;
++        sampling=true;
++        Yard(t);Need(Available(t,0),"native buy option absent");Act(t,new SelectShipyardMenu(0));
++        for(int i=0;i<count;i++)
++        {
++            Need(t.Session.Pending.Screen==ScreenId.ShipyardBuyMenu,"native buy menu not shown");
++            Act(t,new SelectShipyardBuyMenu(0));
++            var native=t.Session.Pending.ShipChoices;
++            int row=native?.ToList().FindIndex(x=>x.ShipTypeId==3&&x.Enabled)??-1;
++            Need(t.Session.Pending.Screen==ScreenId.ShipSelectView&&row>=0,"visible stock type3 unavailable");
++            long price=native![row].Price;long g=t.Gold;
++            Need(price>0&&price==offer!.Price&&quotedTotal+price<=BatchLimit&&g>=price+Reserve,"native buy quote not within verified offer/cap");
++            Act(t,new SelectShipSlot(row));Answer(t,true,257);
++            Need(t.Gold==g-price,"no exact native hull payment");
++            Act(t,new ConfirmShipName());Answer(t,true,310);
++            var added=Fleet(t).Except(old).Except(bought).ToArray();
++            Need(added.Length==1&&Fleet(t).Take(2).SequenceEqual(old),"stock hull not appended behind #114");
++            int id=added[0];var s=w.Ships[id];bool good=s.ShipTypeId==3&&s.CannonId==1&&s.EquipmentFlags==spec!.BaseHullFlags
++               &&s.SailConfig.SequenceEqual(rig)&&s.RoomTypes.SequenceEqual(stock)&&s.SailorCount==0&&s.Durability==50;
++            Need(good,"bought hull is not verified stock type3");
++            bought.Add(id);quotedTotal+=price;
++            Log(t,"stock hull actual purchase",new{id,price,quotedTotal,ships=Ships(t)});
++        }
++        Act(t,new SelectShipyardBuyMenu(2));
++        Need(t.Session.Pending.Screen==ScreenId.ShipyardMenu&&Available(t,3),"native remodel missing");
++        Act(t,new SelectShipyardMenu(3));
++        foreach(int id in bought)
++        {
++            int row=t.Session.Pending.ShipChoices?.ToList().FindIndex(x=>x.ShipId==id&&x.Enabled)??-1;
++            Need(t.Session.Pending.Screen==ScreenId.ShipSelectView&&row>=0,"fresh stable hull missing from remodel choices");
++            Act(t,new SelectShipSlot(row));
++            foreach(int p in new[]{10,17})
++            {
++                for(int x=0;x<8&&t.Session.Screen.Remodel?.Rooms[p]!=8;x++)Act(t,new RemodelAction(p));
++                Need(t.Session.Screen.Remodel?.Rooms[p]==8,"cannot cycle ordinary gun room to 8");
++            }
++            var draft=t.Session.Screen.Remodel!;
++            Need(draft.ShipId==id&&draft.Days==2&&draft.CannonId==1&&draft.Rooms.SequenceEqual(plan.Select(x=>(int)x))
++                &&draft.Cost>0&&draft.Cost<=refitCeiling&&quotedTotal+draft.Cost<=BatchLimit&&t.Gold>=draft.Cost+Reserve,
++                "native refit bill/rooms outside policy");
++            long g=t.Gold;uint b=t.Tick;
++            Log(t,"native T65 refit quote",new{id,draft.Days,draft.Cost,draft.CannonId,draft.Rooms,quotedTotal});
++            Act(t,new ConfirmRemodel());
++            Need(t.Session.Screen.YesNo?.Text.Contains(FullWidthDigits.Format(draft.Cost))==true,"q1467 does not quote the verified price");
++            Answer(t,true,1467);
++            var s=w.Ships[id];quotedTotal+=draft.Cost;
++            Need(t.Tick-b==96&&t.Session.Pending.Screen==ScreenId.ShipSelectView
++                &&s.CannonId==1&&s.RoomTypes.SequenceEqual(plan)&&s.SailConfig.SequenceEqual(rig)&&s.EquipmentFlags==spec!.BaseHullFlags,
++                "native refit did not execute exact 96 ticks and unchanged hull/rig");
++            refitted.Add(id);
++            Log(t,"native T65 refit complete",new{id,elapsed=t.Tick-b,paid=draft.Cost,treasuryNet=g-t.Gold,quotedTotal,
++                actualF19dead=Dead(t),shares=PortShares(t,WantedPorts),gold=t.Gold});
++        }
++        Act(t,new SelectShipSlot(-1));
++        Need(t.Session.Pending.Screen==ScreenId.ShipyardMenu&&Available(t,4),"native shipyard dock menu absent");
++        Act(t,new SelectShipyardMenu(4));
++        Need(t.Session.Pending.Screen==ScreenId.DockMenu&&Available(t,0),"native dock swap missing");
++        Act(t,new SelectDockMenu(0));Act(t,new OpenDockCrewAlloc());
++        var cv=t.Session.Screen.CrewAlloc;
++        Need(t.Session.Pending.Screen==ScreenId.CrewAllocView&&cv!=null&&cv.Rows.Count==2+count&&cv.Target==c0+c1,
++            "no unchanged native crew pool for transfer");
++        Need(cv!.Rows[0].Capacity>=c0-count*loan&&cv.Rows[1].Capacity>=c1&&cv.Rows.Skip(2).All(z=>z.Capacity>=loan),"transport crew exceeds native capacity");
++        Act(t,new AdjustCrewAlloc(0,c0-count*loan));
++        for(int i=2;i<2+count;i++)Act(t,new AdjustCrewAlloc(i,loan));
++        Act(t,new ConfirmCrewAlloc());
++        Need(t.Session.Pending.Kind!=PendingKind.YesNo,"unexpected excess crew flow; not dismissing any");
++        Need(t.Session.Pending.Screen==ScreenId.DockShipSwapView,"did not return to ship swap view");
++        Act(t,new ConfirmDockShipSwap());
++        Need(t.Session.Pending.Screen==ScreenId.DockMenu,"did not return to dock after crew");
++        Act(t,new SelectDockMenu(6));CloseYard(t);
++        Need(Fleet(t).Take(2).SequenceEqual(old)&&ShipyardRules.FigureheadOf(w.Ships[old[1]])==114
++             &&w.Ships[old[1]].SailorCount==c1&&w.Ships[old[0]].SailorCount==c0-count*loan
++             &&w.Ships[old[0]].SailorCount>=req0&&bought.All(i=>w.Ships[i].SailorCount==loan)
++             &&t.Rules.Pier.SailableDays()>=12&&t.Tick-beforeBatch==96*count,"regular exit crew/time/water verification failed");
++        transit=true;sampling=false;
++        Log(t,"relocated paid hulls ready",new{count,loan,quotedTotal,netAccount=goldStart-t.Gold,elapsed=t.Tick-beforeBatch,originalLoopBudget=priorE127,
++            born=bought.ToArray(),fitted=refitted.ToArray(),enemyDead=Dead(t),shares=PortShares(t,WantedPorts),water=t.Rules.Pier.SailableDays(),ships=Ships(t)});
++        return true;
++    }
++    internal static void Observe(TapeSession t)
++    {
++        if(!sampling)return;
++        var w=t.World;
++        var k=w.SchemeSlots.Select((s,i)=>(s,i)).Where(x=>x.s.Kind==8&&x.s.ForceA==3&&x.s.ForceB==F19).Select(x=>new{x.i,x.s.TargetTownId,x.s.ExpireTick}).ToArray();
++        var state=new{cap=w.Forces[F19].CapitalTownId,rel=War(t),shares=PortShares(t,WantedPorts),k};
++        string key=JsonSerializer.Serialize(state);
++        if(key==lastState)return;
++        lastState=key;
++        Log(t,"in-shipyard live F19 shares / pending K8",new{state,enemyGold=w.Forces[F19].TreasuryGold,playerGold=t.Gold});
++    }
++    internal static bool RoutesMaySkip(TapeSession t)=>Dead(t);
++    internal static List<Ship> TransitAutoCrewTargets(TapeSession t,List<Ship> normal)
++        => !transit?normal:Fleet(t).Where(i=>!bought.Contains(i)).Select(i=>t.World.Ships[i]).ToList();
++    internal static int[] EndTransitAtHavana(TapeSession t)
++    {
++        transit=false;
++        if(bought.Count==0)return Array.Empty<int>();
++        var live=Fleet(t);
++        Need(t.CurrentTown==61&&t.IsInTownIdle()&&live.Skip(2).Order().SequenceEqual(bought.Order())
++            &&ShipyardRules.FigureheadOf(t.World.Ships[live[1]])==114,"paid relocated IDs not all in Havana with existing #114");
++        Log(t,"Havana paid hull handoff",new{bought=bought.ToArray(),fitted=refitted.ToArray(),ships=Ships(t)});
++        return bought.ToArray();
++    }
++    internal static bool PaidRefit(int shipId)=>refitted.Contains(shipId);
++    internal static void E127(TapeSession t)=>Log(t,"native E127 readback",new {location=t.CurrentTown,active=Active,real=t.Session.EventRecordState(127).Completed,
++        enemyDead=Dead(t),born=bought.ToArray(),fitted=refitted.ToArray(),ships=Ships(t)});
++}
