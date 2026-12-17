@@ -1,0 +1,649 @@
+{
+  "note": "Research only. Money/XP from Sprint; no tape, no RNG access for these runs. Raw T29 menu misses are trial failures; no aggregate best-of segmentation.",
+  "source": "da96a2b7cdaeaafc708b5ffa2305ed5adeb75cf5",
+  "commands": [
+    "python3 r2.py GAME paired01 r0,r2b 503004,503005,503006",
+    "python3 r2.py GAME blind01 r2a 503003 --inn-max 16"
+  ],
+  "modes": {
+    "r0": "Sprint 1418fa6 with end check",
+    "r2a": "Reach Africa 500 in T29, recover #51, bypass first North Sea, collect #21 on T29 return; replenish at T32 if <28 days",
+    "r2b": "r2a but attempt direct T71 when >=23 days"
+  },
+  "findings": "At D216+25, zero extra game ticks for 10 inn visits plus #21 guild request acceptance/cancellation. E257 loan direct, E258 false. Reached T71 1,561 ticks earlier than 13,426 yet lost 8,359 by the ending. Retain mechanism; reject this route as faster. Changing seeds without adapting guild entrance fails.",
+  "blind": [
+    {
+      "variant": "r2a",
+      "seed": 503003,
+      "inn": 0,
+      "menu": "[2A] D216+25 (t=10393 n=505702) [B2] pushes=0 idx=-1 menu=8:19,7:104,1:209 | T29 金=86,183,422 NS=0 續航=16日",
+      "run_sec": 12.056,
+      "start": "2026-12-17T09:21:01.214028+00:00",
+      "end": "2026-12-17T09:21:13.270362+00:00",
+      "run_sha256": "b9443117b57e2f3452dd16770661e84bf38ecf1e5526aeb00198bab9d27efdda"
+    },
+    {
+      "variant": "r2a",
+      "seed": 503003,
+      "inn": 1,
+      "menu": "[2A] D216+25 (t=10393 n=505705) [B2] pushes=1 idx=-1 menu=1:209 | T29 金=86,183,422 NS=0 續航=16日",
+      "run_sec": 10.032,
+      "start": "2026-12-17T09:21:13.271600+00:00",
+      "end": "2026-12-17T09:21:23.303619+00:00",
+      "run_sha256": "39729292db9fbb04c89e7260d8b640aa94ae73c64635aa24310b3a772068955d"
+    },
+    {
+      "variant": "r2a",
+      "seed": 503003,
+      "inn": 2,
+      "menu": "[2A] D216+25 (t=10393 n=505708) [B2] pushes=2 idx=-1 menu=0:209,1:209 | T29 金=86,183,422 NS=0 續航=16日",
+      "run_sec": 10.002,
+      "start": "2026-12-17T09:21:23.304470+00:00",
+      "end": "2026-12-17T09:21:33.306805+00:00",
+      "run_sha256": "7178f4782353e3c659e9cf54f8c1f54dd4231d7b3cc502d8edb75e4bb31c5cf1"
+    },
+    {
+      "variant": "r2a",
+      "seed": 503003,
+      "inn": 3,
+      "menu": "[2A] D216+25 (t=10393 n=505711) [B2] pushes=3 idx=-1 menu=9:9,2:209,0:209 | T29 金=86,183,422 NS=0 續航=16日",
+      "run_sec": 9.731,
+      "start": "2026-12-17T09:21:33.307589+00:00",
+      "end": "2026-12-17T09:21:43.038726+00:00",
+      "run_sha256": "d9009a5f9f3101c0a7c6640ee9fe9573303c49480bdaa47d9f70f4dc8c8d34a1"
+    },
+    {
+      "variant": "r2a",
+      "seed": 503003,
+      "inn": 4,
+      "menu": "[2A] D216+25 (t=10393 n=505714) [B2] pushes=4 idx=-1 menu=3:209,4:209,7:104 | T29 金=86,183,422 NS=0 續航=16日",
+      "run_sec": 9.696,
+      "start": "2026-12-17T09:21:43.039588+00:00",
+      "end": "2026-12-17T09:21:52.735308+00:00",
+      "run_sha256": "07ccf7b3dd3e8b23066a47275e38ab1fe05747d32b037dae792fe8f301add2b9"
+    },
+    {
+      "variant": "r2a",
+      "seed": 503003,
+      "inn": 5,
+      "menu": "[2A] D216+25 (t=10393 n=505717) [B2] pushes=5 idx=-1 menu=4:209,1:209 | T29 金=86,183,422 NS=0 續航=16日",
+      "run_sec": 10.223,
+      "start": "2026-12-17T09:21:52.736075+00:00",
+      "end": "2026-12-17T09:22:02.959233+00:00",
+      "run_sha256": "671f2e6944a3a486d51d7e7ac7074eccc8a878e8f9be6226826a4dfc28beb09b"
+    },
+    {
+      "variant": "r2a",
+      "seed": 503003,
+      "inn": 6,
+      "menu": "[2A] D216+25 (t=10393 n=505720) [B2] pushes=6 idx=-1 menu=9:9,6:209,1:209 | T29 金=86,183,422 NS=0 續航=16日",
+      "run_sec": 20.794,
+      "start": "2026-12-17T09:22:02.959845+00:00",
+      "end": "2026-12-17T09:22:23.753851+00:00",
+      "run_sha256": "42290577a5434add65fa6f3443f00b8d48a19eb34d524dcd7551205b3e629897"
+    },
+    {
+      "variant": "r2a",
+      "seed": 503003,
+      "inn": 7,
+      "menu": "[2A] D216+25 (t=10393 n=505723) [B2] pushes=7 idx=-1 menu=1:209 | T29 金=86,183,422 NS=0 續航=16日",
+      "run_sec": 12.227,
+      "start": "2026-12-17T09:22:23.754645+00:00",
+      "end": "2026-12-17T09:22:35.981699+00:00",
+      "run_sha256": "5d100d8ec3d33c9d7091dc638cb5f2afde3950e584654d5d781d4482c67c3ec2"
+    },
+    {
+      "variant": "r2a",
+      "seed": 503003,
+      "inn": 8,
+      "menu": "[2A] D216+25 (t=10393 n=505726) [B2] pushes=8 idx=-1 menu=3:209,7:104,2:209 | T29 金=86,183,422 NS=0 續航=16日",
+      "run_sec": 10.586,
+      "start": "2026-12-17T09:22:35.984262+00:00",
+      "end": "2026-12-17T09:22:46.570759+00:00",
+      "run_sha256": "b995d7337df1080b65806ba48a834594ea10aefad0b93981b4702b7485078979"
+    },
+    {
+      "variant": "r2a",
+      "seed": 503003,
+      "inn": 9,
+      "menu": "[2A] D216+25 (t=10393 n=505729) [B2] pushes=9 idx=-1 menu=7:104,0:209,1:209 | T29 金=86,183,422 NS=0 續航=16日",
+      "run_sec": 9.375,
+      "start": "2026-12-17T09:22:46.571725+00:00",
+      "end": "2026-12-17T09:22:55.947100+00:00",
+      "run_sha256": "eb63f9c9d9452e3f9af7bce4e713d22bd1aeff67eaff993f466263e925da7452"
+    },
+    {
+      "variant": "r2a",
+      "seed": 503003,
+      "inn": 10,
+      "baseline": "1418fa6b842810bcf05d77ae959f0a05cdea835c",
+      "core": "f65a9713691fa784f2ab7332ec59044dd190a08a",
+      "research": true,
+      "tape": false,
+      "start": "2026-12-17T09:22:55.948082+00:00",
+      "run_sec": 55.515,
+      "end": "2026-12-17T09:23:51.463319+00:00",
+      "exit_code": 0,
+      "run_sha256": "d8b68a5b56d8f1cf9e3ba536005acfae34bc5f93838e9956626d79d2ea9dc696",
+      "result": {
+        "seed": 503003,
+        "ok": true,
+        "day": 1449,
+        "remTick": 7,
+        "tick": 69559,
+        "ops": 1818777,
+        "gold": 47100142,
+        "sec": 55.09,
+        "rs": "",
+        "err": null,
+        "splits": {
+          "seg1a_malacca": 70,
+          "seg1b_149": 190,
+          "seg2a_cayenne": 247,
+          "seg2b1_f19": 419,
+          "seg2b2_154": 588,
+          "seg3_148": 802,
+          "seg4_151": 1111,
+          "seg5_end": 1449
+        },
+        "flags": {
+          "v4": true,
+          "skipLon": true,
+          "dualNow": true,
+          "f64NoRem": false,
+          "sell86": true,
+          "singleIndia": true,
+          "f16Factor": 0.88,
+          "f16Cap": 440000
+        }
+      },
+      "finished": true,
+      "observed_sig": "93f38893a2ae6b8c",
+      "proofs": [
+        [
+          "190+35",
+          "9155",
+          "149"
+        ],
+        [
+          "588+47",
+          "28271",
+          "154"
+        ],
+        [
+          "794+29",
+          "38141",
+          "148"
+        ],
+        [
+          "1058+10",
+          "50794",
+          "150"
+        ],
+        [
+          "1098+3",
+          "52707",
+          "151"
+        ],
+        [
+          "1354+9",
+          "65001",
+          "152"
+        ],
+        [
+          "1444+4",
+          "69316",
+          "153"
+        ]
+      ],
+      "milestones": [
+        "[1B] D105+39 (t=5079 n=132095) [B2] AF=500 #51flags=1 @(18096,7664) #21=0 #191=8 ready=3 | T29 金=97,218,576 MED=0(次/首=1565) 續航=31日",
+        "[1B] D122+9 (t=5865 n=133880) [B2] 銀盔#51flags=6 | T32 金=97,218,084 MED=0(次/首=1568) 續航=27日",
+        "[2A] D216+25 (t=10393 n=505700) [B2] AF=506 #191 flags=8 home=98 active=False town=0 candidates=9,21 | T29 金=86,183,422 NS=0 續航=16日",
+        "[2A] D216+25 (t=10393 n=505732) [B2] pushes=10 idx=0 menu=9:21,6:209,3:209 | T29 金=86,183,422 NS=0 續航=16日",
+        "[2A] D216+25 (t=10393 n=505740) [B2] #21flags=1 active=False | T29 金=86,143,222 NS=0 續航=16日",
+        "[2A] D222+3 (t=10659 n=506224) ★取得萊姆 #21！(耗266刻，剩續航=25日，舊線 D410+9！) | T29 金=86,142,796 NS=0 續航=25日",
+        "[2A] D247+9 (t=11865 n=508936) ★★★抵卡恩內 T71！(耗801刻)★★★ | T71 金=86,142,268 NS=0 續航=14日",
+        "[Seg3] D629+29 (t=30221 n=991689) [B2] E256=True E257=True E258=False held21=False | T0 金=72,893,187 NS=700(F5=953) F4(cap=0,rel=0) [T0:0/100 T1:0/100]",
+        "[FINISH] tick=69559 rs=93f38893a2ae6b8c seven=True E54=True E56=True title=True"
+      ]
+    }
+  ],
+  "paired": [
+    {
+      "variant": "r0",
+      "seed": 503004,
+      "inn": 0,
+      "baseline": "1418fa6b842810bcf05d77ae959f0a05cdea835c",
+      "core": "f65a9713691fa784f2ab7332ec59044dd190a08a",
+      "research": true,
+      "tape": false,
+      "start": "2026-12-17T09:20:22.013517+00:00",
+      "run_sec": 30.336,
+      "end": "2026-12-17T09:20:52.349116+00:00",
+      "exit_code": 0,
+      "run_sha256": "eab03859a773abd53016f5f71dd59ab99e49aa04e36eb3a4b65bad5f5b762cae",
+      "result": {
+        "seed": 503004,
+        "ok": true,
+        "day": 1396,
+        "remTick": 37,
+        "tick": 67045,
+        "ops": 1757505,
+        "gold": 48473200,
+        "sec": 30.01,
+        "rs": "",
+        "err": null,
+        "splits": {
+          "seg1a_malacca": 71,
+          "seg1b_149": 195,
+          "seg2a_cayenne": 281,
+          "seg2b1_f19": 434,
+          "seg2b2_154": 621,
+          "seg3_148": 811,
+          "seg4_151": 1025,
+          "seg5_end": 1396
+        },
+        "flags": {
+          "v4": true,
+          "skipLon": true,
+          "dualNow": true,
+          "f64NoRem": false,
+          "sell86": true,
+          "singleIndia": true,
+          "f16Factor": 0.88,
+          "f16Cap": 440000
+        }
+      },
+      "finished": true,
+      "observed_sig": "b4b9d4a832bebc84",
+      "proofs": [
+        [
+          "195+25",
+          "9385",
+          "149"
+        ],
+        [
+          "621+20",
+          "29828",
+          "154"
+        ],
+        [
+          "803+9",
+          "38553",
+          "148"
+        ],
+        [
+          "964+43",
+          "46315",
+          "150"
+        ],
+        [
+          "1005+43",
+          "48283",
+          "151"
+        ],
+        [
+          "1303+43",
+          "62587",
+          "152"
+        ],
+        [
+          "1391+17",
+          "66785",
+          "153"
+        ]
+      ],
+      "milestones": [
+        "[2A] D254+40 (t=12232 n=520238) ★取得萊姆 #21！(耗607刻，剩續航=19日，舊線 D410+9！) | T32 金=84,464,008 NS=838 續航=19日",
+        "[2A] D281+31 (t=13519 n=523065) ★★★抵卡恩內 T71！(耗891刻)★★★ | T71 金=84,463,471 NS=838 續航=13日",
+        "[FINISH] tick=67045 rs=b4b9d4a832bebc84 seven=True E54=True E56=True title=True"
+      ]
+    },
+    {
+      "variant": "r0",
+      "seed": 503005,
+      "inn": 0,
+      "baseline": "1418fa6b842810bcf05d77ae959f0a05cdea835c",
+      "core": "f65a9713691fa784f2ab7332ec59044dd190a08a",
+      "research": true,
+      "tape": false,
+      "start": "2026-12-17T09:20:32.080716+00:00",
+      "run_sec": 31.884,
+      "end": "2026-12-17T09:21:03.965160+00:00",
+      "exit_code": 0,
+      "run_sha256": "2b0796d86b11cca6ad6e8b6fafc112c6483c7e9d1660d850575b430df0751199",
+      "result": {
+        "seed": 503005,
+        "ok": true,
+        "day": 1441,
+        "remTick": 22,
+        "tick": 69190,
+        "ops": 1703649,
+        "gold": 50825771,
+        "sec": 31.55,
+        "rs": "",
+        "err": null,
+        "splits": {
+          "seg1a_malacca": 72,
+          "seg1b_149": 191,
+          "seg2a_cayenne": 279,
+          "seg2b1_f19": 420,
+          "seg2b2_154": 593,
+          "seg3_148": 811,
+          "seg4_151": 1080,
+          "seg5_end": 1441
+        },
+        "flags": {
+          "v4": true,
+          "skipLon": true,
+          "dualNow": true,
+          "f64NoRem": false,
+          "sell86": true,
+          "singleIndia": true,
+          "f16Factor": 0.88,
+          "f16Cap": 440000
+        }
+      },
+      "finished": true,
+      "observed_sig": "a2779bbfc89842c0",
+      "proofs": [
+        [
+          "191+44",
+          "9212",
+          "149"
+        ],
+        [
+          "593+39",
+          "28503",
+          "154"
+        ],
+        [
+          "802+30",
+          "38526",
+          "148"
+        ],
+        [
+          "1015+0",
+          "48720",
+          "150"
+        ],
+        [
+          "1054+42",
+          "50634",
+          "151"
+        ],
+        [
+          "1349+45",
+          "64797",
+          "152"
+        ],
+        [
+          "1435+31",
+          "68911",
+          "153"
+        ]
+      ],
+      "milestones": [
+        "[2A] D252+22 (t=12118 n=492863) ★取得萊姆 #21！(耗623刻，剩續航=19日，舊線 D410+9！) | T32 金=85,429,831 NS=813 續航=19日",
+        "[2A] D279+14 (t=13406 n=495870) ★★★抵卡恩內 T71！(耗884刻)★★★ | T71 金=85,429,298 NS=813 續航=12日",
+        "[FINISH] tick=69190 rs=a2779bbfc89842c0 seven=True E54=True E56=True title=True"
+      ]
+    },
+    {
+      "variant": "r0",
+      "seed": 503006,
+      "inn": 0,
+      "baseline": "1418fa6b842810bcf05d77ae959f0a05cdea835c",
+      "core": "f65a9713691fa784f2ab7332ec59044dd190a08a",
+      "research": true,
+      "tape": false,
+      "start": "2026-12-17T09:21:03.967883+00:00",
+      "run_sec": 30.331,
+      "end": "2026-12-17T09:21:34.298607+00:00",
+      "exit_code": 0,
+      "run_sha256": "5a07394c3d44dcf6fa2a4a21129f482cf2ffd74fdb89ea955b75e0fab3101213",
+      "result": {
+        "seed": 503006,
+        "ok": true,
+        "day": 1370,
+        "remTick": 9,
+        "tick": 65769,
+        "ops": 1682731,
+        "gold": 50968011,
+        "sec": 29.94,
+        "rs": "",
+        "err": null,
+        "splits": {
+          "seg1a_malacca": 68,
+          "seg1b_149": 182,
+          "seg2a_cayenne": 270,
+          "seg2b1_f19": 409,
+          "seg2b2_154": 619,
+          "seg3_148": 786,
+          "seg4_151": 1022,
+          "seg5_end": 1370
+        },
+        "flags": {
+          "v4": true,
+          "skipLon": true,
+          "dualNow": true,
+          "f64NoRem": false,
+          "sell86": true,
+          "singleIndia": true,
+          "f16Factor": 0.88,
+          "f16Cap": 440000
+        }
+      },
+      "finished": true,
+      "observed_sig": "fe9cb00f509903cb",
+      "proofs": [
+        [
+          "182+35",
+          "8771",
+          "149"
+        ],
+        [
+          "619+21",
+          "29733",
+          "154"
+        ],
+        [
+          "778+37",
+          "37381",
+          "148"
+        ],
+        [
+          "955+37",
+          "45877",
+          "150"
+        ],
+        [
+          "999+1",
+          "47953",
+          "151"
+        ],
+        [
+          "1275+6",
+          "61206",
+          "152"
+        ],
+        [
+          "1364+39",
+          "65511",
+          "153"
+        ]
+      ],
+      "milestones": [
+        "[2A] D243+46 (t=11710 n=476589) ★取得萊姆 #21！(耗637刻，剩續航=18日，舊線 D410+9！) | T32 金=85,948,398 NS=700 續航=18日",
+        "[2A] D270+29 (t=12989 n=479546) ★★★抵卡恩內 T71！(耗879刻)★★★ | T71 金=85,947,556 NS=700 續航=13日",
+        "[FINISH] tick=65769 rs=fe9cb00f509903cb seven=True E54=True E56=True title=True"
+      ]
+    },
+    {
+      "variant": "r2b",
+      "seed": 503004,
+      "inn": 0,
+      "baseline": "1418fa6b842810bcf05d77ae959f0a05cdea835c",
+      "core": "f65a9713691fa784f2ab7332ec59044dd190a08a",
+      "research": true,
+      "tape": false,
+      "start": "2026-12-17T09:20:22.014043+00:00",
+      "run_sec": 10.065,
+      "end": "2026-12-17T09:20:32.079204+00:00",
+      "exit_code": 2,
+      "run_sha256": "7adff36cd3866fa69006a879fead7f56d9d2fe6cb16b811a7f53032b3ca9e90b",
+      "result": {
+        "seed": 503004,
+        "ok": false,
+        "day": 221,
+        "remTick": 19,
+        "tick": 10627,
+        "ops": 518555,
+        "gold": 85828474,
+        "sec": 9.73,
+        "rs": "",
+        "err": "not found @ at Gem01Runner.CampaignNorthLime.ExecuteSeg2A(TapeSession ts, SailingEngine sail, SailMode mode, R2Options opt) in CampaignNorthLime.cs:line 74",
+        "splits": {
+          "seg1a_malacca": 71,
+          "seg1b_149": 194
+        },
+        "flags": {
+          "v4": true,
+          "skipLon": true,
+          "dualNow": true,
+          "f64NoRem": false,
+          "sell86": true,
+          "singleIndia": true,
+          "f16Factor": 0.88,
+          "f16Cap": 440000
+        }
+      },
+      "finished": false,
+      "observed_sig": null,
+      "proofs": [
+        [
+          "194+46",
+          "9358",
+          "149"
+        ]
+      ],
+      "milestones": [
+        "[1B] D107+11 (t=5147 n=133147) [B2] AF=500 #51flags=1 @(18096,7664) #21=0 #191=8 ready=3 | T29 金=97,150,854 MED=0(次/首=1587) 續航=31日",
+        "[1B] D124+10 (t=5962 n=134947) [B2] 銀盔#51flags=6 | T32 金=97,150,368 MED=0(次/首=1596) 續航=27日",
+        "[2A] D221+19 (t=10627 n=518553) [B2] AF=506 #191 flags=8 home=98 active=False town=0 candidates=9,21 | T29 金=85,828,474 NS=0 續航=16日",
+        "[2A] D221+19 (t=10627 n=518555) [B2] pushes=0 idx=-1 menu=0:209,1:209 | T29 金=85,828,474 NS=0 續航=16日"
+      ]
+    },
+    {
+      "variant": "r2b",
+      "seed": 503005,
+      "inn": 0,
+      "baseline": "1418fa6b842810bcf05d77ae959f0a05cdea835c",
+      "core": "f65a9713691fa784f2ab7332ec59044dd190a08a",
+      "research": true,
+      "tape": false,
+      "start": "2026-12-17T09:20:52.354429+00:00",
+      "run_sec": 12.187,
+      "end": "2026-12-17T09:21:04.541875+00:00",
+      "exit_code": 2,
+      "run_sha256": "27aefaaf7482c8a330502acb120387790a9afc9c9e4b3d90abba959b00feb641",
+      "result": {
+        "seed": 503005,
+        "ok": false,
+        "day": 221,
+        "remTick": 37,
+        "tick": 10645,
+        "ops": 494251,
+        "gold": 86744773,
+        "sec": 11.73,
+        "rs": "",
+        "err": "not found @ at Gem01Runner.CampaignNorthLime.ExecuteSeg2A(TapeSession ts, SailingEngine sail, SailMode mode, R2Options opt) in CampaignNorthLime.cs:line 74",
+        "splits": {
+          "seg1a_malacca": 72,
+          "seg1b_149": 195
+        },
+        "flags": {
+          "v4": true,
+          "skipLon": true,
+          "dualNow": true,
+          "f64NoRem": false,
+          "sell86": true,
+          "singleIndia": true,
+          "f16Factor": 0.88,
+          "f16Cap": 440000
+        }
+      },
+      "finished": false,
+      "observed_sig": null,
+      "proofs": [
+        [
+          "195+4",
+          "9364",
+          "149"
+        ]
+      ],
+      "milestones": [
+        "[1B] D109+5 (t=5237 n=126835) [B2] AF=500 #51flags=1 @(18096,7664) #21=0 #191=8 ready=2 | T29 金=97,297,219 MED=0(次/首=1567) 續航=31日",
+        "[1B] D125+13 (t=6013 n=128666) [B2] 銀盔#51flags=6 | T32 金=97,296,771 MED=0(次/首=1577) 續航=27日",
+        "[2A] D221+37 (t=10645 n=494249) [B2] AF=506 #191 flags=8 home=98 active=False town=0 candidates=9,21 | T29 金=86,744,773 NS=0 續航=15日",
+        "[2A] D221+37 (t=10645 n=494251) [B2] pushes=0 idx=-1 menu=4:209,7:104,2:209 | T29 金=86,744,773 NS=0 續航=15日"
+      ]
+    },
+    {
+      "variant": "r2b",
+      "seed": 503006,
+      "inn": 0,
+      "baseline": "1418fa6b842810bcf05d77ae959f0a05cdea835c",
+      "core": "f65a9713691fa784f2ab7332ec59044dd190a08a",
+      "research": true,
+      "tape": false,
+      "start": "2026-12-17T09:21:04.542876+00:00",
+      "run_sec": 10.841,
+      "end": "2026-12-17T09:21:15.384024+00:00",
+      "exit_code": 2,
+      "run_sha256": "31e187fbf57f720e10b0957ef01fa62c627a3370b32ca0b0a01c6c166b29d5bf",
+      "result": {
+        "seed": 503006,
+        "ok": false,
+        "day": 216,
+        "remTick": 14,
+        "tick": 10382,
+        "ops": 498472,
+        "gold": 86616442,
+        "sec": 10.47,
+        "rs": "",
+        "err": "not found @ at Gem01Runner.CampaignNorthLime.ExecuteSeg2A(TapeSession ts, SailingEngine sail, SailMode mode, R2Options opt) in CampaignNorthLime.cs:line 74",
+        "splits": {
+          "seg1a_malacca": 68,
+          "seg1b_149": 189
+        },
+        "flags": {
+          "v4": true,
+          "skipLon": true,
+          "dualNow": true,
+          "f64NoRem": false,
+          "sell86": true,
+          "singleIndia": true,
+          "f16Factor": 0.88,
+          "f16Cap": 440000
+        }
+      },
+      "finished": false,
+      "observed_sig": null,
+      "proofs": [
+        [
+          "189+8",
+          "9080",
+          "149"
+        ]
+      ],
+      "milestones": [
+        "[1B] D103+41 (t=4985 n=133084) [B2] AF=500 #51flags=1 @(18096,7664) #21=0 #191=8 ready=3 | T29 金=97,150,281 MED=0(次/首=1576) 續航=31日",
+        "[1B] D120+13 (t=5773 n=134751) [B2] 銀盔#51flags=6 | T32 金=97,149,791 MED=0(次/首=1585) 續航=27日",
+        "[2A] D216+14 (t=10382 n=498470) [B2] AF=506 #191 flags=8 home=98 active=False town=0 candidates=9,21 | T29 金=86,616,442 NS=0 續航=14日",
+        "[2A] D216+14 (t=10382 n=498472) [B2] pushes=0 idx=-1 menu=7:104,2:209,0:209 | T29 金=86,616,442 NS=0 續航=14日"
+      ]
+    }
+  ]
+}
