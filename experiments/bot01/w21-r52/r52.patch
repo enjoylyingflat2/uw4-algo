@@ -1,0 +1,1084 @@
+--- a/CampaignMed.cs
++++ b/CampaignMed.cs
+@@ -30,7 +30,7 @@
+             {
+                 ts.DepartManual(true, "續航不足40日→先靠索法拉(T34)中繼補給");
+                 sail.SailToPort(34, mode, 45, "卡利亥特→索法拉中繼補給");
+-                R51Probe.Start(ts);
++                R52Probe.Start(ts);
+             }
+         }
+         ts.DepartManual(true, "離卡利亥特→開普敦");
+@@ -51,7 +51,7 @@
+         LogM($"[R3WEST] AF={ts.World.Forces[3].SeaAreaInfluence[2]} #51={ts.World.Items[51].Flags}");
+         var legSG = sail.SailToPort(29, mode, 45, "卡里比布V9→聖喬治");
+         LogM($"抵聖喬治(耗{legSG.Ticks}刻)");
+-        if(ts.Probe51 is not { } probe) throw new R51Stop("T34 preflight never reached");
++        if(ts.Probe52 is not { } probe) throw new R52Stop("T34 preflight never reached");
+         probe.VerifyFirstT29AndContinue();
+ 
+         // 碼頭 E140 收 P26 曼努埃爾（若有選項印出並選招募）
+--- a/CampaignRound2.cs
++++ b/CampaignRound2.cs
+@@ -34,6 +34,7 @@
+         void Mark(string name)
+         {
+             splits[name] = ts.Day;
++            R52Probe.Snapshot(ts,"split "+name);
+             Console.WriteLine($"  [SPLIT] {name,-14} D{ts.Day,4}+{ts.RemTick:D2} | 金={ts.Gold,10:N0} | T{ts.CurrentTown} | n={ts.Ops} | elapsed={sw.Elapsed.TotalSeconds:F1}s");
+         }
+ 
+@@ -75,15 +76,16 @@
+                 endRs = rs;
+             }
+         }
+-        catch (R51Stop ex)
++        catch (R52Stop ex)
+         {
+-            Console.WriteLine($"[R51-STOP] t={ts.Tick} T{ts.CurrentTown} {ex.Message}");
+-            return 0;
++            R52Probe.Snapshot(ts,"prefix hard gate");
++            Console.WriteLine($"[R52-STOP] t={ts.Tick} n={ts.Ops} T{ts.CurrentTown} {ex.Message}");
++            return 2;
+         }
+         catch (Exception ex)
+         {
+             string topFrame = (ex.StackTrace ?? "").Split('\n').FirstOrDefault(l => l.Contains("Gem01Runner"))?.Trim() ?? "";
+-            Console.WriteLine(ex);err = string.IsNullOrEmpty(topFrame) ? ex.Message : $"{ex.Message} @ {topFrame}";
++            R52Probe.Snapshot(ts,"original R44 error");Console.WriteLine(ex);err = string.IsNullOrEmpty(topFrame) ? ex.Message : $"{ex.Message} @ {topFrame}";
+             finalDay = ts.Day;
+             finalRem = ts.RemTick;
+             finalTick = ts.Tick;
+--- a/CampaignCaribbean.cs
++++ b/CampaignCaribbean.cs
+@@ -28,6 +28,7 @@
+         ts.Goal = "目標：海搜 #54、委拉克路斯對 F19 宣戰並以最小傷亡清港解散 F19";
+         ts.DepartManual(true, "直取牙買加");
+         sail.SailToPort(61,mode,40,"哈瓦那先發宣戰");
++        R52Probe.FirstF19(ts);
+         ts.DrinkInTavern("哈瓦那認識對手");
+         LogM("哈瓦那先行");
+         if(SchemeRules.State(ts.World,3,19)!=2) {
+--- a/CampaignCaribbeanPart2.cs
++++ b/CampaignCaribbeanPart2.cs
+@@ -71,6 +71,7 @@
+         ts.SupplyAtPier("幽靈船戰前滿補");
+ 
+         // 4. 派艦長給 1..N 號僚艦（先確保在甲板上有艙位，再進船塢任命艦長！）
++        R52Probe.Snapshot(ts,"Havana before natural ghost captain selection");
+         int needCaps = Math.Max(0, curFleetCnt - 1);
+         var capCandidates = new[] { 24, 23, 14, 26, 21, 16, 20, 7, 17, 25, 18 };
+ 
+@@ -113,6 +114,7 @@
+ 
+         AppointEscortCaptains(ts, appointed.ToArray(), $"任命幽靈船戰{needCaps}艦長");
+         LogM($"幽靈船 {curFleetCnt} 艦編組完成（艦長={string.Join(',', appointed)}，總員={ts.Bot.PlayerShips.Sum(s => s.SailorCount)}）");
++        R52Probe.Snapshot(ts,"Havana actual ghost captain assignments");
+ 
+         // 5. 哈瓦那出港→離港半徑外→返靠哈瓦那觸發 E34（每次約 10% 機率）→ 砲沉幽靈船過 E29！
+ 
+@@ -140,6 +142,7 @@
+             if (fought && ts.Session.PlayedEvents.Contains(29))
+             {
+                 LogM($"★★★幽靈船擊沉！E29 完成！(第{dockTries}次靠港觸發)★★★");
++                R52Probe.Snapshot(ts,"Havana ghost outcome");
+                 // 回到哈瓦那靠港進城
+                 if (ts.Session.Pending.Screen == ScreenId.OceanSceneView)
+                     sail.SailToPort(61, mode, 15, "擊沉幽靈船後返哈瓦那");
+@@ -203,6 +206,7 @@
+         ts.ClearDialogs();
+         ts.Submit(new SelectPierMenu(3), "離開碼頭");
+         ts.ClearDialogs();
++        R52Probe.Snapshot(ts,"Havana natural post-ghost fleet split");
+ 
+         // 8. 南美繞航取 #187 → 伯南布哥合 #161 → 海搜第二證 #154！
+         ts.Phase = "南美與第二證#154";
+--- a/TapeSession.cs
++++ b/TapeSession.cs
+@@ -105,12 +105,12 @@
+         }
+     }
+ 
+-    internal R51Probe? Probe51 { get; set; }
++    internal R52Probe? Probe52 { get; set; }
+ 
+     public TapeRecord Exec(TrialOp op, bool? signOverride = null)
+     {
+-        uint observeTick = Probe51!=null?Tick:0;
+-        Probe51?.BeforeAction(op);
++        uint observeTick = Probe52!=null?Tick:0;
++        Probe52?.BeforeAction(op);
+         if (op.Action is SelectAutoSailTarget)
+             throw new InvalidOperationException("禁止使用 SelectAutoSailTarget（違反 A 版規則）");
+         if (op.Action is SailStep ss && ss.FramePhase != null)
+@@ -126,7 +126,7 @@
+         bool sign = signOverride ?? _signEveryStep;
+         if (sign) r.RuleSig = Driver.SignNow();
+         _writer?.Write(r);
+-        Probe51?.Observe(Tick!=observeTick);
++        Probe52?.Observe(Tick!=observeTick);
+ 
+         return r;
+     }
+--- a/R51Probe.cs
++++ /dev/null
+@@ -1,454 +0,0 @@
+-using System.Text.Json;
+-using Uw4.Core.Flow;
+-using Uw4.Bot.Video;
+-using Uw4.Core.Time;
+-using Uw4.Core.Original;
+-using Uw4.Core.Rules;
+-
+-namespace Gem01Runner;
+-
+-internal sealed class R51Stop : Exception
+-{
+-    public R51Stop(string why) : base(why) {}
+-}
+-
+-internal sealed class R51Probe
+-{
+-    const int Town=34, Enemy=12, NoneShip=208;
+-    const long Cap=500000; const uint TicksCap=240;
+-    const uint OriginalArrival29=6240, WindowEnd=7248;
+-    const int LeaderFleet=16,LeaderPerson=47,OtherFleet=27;
+-    readonly TapeSession ts; readonly int fid, person;
+-    int closest=int.MaxValue, proximityCount=0, engage=0, outcome=0;
+-    uint? firstSea, firstContact; bool closeBefore;
+-    string lastShips="", lastGate="";
+-    int[] lastF12Ids=Array.Empty<int>();
+-    long? lastLedgerExpense, priorEnemyGold;
+-    long launchRecruit=0, closedExpense=0, closedRevenue=0;
+-    int lastClosedMonth=-1, p47Battles=0;
+-    bool extended=false;
+-    uint lastPathTick=0;
+-    int lastRangeBand=-1, lastWaypoint=-1;
+-    uint preTick;
+-    long preGold;
+-    int[] preLeader=Array.Empty<int>(), preDonors=Array.Empty<int>();
+-    readonly List<string> battleDetails=new();
+-    readonly HashSet<long> seenDialog=new();
+-    static readonly HashSet<int> engageIds=new(OriginalDialogueTables.ProxyEngage.Where(x=>x>=0));
+-    static readonly HashSet<int> outcomeIds=new(OriginalDialogueTables.ProxyWin.Concat(OriginalDialogueTables.ProxyEnemyFled).Concat(OriginalDialogueTables.ProxyRetreat).Concat(OriginalDialogueTables.ProxyLose).Where(x=>x>=0));
+-    static readonly HashSet<int> detailIds=new(OriginalDialogueTables.ProxyEnemyShipSunk.Concat(OriginalDialogueTables.ProxyEnemyShipCaptured)
+-        .Concat(OriginalDialogueTables.ProxyOwnShipSunk).Concat(OriginalDialogueTables.ProxyOwnShipCaptured).Where(x=>x>=0));
+-    static int Share(TapeSession t,int f)=>t.World.Towns[Town].ForceShares.Where(s=>s.ForceId==f).Sum(s=>(int)s.SharePercent);
+-    static int Canonical(TapeSession t,int p)=>p==236?26:p==t.World.ProtagonistId?t.World.PlayerPerson.ForceId:t.World.Persons[p].ForceId;
+-    static int[] Ships(TapeSession t,int fleet)=>t.World.Fleets[fleet].ShipInstanceIds.Where(i=>i!=NoneShip).Select(i=>(int)i).ToArray();
+-    static int[] F12(TapeSession t)=>Enumerable.Range(0,t.World.Fleets.Length).Where(i=>(t.World.Fleets[i].NavigationFlags&1)==0 && Canonical(t,t.World.Fleets[i].CommanderPersonId)==Enemy && Ships(t,i).Length>0).ToArray();
+-    static object Ship(TapeSession t,int id)
+-    {
+-        if(id>=100||id>=t.World.Ships.Length)return new {id, storage="static_template", type=t.Rules.NavalBattle.NpcShipTypeOf(id), hp=(int?)null};
+-        var s=t.World.Ships[id];return new {id,type=s.ShipTypeId,hp=s.Durability,max=s.MaxDurability,crew=s.SailorCount,c=s.CannonId,guns=s.RoomTypes.Count(x=>x==8),s.Water,s.Food};
+-    }
+-    static object Fleet(TapeSession t,int i)
+-    {
+-        var f=t.World.Fleets[i];return new {fid=i,p=f.CommanderPersonId,force=Canonical(t,f.CommanderPersonId),x=f.PosX,y=f.PosY,town=f.CurrentTownId,atSea=(f.NavigationFlags&8)!=0,flags=f.NavigationFlags,mode=f.ActionOrderMode,target=f.ActionTargetTownId,route=f.AutoSailRouteId,waypoint=f.AutoSailWaypointIndex,
+-            ships=Ships(t,i).Select(id=>Ship(t,id)).ToArray()};
+-    }
+-    static int F12Rel(TapeSession t)=>SchemeRules.State(t.World,3,Enemy);
+-    static object Gate49(TapeSession t, bool full=false)
+-    {
+-        var w=t.World;var foe=w.Forces[Enemy];
+-        int winner=26,best=0;
+-        for(int i=0;i<24;i++)
+-        {
+-            var f=w.Forces[i];if(f.CapitalTownId==98||f.SeaAreaInfluence[2]<=best)continue;
+-            best=f.SeaAreaInfluence[2];winner=i;
+-        }
+-        var assets=full?Enumerable.Range(0,w.Towns.Length).Where(i=>w.Towns[i].ForceShares.Any(x=>x.ForceId==Enemy&&x.SharePercent>0))
+-            .Select(i=>new {town=i,share=w.Towns[i].ForceShares.Where(x=>x.ForceId==Enemy).Sum(x=>(int)x.SharePercent)}).ToArray():null;
+-        return new { defeated=foe.CapitalTownId==98,capital=foe.CapitalTownId, master=foe.OverlordForceId, vassalOfPlayer=foe.OverlordForceId==w.PlayerForceId,
+-           africaFirst=winner==w.PlayerForceId,winner,best,playerAF=w.Forces[w.PlayerForceId].SeaAreaInfluence[2],enemyAF=foe.SeaAreaInfluence[2],
+-           qualifying=(foe.CapitalTownId==98||foe.OverlordForceId==w.PlayerForceId)&&winner==w.PlayerForceId,
+-           E49=t.Session.EventRecordState(49).Completed, item183=(w.Items[183].Flags&DeckRules.PlayerHeldFlag)!=0, assets };
+-    }
+-    static object Ledger(TapeSession t,int proxy)
+-    {
+-        var l=t.World.ProxyFleetRecords[proxy-63];
+-        return new {expense=l.CurrentExpense,revenue=l.CurrentRevenue,capitalInvested=l.CarryoverLoss,
+-            prevExpense=l.PrevExpense,prevRevenue=l.PrevRevenue,prevInvested=l.PrevCarryoverLoss};
+-    }
+-
+-    static void Log(TapeSession t,string tag,object value)=>Console.WriteLine($"[R51] t={t.Tick} n={t.Ops} {tag} {JsonSerializer.Serialize(value)}");
+-    static void Gate(bool ok,string why){if(!ok)throw new R51Stop(why);}
+-    R51Probe(TapeSession t,int id,int pid){ts=t;fid=id;person=pid;}
+-    public static R51Probe Start(TapeSession t)
+-    {
+-        var w=t.World;uint tick=t.Tick;long gold=t.Gold;
+-        int own=Share(t,3), empty=Math.Max(0,100-w.Towns[Town].ForceShares.Where(z=>z.ForceId<26).Sum(z=>(int)z.SharePercent));
+-        var menu=t.Rules.Shipyard.StandardShipChoices(Town).ToArray();
+-        var spec3=t.Rules.Context.Texts.Facilities.BuildSpecs.SingleOrDefault(x=>x.Id==3);
+-        var spec4=t.Rules.Context.Texts.Facilities.BuildSpecs.SingleOrDefault(x=>x.Id==4);
+-        var old=Ships(t,w.PlayerFleetId);
+-        var oldCrew=old.Select(i=>w.Ships[i].SailorCount).ToArray();
+-        var allowed=t.Rules.Proxy.CandidateCommanders();
+-        var team=t.Rules.Deck.CompanionPool().ToArray();
+-        var captains=old.Select(i=>(int)w.Ships[i].CaptainPersonId).ToHashSet();
+-        bool Protected(int p)=>p is 3 or 13 or 15 or 20 or 22 or 24 or 25 or 28 || captains.Contains(p);
+-        int Gun(int p)=>t.Rules.Ability.GetPersonStat(p,6,8,0);
+-        int GuardGun(int p)=>t.Rules.Ability.GetPersonStat(p,6,5,0);
+-        int cid=team.Where(p=>!Protected(p)&&allowed.Contains(p)&&GuardGun(p)>=301&&t.Rules.Shipyard.CaptainRefusalLine(p)==null)
+-            .OrderByDescending(p=>GuardGun(p)).ThenByDescending(p=>t.Rules.Proxy.Leadership(p)).FirstOrDefault(-1);
+-        int fid=t.Rules.Proxy.FreeFleetSlot();
+-        Log(t,"T34 preflight",new {town=t.CurrentTown, own,empty,econ=w.Towns[Town].EconomyDev,arms=w.Towns[Town].MilitaryDev,
+-            disp=w.Towns[Town].FacilityBitmask,shares=w.Towns[Town].ForceShares.Select(s=>new { f=s.ForceId,pct=s.SharePercent}).ToArray(),
+-            gold, F12rel=F12Rel(t), F12gold=w.Forces[12].TreasuryGold,
+-            F12ships=F12(t).Select(i=>Fleet(t,i)).ToArray(),
+-            choices=menu.Select(s=>new {s.ShipTypeId,s.Name,s.Price}).ToArray(),
+-            freeProxy=fid, proxySlots=Enumerable.Range(63,6).Select(i=>new {i,active=t.Rules.Proxy.IsActive(i),p=w.Fleets[i].CommanderPersonId}).ToArray(),
+-            currentDock=t.Rules.Shipyard.DockedShips(Town), canFormNow=t.Rules.Proxy.CanForm(Town),
+-            guildOpen=t.Rules.Town.IsFacilityOpen(Town,5), pierOpen=t.Rules.Town.IsFacilityOpen(Town,3),
+-            guardRefusal=t.Rules.Proxy.OrderTownRefusal(4,Town),
+-            candidates=team.Select(p=>new {p,L=t.Rules.Proxy.Leadership(p),gun=Gun(p),guardGun=GuardGun(p),rawLuck=w.GetPerson(p).Stats[5],eligible=allowed.Contains(p),
+-                refuse=t.Rules.Shipyard.CaptainRefusalLine(p), protectedMember=Protected(p),slot=Array.IndexOf(w.FlagshipCabinPersonIds,(byte)p)}).ToArray(), chosen=cid,main=Fleet(t,w.PlayerFleetId),gateE49=Gate49(t,true)});
+-        Gate(t.CurrentTown==Town&&t.IsInTownIdle(),"R51-T34 未正常靠港");
+-        Gate(t.Rules.Town.IsFacilityOpen(Town,2)&&t.Rules.Town.IsFacilityOpen(Town,3)&&(w.Towns[Town].TownFlags&4)==0,"R51-T34 碼頭或造船廠不可用");
+-        Gate((w.Towns[Town].TownFlags&2)!=0,"R51-T34 沒有正常航線圖選城");
+-        Gate(own>0 || (empty>0&&(t.Rules.Town.IsFacilityOpen(Town,6)||t.Rules.Town.IsFacilityOpen(Town,7))&&t.Rules.Palace.ContractAvailable(Town)),
+-            "R51-T34 無已有股權或正常空股契約，不購船");
+-        Gate(cid==14&&fid>=0&&t.Rules.Proxy.CanAffordDeposit&&old.Length==2,"R51-T34 缺 P14（統率150/司令艙砲術301）、押金、艦槽或原二艘");
+-        Gate(t.Rules.Shipyard.FreeShipSlot()>=0&&w.Ships.Skip(8).Take(92).Count(s=>s.MaxDurability==0)>=5
+-            &&t.Rules.Shipyard.DockedShips(Town).Count==0,"R51-T34 不足五個新船位，或船塢並非空");
+-        var offer3=menu.FirstOrDefault(s=>s.ShipTypeId==3);
+-        var offer4=menu.FirstOrDefault(s=>s.ShipTypeId==4);
+-        Gate(offer3!=null&&offer4!=null&&spec3?.BaseCannonId==1&&spec4?.BaseCannonId==1,"R51-T34 選單無原裝c1三、四型");
+-        int[] edits={9,10,11,17};
+-        byte[] rooms=spec3!.DefaultCabins.Select(x=>(byte)(x==23?24:x)).ToArray();
+-        byte[] rig=spec3.DefaultRigging.Select(x=>(byte)x).ToArray();
+-        byte[] stock4=spec4!.DefaultCabins.Select(x=>(byte)(x==23?24:x)).ToArray();
+-        byte[] rig4=spec4.DefaultRigging.Select(x=>(byte)x).ToArray();
+-        byte[] plan=rooms.Select((x,i)=>edits.Contains(i)?(byte)8:x).ToArray();
+-        Gate(rooms.Count(x=>x==8)==0&&stock4.Count(x=>x==8)==1&&plan.Count(x=>x==8)==4
+-            &&rooms[16]==9&&plan[16]==9&&edits.All(i=>i<18&&rooms[i] is 9 or 10),"R51-T34 不符合法四砲位與原裝");
+-        long refitEstimate=t.Rules.Shipyard.AdjustShipPriceByMarket(Town,t.Rules.Shipyard.CannonValue(1,plan)-t.Rules.Shipyard.CannonValue(1,rooms));
+-        long contractEstimate=own>0?0:Math.Max(1,t.Rules.Palace.MinContractFee(Town));
+-        long costEstimate=2*offer3!.Price+3*offer4!.Price+contractEstimate+ProxyFleetRules.Deposit+2*refitEstimate;
+-        long spent()=>gold-t.Gold;
+-        int days=(own>0?0:1)+2*ShipyardRules.PrepDays(rig,spec3.BaseHullFlags,rooms,1,rig,spec3.BaseHullFlags,plan,1);
+-        Log(t,"plan purchase cap",new {days,costEstimate,price3=offer3.Price,price4=offer4.Price,refitEstimate,contractEstimate,editRooms=edits,chosen=cid});
+-        Gate(days<=5&&costEstimate<=Cap&&gold>=costEstimate,"R51-T34 超出時間或費用，不購船");
+-        bool MainIntact()=>Ships(t,w.PlayerFleetId).SequenceEqual(old)&&old.Select(i=>w.Ships[i].SailorCount).SequenceEqual(oldCrew)
+-           &&w.FlagshipCabinPersonIds.Contains((byte)24)&&w.FlagshipCabinPersonIds.Contains((byte)13)
+-           &&w.FlagshipCabinPersonIds.Contains((byte)15)&&w.FlagshipCabinPersonIds.Contains((byte)22);
+-        object Pending()=>new { screen=t.Session.Pending.Screen.ToString(),kind=t.Session.Pending.Kind.ToString(),msg=t.Session.Pending.MsgId,
+-            yesText=t.Session.Screen.YesNo?.Text, menu=t.Session.Pending.MenuOptions?.Where(m=>m.Enabled).Select(m=>m.Index).ToArray() };
+-        void Act(PlayerAction a)
+-        {
+-            Log(t,"UI before",new { action=a.ToString(), pending=Pending() });
+-            t.Submit(a,"R51 標準玩家介面");t.ClearDialogs();
+-            Log(t,"UI after",Pending());
+-        }
+-        void Yes(int? msg,string? wording=null)
+-        {
+-            Gate(t.Session.Pending.Kind==PendingKind.YesNo && (msg is not int id||t.Session.Pending.MsgId==id)
+-                && (wording==null || t.Session.Screen.YesNo?.Text.Contains(wording)==true),"R51 預期確認未顯示");
+-            Log(t,"UI yes",Pending());
+-            t.Answer(true,"R51 標準同意");t.ClearDialogs();
+-            Log(t,"UI yes returned",Pending());
+-        }
+-        void Yard()
+-        {
+-            Act(new EnterFacility(2));
+-            if(t.Session.Pending.Kind==PendingKind.YesNo)
+-            {
+-                Gate(t.Session.Pending.MsgId==947,"R51 船廠非預期問句");
+-                Log(t,"decline optional repair",Pending());
+-                t.Answer(false,"R51 不另修主力");t.ClearDialogs();
+-            }
+-            Gate(t.Session.Pending.Screen==ScreenId.ShipyardMenu,"R51 造船廠未到選單");
+-        }
+-        void Dock()
+-        {
+-            Yard();
+-            Gate(t.Session.Pending.Screen==ScreenId.ShipyardMenu && t.Session.Pending.MenuOptions?.Any(e=>e.Index==4&&e.Enabled)==true,
+-                "R51 船廠無可見的4船塢");
+-            Act(new SelectShipyardMenu(4));
+-            Gate(t.Session.Pending.Screen==ScreenId.DockMenu,"R51 船廠4未進 DockMenu");
+-        }
+-        void Back()
+-        {
+-            Gate(t.Session.Pending.Screen==ScreenId.DockMenu,"R51 船塢操作未回 DockMenu");
+-            Act(new SelectDockMenu(6));
+-            Gate(t.Session.Pending.Screen==ScreenId.ShipyardMenu,"R51 船塢6未回 ShipyardMenu");
+-            Act(new SelectShipyardMenu(5));
+-            Gate(t.IsInTownIdle(),"R51 船廠5未回街");
+-        }
+-        if(own==0)t.SignContract(1,"R51 索法拉正常簽1%警戒");
+-        Gate(Share(t,3)>0&&t.Rules.Proxy.OrderTownRefusal(4,Town)==null&&spent()==contractEstimate
+-          &&t.Tick-tick==(own>0?0U:48U),"R51-T34 真股權或費用/工期不符，不購船");
+-        int[] BuyAndStore(int type,int count,long future)
+-        {
+-            Gate(MainIntact()&&old.Length+count<=5,"R51 主隊前提或原生船位失敗");
+-            var ids=new List<int>();Yard();Act(new SelectShipyardMenu(0));
+-            for(int i=0;i<count;i++)
+-            {
+-                var offers=t.Rules.Shipyard.StandardShipChoices(Town).ToList();
+-                int row=offers.FindIndex(z=>z.ShipTypeId==type);
+-                Gate(row>=0&&offers[row].Price>0&&spent()+offers[row].Price*(count-i)+future<=Cap,
+-                    "R51 可見新船報價超上限，不確認");
+-                Act(new SelectShipyardBuyMenu(0));Act(new SelectShipSlot(row));
+-                long before=t.Gold;Yes(257);
+-                Gate(before-t.Gold==offers[row].Price,"R51 實扣不符可見報價");
+-                Act(new ConfirmShipName());Yes(310);
+-                int[] got=Ships(t,w.PlayerFleetId).Where(id=>!old.Contains(id)&&!ids.Contains(id)).ToArray();
+-                Gate(got.Length==1&&w.Ships[got[0]].ShipTypeId==type&&w.Ships[got[0]].CannonId==1&&w.Ships[got[0]].SailorCount==0,
+-                    "R51 未取得真原裝空船");
+-                var ship=w.Ships[got[0]];
+-                Gate(ship.RoomTypes.SequenceEqual(type==3?rooms:stock4)&&ship.SailConfig.SequenceEqual(type==3?rig:rig4)
+-                    &&ship.EquipmentFlags==(type==3?spec3.BaseHullFlags:spec4.BaseHullFlags)
+-                    &&(type!=4||ship.MaxDurability==60),"R51 購得船與原裝不同");
+-                ids.Add(got[0]);
+-                Log(t,"purchase actual quote",new {type, amount=before-t.Gold, total=spent(), ship=Ship(t,got[0])});
+-            }
+-            Act(new SelectShipyardBuyMenu(2));Act(new SelectShipyardMenu(5));
+-            Dock();Act(new SelectDockMenu(0));
+-            Gate(t.Session.Pending.Screen==ScreenId.DockShipSwapView,"R51 船塢0未進交換介面");
+-            foreach(int id in ids.AsEnumerable().Reverse())
+-            {
+-                var row=t.Session.Screen.DockShipSwap?.FleetSlots.SingleOrDefault(x=>x?.ShipId==id);
+-                Gate(row!=null,"R51 新船不在可移船欄");
+-                Act(new DockShipSwapOp("fleet_to_dock",row!.Slot));
+-            }
+-            Act(new ConfirmDockShipSwap());Back();
+-            Gate(MainIntact()&&ids.All(id=>t.Rules.Shipyard.DockedShips(Town).Contains(id)),"R51 主隊艦或水手或關鍵職被改變，停止");
+-            return ids.ToArray();
+-        }
+-        var mids=BuyAndStore(3,2,3*offer4.Price+2*refitEstimate+ProxyFleetRules.Deposit);
+-        var large=BuyAndStore(4,3,2*refitEstimate+ProxyFleetRules.Deposit);
+-        int[] added={large[0],mids[0],mids[1],large[1],large[2]};
+-        Yard();Act(new SelectShipyardMenu(3));
+-        for(int k=0;k<2;k++)
+-        {
+-            int idx=t.Rules.Shipyard.RemodelableShips(Town).ToList().FindIndex(x=>x.ShipId==mids[k]);
+-            Gate(idx>=0,"R51 新船未列裝修清單");Act(new SelectShipSlot(idx));
+-            foreach(int p in edits)
+-            {
+-                for(int n=0;n<4&&t.Session.Screen.Remodel?.Rooms[p]!=8;n++)Act(new RemodelAction(p));
+-                Gate(t.Session.Screen.Remodel?.Rooms[p]==8,"R51 船廠未接受四砲室規格");
+-            }
+-            var draft=t.Session.Screen.Remodel!;
+-            Gate(draft.ShipId==mids[k]&&draft.CannonId==1&&draft.Rooms.SequenceEqual(plan.Select(x=>(int)x))&&draft.Days==2&&draft.Cost>0
+-              &&spent()+draft.Cost+(1-k)*refitEstimate+ProxyFleetRules.Deposit<=Cap
+-              &&t.Tick-tick+48*(draft.Days+(1-k)*2)<=TicksCap,"R51 造船廠實報超預算/工期");
+-            long before=t.Gold;uint beforeTick=t.Tick;
+-            Log(t,"draft actual quote",new {draft.ShipId,draft.Days,draft.Cost,draft.CannonId,rooms=draft.Rooms,spendWithDeposit=spent()+draft.Cost+ProxyFleetRules.Deposit});
+-            Act(new ConfirmRemodel());Yes(1467,FullWidthDigits.Format(draft.Cost));
+-            Gate(t.Session.Pending.Screen==ScreenId.ShipSelectView&&before-t.Gold==draft.Cost&&t.Tick-beforeTick==48*draft.Days,
+-                "R51 答覆1467後實扣/工期不符或未回改造選船");
+-            var mod=w.Ships[mids[k]];
+-            Gate(mod.RoomTypes.SequenceEqual(plan)&&mod.CannonId==1&&mod.SailConfig.SequenceEqual(rig)&&mod.EquipmentFlags==spec3.BaseHullFlags,
+-                "R51 四砲未實裝或帆/裝變動");
+-        }
+-        Act(new SelectShipSlot(-1));Act(new SelectShipyardMenu(5));
+-        Gate(t.Rules.Proxy.CanForm(Town)&&t.Rules.Proxy.CandidateCommanders().Contains(cid)&&t.Rules.Proxy.FreeFleetSlot()==fid&&t.Rules.Proxy.OrderTownRefusal(4,Town)==null,
+-            "R51 成軍前提已變");
+-        Dock();
+-        Gate(t.Session.Pending.MenuOptions?.Any(x=>x.Index==3&&x.Enabled)==true,"R51 組成地方艦隊畫面未開");
+-        Act(new SelectDockMenu(3));
+-        Gate(t.Session.Pending.PersonChoices?.Contains(cid)==true,"R51 真候選人未出現在選單");
+-        Act(new SelectPerson(cid));Yes(272);
+-        Gate(t.Session.Pending.Screen==ScreenId.DockShipSwapView,"R51 認可提督後未進地方隊選船");
+-        foreach(int id in added)
+-        {
+-            var card=t.Session.Screen.DockShipSwap?.DockSlots.FirstOrDefault(x=>x.ShipId==id);
+-            Gate(card!=null,"R51 選船視窗沒有目標新船");
+-            Act(new DockShipSwapOp("dock_to_fleet",card!.Slot));
+-        }
+-        Gate(spent()+ProxyFleetRules.Deposit<=Cap&&t.Tick-tick<=TicksCap&&MainIntact(),"R51 押金/前提不符，不確認");
+-        Act(new ConfirmDockShipSwap());Yes(null,"這樣可以嗎");
+-        Gate(t.Session.Pending.Screen==ScreenId.ProxyOrderMenu&&t.Session.Pending.MenuOptions?.Any(x=>x.Index==1&&x.Enabled)==true,"R51 無可用警戒");
+-        Act(new ChooseMenuItem(1));
+-        Gate(t.Session.Pending.Screen==ScreenId.ProxyTownSelect&&t.Session.Pending.PortChoices?.Contains(Town)==true&&Share(t,3)>0,"R51 地圖不能選索法拉");
+-        Act(new SelectProxyTown(Town));Back();
+-        var proxy=w.Fleets[fid];
+-        Gate(proxy.CommanderPersonId==cid&&proxy.ActionOrderMode==4&&proxy.ActionTargetTownId==Town&&Ships(t,fid).SequenceEqual(added)
+-             &&MainIntact()&&t.Tick==4388&&t.Tick-tick==TicksCap&&spent()==493850,
+-             "R51 實際編組/費用/時間不符");
+-        Log(t,"guard accepted",new {elapsed=t.Tick-tick,paid=spent(),ledger=Ledger(t,fid),gateE49=Gate49(t,true),hold=Share(t,3),F12rel=F12Rel(t),F12gold=w.Forces[12].TreasuryGold,proxy=Fleet(t,fid),main=Fleet(t,w.PlayerFleetId)});
+-        var mon=new R51Probe(t,fid,cid);t.Probe51=mon;mon.Observe(true);return mon;
+-    }
+-    public void Observe(bool step)
+-    {
+-        var w=ts.World;var f=w.Fleets[fid];bool sea=(f.NavigationFlags&8)!=0,active=(f.NavigationFlags&1)==0;
+-        if(ts.Session.Pending.Screen is ScreenId.NavalBattleView or ScreenId.DuelView or ScreenId.BoardingView)
+-        {Log(ts,"main battle blocked",new {screen=ts.Session.Pending.Screen.ToString(),town=ts.CurrentTown});throw new R51Stop("主艦隊出現海戰，未送任何海戰動作");}
+-        if(!step&&ts.Session.Screen.Dialogs.Count==0)return;
+-        var enemy=F12(ts);
+-        var ledger=w.ProxyFleetRecords[fid-63];
+-        long expense=ledger.CurrentExpense;
+-        if(lastLedgerExpense is long last && expense<last)
+-        {
+-            int month=Calendar.At(ts.Tick).MonthIndex;
+-            if(month!=lastClosedMonth)
+-            {
+-                closedExpense+=ledger.PrevExpense;closedRevenue+=ledger.PrevRevenue;lastClosedMonth=month;
+-                Log(ts,"proxy month close",new {month,ledger=Ledger(ts,fid),closedExpense,closedRevenue});
+-            }
+-        }
+-        if(sea&&firstSea==null)
+-        {
+-            firstSea=ts.Tick;
+-            launchRecruit=Ships(ts,fid).Sum(id=>id<100?(long)w.Ships[id].SailorCount*20:0);
+-            Log(ts,"proxy first at sea",new { fleet=Fleet(ts,fid),ledger=Ledger(ts,fid),launchRecruit,launchOtherExpense=expense-launchRecruit });
+-        }
+-        if(lastLedgerExpense!=expense)
+-        {
+-            Log(ts,"proxy expense changed",new {prior=lastLedgerExpense, now=expense, ledger=Ledger(ts,fid),launchRecruit});
+-            lastLedgerExpense=expense;
+-        }
+-        string gate=JsonSerializer.Serialize(new {capital=w.Forces[Enemy].CapitalTownId,master=w.Forces[Enemy].OverlordForceId,
+-            first=w.Forces[w.PlayerForceId].SeaAreaInfluence[2]>=w.Forces[Enemy].SeaAreaInfluence[2]});
+-        if(gate!=lastGate)
+-        {
+-            Log(ts,"E49 hard gate snapshot",Gate49(ts,true));lastGate=gate;
+-        }
+-        bool close=false;
+-        if(sea&&active&&f.ActionOrderMode!=6&&F12Rel(ts)==2)
+-        {
+-            foreach(int i in enemy)
+-            {
+-                var foe=w.Fleets[i];
+-                if((foe.NavigationFlags&17)!=0||foe.ActionOrderMode==6)continue;
+-                int dx=Math.Abs(f.PosX-foe.PosX); dx=Math.Min(dx,40000-dx);
+-                int d=Math.Max(dx,Math.Abs(f.PosY-foe.PosY));closest=Math.Min(closest,d);
+-                if(ts.Rules.NavalBattle.DistClass(f.PosX,f.PosY,foe.PosX,foe.PosY)!=0)continue;
+-                close=true;
+-                if(firstContact==null){firstContact=ts.Tick;Log(ts,"first <96 axis contact",new {d,targets=Fleet(ts,i),proxy=Fleet(ts,fid)});}
+-            }
+-        }
+-        if(close&&!closeBefore)proximityCount++;closeBefore=close;
+-        var sig=string.Join(";",enemy.Append(fid).SelectMany(i=>Ships(ts,i).Select(id=>$"{i}/{id}:{(id<100&&id<w.Ships.Length?w.Ships[id].Durability.ToString():"static")}")));
+-        if(sig!=lastShips||firstSea==ts.Tick&&step)
+-        {
+-            int[] f12Ids=enemy.SelectMany(i=>Ships(ts,i)).ToArray();
+-            if(sig!=lastShips)Log(ts,"canonical hull change",new {priorGold=priorEnemyGold,gold=w.Forces[12].TreasuryGold,
+-                added=lastShips.Length==0?Array.Empty<int>():f12Ids.Except(lastF12Ids).ToArray(),removed=lastF12Ids.Except(f12Ids).ToArray(),
+-                has136=f12Ids.Contains(136),F12rel=F12Rel(ts),proxy=Fleet(ts,fid),F12=enemy.Select(x=>Fleet(ts,x)).ToArray(),gateE49=Gate49(ts,true)});
+-            lastShips=sig;lastF12Ids=f12Ids;
+-        }
+-        priorEnemyGold=w.Forces[12].TreasuryGold;
+-        bool relevantOutcome=false;
+-        if(extended && step) PathTrace(false);
+-        foreach(var d in ts.Session.Screen.Dialogs)
+-        {
+-            int id=d.Line.MsgId??-1;
+-            if(d.Line.SpeakerPersonId!=person||(!engageIds.Contains(id)&&!outcomeIds.Contains(id)&&!detailIds.Contains(id))||!seenDialog.Add(d.Line.Seq))continue;
+-            if(engageIds.Contains(id))engage++;if(outcomeIds.Contains(id))outcome++;
+-            string outcomeKind=engageIds.Contains(id)?"engage":OriginalDialogueTables.ProxyWin.Contains(id)?"win":OriginalDialogueTables.ProxyEnemyFled.Contains(id)
+-                ?"enemy-fled":OriginalDialogueTables.ProxyRetreat.Contains(id)?"own-retreat":OriginalDialogueTables.ProxyLose.Contains(id)?"lose":
+-                 OriginalDialogueTables.ProxyEnemyShipSunk.Contains(id)?"enemy-sunk":OriginalDialogueTables.ProxyEnemyShipCaptured.Contains(id)?"enemy-captured":
+-                 OriginalDialogueTables.ProxyOwnShipSunk.Contains(id)?"own-sunk":"own-captured";
+-            Log(ts,"proxy battle dialogue",new {id,seq=d.Line.Seq,outcomeKind,text=d.Line.ShownText,closest,proxy=Fleet(ts,fid),F12=enemy.Select(x=>Fleet(ts,x)).ToArray(),treasury=w.Forces[12].TreasuryGold});
+-            if(extended)
+-            {
+-                if(engageIds.Contains(id))battleDetails.Clear();
+-                battleDetails.Add($"{id}/{d.Line.Seq}:{d.Line.ShownText}");
+-                var p=ts.Rules.Context.Texts.FindPerson(LeaderPerson);
+-                if(outcomeIds.Contains(id)&&p!=null&&p.FirstName.Length>0&&d.Line.ShownText.Contains(p.FirstName,StringComparison.Ordinal))
+-                    relevantOutcome=true;
+-            }
+-        }
+-        if(extended&&relevantOutcome)
+-        {
+-            p47Battles++;
+-            Log(ts,"P47 battle attribution",new {p47Battles, beforeTick=preTick,beforeGold=preGold,afterGold=w.Forces[Enemy].TreasuryGold,
+-                goldDelta=(long)w.Forces[Enemy].TreasuryGold-preGold,beforeIds=preLeader,afterIds=Ships(ts,LeaderFleet),
+-                beforeDonors=preDonors, afterDonors=F12(ts).Where(i=>i!=LeaderFleet).ToArray(),details=battleDetails.ToArray(),
+-                leader=Fleet(ts,LeaderFleet), proxy=Fleet(ts,fid), rebuiltQuote=Quote(preGold), gateE49=Gate49(ts,true)});
+-            battleDetails.Clear();
+-        }
+-        if(extended&&w.Forces[Enemy].CapitalTownId==98) End("F12 objectively dissolved");
+-        if(extended&&p47Battles>=2) End("second native P47 battle outcome");
+-        if(extended&&ts.Tick>=WindowEnd) End(ts.Tick==WindowEnd?"D151 cutoff":"D151 exceeded within one ordinary action");
+-        if(firstSea!=null&&(!active||Ships(ts,fid).Length==0))
+-        {
+-            Log(ts,"guard lost",new {proxy=Fleet(ts,fid),F12=enemy.Select(x=>Fleet(ts,x)).ToArray(),ledger=Ledger(ts,fid),gateE49=Gate49(ts,true)});
+-            throw new R51Stop("主窗口前地方隊已解散，未續試");
+-        }
+-    }
+-    internal void BeforeAction(TrialOp op)
+-    {
+-        if(!extended)return;
+-        if(ts.Tick>=WindowEnd) End("D151 cutoff before next action");
+-        if(op.Action is SailStep sail && (long)ts.Tick+sail.Ticks>WindowEnd)
+-            End("next original sailing action would cross D151");
+-        if (ts.Tick>WindowEnd-48 && op.Kind==TrialOpKind.YesNo && op.Yes
+-            && ts.Session.Pending.MsgId is 945 or 1467)
+-            End("next original full-day payment cannot fit D151");
+-        preTick=ts.Tick;preGold=ts.World.Forces[Enemy].TreasuryGold;
+-        preLeader=Ships(ts,LeaderFleet);preDonors=F12(ts).Where(i=>i!=LeaderFleet).ToArray();
+-    }
+-    private void PathTrace(bool force)
+-    {
+-        var w=ts.World;var a=w.Fleets[fid];var b=w.Fleets[LeaderFleet];
+-        int dx=Math.Abs(a.PosX-b.PosX);dx=Math.Min(dx,40000-dx);
+-        int axis=Math.Max(dx,Math.Abs(a.PosY-b.PosY));
+-        int band=axis<96?0:axis<192?1:axis<384?2:3;
+-        if(force||ts.Tick-lastPathTick>=48||band!=lastRangeBand||b.AutoSailWaypointIndex!=lastWaypoint)
+-        {
+-            Log(ts,"leader route",new {axis,band,mainTown=ts.CurrentTown, F12gold=w.Forces[Enemy].TreasuryGold,
+-              leader=Fleet(ts,LeaderFleet), no27=(w.Fleets[OtherFleet].NavigationFlags&1)!=0&&Ships(ts,OtherFleet).Length==0});
+-            lastPathTick=ts.Tick;lastRangeBand=band;lastWaypoint=b.AutoSailWaypointIndex;
+-        }
+-    }
+-    private object Quote(long gold)
+-    {
+-        var w=ts.World;
+-        var yard=ts.Rules.Shipyard;
+-        var data=ts.Rules.Context.Texts.Battle;
+-        int[] hull={500,400,1000,1000,1000,1000,400,400,400};
+-        var records=data.ScenarioFleets[(int)w.ProtagonistId];
+-        var issued=records.Single(x=>x.FleetId==LeaderFleet).ShipInstanceIds.Where(id=>id is >=100 and <207)
+-            .Select(id=>(int)id).ToArray();
+-        long Value(int id)
+-        {
+-            var tpl=data.NpcShips[id-100];
+-            return tpl.ShipTypeId>=39?0:yard.ShipTypeBaseCost(tpl.ShipTypeId)/2L
+-                + tpl.SailConfig.Sum(s=>((s>>2)&1)+((s>>3)&1))*100L
+-                + Enumerable.Range(0,hull.Length).Where(b=>(tpl.EquipmentFlags&(1<<b))!=0).Sum(b=>hull[b])
+-                + yard.CannonValue(tpl.CannonId,tpl.RoomTypes)/2L;
+-        }
+-        const int reserve=1000;
+-        long room=gold;var buy=new List<int>();
+-        foreach(int id in issued)
+-            if(Value(id)+reserve<room){room-=Value(id);buy.Add(id);}
+-        return new { beforeGold=gold, reserve, scenario=issued.Select(id=>new {id,price=Value(id)}).ToArray(), baseBoughtIfWiped=buy, basePrice=gold-room, remaining=room,
+-          donors=F12(ts).Where(i=>i!=LeaderFleet).ToArray(), notACharge=true };
+-    }
+-    private object Totals()
+-    {
+-        var r=ts.World.ProxyFleetRecords[fid-63];
+-        return new {closedExpense,closedRevenue,lifeExpense=closedExpense+r.CurrentExpense,lifeRevenue=closedRevenue+r.CurrentRevenue,
+-          launchRecruit,nonRecruit=closedExpense+r.CurrentExpense-launchRecruit,ledger=Ledger(ts,fid)};
+-    }
+-    public void VerifyFirstT29AndContinue()
+-    {
+-        Observe(true);
+-        var w=ts.World;var e=w.Fleets[LeaderFleet];
+-        Gate(ts.CurrentTown==29&&ts.Tick==6542&&ts.Ops==12634158&&fid==63&&person==14&&F12(ts).SequenceEqual(new[]{LeaderFleet})
+-            &&e.CommanderPersonId==LeaderPerson&&e.ActionOrderMode==4&&e.ActionTargetTownId==Town&&(e.NavigationFlags&8)!=0
+-            &&e.PosX==24263&&e.PosY==12316&&Ships(ts,LeaderFleet).SequenceEqual(new[]{136,134,104})
+-            &&(w.Fleets[OtherFleet].NavigationFlags&1)!=0&&Ships(ts,OtherFleet).Length==0&&w.Forces[Enemy].TreasuryGold==72841
+-            &&Ships(ts,fid).SequenceEqual(new[]{12,10,11,13,14}),
+-            "R51 rejected: R50 first T29 invariant mismatch; did not extend");
+-        Log(ts,"R50 checkpoint verified",new {baseline=OriginalArrival29,vsR44=(long)ts.Tick-OriginalArrival29,firstSea,firstContact,closest,
+-          proximityCount,engage,outcome,F12=Fleet(ts,LeaderFleet),absent27=true,assetGate=Gate49(ts,true),quote=Quote(72841),totals=Totals(),
+-          rules=VideoTape.RuleSig(ts.Session), flow=VideoTape.FlowSig(ts.Session)});
+-        extended=true;PathTrace(true);
+-    }
+-    private void End(string why)
+-    {
+-        var w=ts.World;
+-        Log(ts,"R51 bounded endpoint",new {why,town=ts.CurrentTown,p47Battles,F12gold=w.Forces[Enemy].TreasuryGold,leader=Fleet(ts,LeaderFleet),
+-            proxy=Fleet(ts,fid),F12=F12(ts).Select(i=>Fleet(ts,i)).ToArray(),assetGate=Gate49(ts,true),totals=Totals(),
+-            rules=VideoTape.RuleSig(ts.Session),flow=VideoTape.FlowSig(ts.Session)});
+-        throw new R51Stop(why+"; bounded test, not campaign");
+-    }
+-}
+--- /dev/null
++++ b/R52Probe.cs
+@@ -0,0 +1,502 @@
++using System.Text.Json;
++using Uw4.Core.Flow;
++using Uw4.Bot.Video;
++using Uw4.Core.Time;
++using Uw4.Core.Original;
++using Uw4.Core.Rules;
++
++namespace Gem01Runner;
++
++internal sealed class R52Stop : Exception
++{
++    public R52Stop(string why) : base(why) {}
++}
++
++internal sealed class R52Probe
++{
++    const int Town=34, Enemy=12, NoneShip=208;
++    const long Cap=500000; const uint TicksCap=240;
++    const uint OriginalArrival29=6240, WindowEnd=7248;
++    const int LeaderFleet=16,LeaderPerson=47,OtherFleet=27;
++    readonly TapeSession ts; readonly int fid, person;
++    int closest=int.MaxValue, proximityCount=0, engage=0, outcome=0;
++    uint? firstSea, firstContact; bool closeBefore;
++    string lastShips="", lastGate="";
++    int[] lastF12Ids=Array.Empty<int>();
++    long? lastLedgerExpense, priorEnemyGold;
++    long launchRecruit=0, closedExpense=0, closedRevenue=0;
++    int lastClosedMonth=-1, p47Battles=0;
++    bool extended=false,full=false;
++    int lastProofs=-1,lastCapital=-1,lastMaster=-1;
++    string postPrefixHull="";
++    uint lastPathTick=0;
++    int lastRangeBand=-1, lastWaypoint=-1;
++    uint preTick;
++    long preGold;
++    int[] preLeader=Array.Empty<int>(), preDonors=Array.Empty<int>();
++    readonly List<string> battleDetails=new();
++    readonly HashSet<long> seenDialog=new();
++    static readonly HashSet<int> engageIds=new(OriginalDialogueTables.ProxyEngage.Where(x=>x>=0));
++    static readonly HashSet<int> outcomeIds=new(OriginalDialogueTables.ProxyWin.Concat(OriginalDialogueTables.ProxyEnemyFled).Concat(OriginalDialogueTables.ProxyRetreat).Concat(OriginalDialogueTables.ProxyLose).Where(x=>x>=0));
++    static readonly HashSet<int> detailIds=new(OriginalDialogueTables.ProxyEnemyShipSunk.Concat(OriginalDialogueTables.ProxyEnemyShipCaptured)
++        .Concat(OriginalDialogueTables.ProxyOwnShipSunk).Concat(OriginalDialogueTables.ProxyOwnShipCaptured).Where(x=>x>=0));
++    static int Share(TapeSession t,int f)=>t.World.Towns[Town].ForceShares.Where(s=>s.ForceId==f).Sum(s=>(int)s.SharePercent);
++    static int Canonical(TapeSession t,int p)=>p==236?26:p==t.World.ProtagonistId?t.World.PlayerPerson.ForceId:t.World.Persons[p].ForceId;
++    static int[] Ships(TapeSession t,int fleet)=>t.World.Fleets[fleet].ShipInstanceIds.Where(i=>i!=NoneShip).Select(i=>(int)i).ToArray();
++    static int[] F12(TapeSession t)=>Enumerable.Range(0,t.World.Fleets.Length).Where(i=>(t.World.Fleets[i].NavigationFlags&1)==0 && Canonical(t,t.World.Fleets[i].CommanderPersonId)==Enemy && Ships(t,i).Length>0).ToArray();
++    static object Ship(TapeSession t,int id)
++    {
++        if(id>=100||id>=t.World.Ships.Length)return new {id, storage="static_template", type=t.Rules.NavalBattle.NpcShipTypeOf(id), hp=(int?)null};
++        var s=t.World.Ships[id];return new {id,type=s.ShipTypeId,hp=s.Durability,max=s.MaxDurability,crew=s.SailorCount,captain=s.CaptainPersonId,c=s.CannonId,guns=s.RoomTypes.Count(x=>x==8),s.Water,s.Food};
++    }
++    public static void FirstF19(TapeSession t)
++    {
++        var w=t.World;var f=w.Forces[19];
++        int leader=t.Rules.Context.Texts.ForceLeaderPersonIds.TryGetValue(19,out int pid)?pid:236;
++        var live=Enumerable.Range(0,w.Fleets.Length).Where(i=>(w.Fleets[i].NavigationFlags&1)==0&&Canonical(t,w.Fleets[i].CommanderPersonId)==19&&Ships(t,i).Length>0);
++        Log(t,"F19 first natural T61",new {town=t.CurrentTown,leader,name=t.Rules.Context.Texts.FindPerson(leader)?.DialogName,
++           f.CapitalTownId,f.TreasuryGold,rel=SchemeRules.State(w,3,19),live=live.Select(i=>Fleet(t,i)).ToArray()});
++    }
++    private static bool Has(TapeSession t,int item)=>(t.World.Items[item].Flags&DeckRules.PlayerHeldFlag)!=0;
++    public static void Snapshot(TapeSession t,string reason)
++    {
++        var w=t.World;var p=w.Fleets[63];
++        int ghost= t.Session.EventRecordState(29).Completed?1:0;
++        Log(t,"campaign milestone",new {reason,town=t.CurrentTown,screen=t.Session.Pending.Screen.ToString(),gold=t.Gold,ghost,
++          p14InMain=t.Rules.Deck.CompanionPool().Contains(14),p14Proxy=((p.NavigationFlags&1)==0&&p.CommanderPersonId==14),
++          proxy63=Fleet(t,63),main=Fleet(t,w.PlayerFleetId), F12gold=w.Forces[Enemy].TreasuryGold,
++          F12=F12(t).Select(i=>Fleet(t,i)).ToArray(),africa=Gate49(t,true),
++          africaItems=new[]{176,183,157,150}.Select(i=>new {id=i,held=Has(t,i)}).ToArray(), E119=t.Session.EventRecordState(119).Completed,
++          certs=Enumerable.Range(148,7).Select(i=>new {id=i,held=Has(t,i)}).ToArray(),E54=t.Session.EventRecordState(54).Completed,E56=t.Session.EventRecordState(56).Completed,
++          title=t.Session.Pending.Screen==ScreenId.TitleView,rules=VideoTape.RuleSig(t.Session)});
++    }
++    static object Fleet(TapeSession t,int i)
++    {
++        var f=t.World.Fleets[i];return new {fid=i,p=f.CommanderPersonId,force=Canonical(t,f.CommanderPersonId),x=f.PosX,y=f.PosY,town=f.CurrentTownId,atSea=(f.NavigationFlags&8)!=0,flags=f.NavigationFlags,mode=f.ActionOrderMode,target=f.ActionTargetTownId,route=f.AutoSailRouteId,waypoint=f.AutoSailWaypointIndex,
++            ships=Ships(t,i).Select(id=>Ship(t,id)).ToArray()};
++    }
++    static int F12Rel(TapeSession t)=>SchemeRules.State(t.World,3,Enemy);
++    static object Gate49(TapeSession t, bool full=false)
++    {
++        var w=t.World;var foe=w.Forces[Enemy];
++        int winner=26,best=0;
++        for(int i=0;i<24;i++)
++        {
++            var f=w.Forces[i];if(f.CapitalTownId==98||f.SeaAreaInfluence[2]<=best)continue;
++            best=f.SeaAreaInfluence[2];winner=i;
++        }
++        var assets=full?Enumerable.Range(0,w.Towns.Length).Where(i=>w.Towns[i].ForceShares.Any(x=>x.ForceId==Enemy&&x.SharePercent>0))
++            .Select(i=>new {town=i,share=w.Towns[i].ForceShares.Where(x=>x.ForceId==Enemy).Sum(x=>(int)x.SharePercent)}).ToArray():null;
++        return new { defeated=foe.CapitalTownId==98,capital=foe.CapitalTownId, master=foe.OverlordForceId, vassalOfPlayer=foe.OverlordForceId==w.PlayerForceId,
++           africaFirst=winner==w.PlayerForceId,winner,best,playerAF=w.Forces[w.PlayerForceId].SeaAreaInfluence[2],enemyAF=foe.SeaAreaInfluence[2],
++           qualifying=(foe.CapitalTownId==98||foe.OverlordForceId==w.PlayerForceId)&&winner==w.PlayerForceId,
++           E49=t.Session.EventRecordState(49).Completed, item183=(w.Items[183].Flags&DeckRules.PlayerHeldFlag)!=0, assets };
++    }
++    static object Ledger(TapeSession t,int proxy)
++    {
++        var l=t.World.ProxyFleetRecords[proxy-63];
++        return new {expense=l.CurrentExpense,revenue=l.CurrentRevenue,capitalInvested=l.CarryoverLoss,
++            prevExpense=l.PrevExpense,prevRevenue=l.PrevRevenue,prevInvested=l.PrevCarryoverLoss};
++    }
++
++    static void Log(TapeSession t,string tag,object value)=>Console.WriteLine($"[R52] t={t.Tick} n={t.Ops} {tag} {JsonSerializer.Serialize(value)}");
++    static void Gate(bool ok,string why){if(!ok)throw new R52Stop(why);}
++    R52Probe(TapeSession t,int id,int pid){ts=t;fid=id;person=pid;}
++    public static R52Probe Start(TapeSession t)
++    {
++        var w=t.World;uint tick=t.Tick;long gold=t.Gold;
++        int own=Share(t,3), empty=Math.Max(0,100-w.Towns[Town].ForceShares.Where(z=>z.ForceId<26).Sum(z=>(int)z.SharePercent));
++        var menu=t.Rules.Shipyard.StandardShipChoices(Town).ToArray();
++        var spec3=t.Rules.Context.Texts.Facilities.BuildSpecs.SingleOrDefault(x=>x.Id==3);
++        var spec4=t.Rules.Context.Texts.Facilities.BuildSpecs.SingleOrDefault(x=>x.Id==4);
++        var old=Ships(t,w.PlayerFleetId);
++        var oldCrew=old.Select(i=>w.Ships[i].SailorCount).ToArray();
++        var allowed=t.Rules.Proxy.CandidateCommanders();
++        var team=t.Rules.Deck.CompanionPool().ToArray();
++        var captains=old.Select(i=>(int)w.Ships[i].CaptainPersonId).ToHashSet();
++        bool Protected(int p)=>p is 3 or 13 or 15 or 20 or 22 or 24 or 25 or 28 || captains.Contains(p);
++        int Gun(int p)=>t.Rules.Ability.GetPersonStat(p,6,8,0);
++        int GuardGun(int p)=>t.Rules.Ability.GetPersonStat(p,6,5,0);
++        int cid=team.Where(p=>!Protected(p)&&allowed.Contains(p)&&GuardGun(p)>=301&&t.Rules.Shipyard.CaptainRefusalLine(p)==null)
++            .OrderByDescending(p=>GuardGun(p)).ThenByDescending(p=>t.Rules.Proxy.Leadership(p)).FirstOrDefault(-1);
++        int fid=t.Rules.Proxy.FreeFleetSlot();
++        Log(t,"T34 preflight",new {town=t.CurrentTown, own,empty,econ=w.Towns[Town].EconomyDev,arms=w.Towns[Town].MilitaryDev,
++            disp=w.Towns[Town].FacilityBitmask,shares=w.Towns[Town].ForceShares.Select(s=>new { f=s.ForceId,pct=s.SharePercent}).ToArray(),
++            gold, F12rel=F12Rel(t), F12gold=w.Forces[12].TreasuryGold,
++            F12ships=F12(t).Select(i=>Fleet(t,i)).ToArray(),
++            choices=menu.Select(s=>new {s.ShipTypeId,s.Name,s.Price}).ToArray(),
++            freeProxy=fid, proxySlots=Enumerable.Range(63,6).Select(i=>new {i,active=t.Rules.Proxy.IsActive(i),p=w.Fleets[i].CommanderPersonId}).ToArray(),
++            currentDock=t.Rules.Shipyard.DockedShips(Town), canFormNow=t.Rules.Proxy.CanForm(Town),
++            guildOpen=t.Rules.Town.IsFacilityOpen(Town,5), pierOpen=t.Rules.Town.IsFacilityOpen(Town,3),
++            guardRefusal=t.Rules.Proxy.OrderTownRefusal(4,Town),
++            candidates=team.Select(p=>new {p,L=t.Rules.Proxy.Leadership(p),gun=Gun(p),guardGun=GuardGun(p),rawLuck=w.GetPerson(p).Stats[5],eligible=allowed.Contains(p),
++                refuse=t.Rules.Shipyard.CaptainRefusalLine(p), protectedMember=Protected(p),slot=Array.IndexOf(w.FlagshipCabinPersonIds,(byte)p)}).ToArray(), chosen=cid,main=Fleet(t,w.PlayerFleetId),gateE49=Gate49(t,true)});
++        Gate(t.CurrentTown==Town&&t.IsInTownIdle(),"R52-T34 未正常靠港");
++        Gate(t.Rules.Town.IsFacilityOpen(Town,2)&&t.Rules.Town.IsFacilityOpen(Town,3)&&(w.Towns[Town].TownFlags&4)==0,"R52-T34 碼頭或造船廠不可用");
++        Gate((w.Towns[Town].TownFlags&2)!=0,"R52-T34 沒有正常航線圖選城");
++        Gate(own>0 || (empty>0&&(t.Rules.Town.IsFacilityOpen(Town,6)||t.Rules.Town.IsFacilityOpen(Town,7))&&t.Rules.Palace.ContractAvailable(Town)),
++            "R52-T34 無已有股權或正常空股契約，不購船");
++        Gate(cid==14&&fid>=0&&t.Rules.Proxy.CanAffordDeposit&&old.Length==2,"R52-T34 缺 P14（統率150/司令艙砲術301）、押金、艦槽或原二艘");
++        Gate(t.Rules.Shipyard.FreeShipSlot()>=0&&w.Ships.Skip(8).Take(92).Count(s=>s.MaxDurability==0)>=5
++            &&t.Rules.Shipyard.DockedShips(Town).Count==0,"R52-T34 不足五個新船位，或船塢並非空");
++        var offer3=menu.FirstOrDefault(s=>s.ShipTypeId==3);
++        var offer4=menu.FirstOrDefault(s=>s.ShipTypeId==4);
++        Gate(offer3!=null&&offer4!=null&&spec3?.BaseCannonId==1&&spec4?.BaseCannonId==1,"R52-T34 選單無原裝c1三、四型");
++        int[] edits={9,10,11,17};
++        byte[] rooms=spec3!.DefaultCabins.Select(x=>(byte)(x==23?24:x)).ToArray();
++        byte[] rig=spec3.DefaultRigging.Select(x=>(byte)x).ToArray();
++        byte[] stock4=spec4!.DefaultCabins.Select(x=>(byte)(x==23?24:x)).ToArray();
++        byte[] rig4=spec4.DefaultRigging.Select(x=>(byte)x).ToArray();
++        byte[] plan=rooms.Select((x,i)=>edits.Contains(i)?(byte)8:x).ToArray();
++        Gate(rooms.Count(x=>x==8)==0&&stock4.Count(x=>x==8)==1&&plan.Count(x=>x==8)==4
++            &&rooms[16]==9&&plan[16]==9&&edits.All(i=>i<18&&rooms[i] is 9 or 10),"R52-T34 不符合法四砲位與原裝");
++        long refitEstimate=t.Rules.Shipyard.AdjustShipPriceByMarket(Town,t.Rules.Shipyard.CannonValue(1,plan)-t.Rules.Shipyard.CannonValue(1,rooms));
++        long contractEstimate=own>0?0:Math.Max(1,t.Rules.Palace.MinContractFee(Town));
++        long costEstimate=2*offer3!.Price+3*offer4!.Price+contractEstimate+ProxyFleetRules.Deposit+2*refitEstimate;
++        long spent()=>gold-t.Gold;
++        int days=(own>0?0:1)+2*ShipyardRules.PrepDays(rig,spec3.BaseHullFlags,rooms,1,rig,spec3.BaseHullFlags,plan,1);
++        Log(t,"plan purchase cap",new {days,costEstimate,price3=offer3.Price,price4=offer4.Price,refitEstimate,contractEstimate,editRooms=edits,chosen=cid});
++        Gate(days<=5&&costEstimate<=Cap&&gold>=costEstimate,"R52-T34 超出時間或費用，不購船");
++        bool MainIntact()=>Ships(t,w.PlayerFleetId).SequenceEqual(old)&&old.Select(i=>w.Ships[i].SailorCount).SequenceEqual(oldCrew)
++           &&w.FlagshipCabinPersonIds.Contains((byte)24)&&w.FlagshipCabinPersonIds.Contains((byte)13)
++           &&w.FlagshipCabinPersonIds.Contains((byte)15)&&w.FlagshipCabinPersonIds.Contains((byte)22);
++        object Pending()=>new { screen=t.Session.Pending.Screen.ToString(),kind=t.Session.Pending.Kind.ToString(),msg=t.Session.Pending.MsgId,
++            yesText=t.Session.Screen.YesNo?.Text, menu=t.Session.Pending.MenuOptions?.Where(m=>m.Enabled).Select(m=>m.Index).ToArray() };
++        void Act(PlayerAction a)
++        {
++            Log(t,"UI before",new { action=a.ToString(), pending=Pending() });
++            t.Submit(a,"R52 標準玩家介面");t.ClearDialogs();
++            Log(t,"UI after",Pending());
++        }
++        void Yes(int? msg,string? wording=null)
++        {
++            Gate(t.Session.Pending.Kind==PendingKind.YesNo && (msg is not int id||t.Session.Pending.MsgId==id)
++                && (wording==null || t.Session.Screen.YesNo?.Text.Contains(wording)==true),"R52 預期確認未顯示");
++            Log(t,"UI yes",Pending());
++            t.Answer(true,"R52 標準同意");t.ClearDialogs();
++            Log(t,"UI yes returned",Pending());
++        }
++        void Yard()
++        {
++            Act(new EnterFacility(2));
++            if(t.Session.Pending.Kind==PendingKind.YesNo)
++            {
++                Gate(t.Session.Pending.MsgId==947,"R52 船廠非預期問句");
++                Log(t,"decline optional repair",Pending());
++                t.Answer(false,"R52 不另修主力");t.ClearDialogs();
++            }
++            Gate(t.Session.Pending.Screen==ScreenId.ShipyardMenu,"R52 造船廠未到選單");
++        }
++        void Dock()
++        {
++            Yard();
++            Gate(t.Session.Pending.Screen==ScreenId.ShipyardMenu && t.Session.Pending.MenuOptions?.Any(e=>e.Index==4&&e.Enabled)==true,
++                "R52 船廠無可見的4船塢");
++            Act(new SelectShipyardMenu(4));
++            Gate(t.Session.Pending.Screen==ScreenId.DockMenu,"R52 船廠4未進 DockMenu");
++        }
++        void Back()
++        {
++            Gate(t.Session.Pending.Screen==ScreenId.DockMenu,"R52 船塢操作未回 DockMenu");
++            Act(new SelectDockMenu(6));
++            Gate(t.Session.Pending.Screen==ScreenId.ShipyardMenu,"R52 船塢6未回 ShipyardMenu");
++            Act(new SelectShipyardMenu(5));
++            Gate(t.IsInTownIdle(),"R52 船廠5未回街");
++        }
++        if(own==0)t.SignContract(1,"R52 索法拉正常簽1%警戒");
++        Gate(Share(t,3)>0&&t.Rules.Proxy.OrderTownRefusal(4,Town)==null&&spent()==contractEstimate
++          &&t.Tick-tick==(own>0?0U:48U),"R52-T34 真股權或費用/工期不符，不購船");
++        int[] BuyAndStore(int type,int count,long future)
++        {
++            Gate(MainIntact()&&old.Length+count<=5,"R52 主隊前提或原生船位失敗");
++            var ids=new List<int>();Yard();Act(new SelectShipyardMenu(0));
++            for(int i=0;i<count;i++)
++            {
++                var offers=t.Rules.Shipyard.StandardShipChoices(Town).ToList();
++                int row=offers.FindIndex(z=>z.ShipTypeId==type);
++                Gate(row>=0&&offers[row].Price>0&&spent()+offers[row].Price*(count-i)+future<=Cap,
++                    "R52 可見新船報價超上限，不確認");
++                Act(new SelectShipyardBuyMenu(0));Act(new SelectShipSlot(row));
++                long before=t.Gold;Yes(257);
++                Gate(before-t.Gold==offers[row].Price,"R52 實扣不符可見報價");
++                Act(new ConfirmShipName());Yes(310);
++                int[] got=Ships(t,w.PlayerFleetId).Where(id=>!old.Contains(id)&&!ids.Contains(id)).ToArray();
++                Gate(got.Length==1&&w.Ships[got[0]].ShipTypeId==type&&w.Ships[got[0]].CannonId==1&&w.Ships[got[0]].SailorCount==0,
++                    "R52 未取得真原裝空船");
++                var ship=w.Ships[got[0]];
++                Gate(ship.RoomTypes.SequenceEqual(type==3?rooms:stock4)&&ship.SailConfig.SequenceEqual(type==3?rig:rig4)
++                    &&ship.EquipmentFlags==(type==3?spec3.BaseHullFlags:spec4.BaseHullFlags)
++                    &&(type!=4||ship.MaxDurability==60),"R52 購得船與原裝不同");
++                ids.Add(got[0]);
++                Log(t,"purchase actual quote",new {type, amount=before-t.Gold, total=spent(), ship=Ship(t,got[0])});
++            }
++            Act(new SelectShipyardBuyMenu(2));Act(new SelectShipyardMenu(5));
++            Dock();Act(new SelectDockMenu(0));
++            Gate(t.Session.Pending.Screen==ScreenId.DockShipSwapView,"R52 船塢0未進交換介面");
++            foreach(int id in ids.AsEnumerable().Reverse())
++            {
++                var row=t.Session.Screen.DockShipSwap?.FleetSlots.SingleOrDefault(x=>x?.ShipId==id);
++                Gate(row!=null,"R52 新船不在可移船欄");
++                Act(new DockShipSwapOp("fleet_to_dock",row!.Slot));
++            }
++            Act(new ConfirmDockShipSwap());Back();
++            Gate(MainIntact()&&ids.All(id=>t.Rules.Shipyard.DockedShips(Town).Contains(id)),"R52 主隊艦或水手或關鍵職被改變，停止");
++            return ids.ToArray();
++        }
++        var mids=BuyAndStore(3,2,3*offer4.Price+2*refitEstimate+ProxyFleetRules.Deposit);
++        var large=BuyAndStore(4,3,2*refitEstimate+ProxyFleetRules.Deposit);
++        int[] added={large[0],mids[0],mids[1],large[1],large[2]};
++        Yard();Act(new SelectShipyardMenu(3));
++        for(int k=0;k<2;k++)
++        {
++            int idx=t.Rules.Shipyard.RemodelableShips(Town).ToList().FindIndex(x=>x.ShipId==mids[k]);
++            Gate(idx>=0,"R52 新船未列裝修清單");Act(new SelectShipSlot(idx));
++            foreach(int p in edits)
++            {
++                for(int n=0;n<4&&t.Session.Screen.Remodel?.Rooms[p]!=8;n++)Act(new RemodelAction(p));
++                Gate(t.Session.Screen.Remodel?.Rooms[p]==8,"R52 船廠未接受四砲室規格");
++            }
++            var draft=t.Session.Screen.Remodel!;
++            Gate(draft.ShipId==mids[k]&&draft.CannonId==1&&draft.Rooms.SequenceEqual(plan.Select(x=>(int)x))&&draft.Days==2&&draft.Cost>0
++              &&spent()+draft.Cost+(1-k)*refitEstimate+ProxyFleetRules.Deposit<=Cap
++              &&t.Tick-tick+48*(draft.Days+(1-k)*2)<=TicksCap,"R52 造船廠實報超預算/工期");
++            long before=t.Gold;uint beforeTick=t.Tick;
++            Log(t,"draft actual quote",new {draft.ShipId,draft.Days,draft.Cost,draft.CannonId,rooms=draft.Rooms,spendWithDeposit=spent()+draft.Cost+ProxyFleetRules.Deposit});
++            Act(new ConfirmRemodel());Yes(1467,FullWidthDigits.Format(draft.Cost));
++            Gate(t.Session.Pending.Screen==ScreenId.ShipSelectView&&before-t.Gold==draft.Cost&&t.Tick-beforeTick==48*draft.Days,
++                "R52 答覆1467後實扣/工期不符或未回改造選船");
++            var mod=w.Ships[mids[k]];
++            Gate(mod.RoomTypes.SequenceEqual(plan)&&mod.CannonId==1&&mod.SailConfig.SequenceEqual(rig)&&mod.EquipmentFlags==spec3.BaseHullFlags,
++                "R52 四砲未實裝或帆/裝變動");
++        }
++        Act(new SelectShipSlot(-1));Act(new SelectShipyardMenu(5));
++        Gate(t.Rules.Proxy.CanForm(Town)&&t.Rules.Proxy.CandidateCommanders().Contains(cid)&&t.Rules.Proxy.FreeFleetSlot()==fid&&t.Rules.Proxy.OrderTownRefusal(4,Town)==null,
++            "R52 成軍前提已變");
++        Dock();
++        Gate(t.Session.Pending.MenuOptions?.Any(x=>x.Index==3&&x.Enabled)==true,"R52 組成地方艦隊畫面未開");
++        Act(new SelectDockMenu(3));
++        Gate(t.Session.Pending.PersonChoices?.Contains(cid)==true,"R52 真候選人未出現在選單");
++        Act(new SelectPerson(cid));Yes(272);
++        Gate(t.Session.Pending.Screen==ScreenId.DockShipSwapView,"R52 認可提督後未進地方隊選船");
++        foreach(int id in added)
++        {
++            var card=t.Session.Screen.DockShipSwap?.DockSlots.FirstOrDefault(x=>x.ShipId==id);
++            Gate(card!=null,"R52 選船視窗沒有目標新船");
++            Act(new DockShipSwapOp("dock_to_fleet",card!.Slot));
++        }
++        Gate(spent()+ProxyFleetRules.Deposit<=Cap&&t.Tick-tick<=TicksCap&&MainIntact(),"R52 押金/前提不符，不確認");
++        Act(new ConfirmDockShipSwap());Yes(null,"這樣可以嗎");
++        Gate(t.Session.Pending.Screen==ScreenId.ProxyOrderMenu&&t.Session.Pending.MenuOptions?.Any(x=>x.Index==1&&x.Enabled)==true,"R52 無可用警戒");
++        Act(new ChooseMenuItem(1));
++        Gate(t.Session.Pending.Screen==ScreenId.ProxyTownSelect&&t.Session.Pending.PortChoices?.Contains(Town)==true&&Share(t,3)>0,"R52 地圖不能選索法拉");
++        Act(new SelectProxyTown(Town));Back();
++        var proxy=w.Fleets[fid];
++        Gate(proxy.CommanderPersonId==cid&&proxy.ActionOrderMode==4&&proxy.ActionTargetTownId==Town&&Ships(t,fid).SequenceEqual(added)
++             &&MainIntact()&&t.Tick==4388&&t.Tick-tick==TicksCap&&spent()==493850,
++             "R52 實際編組/費用/時間不符");
++        Log(t,"guard accepted",new {elapsed=t.Tick-tick,paid=spent(),ledger=Ledger(t,fid),gateE49=Gate49(t,true),hold=Share(t,3),F12rel=F12Rel(t),F12gold=w.Forces[12].TreasuryGold,proxy=Fleet(t,fid),main=Fleet(t,w.PlayerFleetId)});
++        var mon=new R52Probe(t,fid,cid);t.Probe52=mon;mon.Observe(true);return mon;
++    }
++    public void Observe(bool step)
++    {
++        if(full){ObserveFull(step);return;}
++        var w=ts.World;var f=w.Fleets[fid];bool sea=(f.NavigationFlags&8)!=0,active=(f.NavigationFlags&1)==0;
++        if(ts.Session.Pending.Screen is ScreenId.NavalBattleView or ScreenId.DuelView or ScreenId.BoardingView)
++        {Log(ts,"main battle blocked",new {screen=ts.Session.Pending.Screen.ToString(),town=ts.CurrentTown});throw new R52Stop("主艦隊出現海戰，未送任何海戰動作");}
++        if(!step&&ts.Session.Screen.Dialogs.Count==0)return;
++        var enemy=F12(ts);
++        var ledger=w.ProxyFleetRecords[fid-63];
++        long expense=ledger.CurrentExpense;
++        if(lastLedgerExpense is long last && expense<last)
++        {
++            int month=Calendar.At(ts.Tick).MonthIndex;
++            if(month!=lastClosedMonth)
++            {
++                closedExpense+=ledger.PrevExpense;closedRevenue+=ledger.PrevRevenue;lastClosedMonth=month;
++                Log(ts,"proxy month close",new {month,ledger=Ledger(ts,fid),closedExpense,closedRevenue});
++            }
++        }
++        if(sea&&firstSea==null)
++        {
++            firstSea=ts.Tick;
++            launchRecruit=Ships(ts,fid).Sum(id=>id<100?(long)w.Ships[id].SailorCount*20:0);
++            Log(ts,"proxy first at sea",new { fleet=Fleet(ts,fid),ledger=Ledger(ts,fid),launchRecruit,launchOtherExpense=expense-launchRecruit });
++        }
++        if(lastLedgerExpense!=expense)
++        {
++            Log(ts,"proxy expense changed",new {prior=lastLedgerExpense, now=expense, ledger=Ledger(ts,fid),launchRecruit});
++            lastLedgerExpense=expense;
++        }
++        string gate=JsonSerializer.Serialize(new {capital=w.Forces[Enemy].CapitalTownId,master=w.Forces[Enemy].OverlordForceId,
++            first=w.Forces[w.PlayerForceId].SeaAreaInfluence[2]>=w.Forces[Enemy].SeaAreaInfluence[2]});
++        if(gate!=lastGate)
++        {
++            Log(ts,"E49 hard gate snapshot",Gate49(ts,true));lastGate=gate;
++        }
++        bool close=false;
++        if(sea&&active&&f.ActionOrderMode!=6&&F12Rel(ts)==2)
++        {
++            foreach(int i in enemy)
++            {
++                var foe=w.Fleets[i];
++                if((foe.NavigationFlags&17)!=0||foe.ActionOrderMode==6)continue;
++                int dx=Math.Abs(f.PosX-foe.PosX); dx=Math.Min(dx,40000-dx);
++                int d=Math.Max(dx,Math.Abs(f.PosY-foe.PosY));closest=Math.Min(closest,d);
++                if(ts.Rules.NavalBattle.DistClass(f.PosX,f.PosY,foe.PosX,foe.PosY)!=0)continue;
++                close=true;
++                if(firstContact==null){firstContact=ts.Tick;Log(ts,"first <96 axis contact",new {d,targets=Fleet(ts,i),proxy=Fleet(ts,fid)});}
++            }
++        }
++        if(close&&!closeBefore)proximityCount++;closeBefore=close;
++        var sig=string.Join(";",enemy.Append(fid).SelectMany(i=>Ships(ts,i).Select(id=>$"{i}/{id}:{(id<100&&id<w.Ships.Length?w.Ships[id].Durability.ToString():"static")}")));
++        if(sig!=lastShips||firstSea==ts.Tick&&step)
++        {
++            int[] f12Ids=enemy.SelectMany(i=>Ships(ts,i)).ToArray();
++            if(sig!=lastShips)Log(ts,"canonical hull change",new {priorGold=priorEnemyGold,gold=w.Forces[12].TreasuryGold,
++                added=lastShips.Length==0?Array.Empty<int>():f12Ids.Except(lastF12Ids).ToArray(),removed=lastF12Ids.Except(f12Ids).ToArray(),
++                has136=f12Ids.Contains(136),F12rel=F12Rel(ts),proxy=Fleet(ts,fid),F12=enemy.Select(x=>Fleet(ts,x)).ToArray(),gateE49=Gate49(ts,true)});
++            lastShips=sig;lastF12Ids=f12Ids;
++        }
++        priorEnemyGold=w.Forces[12].TreasuryGold;
++        bool relevantOutcome=false;
++        if(extended && step) PathTrace(false);
++        foreach(var d in ts.Session.Screen.Dialogs)
++        {
++            int id=d.Line.MsgId??-1;
++            if(d.Line.SpeakerPersonId!=person||(!engageIds.Contains(id)&&!outcomeIds.Contains(id)&&!detailIds.Contains(id))||!seenDialog.Add(d.Line.Seq))continue;
++            if(engageIds.Contains(id))engage++;if(outcomeIds.Contains(id))outcome++;
++            string outcomeKind=engageIds.Contains(id)?"engage":OriginalDialogueTables.ProxyWin.Contains(id)?"win":OriginalDialogueTables.ProxyEnemyFled.Contains(id)
++                ?"enemy-fled":OriginalDialogueTables.ProxyRetreat.Contains(id)?"own-retreat":OriginalDialogueTables.ProxyLose.Contains(id)?"lose":
++                 OriginalDialogueTables.ProxyEnemyShipSunk.Contains(id)?"enemy-sunk":OriginalDialogueTables.ProxyEnemyShipCaptured.Contains(id)?"enemy-captured":
++                 OriginalDialogueTables.ProxyOwnShipSunk.Contains(id)?"own-sunk":"own-captured";
++            Log(ts,"proxy battle dialogue",new {id,seq=d.Line.Seq,outcomeKind,text=d.Line.ShownText,closest,proxy=Fleet(ts,fid),F12=enemy.Select(x=>Fleet(ts,x)).ToArray(),treasury=w.Forces[12].TreasuryGold});
++            if(extended)
++            {
++                if(engageIds.Contains(id))battleDetails.Clear();
++                battleDetails.Add($"{id}/{d.Line.Seq}:{d.Line.ShownText}");
++                var p=ts.Rules.Context.Texts.FindPerson(LeaderPerson);
++                if(outcomeIds.Contains(id)&&p!=null&&p.FirstName.Length>0&&d.Line.ShownText.Contains(p.FirstName,StringComparison.Ordinal))
++                    relevantOutcome=true;
++            }
++        }
++        if(extended&&relevantOutcome)
++        {
++            p47Battles++;
++            bool first=p47Battles==1&&ts.Tick==6661&&ts.Ops==12634646&&preGold==72690&&w.Forces[Enemy].TreasuryGold==72690
++              &&preLeader.SequenceEqual(new[]{136,134,104})&&Ships(ts,LeaderFleet).SequenceEqual(new[]{136,104})
++              &&battleDetails.Any(x=>x.StartsWith("2620/"))&&battleDetails.Any(x=>x.StartsWith("2570/"));
++            bool second=p47Battles==2&&ts.Tick==6865&&ts.Ops==12635048&&preGold==72636&&w.Forces[Enemy].TreasuryGold==72636
++              &&preLeader.SequenceEqual(new[]{136,104})&&Ships(ts,LeaderFleet).SequenceEqual(new[]{136,104})
++              &&battleDetails.Any(x=>x.StartsWith("2570/"))&&VideoTape.RuleSig(ts.Session)=="59e46167aa68da4b";
++            Gate(preDonors.Length==0&&(first||second),"R52 rejected: exact R51 P47 battle divergence");
++            Log(ts,"P47 battle attribution",new {p47Battles, beforeTick=preTick,beforeGold=preGold,afterGold=w.Forces[Enemy].TreasuryGold,
++                goldDelta=(long)w.Forces[Enemy].TreasuryGold-preGold,beforeIds=preLeader,afterIds=Ships(ts,LeaderFleet),
++                beforeDonors=preDonors, afterDonors=F12(ts).Where(i=>i!=LeaderFleet).ToArray(),details=battleDetails.ToArray(),
++                leader=Fleet(ts,LeaderFleet), proxy=Fleet(ts,fid), rebuiltQuote=Quote(preGold), gateE49=Gate49(ts,true)});
++            battleDetails.Clear();
++        }
++        if(extended&&p47Battles==2)
++        {
++            full=true;
++            Snapshot(ts,"R51 exact second P47 match; ordinary R44 resumes");
++            return;
++        }
++        if(extended&&ts.Tick>=6865) End("R52 rejected: second R51 battle absent by exact t6865");
++        if(firstSea!=null&&(!active||Ships(ts,fid).Length==0))
++        {
++            Log(ts,"guard lost",new {proxy=Fleet(ts,fid),F12=enemy.Select(x=>Fleet(ts,x)).ToArray(),ledger=Ledger(ts,fid),gateE49=Gate49(ts,true)});
++            throw new R52Stop("主窗口前地方隊已解散，未續試");
++        }
++    }
++    internal void BeforeAction(TrialOp op)
++    {
++        if(!extended||full)return;
++        preTick=ts.Tick;preGold=ts.World.Forces[Enemy].TreasuryGold;
++        preLeader=Ships(ts,LeaderFleet);preDonors=F12(ts).Where(i=>i!=LeaderFleet).ToArray();
++    }
++    private void PathTrace(bool force)
++    {
++        var w=ts.World;var a=w.Fleets[fid];var b=w.Fleets[LeaderFleet];
++        int dx=Math.Abs(a.PosX-b.PosX);dx=Math.Min(dx,40000-dx);
++        int axis=Math.Max(dx,Math.Abs(a.PosY-b.PosY));
++        int band=axis<96?0:axis<192?1:axis<384?2:3;
++        if(force||ts.Tick-lastPathTick>=48||band!=lastRangeBand||b.AutoSailWaypointIndex!=lastWaypoint)
++        {
++            Log(ts,"leader route",new {axis,band,mainTown=ts.CurrentTown, F12gold=w.Forces[Enemy].TreasuryGold,
++              leader=Fleet(ts,LeaderFleet), no27=(w.Fleets[OtherFleet].NavigationFlags&1)!=0&&Ships(ts,OtherFleet).Length==0});
++            lastPathTick=ts.Tick;lastRangeBand=band;lastWaypoint=b.AutoSailWaypointIndex;
++        }
++    }
++    private object Quote(long gold)
++    {
++        var w=ts.World;
++        var yard=ts.Rules.Shipyard;
++        var data=ts.Rules.Context.Texts.Battle;
++        int[] hull={500,400,1000,1000,1000,1000,400,400,400};
++        var records=data.ScenarioFleets[(int)w.ProtagonistId];
++        var issued=records.Single(x=>x.FleetId==LeaderFleet).ShipInstanceIds.Where(id=>id is >=100 and <207)
++            .Select(id=>(int)id).ToArray();
++        long Value(int id)
++        {
++            var tpl=data.NpcShips[id-100];
++            return tpl.ShipTypeId>=39?0:yard.ShipTypeBaseCost(tpl.ShipTypeId)/2L
++                + tpl.SailConfig.Sum(s=>((s>>2)&1)+((s>>3)&1))*100L
++                + Enumerable.Range(0,hull.Length).Where(b=>(tpl.EquipmentFlags&(1<<b))!=0).Sum(b=>hull[b])
++                + yard.CannonValue(tpl.CannonId,tpl.RoomTypes)/2L;
++        }
++        const int reserve=1000;
++        long room=gold;var buy=new List<int>();
++        foreach(int id in issued)
++            if(Value(id)+reserve<room){room-=Value(id);buy.Add(id);}
++        return new { beforeGold=gold, reserve, scenario=issued.Select(id=>new {id,price=Value(id)}).ToArray(), baseBoughtIfWiped=buy, basePrice=gold-room, remaining=room,
++          donors=F12(ts).Where(i=>i!=LeaderFleet).ToArray(), notACharge=true };
++    }
++    private object Totals()
++    {
++        var r=ts.World.ProxyFleetRecords[fid-63];
++        return new {closedExpense,closedRevenue,lifeExpense=closedExpense+r.CurrentExpense,lifeRevenue=closedRevenue+r.CurrentRevenue,
++          launchRecruit,nonRecruit=closedExpense+r.CurrentExpense-launchRecruit,ledger=Ledger(ts,fid)};
++    }
++    public void VerifyFirstT29AndContinue()
++    {
++        Observe(true);
++        var w=ts.World;var e=w.Fleets[LeaderFleet];
++        Gate(ts.CurrentTown==29&&ts.Tick==6542&&ts.Ops==12634158&&fid==63&&person==14&&F12(ts).SequenceEqual(new[]{LeaderFleet})
++            &&e.CommanderPersonId==LeaderPerson&&e.ActionOrderMode==4&&e.ActionTargetTownId==Town&&(e.NavigationFlags&8)!=0
++            &&e.PosX==24263&&e.PosY==12316&&Ships(ts,LeaderFleet).SequenceEqual(new[]{136,134,104})
++            &&(w.Fleets[OtherFleet].NavigationFlags&1)!=0&&Ships(ts,OtherFleet).Length==0&&w.Forces[Enemy].TreasuryGold==72841
++            &&Ships(ts,fid).SequenceEqual(new[]{12,10,11,13,14})&&VideoTape.RuleSig(ts.Session)=="be8bd3c77a2a37fe",
++            "R52 rejected: R50 first T29 invariant mismatch; did not extend");
++        Log(ts,"R50 checkpoint verified",new {baseline=OriginalArrival29,vsR44=(long)ts.Tick-OriginalArrival29,firstSea,firstContact,closest,
++          proximityCount,engage,outcome,F12=Fleet(ts,LeaderFleet),absent27=true,assetGate=Gate49(ts,true),quote=Quote(72841),totals=Totals(),
++          rules=VideoTape.RuleSig(ts.Session), flow=VideoTape.FlowSig(ts.Session)});
++        extended=true;PathTrace(true);
++    }
++    private void ObserveFull(bool step)
++    {
++        var w=ts.World;var foe=w.Forces[Enemy];
++        int proof=(Has(ts,176)?1:0)|(Has(ts,183)?2:0)|(Has(ts,157)?4:0)|(Has(ts,150)?8:0);
++        if(foe.CapitalTownId!=lastCapital||foe.OverlordForceId!=lastMaster||proof!=lastProofs)
++        {
++            lastCapital=foe.CapitalTownId;lastMaster=foe.OverlordForceId;lastProofs=proof;
++            Snapshot(ts,"F12 status or actual Africa item flags changed");
++        }
++        if(!step&&ts.Session.Screen.Dialogs.Count==0)return;
++        if(!step||foe.CapitalTownId==98)return;
++        string hull=string.Join(";",F12(ts).Select(i=>$"{i}:{string.Join(",",Ships(ts,i))}"));
++        if(hull!=postPrefixHull)
++        {
++            Log(ts,"F12 natural fleet roster changed",new {previous=postPrefixHull, now=hull,treasury=foe.TreasuryGold,
++                F12=F12(ts).Select(i=>Fleet(ts,i)).ToArray(), gateE49=Gate49(ts,true)});
++            postPrefixHull=hull;
++        }
++    }
++    private void End(string why)
++    {
++        var w=ts.World;
++        Log(ts,"R52 bounded endpoint",new {why,town=ts.CurrentTown,p47Battles,F12gold=w.Forces[Enemy].TreasuryGold,leader=Fleet(ts,LeaderFleet),
++            proxy=Fleet(ts,fid),F12=F12(ts).Select(i=>Fleet(ts,i)).ToArray(),assetGate=Gate49(ts,true),totals=Totals(),
++            rules=VideoTape.RuleSig(ts.Session),flow=VideoTape.FlowSig(ts.Session)});
++        throw new R52Stop(why+"; bounded test, not campaign");
++    }
++}
