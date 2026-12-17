@@ -86,6 +86,12 @@ grep '^\[FINISH\]' "$base/w21/run.log"
 ```
 期望第一次倫敦借藥 t12339、n13145896，之後出現 35 筆寬路網規劃；片尾 **D1121+09、53817刻、rs=e721a34a1a4fe406**，七證、E54、E56、首次回標題全為真。原始日誌 SHA256 `4097342d77381690f57d7f45f47cfbf1ac563d46f9611207e19f37955832fb38`。實測102.782秒（建置另4.608秒），14,190,191操作。[W11/W19/W21 對照](../../../worklog/bot02/reset/r3/wind-reports.json)。**無帶全局，未官驗。**
 
+### W22/W23 布利斯特先持股的失敗對照
+同 W21 的環境（尤其 `R3WIND_START=loan`）與新輸出目錄，入口改 `r3/bristol-stake.py`（W22）或 `r3/bristol-outer.py`（W23），遊戲與指定 Sprint 來源都不變。W22 預期 D273+20 簽1%，D603+07 失股，最終 D1213+39／58,263刻／975abefc9457d1fb。W23 應看到 D597+07 有股先赴戰時布利斯特，三撤退後返航受阻，D659+00／31632刻 CrewGoneMenu（2/7）。後者用來定位真普通艦封港，不作新續跑點。
+
+### W21 同策略指定六個種子
+先按 W21 指令在新目錄建好並確認來源齊，再用同分支 `r3/seed-block.py VERIFIED_W21_DIR "$lab" "$GameRoot" NEW_STAGE_DIR`。被核過的 C# 整包 SHA 為 `a2720a63a2dd70a4b0f9f18c268c11e206b6802179027132e438d40bb860416b`。腳本引用既有 `w11-seeds.py` 的編譯及終點邏輯，除了合法標題 seed 與每局輸出目錄外不改 W21。僅 503007～503012，兩局一批；以每局真 `[FINISH]` 為準，只驗最快時也保留慢局和未完賽，不按 #149 或單場覺得快就篩掉。
+
 ### W11 基準：一次完整重跑，D1158+22
 直接取 [af5091d1669fcaeb746bb74108f1bfa7a3b91fa2](https://github.com/enjoylyingflat2/uw4-algo/tree/af5091d1669fcaeb746bb74108f1bfa7a3b91fa2/worklog/bot02/reset) 的 reset 下所有程式。來源和環境沿用本頁上節，無須先跑 W9。不要以跨局續帶或修改遊戲狀態取代重跑。
 ```bash
