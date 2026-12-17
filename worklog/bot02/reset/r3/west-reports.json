@@ -382,6 +382,79 @@
         "[Seg4] D861+34 (t=41362 n=13473879) ★★★第四證 #150 阿克斯姆王的金印入手！(4/7，耗476刻)★★★",
         "[Seg4] D886+19 (t=42547 n=13934212) ★★★巴斯拉零等停戰直取 #184 成功！(省 12 天！)★★★"
       ]
+    },
+    {
+      "test": "w7",
+      "script": "west4.py",
+      "switches": {
+        "R3WEST_CROSS": 1,
+        "R3WEST_CARGO": 1,
+        "R3WEST_E29": 3,
+        "BASRA_REST": 1
+      },
+      "visible": true,
+      "report": {
+        "core": "f65a9713691fa784f2ab7332ec59044dd190a08a",
+        "source": "1418fa6b842810bcf05d77ae959f0a05cdea835c",
+        "cash": 56000000,
+        "build_s": 4.872,
+        "build_exit": 0,
+        "build_sha256": "d6332465ab35c45b58254f7a66bdeacf015d36999a4e417de692941ee6d049f6",
+        "run_s": 108.218,
+        "run_exit": 0,
+        "run_sha256": "5f4aea11f756b126ed3a305d4c05b0dac11275cd911b52364cdcf7f50a6bbbef"
+      },
+      "first_title": "[FINISH] tick=59001 rs=ac2885e3ed513fab seven=True E54=True E56=True title=True",
+      "metrics": {
+        "seed": 503003,
+        "ok": true,
+        "day": 1229,
+        "remTick": 9,
+        "tick": 59001,
+        "ops": 14150849,
+        "gold": 8756873,
+        "sec": 107.83,
+        "rs": "",
+        "err": null,
+        "splits": {
+          "seg1a_malacca": 73,
+          "seg1b_149": 223,
+          "seg2a_cayenne": 274,
+          "seg2b1_f19": 383,
+          "seg2b2_154": 552,
+          "seg3_148": 687,
+          "seg4_151": 927,
+          "seg5_end": 1229
+        },
+        "flags": {
+          "v4": true,
+          "skipLon": true,
+          "dualNow": true,
+          "f64NoRem": false,
+          "sell86": true,
+          "singleIndia": true,
+          "f16Factor": 0.88,
+          "f16Cap": 440000
+        }
+      },
+      "marks": [
+        "[VISIBLE-STEER-FIRST-DELTA] n=245504 t=584 request=5 genuine=6 mode=sea-pixel",
+        "[1B] D130+0 (t=6240 n=12645335) [R3WEST] shortcut=True visits=8 cancels=20 delta_t=0 paid=804000 flags21=1",
+        "[1B] D223+12 (t=10716 n=13050645) ★★★第一證 #149 入手！(舊線 D321+28 金 185,843，耗202刻)★★★",
+        "[2A] D257+3 (t=12339 n=13145896) [R3WEST] first loan D257",
+        "[2A] D274+36 (t=13188 n=13147082) [R3WEST] arrived T71",
+        "[2B2] D399+25 (t=19177 n=13347639) [R3WEST] Havana visits=3 delta=0",
+        "[2B2] D419+21 (t=20133 n=13349476) ★★★幽靈船擊沉！E29 完成！(第8次靠港觸發)★★★",
+        "[2B2] D552+15 (t=26511 n=13363754) ★★★第二證 #154 水晶頭蓋骨入手！(2/7，舊線 D886+42，耗1411刻，剩續航=1日)★★★",
+        "[Seg3] D581+4 (t=27892 n=13366406) ★E261 還藥完成！倫敦我股=1%",
+        "[Seg3] D679+1 (t=32593 n=13369920) [R3WEST] armor=full #93=5",
+        "[Seg3] D687+44 (t=33020 n=13370838) ★★★第三證 #148 狩獵神烏爾的弓箭入手！(3/7，舊線 D1071+31，耗427刻)★★★",
+        "[Seg4] D861+34 (t=41362 n=13473879) ★★★第四證 #150 阿克斯姆王的金印入手！(4/7，耗476刻)★★★",
+        "[Seg4] D886+19 (t=42547 n=13934212) ★★★巴斯拉零等停戰直取 #184 成功！(省 12 天！)★★★",
+        "[Seg4] D907+27 (t=43563 n=13936475) ★★★第五證 #151 雷格·貝達入手！(5/7，耗492刻)★★★",
+        "[Seg5] D1138+6 (t=54630 n=13959586) ★★★第六證 #152 庫德利之衣入手！(6/7，耗135刻)★★★",
+        "[Seg5] D1220+38 (t=58598 n=14149963) ★★★第七證 #153 竹藝品的組合說明圖入手！(7/7 齊全！！耗211刻)★★★"
+      ]
     }
   ]
 }
