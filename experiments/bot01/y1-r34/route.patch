@@ -1,0 +1,80 @@
+--- a/CampaignSeaEastEnd.cs
++++ b/CampaignSeaEastEnd.cs
+@@ -31,6 +31,17 @@
+             .ToList();
+ 
+         int dockedEscortShipId = -1;
++        bool earlyAttempt=false, earlyCaught=false;
++        void HuntNormal()
++        {
++            int sharkMinGold = opt.Round2 ? 135000 : 260000;
++            for (int d = 0; d < 380 && ts.Gold < sharkMinGold; d++)
++                ts.RestAtInn($"麻六甲等月結湊獵鯊砲艦費({ts.Gold:N0}/{sharkMinGold:N0})");
++            Dock27EscortAtMalacca();
++            InstallFlagshipArmorAtMalacca();
++            HuntSharkAtMalaccaAndAceh(ts, sail, mode, opt, huntPortId: 80);
++            Retrieve27EscortAtMalacca();
++        }
+         void Dock27EscortAtMalacca()
+         {
+             var ships = ts.Bot.PlayerShips.ToList();
+@@ -778,6 +789,7 @@
+                     ts.SwapCabinSlots(15, 14, "還原副官");
+                 }
+ 
++                bool departShark=false;
+                 // 剩餘全為已探索殘港：原地當日把全部空槽一次塞滿壞話（絕不每發一封就扣 d++ 少等天數！），連轟 14 天收光解散 F16！
+                 CampaignCaribbean.WithHuameiAsStaff(ts, () =>
+                 {
+@@ -823,10 +835,36 @@
+                             }
+                             if (!sentOne) break;
+                         }
++                        if (!earlyAttempt && ts.CurrentTown==51 && Pct(ts.World,51,16)==0 && !Held(ts,4)
++                            && ts.World.Forces[3].SeaAreaInfluence[4]>=1000 && ts.Gold>500000 && ts.Bot.PlayerShips.Count()==2
++                            && Pct(ts.World,47,16)<100 && Pct(ts.World,80,16)<100 && ts.Rules.Pier.SailableDays()>=6
++                            && AllF16Ports().All(t=>Pct(ts.World,t,16)<=12)
++                            && ts.World.SchemeSlots.Any(s=>s.ForceA==3 && s.ForceB==16 && s.Kind==8))
++                        {
++                            departShark=true;
++                            break;
++                        }
+                         ts.RestAtInn("原地迎壞話徹底解散F16");
+                     }
+                 });
+                 CampaignCaribbean.SeatBestSpareInStaffRoom(ts);
++                if (departShark)
++                {
++                    earlyAttempt=true;
++                    LogM($"Y1 T51 K8={string.Join(',',ts.World.SchemeSlots.Where(s=>s.ForceA==3 && s.ForceB==16 && s.Kind==8).Select(s=>s.TargetTownId))} water={ts.Rules.Pier.SailableDays()}");
++                    ts.DepartManual(true,"Y1提早獵鯊");
++                    sail.SailToPort(47,mode,45,"Y1→T47",maxRetreats:2);
++                    EnsureOfficerOnFlagship(ts,25,"Y1塞維");
++                    EnsureOfficerOnFlagship(ts,20,"Y1阿爾");
++                    for(int k=0;k<3 && !ts.Session.EventRecordState(263).Completed;k++) ts.VisitFacilityForEvent(5,"Y1 E263");
++                    LogM($"Y1 E263={ts.Session.EventRecordState(263).Completed}");
++                    if(ts.Session.EventRecordState(263).Completed)
++                    {
++                        HuntNormal();
++                        earlyCaught=Held(ts,4);
++                        LogM($"Y1 #4={earlyCaught}");
++                    }
++                }
+                 LogM($"F16 第{f16Rounds}輪結算 | F16=[{string.Join(',', AllF16Ports().Select(p => $"T{p}:{Pct(ts.World, p, 16)}%"))}]");
+             }
+             if (ts.World.Forces[16].CapitalTownId != 98)
+@@ -907,13 +945,7 @@
+             ts.SwapCabinSlots(15, 14, "還原副官");
+             LogM("★已於麻六甲預寄 3 封 F17 停戰信，獵鯊後再查狀態");
+         }
+-            int sharkMinGold = opt.Round2 ? 135000 : 260000;
+-            for (int d = 0; d < 380 && ts.Gold < sharkMinGold; d++)
+-                ts.RestAtInn($"麻六甲等月結湊獵鯊砲艦費({ts.Gold:N0}/{sharkMinGold:N0})");
+-            Dock27EscortAtMalacca();
+-            InstallFlagshipArmorAtMalacca();
+-            HuntSharkAtMalaccaAndAceh(ts, sail, mode, opt, huntPortId: 80);
+-            Retrieve27EscortAtMalacca();
++            if (!Held(ts, 4) && !earlyCaught) HuntNormal();
+             LogM($"★★★和平獵鯊擊沉並即刻領回大鷲像 #114！#4 幼魚持有={Held(ts, 4)}，赴泗水(我100%持股)換魚翅！★★★");
+ 
+             if (CampaignNorthProof.CountCargo(ts, 21) < 1 && !ts.Session.EventRecordState(264).Completed)
