@@ -1,0 +1,103 @@
+--- a/CampaignSeaEastEnd.cs
++++ b/CampaignSeaEastEnd.cs
+@@ -174,6 +174,8 @@
+             ts.ClearDialogs();
+             while (ts.Session.Pending.Kind == PendingKind.YesNo)
+             {
++                if(ts.Session.Pending.MsgId!=884)
++                    throw new InvalidOperationException($"[W26] unexpected T84 trade prompt q{ts.Session.Pending.MsgId}; no forced confirmation");
+                 ts.Answer(true, $"同意交出幼魚解鎖魚翅(q{ts.Session.Pending.MsgId})");
+                 ts.ClearDialogs();
+             }
+@@ -897,6 +899,13 @@
+             if (!ts.Session.EventRecordState(263).Completed)
+                 throw new InvalidOperationException($"麻六甲未觸發 E263！(SEA={ts.World.Forces[3].SeaAreaInfluence[4]})");
+             LogM("★★★麻六甲 E263 完成（SEA 已滿且無敵艦干擾！）立即組艦獵鯊！★★★");
++            LogM($"[W26] original E263 hook t={ts.Tick} n={ts.Ops} E112={ts.Session.EventRecordState(112).Completed} E263={ts.Session.EventRecordState(263).Completed} F16cap={ts.World.Forces[16].CapitalTownId} #168={Held(ts,168)} T84Known={(ts.World.Towns[84].TownFlags&2)!=0} T84own={Pct(ts.World,84,3)} T84eco={ts.World.Towns[84].EconomyDev}");
++            if(ts.CurrentTown!=47||ts.Tick!=46461||!Held(ts,168)||!ts.Session.EventRecordState(112).Completed
++               ||!ts.Session.EventRecordState(263).Completed||ts.World.Forces[16].CapitalTownId!=98
++               ||new[]{149,154,148,150,151}.Any(i=>!Held(ts,i))||Held(ts,4)
++               ||(ts.World.Towns[84].TownFlags&2)==0||Pct(ts.World,84,3)<=0||!ts.Rules.Town.IsFacilityOpen(84,1)
++               ||ts.World.Towns[84].EconomyDev<500)
++                throw new InvalidOperationException("[W26] original E263 gate or normal Surabaya shop/stock access absent");
+ 
+         // 防呆：若東亞 F17(來島家) 在長期外海遠征期間重新宣戰(rel17=2)，於麻六甲離港前順寄 4 封停戰信（航行關島/馬尼拉/#152 30 天重疊＝0 額外等待，徹底杜絕大阪 T59 100% 攻城戰斷糧！）
+         if (ts.World.Forces[17].CapitalTownId != 98 && SchemeRules.State(ts.World, 3, 17) == 2 && ts.Rules.Town.IsFacilityOpen(ts.CurrentTown, 5) && ts.Gold > 6000)
+@@ -912,7 +921,7 @@
+                 ts.RestAtInn($"麻六甲等月結湊獵鯊砲艦費({ts.Gold:N0}/{sharkMinGold:N0})");
+             Dock27EscortAtMalacca();
+             InstallFlagshipArmorAtMalacca();
+-            HuntSharkAtMalaccaAndAceh(ts, sail, mode, opt, huntPortId: 80);
++            HuntSharkAtMalaccaAndAceh(ts, sail, mode, opt, TryBuySharkFinAtSurabaya, huntPortId: 84);
+             Retrieve27EscortAtMalacca();
+             LogM($"★★★和平獵鯊擊沉並即刻領回大鷲像 #114！#4 幼魚持有={Held(ts, 4)}，赴泗水(我100%持股)換魚翅！★★★");
+ 
+@@ -949,6 +958,9 @@
+             if (!Held(ts, 178))
+                 throw new InvalidOperationException($"麻六甲未取得 #178！(E264={ts.Session.EventRecordState(264).Completed}, E262={ts.Session.EventRecordState(262).Completed}, E266={ts.Session.EventRecordState(266).Completed})");
+             LogM("★★★麻六甲取得 #178 古代王國的錢幣！★★★");
++            LogM($"[W26] E264={ts.Session.EventRecordState(264).Completed} #178={Held(ts,178)} t={ts.Tick} n={ts.Ops}");
++            if(!ts.Session.EventRecordState(264).Completed||ts.CurrentTown!=47)
++                throw new InvalidOperationException("[W26] E264 proof missing");
+         }
+         else
+         {
+@@ -1135,7 +1147,7 @@
+         return all7 && e56 && atTitle;
+     }
+ 
+-    private static void HuntSharkAtMalaccaAndAceh(TapeSession ts, SailingEngine sail, SailMode mode, R2Options opt, int huntPortId = 80)
++    private static void HuntSharkAtMalaccaAndAceh(TapeSession ts, SailingEngine sail, SailMode mode, R2Options opt, Func<bool> buyFin5, int huntPortId = 84)
+     {
+         if (Held(ts, 4)) return;
+         var std = ts.Rules.Shipyard.StandardShipChoices(ts.CurrentTown).ToList();
+@@ -1387,6 +1399,8 @@
+                 // 若該次未擊沉且受損或損船，先返麻六甲修船（且若少於 5 艘則補齊艦隊！）再戰確保 100% 擊殺！
+                 if (ts.Session.Pending.Screen == ScreenId.OceanSceneView && (ts.Bot.PlayerShips.Count() < 5 || ts.Bot.PlayerShips.Any(s => s.Durability < s.MaxDurability * 7 / 10)))
+                 {
++                    if(targetHuntPort==84)
++                        throw new InvalidOperationException("[W26] normal hunt needs a repair/alternate-fleet trip; no new rescue variant");
+                     sail.SailToPort(47, mode, 15, "獵鯊未克返麻六甲修船");
+                     CampaignCaribbeanPart2.RepairAllAtShipyard(ts, "獵鯊重整修船");
+                     int lost = Math.Max(0, 5 - ts.Bot.PlayerShips.Count());
+@@ -1483,22 +1497,24 @@
+         if (!Held(ts, 4))
+             throw new InvalidOperationException($"嘗試 {tries} 次出港仍未取得 #4 幼魚！");
+ 
+-        if (ts.Session.Pending.Screen == ScreenId.OceanSceneView)
+-        {
+-            // 若激戰消耗過多糧水（續航 < 24 日），先靠最近的獵鯊港 T{targetHuntPort} 滿補再返麻六甲，徹底杜絕 CrewGoneMenu！
+-            if (ts.Rules.Pier.SailableDays() < 24)
+-            {
+-                sail.SailToPort(targetHuntPort, mode, 12, $"獵鯊勝先靠T{targetHuntPort}補糧水");
+-                ts.DepartManual(true, "補完帶幼魚#4返麻六甲(T47)");
+-            }
+-            sail.SailToPort(47, mode, 15, "帶幼魚#4返麻六甲(T47)整編");
+-        }
+-        else if (ts.CurrentTown != 47)
+-        {
+-            ts.DepartManual(true, "帶幼魚#4返麻六甲(T47)");
+-            sail.SailToPort(47, mode, 15, "阿鎮→麻六甲(T47)");
+-        }
+-        if (seatedSailSlots.Count > 0)
++
++            Console.WriteLine($"[W26] #4 true, hunt port={targetHuntPort} attempts={tries} t={ts.Tick} n={ts.Ops}");
++            if(ts.Session.Pending.Screen==ScreenId.OceanSceneView)
++                sail.SailToPort(84,mode,20,"取幼魚後直接泗水補給換魚翅");
++            if(ts.CurrentTown!=84){
++                ts.DepartManual(true,"直接泗水換魚翅");
++                sail.SailToPort(84,mode,20,"直接泗水換魚翅");
++            }
++            if(ts.CurrentTown!=84||!ts.IsInTownIdle()||!Held(ts,4)||ts.Rules.Town.GetForceShare(84,3)<=0
++               ||ts.World.Towns[84].EconomyDev<500||!ts.Rules.Town.IsFacilityOpen(84,1))
++                throw new InvalidOperationException("[W26] normal Surabaya exchange unavailable, do not alter port or route");
++            if(!buyFin5()||CampaignNorthProof.CountCargo(ts,21)<1)
++                throw new InvalidOperationException("[W26] normal Surabaya exchange did not obtain real cargo #21");
++            Console.WriteLine($"[W26] actual fin cargo T84 t={ts.Tick} n={ts.Ops} cargo21={CampaignNorthProof.CountCargo(ts,21)} #4={Held(ts,4)}");
++            ts.DepartManual(true,"載魚翅直接回麻六甲");
++            sail.SailToPort(47,mode,30,"載魚翅回麻六甲處理 E264");
++            Console.WriteLine($"[R5END] direct roundtrip completed t={ts.Tick}");
++            if (seatedSailSlots.Count > 0)
+         {
+             ts.Submit(new OpenDeck(), "獵鯊完開甲板撤主帆");
+             ts.ClearDeckEvents();
