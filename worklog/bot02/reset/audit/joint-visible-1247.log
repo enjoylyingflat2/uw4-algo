@@ -1,0 +1,24 @@
+joint / VisibleSteering.cs @ 6a1d93e8a0ae548cbe48930e222e98a8c0f95fff / source r5/cargo.py @ 0fec29561d0782476c8ffb6daf28e183fce45989
+Uncapped .NET heap. Headless live from title, normally sourced money/crew; no tape written. An earlier 1.15 GiB artificial cap caused OOM at D894+26 and is not the result below.
+
+c548950b386666fc1558c07e591f9f7a6c4835f774f400c7ca63b7d5b204b998  run-uncapped.log
+[gem01] commit=f65a9713691fa784f2ab7332ec59044dd190a08a data_fp=8f495a4803c97ec0fa1136b9
+[R63-CASH] #94 sold=3 clicks=62525 gold=160000 tick=0 n=125140
+[R62-TRAIN] tick=496 n=245359 x=33569 y=6580 fat=100 levels=200,200,200,200,200 stores=250/250
+[VISIBLE-STEER-FIRST-DELTA] n=245504 t=584 request=5 genuine=6 mode=sea-pixel
+[VISIBLE-STEER-FIRST-DELTA] n=245812 t=886 request=127 genuine=126 mode=wheel
+[R63-CASH] #105 sold=736 clicks=6129986 gold=56008102 tick=1456 n=12516710
+  [SPLIT] seg1a_malacca  D  73+27 | 金=55,956,972 | T42 | n=12521246 | elapsed=87.4s
+[VISIBLE-STEER-FIRST-DELTA] n=12522971 t=4536 request=4 genuine=2 mode=wheel
+[VISIBLE-STEER-FIRST-DELTA] n=12523034 t=4563 request=1 genuine=0 mode=key
+[VISIBLE-STEER-FIRST-DELTA] n=12524545 t=5095 request=4 genuine=6 mode=sea-pixel
+  [SPLIT] seg1b_149      D 193+04 | 金=44,349,648 | T22 | n=12915983 | elapsed=91.9s
+  [SPLIT] seg2a_cayenne  D 279+05 | 金=41,113,754 | T71 | n=13016020 | elapsed=93.3s
+  [SPLIT] seg2b1_f19     D 395+11 | 金=35,424,581 | T61 | n=13250700 | elapsed=96.7s
+  [SPLIT] seg2b2_154     D 561+01 | 金=35,380,535 | T69 | n=13267355 | elapsed=98.4s
+  [SPLIT] seg3_148       D 728+16 | 金=34,969,192 | T8 | n=13275857 | elapsed=99.2s
+  [SPLIT] seg4_151       D 938+03 | 金=14,651,012 | T47 | n=14002784 | elapsed=105.8s
+[FINISH] tick=59856 rs=624ee873194d6093 seven=True E54=True E56=True title=True
+  [SPLIT] seg5_end       D1247+00 | 金= 8,428,025 | T54 | n=14215230 | elapsed=110.4s
+[VISIBLE-STEER-SUMMARY] [{"mode":"key","delta":1,"count":67},{"mode":"original-key","delta":0,"count":792},{"mode":"original-wheel","delta":0,"count":135},{"mode":"sea-pixel","delta":0,"count":787},{"mode":"sea-pixel","delta":1,"count":390},{"mode":"sea-pixel","delta":2,"count":215},{"mode":"wheel","delta":0,"count":15110},{"mode":"wheel","delta":1,"count":343},{"mode":"wheel","delta":2,"count":133}]
+RESULT_JSON:{"seed":503003,"ok":true,"day":1247,"remTick":0,"tick":59856,"ops":14215230,"gold":8428025,"sec":110.44,"rs":"","err":null,"splits":{"seg1a_malacca":73,"seg1b_149":193,"seg2a_cayenne":279,"seg2b1_f19":395,"seg2b2_154":561,"seg3_148":728,"seg4_151":938,"seg5_end":1247},"flags":{"v4":true,"skipLon":true,"dualNow":true,"f64NoRem":false,"sell86":true,"singleIndia":true,"f16Factor":0.88,"f16Cap":440000}}
