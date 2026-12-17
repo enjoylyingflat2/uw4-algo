@@ -1,0 +1,75 @@
+[
+  {
+    "variant": "overlap",
+    "build_shared_sec": 5.628,
+    "run_wall_sec": 109.902,
+    "source_sha256": {
+      "CampaignAfricaIndia.cs": "b0ae19208d84a5bc36ee61133c85333bb174a85db49021c35fbd6f8b4c7aaefa",
+      "CampaignCaribbean.cs": "09b6111b9300eeb13aa0c8aee2226dc03daf5a49d526278c3da7efe81c58ac20",
+      "CampaignCaribbeanPart2.cs": "fd24439681f05d0454ee32a49e34d3e0b2fb825603b91613700649cb40ff063f",
+      "CampaignMed.cs": "e6728feb28a614ab68718dc1e12e1f9c8b47096736e52ff044e4e20f121223b2",
+      "CampaignNorthLime.cs": "039af00598c21f08470bd18038bde076917ea3eb88ccc2f9abc2374f92ac3652",
+      "CampaignNorthProof.cs": "ff9e0a0ebbba6e922a97d9b8152527835e39414c4d1f636b1ca335c7a1c9165f",
+      "CampaignRound2.cs": "f0ca93b3d0b7672e29fa35cc6710b0f0b17ba1f870e85f2d85e0c8d32610118f",
+      "CampaignSeaEastEnd.cs": "e3be8f34e8c869c5a156f8632cf31d80640684769ee936d7c7340d92b47a0c47",
+      "MainCampaign.cs": "d58525691b808ab0aa57464c1195dd42b9def2806294c49bffd9b8b70e1b4ebd",
+      "Program.cs": "30cc6f1aa4f3c333d1763ad8a6c795c87cb5cfbe4e96f8c499c11385812f0221",
+      "R2Options.cs": "b247a75e62cbfa4a0b663d5e4e17a5eef55ceac2568b44aa1b09757937a4963b",
+      "R6Open.cs": "6624f18d343970126df9927d0091b5e34e61fe5672f6683881fafa76cfcda8b7",
+      "SailingEngine.cs": "a0e28da06c371a9890018a1d8bc71c8917193e7909bab1918bfda5ac65c3b773",
+      "Sprint.csproj": "a8c93139ff7d4ae3cffd74fdac587dbb73e109567868f7cdb1e50ae78bace66e",
+      "TapeSession.cs": "77c315266e294966b297212773eb17c8906eb922ea2d930b238a85900daf13e5"
+    },
+    "exit": 0,
+    "result": {
+      "seed": 503003,
+      "ok": true,
+      "day": 1168,
+      "remTick": 14,
+      "tick": 56078,
+      "ops": 14142751,
+      "gold": 8941422,
+      "sec": 109.55,
+      "rs": "",
+      "err": null,
+      "splits": {
+        "seg1a_malacca": 73,
+        "seg1b_149": 223,
+        "seg2a_cayenne": 274,
+        "seg2b1_f19": 383,
+        "seg2b2_154": 552,
+        "seg3_148": 687,
+        "seg4_151": 887,
+        "seg5_end": 1168
+      },
+      "flags": {
+        "v4": true,
+        "skipLon": true,
+        "dualNow": true,
+        "f64NoRem": false,
+        "sell86": true,
+        "singleIndia": true,
+        "f16Factor": 0.88,
+        "f16Cap": 440000
+      }
+    },
+    "finish": "[FINISH] tick=56078 rs=7447651bb712f30a seven=True E54=True E56=True title=True",
+    "finished": true,
+    "checkpoints": [
+      "[航行 海搜印度洋第五證 #151] D870+0 pos=(26623,8852) wp=8/14(26536,8792) goal=(25668,8340) d=1084 h=199 sa=214 blk=0",
+      "[Seg4] D874+12 (t=41964 n=13935490) ★★★第五證 #151 雷格·貝達入手！(5/7，耗433刻)★★★",
+      "[Seg5] D995+27 (t=47787 n=13945015) [R5END] F16 pending K8, leave to outfit while in flight: T50:7",
+      "[Seg5] D1001+27 (t=48075 n=13945767) ★★★麻六甲 E263 完成（SEA 已滿且無敵艦干擾！）立即組艦獵鯊！★★★",
+      "[R5END] hunt port=84 rounds=22 fin ready t=50306",
+      "[R5END] direct roundtrip completed t=50629",
+      "[Seg5] D1054+37 (t=50629 n=13955123) ★★★庫恩商會 F16 正式解散！！★★★ (E112 at hunt landfall)",
+      "[Seg5] D1054+37 (t=50629 n=13955169) ★麻六甲 E113 完成！啟程赴關島 V20 (#185) → 馬尼拉 E114 (#159) → 海搜第六證 #152！",
+      "[Seg5] D1083+13 (t=51997 n=13957938) ★★★第六證 #152 庫德利之衣入手！(6/7，耗154刻)★★★",
+      "[Seg5] D1156+0 (t=55488 n=14141407) ★杭州 E108/E109 完成！出海搜第七證 #153！",
+      "[航行 海搜東亞第七證 #153] D1160+0 pos=(32563,7647) wp=12/14(32472,7688) goal=(32373,7739) d=211 h=175 sa=216 blk=0",
+      "[Seg5] D1160+24 (t=55704 n=14141893) ★★★第七證 #153 竹藝品的組合說明圖入手！(7/7 齊全！！耗216刻)★★★",
+      "[VISIBLE-STEER-SUMMARY] [{\"mode\":\"key\",\"delta\":1,\"count\":76},{\"mode\":\"original-key\",\"delta\":0,\"count\":679},{\"mode\":\"original-wheel\",\"delta\":0,\"count\":197},{\"mode\":\"sea-pixel\",\"delta\":0,\"count\":825},{\"mode\":\"sea-pixel\",\"delta\":1,\"count\":516},{\"mode\":\"sea-pixel\",\"delta\":2,\"count\":191},{\"mode\":\"wheel\",\"delta\":0,\"count\":12367},{\"mode\":\"wheel\",\"delta\":1,\"count\":263},{\"mode\":\"wheel\",\"delta\":2,\"count\":170}]"
+    ],
+    "run_sha256": "783d24f0b924a436de7f6f28ddefb9cc17a7c16268ae66322353e7b97a17d7f9"
+  }
+]
