@@ -1,0 +1,119 @@
+--- W26/CampaignAfricaIndia.cs
++++ W28/CampaignAfricaIndia.cs
+@@ -1114,8 +1114,35 @@
+ 
+     private static void SellExtraCargoShipsKeepFlagAndEagle(TapeSession ts)
+     {
+-        if (ts.Bot.PlayerShips.Count() <= 2) return;
+-        // 先把水手調回 40/10，其餘船 0 人，再在造船廠賣掉非旗艦且未掛大鷲像的船
++        InvalidOperationException Stop(string msg) => new("[W28 STOP] "+msg);
++        int[] ActiveIds() => ts.Bot.PlayerFleet.ShipInstanceIds.Where(i=>i!=Uw4Constants.NO_SHIP).Select(i=>(int)i).ToArray();
++        string StaticHull(Ship s) => System.Text.Json.JsonSerializer.Serialize(new {
++            s.ShipTypeId, s.Name, s.RoomTypes, s.CaptainPersonId, s.CargoSlots, s.Durability,
++            s.MaxDurability, s.SailConfig, s.EquipmentFlags, s.CannonId, s.SpecialFlags, s.DockedTownId
++        });
++        string FrozenStores(Ship s) => $"{s.Water}/{s.Food}";
++        var ids=ActiveIds();
++        Log($"post #176 anchor n={ts.Ops} t={ts.Tick} T{ts.CurrentTown} E290–293={string.Join(',',new[]{290,291,292,293}.Select(e=>ts.Session.EventRecordState(e).Completed))} #176={Held(ts,176)} IDs={string.Join(',',ids)}");
++        void Log(string tag) => Console.WriteLine($"[W28] t={ts.Tick} n={ts.Ops} T{ts.CurrentTown} {tag}");
++        if(!ts.IsInTownIdle()||ts.CurrentTown!=29||ts.Tick!=33386||ts.Ops!=13499683||!Held(ts,176)
++           ||new[]{290,291,292,293}.Any(e=>!ts.Session.EventRecordState(e).Completed)
++           ||new[]{93,90,91}.Any(c=>CampaignNorthProof.CountCargo(ts,c)!=0)
++           ||ids.Length!=4||ids.Distinct().Count()!=4||ids.Any(i=>i<0||i>=ts.World.Ships.Length))
++            throw Stop("pinned post-#176 handoff guard failed; no candidate input");
++        var original=ids.Select(i=>ts.World.Ships[i]).ToArray();
++        if(!original.Select(s=>(int)s.ShipTypeId).SequenceEqual(new[]{29,27,10,10})
++           ||original[0].CaptainPersonId!=ts.World.ProtagonistId
++           ||ShipyardRules.FigureheadOf(original[1])!=114
++           ||original.Skip(2).Any(s=>ShipyardRules.FigureheadOf(s)!=null))
++            throw Stop("ordinary four-ship layout or mounted #114 on slot1 does not match; no candidate input");
++        var frozenHull=original.Select(StaticHull).ToArray();
++        var crewPosts=ts.World.FlagshipCabinPersonIds.ToArray();
++        int originalCommander=ts.Bot.PlayerFleet.CommanderPersonId;
++        bool MainInvariants(int count) => ts.Bot.PlayerFleet.CommanderPersonId==originalCommander
++            &&ts.World.FlagshipCabinPersonIds.SequenceEqual(crewPosts)
++            &&ActiveIds().SequenceEqual(ids.Take(count))
++            &&ids.Take(count).Select(i=>StaticHull(ts.World.Ships[i])).SequenceEqual(frozenHull.Take(count));
++        // All native dock entry, filling, leaving, sale and final refill calls below are W26 originals.
+         ts.Submit(new EnterFacility(3), "賣運輸船前調水手：進碼頭");
+         ts.ClearDialogs();
+         while (ts.Session.Pending.Kind == PendingKind.YesNo && ts.Session.Pending.MsgId is 54 or 958 or 951 or 957 or 961 or 962)
+@@ -1129,17 +1156,56 @@
+         ts.ClearDialogs();
+         ts.Submit(new OpenDockCrewAlloc(), "開水手分配");
+         ts.ClearDialogs();
+-        var ships = ts.Bot.PlayerShips.ToList();
+-        for (int k = 0; k < ships.Count; k++)
+-        {
+-            int want = k == 0 ? 40 : (ShipyardRules.FigureheadOf(ships[k]) == 114 ? 10 : 0);
+-            ts.Submit(new AdjustCrewAlloc(k, want), $"船{k}設{want}人");
+-        }
+-        ts.Submit(new ConfirmCrewAlloc(), "確認40/10水手");
++        var frozenStores=original.Select(FrozenStores).ToArray();
++        var p=ts.Session.Pending;
++        var panel=ts.Session.Screen.CrewAlloc;
++        Log($"native CrewAlloc input {p.Kind}/{p.Screen} target={p.CrewTarget} confirmed-available={panel?.Target} native rows={string.Join(',',panel?.Rows.Select(r=>$"{r.Slot}:{r.ShipId}:{r.Count}/{r.Capacity}/req{r.ReqCrew}")??Enumerable.Empty<string>())}");
++        if(ts.Tick!=33386||p.Kind!=PendingKind.CrewAlloc||p.Screen!=ScreenId.CrewAllocView||panel==null
++           ||!MainInvariants(4)||p.CrewShips==null||!p.CrewShips.SequenceEqual(ids)
++           ||p.CrewCounts==null||p.CrewInitialCounts==null||p.CrewCapacities==null
++           ||p.CrewCounts.Count!=4||p.CrewInitialCounts.Count!=4||p.CrewCapacities.Count!=4||panel.Rows.Count!=4
++           ||!panel.Rows.Select(r=>r.ShipId).SequenceEqual(ids)||!panel.Rows.Select(r=>r.Slot).SequenceEqual(new[]{0,1,2,3})
++           ||!panel.Rows.Select(r=>r.Count).SequenceEqual(p.CrewCounts)
++           ||!panel.Rows.Select(r=>r.Capacity).SequenceEqual(p.CrewCapacities)
++           ||!p.CrewCounts.SequenceEqual(p.CrewInitialCounts)
++           ||!p.CrewCounts.SequenceEqual(original.Select(s=>(int)s.SailorCount))
++           ||p.CrewCounts.Sum()!=p.CrewTarget||p.CrewTarget!=panel.Target||p.CrewTarget<94
++           ||p.CrewCapacities[0]<84||p.CrewCapacities[1]<10
++           ||panel.Rows[0].ReqCrew>84||panel.Rows[1].ReqCrew>10)
++            throw Stop("ordinary CrewAlloc inventory or row feasibility failed; no adjustment sent");
++        var wanted=new[]{84,10,0,0};
++        var predicted=p.CrewCounts.ToArray();
++        int available=p.CrewTarget;
++        foreach(int k in new[]{3,2,0,1})
++        {
++            predicted[k]=wanted[k];
++            if(predicted.Sum()>available)throw Stop("native crew pool would be overallocated");
++            ts.Submit(new AdjustCrewAlloc(k,wanted[k]),$"W28 T29 船{k}設{wanted[k]}人");
++            p=ts.Session.Pending;
++            if(p.Kind!=PendingKind.CrewAlloc||p.Screen!=ScreenId.CrewAllocView||p.CrewCounts==null
++              ||!p.CrewCounts.SequenceEqual(predicted)||p.CrewShips?.SequenceEqual(ids)!=true||p.CrewTarget!=available)
++                throw Stop("ordinary CrewAlloc did not retain expected values, no recovery");
++        }
++        ts.Submit(new ConfirmCrewAlloc(), "確認 W28 84/10水手");
+         ts.ClearDialogs();
+-        if (ts.Session.Pending.Kind == PendingKind.YesNo) { ts.Answer(true, "解僱餘員"); ts.ClearDialogs(); }
++        if(available>94)
++        {
++            if(ts.Session.Pending.Kind!=PendingKind.YesNo||ts.Session.Pending.MsgId is not (>=77 and <=82))
++                throw Stop("expected original native excess crew confirmation absent");
++            ts.Answer(true,"解僱餘員");
++            ts.ClearDialogs();
++        }
++        if(ts.Session.Pending.Screen!=ScreenId.DockShipSwapView)
++            throw Stop("native CrewAlloc did not return to ship swap");
++        bool CrewEquals(int count) => ids.Take(count).Select(i=>(int)ts.World.Ships[i].SailorCount).SequenceEqual(wanted.Take(count));
++        bool StoresEqual(int count) => ids.Take(count).Select(i=>FrozenStores(ts.World.Ships[i])).SequenceEqual(frozenStores.Take(count));
++        if(!MainInvariants(4)||!CrewEquals(4)||!StoresEqual(4)||ts.Tick!=33386)
++            throw Stop("native allocation wrote an unexpected crew, equipment or stores, no recovery");
++        Log($"native CrewAlloc confirmed {string.Join(',',wanted)} target={available}, discarded={available-94}, original ships and stores unchanged");
+         ts.Submit(new ConfirmDockShipSwap(), "確認");
+         ts.ClearDialogs();
++        if(!MainInvariants(4)||!CrewEquals(4)||!StoresEqual(4))
++            throw Stop("original dock commit did not preserve the four ship identities, supplies, and expected crews");
+         ts.Submit(new SelectDockMenu(6), "退船塢");
+         ts.ClearDialogs();
+         ts.Submit(new SelectPierMenu(3), "離碼頭");
+@@ -1162,7 +1228,13 @@
+         }
+         if (ts.Session.Pending.Screen == ScreenId.ShipSelectView) { ts.Submit(new SelectShipSlot(-1), "退賣船"); ts.ClearDialogs(); }
+         if (ts.Session.Pending.Screen == ScreenId.ShipyardMenu) { ts.Submit(new SelectShipyardMenu(5), "離造船廠"); ts.ClearDialogs(); }
++        if(!MainInvariants(2)||!CrewEquals(2)||!StoresEqual(2))
++            throw Stop("original ship sale did not leave the same two ships, 84/10 and original stores");
++        Log($"original transports sold; before normal refill: IDs={string.Join(',',ActiveIds())}, crew=84/10, stores={string.Join(',',frozenStores.Take(2))}");
+         ts.SupplyAtPier("回復雙艦滿補");
++        if(!MainInvariants(2)||!CrewEquals(2)||!ts.IsInTownIdle()||ts.CurrentTown!=29)
++            throw Stop("ordinary refill unexpectedly altered the retained fleet, officers or crews");
++        Log($"normal T29 refill ended; baseline t=33578 delta={ts.Tick-33578L}; gang=84/10, stores={string.Join(',',ids.Take(2).Select(i=>FrozenStores(ts.World.Ships[i])))}");
+     }
+ 
+     public static int MaxRivalInfluence(TapeSession ts, int areaIdx)
