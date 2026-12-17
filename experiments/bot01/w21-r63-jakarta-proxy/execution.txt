@@ -1,0 +1,26 @@
+
+=== started-at.txt ===
+2026-12-17T23:02:32,711720262+08:00
+
+=== finished-at.txt ===
+2026-12-17T23:04:23,038193597+08:00
+
+=== process.txt ===
+R63 PID=37
+
+=== times.txt ===
+run_wall_seconds=110.324
+
+=== exit-code.txt ===
+2
+
+=== build-times.txt ===
+
+real	0m5.063s
+user	0m9.747s
+sys	0m1.944s
+742d1fb0b3fb405070f9e5ef5fd20bd8e3f644b3f7bb68308517526713199115  full.log
+2e8aeb96cea590f4cfc9cadeb951ec326dca11876f73df18a8f70b6981aecac7  r63-canonical.patch
+4d194870e83dc7658698d0219826efb792bfbb7b6545586d903808b029853659  bin/Release/net10.0/Sprint.dll
+508899 full.log
+97996075a94feb4c0c0944da40600d6ba3134e50

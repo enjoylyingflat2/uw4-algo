@@ -1,0 +1,14 @@
+  Determining projects to restore...
+  Restored /workspace/scratch/b6df09ed1b5f/uw4-recovery-20261217-lean/bot01-w11r4-33/w21-r63-jakarta-proxy/Sprint.csproj (in 102 ms).
+/workspace/scratch/b6df09ed1b5f/uw4-recovery-20261217-lean/bot01-w11r4-33/w21-r63-jakarta-proxy/R54Lime.cs(168,20): warning CS8602: Dereference of a possibly null reference. [/workspace/scratch/b6df09ed1b5f/uw4-recovery-20261217-lean/bot01-w11r4-33/w21-r63-jakarta-proxy/Sprint.csproj]
+/workspace/scratch/b6df09ed1b5f/uw4-recovery-20261217-lean/bot01-w11r4-33/w21-r63-jakarta-proxy/R54Lime.cs(170,124): warning CS8602: Dereference of a possibly null reference. [/workspace/scratch/b6df09ed1b5f/uw4-recovery-20261217-lean/bot01-w11r4-33/w21-r63-jakarta-proxy/Sprint.csproj]
+  Sprint -> /workspace/scratch/b6df09ed1b5f/uw4-recovery-20261217-lean/bot01-w11r4-33/w21-r63-jakarta-proxy/bin/Release/net10.0/Sprint.dll
+
+Build succeeded.
+
+/workspace/scratch/b6df09ed1b5f/uw4-recovery-20261217-lean/bot01-w11r4-33/w21-r63-jakarta-proxy/R54Lime.cs(168,20): warning CS8602: Dereference of a possibly null reference. [/workspace/scratch/b6df09ed1b5f/uw4-recovery-20261217-lean/bot01-w11r4-33/w21-r63-jakarta-proxy/Sprint.csproj]
+/workspace/scratch/b6df09ed1b5f/uw4-recovery-20261217-lean/bot01-w11r4-33/w21-r63-jakarta-proxy/R54Lime.cs(170,124): warning CS8602: Dereference of a possibly null reference. [/workspace/scratch/b6df09ed1b5f/uw4-recovery-20261217-lean/bot01-w11r4-33/w21-r63-jakarta-proxy/Sprint.csproj]
+    2 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:04.67
