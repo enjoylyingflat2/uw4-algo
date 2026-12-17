@@ -58,7 +58,17 @@ grep -E '^\[(FINISH|VISIBLE-STEER-SUMMARY)\]' "$base/v1232/joint99.log"
 ```
 期望 59,158 刻、177a7341a1d49df3、四旗標 True；14,201,221 操作，操舵按分類加總 17,594。此數是新跑，並非原輸出覆寫。單機同時只開負擔得起的局數，每席最多一局。人工把堆積上限壓在約 1.15 GiB 的長局曾到巴斯拉掉出 OutOfMemoryException，不能當作遊戲敗局。
 
-### 最新採用：W9 一局，D1171+00
+### 最新採用：W11 一次完整重跑，D1158+22
+直接取 [af5091d1669fcaeb746bb74108f1bfa7a3b91fa2](https://github.com/enjoylyingflat2/uw4-algo/tree/af5091d1669fcaeb746bb74108f1bfa7a3b91fa2/worklog/bot02/reset) 的 reset 下所有程式。來源和環境沿用本頁上節，無須先跑 W9。不要以跨局續帶或修改遊戲狀態取代重跑。
+```bash
+DOTNET_GCHeapHardLimit=68000000 DOTNET_GCConserveMemory=6 \
+  R3WEST_INN=0 R3WEST_CROSS=1 R3WEST_CARGO=1 R3WEST_E29=3 BASRA_REST=1 \
+  python3 "$lab/r3/india-cargo.py" "$GameRoot" "$base/w11" 56000000 --source "$src"
+grep -E '^\[FINISH\]|\[W1[01]\]|★★★第.證' "$base/w11/run.log"
+```
+期望 [日誌](../../../worklog/bot02/reset/r3/india-cargo.log) 開局 16 萬（3 售）、第 496 刻五人海商各 100、麻六甲 736 售，倫敦 D608+04 軍貨前移，卡利亥特 D861+00 本地補 7 點；整局 55,606 刻、e6ccd7ca419b7d0d、14,138,677 步，七證／E54／E56／首次標題都真。原始日誌 SHA256 152b3485a7df07f9139d41ed7201e3e6f3eb2b6f40eb4a94aeac7aa984110737。**56,000,000 是正常買賣目標，不是起始注入。** W10 負例把入口與輸出改為 early-cargo.py、w10，預期多繞 T77、D1214+40。正式錄帶驗收另見 SUBMISSION。
+
+### W9 一局，D1171+00
 同一個 [d49a5fef9f3f2ae20bcb589f8711a13f73f451f9](https://github.com/enjoylyingflat2/uw4-algo/tree/d49a5fef9f3f2ae20bcb589f8711a13f73f451f9/worklog/bot02/reset) 可取生成器及原始輸出。前述 `lab` 需含 run.py、f19.py、relay-x2-mix.py、r6/{run.py,relay.py,R6Relay.cs}、audit/VisibleSteering.cs、r3/west-cape.py。已對照雲端實跑檔案，內容相同（僅五檔本次測試複本多一個末尾空白行）；不用雲端暫存做復原。
 ```bash
 DOTNET_GCHeapHardLimit=68000000 DOTNET_GCConserveMemory=6 \
