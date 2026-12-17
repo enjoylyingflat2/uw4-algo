@@ -1,0 +1,14 @@
+earlier tick/ops: 29255/13433131 street=True result=Wait expected=Wait PASS
+real same-tick InnMenu EventDialog; do not arm: 29303/13433180 street=False result=Wait expected=Wait PASS
+same tick earlier n even if in street: 29303/13433193 street=True result=Wait expected=Wait PASS
+exact ordered pair true T1 street: 29303/13433194 street=True result=Arm expected=Arm PASS
+exact pair non-street cannot arm: 29303/13433194 street=False result=WrongStreet expected=WrongStreet PASS
+later tick cannot arm even if n smaller: 29304/13433180 street=True result=Rejected expected=Rejected PASS
+later n cannot arm even when same t: 29303/13433195 street=True result=Rejected expected=Rejected PASS
+later n cannot arm even when earlier t: 29302/13433195 street=True result=Rejected expected=Rejected PASS
+end ordered pair: 30454/13433415 result=False expected=False PASS
+end ordered pair: 30455/13433415 result=False expected=False PASS
+end ordered pair: 30455/13433416 result=True expected=True PASS
+end ordered pair: 30456/13433415 result=True expected=True PASS
+end ordered pair: 30455/13433417 result=True expected=True PASS
+end ordered pair: 30454/13433417 result=True expected=True PASS

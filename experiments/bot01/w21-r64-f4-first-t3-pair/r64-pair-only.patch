@@ -1,0 +1,93 @@
+--- a/R64FirstT3.cs
++++ b/R64FirstT3.cs
+@@ -9,8 +9,8 @@
+ 
+ internal static class R64FirstT3
+ {
+-    private const uint Start=29303, End=30455;
+-    private const int StartN=13433194, OldN=13163283, EndN=13433416;
++    private const int OldN=13163283;
++    private static bool tracedSameTickWait;
+     private static readonly int[] Towns={0,1,3};
+     private static readonly (uint Tick,int N,string Name)[] Published={
+         (18079,13163347,"F19 disbanded"),(18127,13163362,"E127"),
+@@ -99,7 +99,7 @@
+     }
+     public static void TapRaw(TapeSession t,TrialOp op)
+     {
+-        if(armed||t.Tick>=Start)raw=View(op);
++        if(armed||t.Tick>=R64ClockGate.Start)raw=View(op);
+         if(!originalGate&&t.Tick==17887&&t.Ops==OldN)
+         {
+             string s=VideoTape.RuleSig(t.Session),f=VideoTape.FlowSig(t.Session);
+@@ -113,14 +113,33 @@
+         else if(!originalGate&&t.Tick>=17887&&t.Ops>OldN)
+             Stop(t,"missed historical R58 t17887 / n13163283 original pre-enter anchor");
+ 
+-        if(!armed&&t.Tick>=Start)
++        if(armed||(t.Tick<R64ClockGate.Start&&t.Ops<R64ClockGate.StartN))return;
++        var pending=t.Session.Pending;
++        bool street=t.CurrentTown==1&&pending.Screen==ScreenId.TownSceneView&&pending.Kind==PendingKind.Action&&t.IsInTownIdle();
++        switch(R64ClockGate.AtStart(t.Tick,t.Ops,street))
+         {
+-            bool good=t.Tick==Start&&t.Ops==StartN&&verified==Published.Length&&originalGate&&t.CurrentTown==1
+-                &&t.World.Forces[4].CapitalTownId==1&&SchemeRules.State(t.World,3,4)==2
+-                &&Share(t,0,3)==96&&Share(t,0,4)==0&&Share(t,1,3)==5&&Share(t,1,4)==95&&Share(t,3,4)==0;
+-            Log("arm after published re-declaration",new{good,verified,frame=Snap(t)});
+-            if(!good)Stop(t,"divergence from R58 re-declaration or T3 was already positive");
+-            armed=true;firstAction=true;
++            case R64GateDecision.Wait:
++                if(t.Tick==R64ClockGate.Start&&!tracedSameTickWait)
++                {
++                    tracedSameTickWait=true;
++                    Log("same-tick earlier original action retained; not armed",new{t=t.Tick,n=t.Ops,at=R64ClockGate.StartN,
++                        screen=pending.Screen.ToString(),kind=pending.Kind.ToString(),raw});
++                }
++                return;
++            case R64GateDecision.WrongStreet:
++                Log("exact pair but wrong native street; no activation",new{t=t.Tick,n=t.Ops,street,frame=Snap(t),raw});
++                return;
++            case R64GateDecision.Rejected:
++                Stop(t,"original action crossed exact R58 arm pair without eligibility");
++                return;
++            case R64GateDecision.Arm:
++                bool good=verified==Published.Length&&originalGate&&t.World.Forces[4].CapitalTownId==1
++                    &&SchemeRules.State(t.World,3,4)==2&&Share(t,0,3)==96&&Share(t,0,4)==0
++                    &&Share(t,1,3)==5&&Share(t,1,4)==95&&Share(t,3,4)==0;
++                Log("arm after published re-declaration",new{good,verified,frame=Snap(t)});
++                if(!good)Stop(t,"divergence from R58 re-declaration or T3 was already positive at exact native street");
++                armed=true;firstAction=true;
++                return;
+         }
+     }
+     public static void TapBefore(TapeSession t,TrialOp op)
+@@ -176,7 +195,7 @@
+             dialoguesRemoved=prev.Dialogue.Where(x=>!next.Dialogue.Any(y=>y.Seq==x.Seq)),
+             lowExclusive=prev.Tick,highInclusive=next.Tick,oldShare,newShare,before=prev,after=next});
+         if(rose)Stop(t,"first observed T3 positive; preserved raw before/after, no further native inputs");
+-        if(t.Tick>=End||t.Ops>=EndN)Stop(t,"R58 end of first round reached without a T3 foothold; no holdover");
++        if(R64ClockGate.EndReachedOrPassed(t.Tick,t.Ops))Stop(t,"R58 end-of-round ordered pair reached/passed without a T3 foothold");
+         if(!r.Ok&&(op.Kind==TrialOpKind.Submit||op.Kind==TrialOpKind.YesNo))Stop(t,"unexpected original input refused in diagnostic window");
+     }
+ }
+--- /dev/null
++++ b/R64ClockGate.cs
+@@ -0,0 +1,18 @@
++namespace Gem01Runner;
++
++internal enum R64GateDecision { Wait, Arm, WrongStreet, Rejected }
++
++internal static class R64ClockGate
++{
++    public const uint Start=29303, End=30455;
++    public const int StartN=13433194, EndN=13433416;
++
++    // The exact native world clock and operation count are two independent guards.
++    public static R64GateDecision AtStart(uint t,int n,bool onRequiredStreet) =>
++        t>Start||n>StartN ? R64GateDecision.Rejected :
++        t<Start||n<StartN ? R64GateDecision.Wait :
++        onRequiredStreet ? R64GateDecision.Arm : R64GateDecision.WrongStreet;
++
++    public static bool EndReachedOrPassed(uint t,int n) =>
++        t>End||n>EndN||(t==End&&n==EndN);
++}
