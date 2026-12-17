@@ -4,14 +4,19 @@
     "Research only. Every row is a separate new game with the reference cash/XP. End criteria same as run.py; 48 ticks/day. Do not splice splits.",
     "Each patch operates on f19.py at source independently; in a scratch folder with run.py next to f19.py, run git apply - and pass a single patch via stdin. Compare sha256 after patch. Use the named command with fresh out dir.",
     "f19b: even a 6% open share at T1 is not free passage. x2d was blockaded twice at D654+18 and D705+39. x2k tries K8 first. Neither pair improved the end.",
-    "f19c: y2 overlaps the declaration and travel. F19 ends D364+37 (50d45t early) but Havana subsequently spent 25d waiting for suitable class-3 ships to unlock. x1, x3 only change T65 letter threshold."
+    "f19c: y2 overlaps the declaration and travel. F19 ends D364+37 (50d45t early) but Havana subsequently spent 25d waiting for suitable class-3 ships to unlock. x1, x3 only change T65 letter threshold.",
+    "f19d: y modes invest 1 to 4 tickets in Havana before sailing; x modes hold battle range of 42 or 52. For f19b/c/d verify sha256 after applying a single patch to the GitHub f19.py (LF; trailing blank line of local shell writer excluded).",
+    "f19e and repro01 are NOT patches: use combo.py at d26e4b8a8064c6c7bf9658f8323b6a2a3de61dee. It applies the first #21 success of the 0..10 sequential blind run in r2-reports.json. Combined x2 hit 59,375 ticks, rs671d37bf3457fb93 twice, E54/E56/title/7 all observed. No input tape, not a scored B result. See combo-x2.stdout.log."
   ],
   "commands": [
     "python3 f19.py GAME f19b x0d,x2d,x2k,x0k 503003",
-    "python3 f19.py GAME f19c y0,y2,x1,x3 503003"
+    "python3 f19.py GAME f19c y0,y2,x1,x3 503003",
+    "python3 f19.py GAME f19d y2166,y2266,y2366,y2466,x2042,x2052 503003",
+    "python3 combo.py GAME f19e x0,x2,y0,y2 503003",
+    "python3 combo.py GAME repro01 x2 503003"
   ],
   "f19b": {
-    "sha256": "e196b278d0c06dadfa28c8e9d8e7d77b50573361bba772db7d57bf8280c10ca4",
+    "sha256": "7612506a36544db0ed1e899611587418db620282a0501b50e7c27944ec0003cf",
     "patch": "--- a/f19.py\n+++ b/f19.py\n@@ -1,5 +1,5 @@\n #!/usr/bin/env python3\n \"\"\"Bot02 isolated comparison: F19 attacks vs the Sprint reference.\n-Usage: python3 f19.py /path/to/uw4-game results c2,s2,x2 503003\n+Usage: python3 f19.py /path/to/uw4-game results x0d,x2d,x0k,x2k 503003\n Source is read from git as run.py, or use --source=... checked against the same Git blobs.\n No read or write of random state. Includes the Sprint money/exp bootstrap: research only.\n@@ -10,4 +10,15 @@\n from run import replace, now, git, P\n def f19(f,s):\n+    if f==\"CampaignNorthProof.cs\":\n+        key='        if (ts.World.Forces[4].CapitalTownId != 98 && nsPorts.Any(p => p != 0 && Pct(ts.World, p, 4) > 0))'\n+        return replace(s,key,\"\"\"\n+        var c4=Environment.GetEnvironmentVariable(\"BOT02_MODE\")??\"x2d\";\n+        bool gap4=SchemeRules.State(ts.World,3,4)==2&&Pct(ts.World,1,4)>0&&(Pct(ts.World,1,3)>0||EmptyPct(ts.World,1)>0);\n+        if(gap4 && c4.EndsWith(\"k\")&&Pct(ts.World,0,4)>0){\n+            CampaignCaribbean.SendBadmouthAsHuamei(ts,4,0,2,\"倫敦投訊同步攻外港\");\n+        }\n+        LogM($\"[F4] {c4} war transit={gap4}\");\n+        if(!gap4 && ts.World.Forces[4].CapitalTownId != 98 && nsPorts.Any(p => p != 0 && Pct(ts.World,p,4)>0))\n+\"\"\")\n     if f!=\"CampaignCaribbean.cs\":return s\n     a=s.index(\"            if(p==66||p==65) WithHuameiAsStaff\")\n@@ -93,5 +104,5 @@\n     evidence.update(result=data,finished=complete,observed_sig=tail[2] if tail else None,\n         proofs=re.findall(r\"^\\[\\w+\\] D(\\d+\\+\\d+) \\(t=(\\d+) n=\\d+\\) ★★★第.證 #(\\d+)\",text,re.M),\n-        milestones=[t for t in text.splitlines() if any(s in t for s in (\"[K8]\",\"F19 埃斯康特軍正式解散\",\"第2輪清外港\",\"第1輪清外港\",\"E127=True\",\"[FINISH]\"))])\n+        milestones=[t for t in text.splitlines() if any(s in t for s in (\"[F4]\",\"F4 正式解散\",\"幽靈船擊沉\",\"F16 正式解散\",\"[K8]\",\"F19 埃斯康特軍正式解散\",\"第2輪清外港\",\"第1輪清外港\",\"E127=True\",\"[FINISH]\"))])\n     (out/\"report.json\").write_text(json.dumps(evidence,ensure_ascii=False,indent=2)+\"\\n\",encoding=\"utf-8\")\n     print(out.name,rc,evidence[\"run_sec\"],data.get(\"day\"),data.get(\"remTick\"),data.get(\"err\"),flush=True)\n@@ -102,5 +113,5 @@\n     ap.add_argument(\"out\",type=P)\n \n-    ap.add_argument(\"modes\",help=\"c2: 2 early T65 letters; s2: + remote salvos; x2: + leave 1% at T67/70/66\")\n+    ap.add_argument(\"modes\",help=\"x0/x2: 99% with 0/2 early capital letters; d: direct F4 crossing if T1 open, k: try K8 on capital first\")\n     ap.add_argument(\"seeds\",help=\"start seeds, comma-separated\")\n     ap.add_argument(\"--repo\",type=P,default=P.cwd())\n@@ -111,5 +122,5 @@\n     if git(g,\"rev-parse\",\"HEAD\").decode().strip()!=ref.CORE or git(g,\"status\",\"--porcelain\",\"--untracked-files=no\"):raise ValueError(\"Need clean pinned game\")\n     modes=a.modes.split(\",\")\n-    if any(not re.fullmatch(r\"[csx][0-5]\",v) for v in modes):raise ValueError(modes)\n+    if any(not re.fullmatch(r\"x[0-5][dk]\",v) for v in modes):raise ValueError(modes)\n     a.out.mkdir(exist_ok=False,parents=True)\n     with tempfile.TemporaryDirectory(prefix=\"huamei_F19_\") as td,ThreadPoolExecutor(max_workers=2) as pool:\n",
     "rows": [
       {
@@ -289,7 +294,7 @@
     ]
   },
   "f19c": {
-    "sha256": "389b1112c464fec96b035b3e7ca5c1de53d1b7d2475e965bce2991344b9ebf63",
+    "sha256": "51c36e145bbcdb30d9f0ed4fae10614662254a5ab36f275f88862ce3719b7caa",
     "patch": "--- a/f19.py\n+++ b/f19.py\n@@ -1,5 +1,5 @@\n #!/usr/bin/env python3\n \"\"\"Bot02 isolated comparison: F19 attacks vs the Sprint reference.\n-Usage: python3 f19.py /path/to/uw4-game results c2,s2,x2 503003\n+Usage: python3 f19.py /path/to/uw4-game results x1,x3,y0,y2 503003\n Source is read from git as run.py, or use --source=... checked against the same Git blobs.\n No read or write of random state. Includes the Sprint money/exp bootstrap: research only.\n@@ -17,6 +17,6 @@\n             bool cap = p==ts.World.Forces[19].CapitalTownId;\n             int maxLetters = int.Parse(cfg[1].ToString());\n-            bool edge99 = cfg[0]=='x' && (p is 67 or 70 or 66);\n-            bool scout = cfg[0]=='s' || cfg[0]=='x';\n+            bool edge99 = (cfg[0]=='x'||cfg[0]=='y') && (p is 67 or 70 or 66);\n+            bool scout = cfg[0]=='s' || (cfg[0]=='x'||cfg[0]=='y');\n             int Flying(int t)=>ts.World.SchemeSlots.Count(i=>i.ForceA==3 && i.ForceB==19 && i.Kind==8 && i.TargetTownId==t);\n             int volley=0;int capRounds=0;\n@@ -53,4 +53,16 @@\n         }\n \"\"\"+s[b:]\n+    key='            for(int i=0;i<10&&SchemeRules.State(ts.World,3,19)!=2;i++)ts.InvestCommercial(20,\"同步開發哈瓦那\");'\n+    s=replace(s,key,'            if(!Environment.GetEnvironmentVariable(\"BOT02_MODE\")!.StartsWith(\"y\"))\\n'+key)\n+    key='            bool cap = p==ts.World.Forces[19].CapitalTownId;'\n+    s=replace(s,key,\"\"\"\n+            if(cfg[0]=='y' && p==64 && SchemeRules.State(ts.World,3,19)!=2){\n+                int empty=EmptyPct(ts.World,p);\n+                if(empty>0 && Pct(ts.World,p,3)==0)ts.SignContract(Math.Min(empty,20),\"等待戰書同步簽約\");\n+                for(int i=0;i<11&&SchemeRules.State(ts.World,3,19)!=2;i++)ts.RestAtInn(\"牙買加等戰書\");\n+                LogM($\"[K8] {cfg} 牙買加啟戰\");\n+            }\n+            bool cap = p==ts.World.Forces[19].CapitalTownId;\n+\"\"\")\n     return s\n def build(g,a,variant,out):\n@@ -93,5 +105,5 @@\n     evidence.update(result=data,finished=complete,observed_sig=tail[2] if tail else None,\n         proofs=re.findall(r\"^\\[\\w+\\] D(\\d+\\+\\d+) \\(t=(\\d+) n=\\d+\\) ★★★第.證 #(\\d+)\",text,re.M),\n-        milestones=[t for t in text.splitlines() if any(s in t for s in (\"[K8]\",\"F19 埃斯康特軍正式解散\",\"第2輪清外港\",\"第1輪清外港\",\"E127=True\",\"[FINISH]\"))])\n+        milestones=[t for t in text.splitlines() if any(s in t for s in (\"F4 正式解散\",\"幽靈船擊沉\",\"F16 正式解散\",\"[K8]\",\"F19 埃斯康特軍正式解散\",\"第2輪清外港\",\"第1輪清外港\",\"E127=True\",\"[FINISH]\"))])\n     (out/\"report.json\").write_text(json.dumps(evidence,ensure_ascii=False,indent=2)+\"\\n\",encoding=\"utf-8\")\n     print(out.name,rc,evidence[\"run_sec\"],data.get(\"day\"),data.get(\"remTick\"),data.get(\"err\"),flush=True)\n@@ -102,5 +114,5 @@\n     ap.add_argument(\"out\",type=P)\n \n-    ap.add_argument(\"modes\",help=\"c2: 2 early T65 letters; s2: + remote salvos; x2: + leave 1% at T67/70/66\")\n+    ap.add_argument(\"modes\",help=\"c2: 2 early T65 letters; s2: + remote salvos; x2: + leave 1% at T67/70/66; y: overlap arrival at Jamaica with sending K4\")\n     ap.add_argument(\"seeds\",help=\"start seeds, comma-separated\")\n     ap.add_argument(\"--repo\",type=P,default=P.cwd())\n@@ -111,5 +123,5 @@\n     if git(g,\"rev-parse\",\"HEAD\").decode().strip()!=ref.CORE or git(g,\"status\",\"--porcelain\",\"--untracked-files=no\"):raise ValueError(\"Need clean pinned game\")\n     modes=a.modes.split(\",\")\n-    if any(not re.fullmatch(r\"[csx][0-5]\",v) for v in modes):raise ValueError(modes)\n+    if any(not re.fullmatch(r\"[csxy][0-5]\",v) for v in modes):raise ValueError(modes)\n     a.out.mkdir(exist_ok=False,parents=True)\n     with tempfile.TemporaryDirectory(prefix=\"huamei_F19_\") as td,ThreadPoolExecutor(max_workers=2) as pool:\n",
     "rows": [
       {
@@ -560,6 +565,765 @@
           "[2B2] D453+8 (t=21752 n=661025) ★★★幽靈船擊沉！E29 完成！(第19次靠港觸發)★★★",
           "[Seg3] D733+16 (t=35200 n=682274) ★★★克利福德軍 F4 正式解散！！★★★",
           "[Seg5] D1163+14 (t=55838 n=1423608) ★★★庫恩商會 F16 正式解散！！★★★"
+        ]
+      }
+    ]
+  },
+  "f19d": {
+    "sha256": "e42ecb703687dd1fa8580eb29e880d09658e38b57794a4b6bd871e49f29e9b15",
+    "patch": "--- a/f19.py\n+++ b/f19.py\n@@ -1,5 +1,5 @@\n #!/usr/bin/env python3\n \"\"\"Bot02 isolated comparison: F19 attacks vs the Sprint reference.\n-Usage: python3 f19.py /path/to/uw4-game results c2,s2,x2 503003\n+Usage: python3 f19.py /path/to/uw4-game results y2166,y2266,y2366,y2466,x2042,x2052 503003\n Source is read from git as run.py, or use --source=... checked against the same Git blobs.\n No read or write of random state. Includes the Sprint money/exp bootstrap: research only.\n@@ -10,4 +10,10 @@\n from run import replace, now, git, P\n def f19(f,s):\n+    if f==\"CampaignCaribbeanPart2.cs\":\n+        key=\"        double targetDist = hasCulverin ? 66.0 : 58.0;\"\n+        return replace(s,key,\"\"\"\n+        var ghostMode=Environment.GetEnvironmentVariable(\"BOT02_MODE\")!;\n+        double targetDist=hasCulverin?double.Parse(ghostMode.Substring(3)):58.0;\n+\"\"\")\n     if f!=\"CampaignCaribbean.cs\":return s\n     a=s.index(\"            if(p==66||p==65) WithHuameiAsStaff\")\n@@ -17,6 +23,6 @@\n             bool cap = p==ts.World.Forces[19].CapitalTownId;\n             int maxLetters = int.Parse(cfg[1].ToString());\n-            bool edge99 = cfg[0]=='x' && (p is 67 or 70 or 66);\n-            bool scout = cfg[0]=='s' || cfg[0]=='x';\n+            bool edge99 = (cfg[0]=='x'||cfg[0]=='y') && (p is 67 or 70 or 66);\n+            bool scout = cfg[0]=='s' || (cfg[0]=='x'||cfg[0]=='y');\n             int Flying(int t)=>ts.World.SchemeSlots.Count(i=>i.ForceA==3 && i.ForceB==19 && i.Kind==8 && i.TargetTownId==t);\n             int volley=0;int capRounds=0;\n@@ -53,4 +59,25 @@\n         }\n \"\"\"+s[b:]\n+    key='            for(int i=0;i<10&&SchemeRules.State(ts.World,3,19)!=2;i++)ts.InvestCommercial(20,\"同步開發哈瓦那\");'\n+    s=replace(s,key,'            if(!Environment.GetEnvironmentVariable(\"BOT02_MODE\")!.StartsWith(\"y\"))\\n'+key)\n+    key='            bool cap = p==ts.World.Forces[19].CapitalTownId;'\n+    s=replace(s,key,\"\"\"\n+            if(cfg[0]=='y' && p==64 && SchemeRules.State(ts.World,3,19)!=2){\n+                int empty=EmptyPct(ts.World,p);\n+                if(empty>0 && Pct(ts.World,p,3)==0)ts.SignContract(Math.Min(empty,20),\"等待戰書同步簽約\");\n+                for(int i=0;i<11&&SchemeRules.State(ts.World,3,19)!=2;i++)ts.RestAtInn(\"牙買加等戰書\");\n+                LogM($\"[K8] {cfg} 牙買加啟戰\");\n+            }\n+            bool cap = p==ts.World.Forces[19].CapitalTownId;\n+\"\"\")\n+    key='            CampaignMed.BuyAllEmptySharesCheapest(ts,61,reserveGold:20000);'\n+    s=replace(s,key,key+\"\"\"\n+            string policy=Environment.GetEnvironmentVariable(\"BOT02_MODE\")!;\n+            if(policy[0]=='y'){\n+                int tickets=policy[2]-'0';\n+                for(int i=0;i<tickets;i++)ts.InvestCommercial(20,\"哈瓦那提前跨月解鎖曲射艦\");\n+                LogM($\"[K8] 第一趟 T61 補投 {tickets} 次\");\n+            }\n+\"\"\")\n     return s\n def build(g,a,variant,out):\n@@ -93,5 +120,5 @@\n     evidence.update(result=data,finished=complete,observed_sig=tail[2] if tail else None,\n         proofs=re.findall(r\"^\\[\\w+\\] D(\\d+\\+\\d+) \\(t=(\\d+) n=\\d+\\) ★★★第.證 #(\\d+)\",text,re.M),\n-        milestones=[t for t in text.splitlines() if any(s in t for s in (\"[K8]\",\"F19 埃斯康特軍正式解散\",\"第2輪清外港\",\"第1輪清外港\",\"E127=True\",\"[FINISH]\"))])\n+        milestones=[t for t in text.splitlines() if any(s in t for s in (\"F4 正式解散\",\"幽靈船擊沉\",\"F16 正式解散\",\"[K8]\",\"F19 埃斯康特軍正式解散\",\"第2輪清外港\",\"第1輪清外港\",\"E127=True\",\"[FINISH]\"))])\n     (out/\"report.json\").write_text(json.dumps(evidence,ensure_ascii=False,indent=2)+\"\\n\",encoding=\"utf-8\")\n     print(out.name,rc,evidence[\"run_sec\"],data.get(\"day\"),data.get(\"remTick\"),data.get(\"err\"),flush=True)\n@@ -102,5 +129,5 @@\n     ap.add_argument(\"out\",type=P)\n \n-    ap.add_argument(\"modes\",help=\"c2: 2 early T65 letters; s2: + remote salvos; x2: + leave 1% at T67/70/66\")\n+    ap.add_argument(\"modes\",help=\"c2: 2 early T65 letters; s2: + remote salvos; x2: + leave 1% at T67/70/66; y: overlap arrival at Jamaica with sending K4\")\n     ap.add_argument(\"seeds\",help=\"start seeds, comma-separated\")\n     ap.add_argument(\"--repo\",type=P,default=P.cwd())\n@@ -111,5 +138,5 @@\n     if git(g,\"rev-parse\",\"HEAD\").decode().strip()!=ref.CORE or git(g,\"status\",\"--porcelain\",\"--untracked-files=no\"):raise ValueError(\"Need clean pinned game\")\n     modes=a.modes.split(\",\")\n-    if any(not re.fullmatch(r\"[csx][0-5]\",v) for v in modes):raise ValueError(modes)\n+    if any(not re.fullmatch(r\"[xy][0-5][0-4](42|52|66)\",v) for v in modes):raise ValueError(modes)\n     a.out.mkdir(exist_ok=False,parents=True)\n     with tempfile.TemporaryDirectory(prefix=\"huamei_F19_\") as td,ThreadPoolExecutor(max_workers=2) as pool:\n",
+    "rows": [
+      {
+        "variant": "x2042",
+        "seed": 503003,
+        "start": "2026-12-17T09:29:13.950960+00:00",
+        "end": "2026-12-17T09:30:00.471119+00:00",
+        "run_sec": 46.52,
+        "exit_code": 0,
+        "run_sha256": "2eed329e1823fd5dfd40072eea6c1588c55e028cb4647325a036e3d9f4ed345a",
+        "finished": true,
+        "observed_sig": "f0c1f09a80f35163",
+        "proofs": [
+          [
+            "191+35",
+            "9203",
+            "149"
+          ],
+          [
+            "562+42",
+            "27018",
+            "154"
+          ],
+          [
+            "722+12",
+            "34668",
+            "148"
+          ],
+          [
+            "896+43",
+            "43051",
+            "150"
+          ],
+          [
+            "941+25",
+            "45193",
+            "151"
+          ],
+          [
+            "1202+18",
+            "57714",
+            "152"
+          ],
+          [
+            "1292+5",
+            "62021",
+            "153"
+          ]
+        ],
+        "tick": 62270,
+        "error": null,
+        "splits": {
+          "seg1a_malacca": 70,
+          "seg1b_149": 191,
+          "seg2a_cayenne": 279,
+          "seg2b1_f19": 384,
+          "seg2b2_154": 562,
+          "seg3_148": 730,
+          "seg4_151": 967,
+          "seg5_end": 1297
+        },
+        "milestones": [
+          "[2B1] D380+9 (t=18249 n=489209) ★★★F19 埃斯康特軍正式解散！(舊線 D605+35)★★★",
+          "[2B1] D384+35 (t=18467 n=702331) ★★★分段 2B-1 完成！E127=True E298=True #86持=False #172持=True (舊線 D699+14 金313,610)★★★",
+          "[2B2] D424+43 (t=20395 n=704692) ★★★幽靈船擊沉！E29 完成！(第7次靠港觸發)★★★",
+          "[Seg3] D686+31 (t=32959 n=724325) ★★★克利福德軍 F4 正式解散！！★★★",
+          "[Seg5] D1093+10 (t=52474 n=1469760) ★★★庫恩商會 F16 正式解散！！★★★"
+        ]
+      },
+      {
+        "variant": "x2052",
+        "seed": 503003,
+        "start": "2026-12-17T09:29:16.583405+00:00",
+        "end": "2026-12-17T09:29:58.624280+00:00",
+        "run_sec": 42.041,
+        "exit_code": 0,
+        "run_sha256": "1492974d9c376cc63e7c4bf2ddaf43b67e374f4dd71bbe008d3e42b823718d17",
+        "finished": true,
+        "observed_sig": "bbdc518b31f19b76",
+        "proofs": [
+          [
+            "191+35",
+            "9203",
+            "149"
+          ],
+          [
+            "558+24",
+            "26808",
+            "154"
+          ],
+          [
+            "722+45",
+            "34701",
+            "148"
+          ],
+          [
+            "935+8",
+            "44888",
+            "150"
+          ],
+          [
+            "976+22",
+            "46870",
+            "151"
+          ],
+          [
+            "1258+42",
+            "60426",
+            "152"
+          ],
+          [
+            "1353+33",
+            "64977",
+            "153"
+          ]
+        ],
+        "tick": 65238,
+        "error": null,
+        "splits": {
+          "seg1a_malacca": 70,
+          "seg1b_149": 191,
+          "seg2a_cayenne": 279,
+          "seg2b1_f19": 384,
+          "seg2b2_154": 558,
+          "seg3_148": 731,
+          "seg4_151": 1001,
+          "seg5_end": 1359
+        },
+        "milestones": [
+          "[2B1] D380+9 (t=18249 n=489209) ★★★F19 埃斯康特軍正式解散！(舊線 D605+35)★★★",
+          "[2B1] D384+35 (t=18467 n=702331) ★★★分段 2B-1 完成！E127=True E298=True #86持=False #172持=True (舊線 D699+14 金313,610)★★★",
+          "[2B2] D420+43 (t=20203 n=704119) ★★★幽靈船擊沉！E29 完成！(第7次靠港觸發)★★★",
+          "[Seg3] D687+11 (t=32987 n=723197) ★★★克利福德軍 F4 正式解散！！★★★",
+          "[Seg5] D1158+19 (t=55603 n=1449072) ★★★庫恩商會 F16 正式解散！！★★★"
+        ]
+      },
+      {
+        "variant": "y2166",
+        "seed": 503003,
+        "start": "2026-12-17T09:28:03.309313+00:00",
+        "end": "2026-12-17T09:28:44.169823+00:00",
+        "run_sec": 40.86,
+        "exit_code": 0,
+        "run_sha256": "c4bdecbb35fcf25c2dcb4ad432a6f4bd7b841c9e150c9490c284cfc43b47b35c",
+        "finished": true,
+        "observed_sig": "bf3c82c5a0783479",
+        "proofs": [
+          [
+            "191+35",
+            "9203",
+            "149"
+          ],
+          [
+            "578+12",
+            "27756",
+            "154"
+          ],
+          [
+            "732+35",
+            "35171",
+            "148"
+          ],
+          [
+            "910+46",
+            "43726",
+            "150"
+          ],
+          [
+            "952+37",
+            "45733",
+            "151"
+          ],
+          [
+            "1234+4",
+            "59236",
+            "152"
+          ],
+          [
+            "1331+41",
+            "63929",
+            "153"
+          ]
+        ],
+        "tick": 64171,
+        "error": null,
+        "splits": {
+          "seg1a_malacca": 70,
+          "seg1b_149": 191,
+          "seg2a_cayenne": 279,
+          "seg2b1_f19": 391,
+          "seg2b2_154": 578,
+          "seg3_148": 740,
+          "seg4_151": 975,
+          "seg5_end": 1336
+        },
+        "milestones": [
+          "[2B1] D298+36 (t=14340 n=485324) [K8] 第一趟 T61 補投 1 次",
+          "[2B1] D384+18 (t=18450 n=490792) ★★★F19 埃斯康特軍正式解散！(舊線 D605+35)★★★",
+          "[2B1] D391+25 (t=18793 n=718010) ★★★分段 2B-1 完成！E127=True E298=True #86持=False #172持=True (舊線 D699+14 金313,610)★★★",
+          "[2B2] D438+15 (t=21039 n=720736) ★★★幽靈船擊沉！E29 完成！(第10次靠港觸發)★★★",
+          "[Seg3] D702+6 (t=33702 n=741131) ★★★克利福德軍 F4 正式解散！！★★★",
+          "[Seg5] D1135+40 (t=54520 n=1447346) ★★★庫恩商會 F16 正式解散！！★★★"
+        ]
+      },
+      {
+        "variant": "y2266",
+        "seed": 503003,
+        "start": "2026-12-17T09:28:03.310027+00:00",
+        "end": "2026-12-17T09:28:40.565701+00:00",
+        "run_sec": 37.256,
+        "exit_code": 0,
+        "run_sha256": "8515f00c2d78a83a473e561b3549ae7fc526ebf6b156adc8fd45e5a408019cce",
+        "finished": true,
+        "observed_sig": "881b46203732ef72",
+        "proofs": [
+          [
+            "191+35",
+            "9203",
+            "149"
+          ],
+          [
+            "648+13",
+            "31117",
+            "154"
+          ],
+          [
+            "810+13",
+            "38893",
+            "148"
+          ],
+          [
+            "1021+4",
+            "49012",
+            "150"
+          ],
+          [
+            "1078+39",
+            "51783",
+            "151"
+          ],
+          [
+            "1379+15",
+            "66207",
+            "152"
+          ],
+          [
+            "1469+7",
+            "70519",
+            "153"
+          ]
+        ],
+        "tick": 70918,
+        "error": null,
+        "splits": {
+          "seg1a_malacca": 70,
+          "seg1b_149": 191,
+          "seg2a_cayenne": 279,
+          "seg2b1_f19": 423,
+          "seg2b2_154": 648,
+          "seg3_148": 818,
+          "seg4_151": 1098,
+          "seg5_end": 1477
+        },
+        "milestones": [
+          "[2B1] D299+36 (t=14388 n=485331) [K8] 第一趟 T61 補投 2 次",
+          "[2B1] D416+21 (t=19989 n=493206) ★★★F19 埃斯康特軍正式解散！(舊線 D605+35)★★★",
+          "[2B1] D423+32 (t=20336 n=733830) ★★★分段 2B-1 完成！E127=True E298=True #86持=False #172持=True (舊線 D699+14 金313,610)★★★",
+          "[2B2] D503+31 (t=24175 n=738841) ★★★幽靈船擊沉！E29 完成！(第33次靠港觸發)★★★",
+          "[Seg3] D780+33 (t=37473 n=761488) ★★★克利福德軍 F4 正式解散！！★★★",
+          "[Seg5] D1269+19 (t=60931 n=1491776) ★★★庫恩商會 F16 正式解散！！★★★"
+        ]
+      },
+      {
+        "variant": "y2366",
+        "seed": 503003,
+        "start": "2026-12-17T09:28:40.570467+00:00",
+        "end": "2026-12-17T09:29:13.948571+00:00",
+        "run_sec": 33.378,
+        "exit_code": 0,
+        "run_sha256": "0d147905d5dae13ccfc4fa2f7e0d6ed5a6fe4b0891f8971369a6e88d41759267",
+        "finished": true,
+        "observed_sig": "2f618f86db471ec0",
+        "proofs": [
+          [
+            "191+35",
+            "9203",
+            "149"
+          ],
+          [
+            "574+31",
+            "27583",
+            "154"
+          ],
+          [
+            "743+37",
+            "35701",
+            "148"
+          ],
+          [
+            "913+25",
+            "43849",
+            "150"
+          ],
+          [
+            "953+32",
+            "45776",
+            "151"
+          ],
+          [
+            "1249+28",
+            "59980",
+            "152"
+          ],
+          [
+            "1336+45",
+            "64173",
+            "153"
+          ]
+        ],
+        "tick": 64419,
+        "error": null,
+        "splits": {
+          "seg1a_malacca": 70,
+          "seg1b_149": 191,
+          "seg2a_cayenne": 279,
+          "seg2b1_f19": 395,
+          "seg2b2_154": 574,
+          "seg3_148": 751,
+          "seg4_151": 980,
+          "seg5_end": 1342
+        },
+        "milestones": [
+          "[2B1] D300+36 (t=14436 n=485338) [K8] 第一趟 T61 補投 3 次",
+          "[2B1] D387+29 (t=18605 n=491366) ★★★F19 埃斯康特軍正式解散！(舊線 D605+35)★★★",
+          "[2B1] D395+36 (t=18996 n=728851) ★★★分段 2B-1 完成！E127=True E298=True #86持=False #172持=True (舊線 D699+14 金313,610)★★★",
+          "[2B2] D433+36 (t=20820 n=731478) ★★★幽靈船擊沉！E29 完成！(第2次靠港觸發)★★★",
+          "[Seg3] D715+26 (t=34346 n=750638) ★★★克利福德軍 F4 正式解散！！★★★",
+          "[Seg5] D1125+46 (t=54046 n=1489899) ★★★庫恩商會 F16 正式解散！！★★★"
+        ]
+      },
+      {
+        "variant": "y2466",
+        "seed": 503003,
+        "start": "2026-12-17T09:28:44.175172+00:00",
+        "end": "2026-12-17T09:29:16.580395+00:00",
+        "run_sec": 32.405,
+        "exit_code": 0,
+        "run_sha256": "d9a86df0bd529ac7281f153293e53cd080643acd87fdf8791632a3f5cbee6f76",
+        "finished": true,
+        "observed_sig": "2f3c3281328e59a6",
+        "proofs": [
+          [
+            "191+35",
+            "9203",
+            "149"
+          ],
+          [
+            "580+9",
+            "27849",
+            "154"
+          ],
+          [
+            "741+15",
+            "35583",
+            "148"
+          ],
+          [
+            "989+2",
+            "47474",
+            "150"
+          ],
+          [
+            "1027+40",
+            "49336",
+            "151"
+          ],
+          [
+            "1327+40",
+            "63736",
+            "152"
+          ],
+          [
+            "1416+42",
+            "68010",
+            "153"
+          ]
+        ],
+        "tick": 68271,
+        "error": null,
+        "splits": {
+          "seg1a_malacca": 70,
+          "seg1b_149": 191,
+          "seg2a_cayenne": 279,
+          "seg2b1_f19": 390,
+          "seg2b2_154": 580,
+          "seg3_148": 749,
+          "seg4_151": 1050,
+          "seg5_end": 1422
+        },
+        "milestones": [
+          "[2B1] D301+36 (t=14484 n=485345) [K8] 第一趟 T61 補投 4 次",
+          "[2B1] D385+21 (t=18501 n=490634) ★★★F19 埃斯康特軍正式解散！(舊線 D605+35)★★★",
+          "[2B1] D390+6 (t=18726 n=739200) ★★★分段 2B-1 完成！E127=True E298=True #86持=False #172持=True (舊線 D699+14 金313,610)★★★",
+          "[2B2] D441+11 (t=21179 n=742197) ★★★幽靈船擊沉！E29 完成！(第15次靠港觸發)★★★",
+          "[Seg3] D706+26 (t=33914 n=761706) ★★★克利福德軍 F4 正式解散！！★★★",
+          "[Seg5] D1216+10 (t=58378 n=1502734) ★★★庫恩商會 F16 正式解散！！★★★"
+        ]
+      }
+    ]
+  },
+  "f19e": {
+    "sha256": "f0cf5af29d43148622698715b205a234c2206970524604f73a5a8a0120c2b79e",
+    "rows": [
+      {
+        "variant": "x0",
+        "seed": 503003,
+        "start": "2026-12-17T09:29:08.353490+00:00",
+        "end": "2026-12-17T09:29:53.400751+00:00",
+        "run_sec": 45.047,
+        "exit_code": 0,
+        "run_sha256": "b4c589f1791c449a7a6149d7217d88a3d16048ade27f5f435dd892f8237b99e4",
+        "finished": true,
+        "observed_sig": "8caf5fb2964f6c5e",
+        "proofs": [
+          [
+            "190+35",
+            "9155",
+            "149"
+          ],
+          [
+            "512+32",
+            "24608",
+            "154"
+          ],
+          [
+            "722+3",
+            "34659",
+            "148"
+          ],
+          [
+            "910+7",
+            "43687",
+            "150"
+          ],
+          [
+            "966+2",
+            "46370",
+            "151"
+          ],
+          [
+            "1212+14",
+            "58190",
+            "152"
+          ],
+          [
+            "1315+12",
+            "63132",
+            "153"
+          ]
+        ],
+        "tick": 63408,
+        "error": null,
+        "splits": {
+          "seg1a_malacca": 70,
+          "seg1b_149": 190,
+          "seg2a_cayenne": 247,
+          "seg2b1_f19": 353,
+          "seg2b2_154": 512,
+          "seg3_148": 730,
+          "seg4_151": 985,
+          "seg5_end": 1321
+        },
+        "milestones": [
+          "[2B1] D345+31 (t=16591 n=514129) ★★★F19 埃斯康特軍正式解散！(舊線 D605+35)★★★",
+          "[2B1] D353+10 (t=16954 n=747638) ★★★分段 2B-1 完成！E127=True E298=True #86持=False #172持=True (舊線 D699+14 金313,610)★★★",
+          "[2B2] D384+6 (t=18438 n=749219) ★★★幽靈船擊沉！E29 完成！(第1次靠港觸發)★★★",
+          "[Seg3] D688+45 (t=33069 n=957536) ★★★克利福德軍 F4 正式解散！！★★★",
+          "[Seg5] D1116+18 (t=53586 n=1533928) ★★★庫恩商會 F16 正式解散！！★★★"
+        ]
+      },
+      {
+        "variant": "x2",
+        "seed": 503003,
+        "start": "2026-12-17T09:29:08.353664+00:00",
+        "end": "2026-12-17T09:29:53.711191+00:00",
+        "run_sec": 45.357,
+        "exit_code": 0,
+        "run_sha256": "e86a26da040ddf89e4a6c28a7506e0b533a07e5bd231b5096abe49f0cd251145",
+        "finished": true,
+        "observed_sig": "671d37bf3457fb93",
+        "proofs": [
+          [
+            "190+35",
+            "9155",
+            "149"
+          ],
+          [
+            "515+43",
+            "24763",
+            "154"
+          ],
+          [
+            "699+3",
+            "33555",
+            "148"
+          ],
+          [
+            "870+26",
+            "41786",
+            "150"
+          ],
+          [
+            "912+33",
+            "43809",
+            "151"
+          ],
+          [
+            "1150+36",
+            "55236",
+            "152"
+          ],
+          [
+            "1229+32",
+            "59024",
+            "153"
+          ]
+        ],
+        "tick": 59375,
+        "error": null,
+        "splits": {
+          "seg1a_malacca": 70,
+          "seg1b_149": 190,
+          "seg2a_cayenne": 247,
+          "seg2b1_f19": 343,
+          "seg2b2_154": 515,
+          "seg3_148": 707,
+          "seg4_151": 935,
+          "seg5_end": 1236
+        },
+        "milestones": [
+          "[2B1] D335+28 (t=16108 n=514094) ★★★F19 埃斯康特軍正式解散！(舊線 D605+35)★★★",
+          "[2B1] D343+3 (t=16467 n=716522) ★★★分段 2B-1 完成！E127=True E298=True #86持=False #172持=True (舊線 D699+14 金313,610)★★★",
+          "[2B2] D381+11 (t=18299 n=719069) ★★★幽靈船擊沉！E29 完成！(第4次靠港觸發)★★★",
+          "[Seg3] D660+46 (t=31726 n=907616) ★★★克利福德軍 F4 正式解散！！★★★",
+          "[Seg5] D1054+26 (t=50618 n=1481932) ★★★庫恩商會 F16 正式解散！！★★★"
+        ]
+      },
+      {
+        "variant": "y0",
+        "seed": 503003,
+        "start": "2026-12-17T09:29:53.404092+00:00",
+        "end": "2026-12-17T09:30:30.773186+00:00",
+        "run_sec": 37.369,
+        "exit_code": 0,
+        "run_sha256": "71d51b4ee3f6008b7f231f78ffff4653a8cd35d43b119107c9ed7b7490b30cf5",
+        "finished": true,
+        "observed_sig": "92d54ea3c5cace32",
+        "proofs": [
+          [
+            "190+35",
+            "9155",
+            "149"
+          ],
+          [
+            "544+11",
+            "26123",
+            "154"
+          ],
+          [
+            "747+26",
+            "35882",
+            "148"
+          ],
+          [
+            "970+24",
+            "46584",
+            "150"
+          ],
+          [
+            "1009+4",
+            "48436",
+            "151"
+          ],
+          [
+            "1313+35",
+            "63059",
+            "152"
+          ],
+          [
+            "1401+1",
+            "67249",
+            "153"
+          ]
+        ],
+        "tick": 67508,
+        "error": null,
+        "splits": {
+          "seg1a_malacca": 70,
+          "seg1b_149": 190,
+          "seg2a_cayenne": 247,
+          "seg2b1_f19": 365,
+          "seg2b2_154": 544,
+          "seg3_148": 756,
+          "seg4_151": 1030,
+          "seg5_end": 1406
+        },
+        "milestones": [
+          "[2B1] D271+11 (t=13019 n=511122) [K8] y0 牙買加啟戰",
+          "[2B1] D344+22 (t=16534 n=514658) ★★★F19 埃斯康特軍正式解散！(舊線 D605+35)★★★",
+          "[2B1] D365+1 (t=17521 n=693012) ★★★分段 2B-1 完成！E127=True E298=True #86持=False #172持=True (舊線 D699+14 金313,610)★★★",
+          "[2B2] D399+24 (t=19176 n=695242) ★★★幽靈船擊沉！E29 完成！(第1次靠港觸發)★★★",
+          "[Seg3] D717+24 (t=34440 n=887293) ★★★克利福德軍 F4 正式解散！！★★★",
+          "[Seg5] D1220+10 (t=58570 n=1517830) ★★★庫恩商會 F16 正式解散！！★★★"
+        ]
+      },
+      {
+        "variant": "y2",
+        "seed": 503003,
+        "start": "2026-12-17T09:29:53.713042+00:00",
+        "end": "2026-12-17T09:30:33.991273+00:00",
+        "run_sec": 40.278,
+        "exit_code": 0,
+        "run_sha256": "5784788d30c9663ff152ea91d2448cf424d86cbf6cdc764b1083aa31bfd47f5c",
+        "finished": true,
+        "observed_sig": "0c598781154968f9",
+        "proofs": [
+          [
+            "190+35",
+            "9155",
+            "149"
+          ],
+          [
+            "545+11",
+            "26171",
+            "154"
+          ],
+          [
+            "819+15",
+            "39327",
+            "148"
+          ],
+          [
+            "1017+34",
+            "48850",
+            "150"
+          ],
+          [
+            "1061+10",
+            "50938",
+            "151"
+          ],
+          [
+            "1339+30",
+            "64302",
+            "152"
+          ],
+          [
+            "1429+32",
+            "68624",
+            "153"
+          ]
+        ],
+        "tick": 68869,
+        "error": null,
+        "splits": {
+          "seg1a_malacca": 70,
+          "seg1b_149": 190,
+          "seg2a_cayenne": 247,
+          "seg2b1_f19": 365,
+          "seg2b2_154": 545,
+          "seg3_148": 827,
+          "seg4_151": 1084,
+          "seg5_end": 1434
+        },
+        "milestones": [
+          "[2B1] D271+11 (t=13019 n=511122) [K8] y2 牙買加啟戰",
+          "[2B1] D332+22 (t=15958 n=514576) ★★★F19 埃斯康特軍正式解散！(舊線 D605+35)★★★",
+          "[2B1] D365+1 (t=17521 n=679943) ★★★分段 2B-1 完成！E127=True E298=True #86持=False #172持=True (舊線 D699+14 金313,610)★★★",
+          "[2B2] D411+18 (t=19746 n=683983) ★★★幽靈船擊沉！E29 完成！(第4次靠港觸發)★★★",
+          "[Seg3] D788+10 (t=37834 n=904181) ★★★克利福德軍 F4 正式解散！！★★★",
+          "[Seg5] D1241+40 (t=59608 n=1502961) ★★★庫恩商會 F16 正式解散！！★★★"
+        ]
+      }
+    ]
+  },
+  "repro01": {
+    "sha256": "f0cf5af29d43148622698715b205a234c2206970524604f73a5a8a0120c2b79e",
+    "rows": [
+      {
+        "variant": "x2",
+        "seed": 503003,
+        "start": "2026-12-17T09:31:08.273419+00:00",
+        "end": "2026-12-17T09:31:54.406360+00:00",
+        "run_sec": 46.133,
+        "exit_code": 0,
+        "run_sha256": "783dabbefb78c6a223fa5ad1fa54549866f57c65042d7b831572cefc2a4c3045",
+        "finished": true,
+        "observed_sig": "671d37bf3457fb93",
+        "proofs": [
+          [
+            "190+35",
+            "9155",
+            "149"
+          ],
+          [
+            "515+43",
+            "24763",
+            "154"
+          ],
+          [
+            "699+3",
+            "33555",
+            "148"
+          ],
+          [
+            "870+26",
+            "41786",
+            "150"
+          ],
+          [
+            "912+33",
+            "43809",
+            "151"
+          ],
+          [
+            "1150+36",
+            "55236",
+            "152"
+          ],
+          [
+            "1229+32",
+            "59024",
+            "153"
+          ]
+        ],
+        "tick": 59375,
+        "error": null,
+        "splits": {
+          "seg1a_malacca": 70,
+          "seg1b_149": 190,
+          "seg2a_cayenne": 247,
+          "seg2b1_f19": 343,
+          "seg2b2_154": 515,
+          "seg3_148": 707,
+          "seg4_151": 935,
+          "seg5_end": 1236
+        },
+        "milestones": [
+          "[2B1] D335+28 (t=16108 n=514094) ★★★F19 埃斯康特軍正式解散！(舊線 D605+35)★★★",
+          "[2B1] D343+3 (t=16467 n=716522) ★★★分段 2B-1 完成！E127=True E298=True #86持=False #172持=True (舊線 D699+14 金313,610)★★★",
+          "[2B2] D381+11 (t=18299 n=719069) ★★★幽靈船擊沉！E29 完成！(第4次靠港觸發)★★★",
+          "[Seg3] D660+46 (t=31726 n=907616) ★★★克利福德軍 F4 正式解散！！★★★",
+          "[Seg5] D1054+26 (t=50618 n=1481932) ★★★庫恩商會 F16 正式解散！！★★★"
         ]
       }
     ]
