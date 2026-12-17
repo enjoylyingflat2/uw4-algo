@@ -1,0 +1,121 @@
+--- a/CampaignCaribbean.cs
++++ b/CampaignCaribbean.cs
+@@ -175,11 +175,29 @@
+         //        並派華梅(#111)坐鎮參謀室在 lastOuter 原地守港（若敵反買 lastOuter 當天買回 0%）迎接 cap 壞話結算！
+         //      - 10 天後 cap 歸零的瞬間 lastOuter 也是 0% → 一次同步解散 F19，徹底終結乒乓！
+         List<int> AllF19Ports() => Enumerable.Range(0, ts.World.Towns.Length).Where(p => Pct(ts.World, p, 19) > 0).ToList();
++        var beforeFit=ts.Tick;
++        var lateK8=ts.World.SchemeSlots.Count(i=>i.Kind==8 && i.ForceA==3 && i.ForceB==19 && i.TargetTownId==65);
++        LogM($"[W25] preflight t={ts.Tick} n={ts.Ops} T{ts.CurrentTown} F19cap={ts.World.Forces[19].CapitalTownId} T65F19={Pct(ts.World,65,19)} pendingK8={lateK8} enemyPorts={string.Join(',',AllF19Ports())}");
++        if(ts.Tick!=17482||ts.Ops!=13152230||ts.CurrentTown!=65||!ts.IsInTownIdle()
++           ||ts.World.Forces[19].CapitalTownId!=65||SchemeRules.State(ts.World,3,19)!=2
++           ||lateK8!=2||Pct(ts.World,65,19)!=6||AllF19Ports().Any(t=>t!=65))
++            throw new InvalidOperationException("[W25] exact last Veracruz letter window absent; no changes");
++        CampaignCaribbeanPart2.W25FitFlagshipAtVeracruz(ts);
++        if(ts.Tick-beforeFit!=144)
++            throw new InvalidOperationException("[W25] fitting was not exactly 2 days chambers plus 1 day cannon");
++        LogM($"[W25] fit inside original letter window: +{ts.Tick-beforeFit} ticks, still T{ts.CurrentTown}, phase unchanged");
++        void W25UnchangedF19Corridor(){
++            int newCap=ts.World.Forces[19].CapitalTownId;
++            if(newCap!=98&&(newCap!=65||AllF19Ports().Any(t=>t!=65&&Pct(ts.World,t,19)>12)))
++                throw new InvalidOperationException("[W25] changed F19 capital or large outside rebound; no rescue variant");
++        }
++        W25UnchangedF19Corridor();
+         int rounds = 0;
+         bool f19MidWarRescued = false;
+         while (ts.World.Forces[19].CapitalTownId != 98 && rounds < 22)
+         {
+             rounds++;
++            W25UnchangedF19Corridor();
+             int cap = ts.World.Forces[19].CapitalTownId;
+             var allF19 = AllF19Ports();
+             var dirtyOuters = allF19.Where(p => p != cap).ToList();
+@@ -370,6 +388,7 @@
+             {
+                 for (int d = 0; d < 28 && ts.World.Forces[19].CapitalTownId != 98; d++)
+                 {
++                    W25UnchangedF19Corridor();
+                     int curCap = ts.World.Forces[19].CapitalTownId;
+                     if (ts.CurrentTown != curCap && Pct(ts.World, ts.CurrentTown, 19) > 0 && ts.Gold > 15000)
+                         WartimeBuyOutPort(ts, ts.CurrentTown, 19, reserveGold: 12000);
+--- a/CampaignCaribbeanPart2.cs
++++ b/CampaignCaribbeanPart2.cs
+@@ -61,9 +61,15 @@
+         var combatIds = ts.Bot.PlayerFleet.ShipInstanceIds.Skip(1).Take(curFleetCnt - 1).Select(x => (int)x).ToArray();
+         LogM($"{curFleetCnt - 1} 艘 3 型船買妥 ids={string.Join(',', combatIds)}");
+ 
+-        RemodelShipsRooms(ts, Enumerable.Range(0, curFleetCnt).ToArray(), new[] { (10, 8), (17, 8) }, $"{curFleetCnt}船改雙砲室打幽靈船");
++        var w25flagId=(int)ts.Bot.PlayerFleet.ShipInstanceIds[0];
++        var w25flag=ts.World.Ships[w25flagId];
++        if(w25flagId!=W25FlagshipPrepared||w25flag.RoomTypes[10]!=8||w25flag.RoomTypes[17]!=8||w25flag.CannonId!=1
++           ||ts.CurrentTown!=61||!ts.Session.EventRecordState(127).Completed||!ts.Session.EventRecordState(298).Completed)
++            throw new InvalidOperationException("[W25] Havana handoff did not preserve exact fit and event gates");
++        LogM($"[W25] T61 original plot gates intact; retain fitted flag {w25flagId}, all regular crew/fittings on other hulls");
++        RemodelShipsRooms(ts, Enumerable.Range(1, curFleetCnt-1).ToArray(), new[] { (10, 8), (17, 8) }, $"{curFleetCnt}船改雙砲室打幽靈船");
+         // ★Wave 8：若哈瓦那造船廠有售曲射砲 #1 (射程 98!) 且資金寬裕，給 5 艦換裝曲射砲，拉 64px 遠距無傷砲沉幽靈船，4 艘 3 型船 100% 存活！
+-        bool ghostCulverin = TryEquipCulverinAtHavana(ts, curFleetCnt);
++        bool ghostCulverin = TryEquipCulverinAtHavana(ts, curFleetCnt, firstShip:1) || w25flag.CannonId==1;
+         LogM($"{curFleetCnt}船改雙砲室完成 (曲射砲#1={ghostCulverin})");
+ 
+         // 3. 酒館請全場＋募集水手至 ~320 人（留足補給費）
+@@ -275,7 +281,50 @@
+         }
+     }
+ 
+-    private static bool TryEquipCulverinAtHavana(TapeSession ts, int curFleetCnt)
++
++    private static int W25FlagshipPrepared = -1;
++
++    internal static void W25FitFlagshipAtVeracruz(TapeSession ts)
++    {
++        if(ts.CurrentTown!=65||!ts.IsInTownIdle()||!ts.Rules.Town.IsFacilityOpen(65,2)||ts.Bot.PlayerShips.Count()!=2)
++            throw new InvalidOperationException("[W25] exact two-ship Veracruz shipyard unavailable");
++        var pf=ts.Bot.PlayerFleet;
++        int shipId=pf.ShipInstanceIds[0], escortId=pf.ShipInstanceIds[1];
++        var flag=ts.World.Ships[shipId];
++        var escort=ts.World.Ships[escortId];
++        if(ShipyardRules.FigureheadOf(escort)!=114||flag.CannonId==1||flag.RoomTypes[10]==8||flag.RoomTypes[17]==8
++           ||ts.Bot.PlayerShips.Any(sh=>ts.Rules.Ships.NeedsRepair(sh)))
++            throw new InvalidOperationException("[W25] original flag / eagle positions or repair-free port guard failed");
++        int huamei=Array.IndexOf(ts.World.FlagshipCabinPersonIds,(byte)3);
++        if(huamei!=14)
++            throw new InvalidOperationException($"[W25] Huamei not restored to original captain slot after K8: {huamei}");
++        string Manning()=>string.Join(",",ts.Bot.PlayerShips.Select(sh=>$"{sh.SailorCount}/{ts.Rules.Ships.RequiredCrew(sh)}/{ts.Rules.Ships.MaxCrewCapacity(sh)}"));
++        int oldRequired=ts.Rules.Ships.RequiredCrew(flag);
++        int oldCap=ts.Rules.Ships.MaxCrewCapacity(flag);
++        int projectedFlagCrew=Math.Max(0,Math.Min((int)flag.SailorCount,oldCap-80));
++        int projectedFlagNeed=oldRequired+40;
++        int escortNeed=ts.Rules.Ships.RequiredCrew(escort);
++        Console.WriteLine($"[W25] manning before={Manning()} (crew/need/cap); no-new-crew projection flag={projectedFlagCrew}/{projectedFlagNeed}/{oldCap-80}");
++        if(ts.AutoRepairBeforeDepart&&ts.Rules.Town.IsFacilityOpen(65,4)&&
++           (projectedFlagCrew<projectedFlagNeed||escort.SailorCount<escortNeed||
++            projectedFlagCrew+escort.SailorCount<projectedFlagNeed+escortNeed+4))
++            throw new InvalidOperationException("[W25] early dual rooms would trigger extra normal recruitment at Veracruz; no refit applied");
++        var old=flag.RoomTypes.ToArray();
++        uint start=ts.Tick;
++        RemodelShipsRooms(ts,new[]{0},new[]{(10,8),(17,8)},"W25 委拉克路斯以原造船廠趁尾信改旗艦雙砲室");
++        if(ts.Tick-start!=96||flag.RoomTypes[10]!=8||flag.RoomTypes[17]!=8)
++            throw new InvalidOperationException($"[W25] ordinary flagship chambers absent or not two days: dt={ts.Tick-start}");
++        if(!TryEquipCulverinAtHavana(ts,1)||ts.Tick-start!=144||flag.CannonId!=1)
++            throw new InvalidOperationException($"[W25] Veracruz normal cannon #1 unavailable or not one day: dt={ts.Tick-start}");
++        if(!old.Select((room,i)=>i==10||i==17||room==flag.RoomTypes[i]).All(b=>b)
++           ||Array.IndexOf(ts.World.FlagshipCabinPersonIds,(byte)3)!=huamei
++           ||pf.ShipInstanceIds[0]!=shipId||pf.ShipInstanceIds[1]!=escortId||ts.Bot.PlayerShips.Count()!=2)
++            throw new InvalidOperationException("[W25] unplanned room, staff or ship changes");
++        W25FlagshipPrepared=shipId;
++        Console.WriteLine($"[W25] fitted normal flag={shipId} rooms={flag.RoomTypes[10]}/{flag.RoomTypes[17]} cannon={flag.CannonId} #114 escort={escortId} t={ts.Tick} n={ts.Ops} crew/need/cap={Manning()}");
++    }
++
++    private static bool TryEquipCulverinAtHavana(TapeSession ts, int curFleetCnt, int firstShip=0)
+     {
+         if (ts.Gold < 28000) return false;
+         ts.Submit(new EnterFacility(2), "幽靈船檢視曲射砲：進造船廠");
+@@ -284,7 +333,7 @@
+         ts.Submit(new SelectShipyardMenu(3), "選改造裝曲射砲");
+         ts.ClearDialogs();
+         bool anyEquipped = false;
+-        for (int k = 0; k < curFleetCnt && k < ts.Bot.PlayerShips.Count(); k++)
++        for (int k = firstShip; k < curFleetCnt && k < ts.Bot.PlayerShips.Count(); k++)
+         {
+             ts.Submit(new SelectShipSlot(k), $"選船{k}裝曲射砲");
+             ts.ClearDialogs();
