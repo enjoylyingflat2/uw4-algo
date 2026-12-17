@@ -1,0 +1,52 @@
+R6.2 原生流程 / 兩局均未完賽 / no tape / 探索實驗，非成績。每個目標皆重新開標題。
+程式碼版本 22a38b81729e99cc80195a238d627b4cd103515a
+環境同 README.md；在此倉庫根目錄（能 git show 到 1418fa6）執行：
+python3 worklog/bot02/reset/r6/route.py <乾淨 f65 遊戲路徑> <不存在的輸出目錄> 2000000
+第二局改輸出目錄及金額成 16000000。若本地只有釘版 Sprint 檔，末尾另加 --source <tools/huamei-b-sprint 路徑>，程式檢查每個 blob。每場記 report.json 與 run.log。以下只摘關鍵行，run_sha256 是未節錄原始 log（絕對路徑與時間因環境而異）。
+10萬是巨集備用安全線，非遊戲規則；exit 2 即停止於勢力請酒，並非遊戲判敗。
+2M：地中海支出 1,695,936 只從 220 到 412（目標 1646）。16M：首證 #149、F19 解散及 E127 已過，但哈瓦那勢力 983/2000 再觸發備用線。D157+25 和 D454+20 各為一場終點，不相加。
+
+{
+  "core": "f65a9713691fa784f2ab7332ec59044dd190a08a",
+  "source": "1418fa6b842810bcf05d77ae959f0a05cdea835c",
+  "cash": 2000000,
+  "build_s": 4.233,
+  "build_exit": 0,
+  "build_sha256": "6a1fd448215afe9e9945d7ef1e2a7e8e5257036e0c6f266cb4cdc473be4b8d31",
+  "run_s": 13.14,
+  "run_exit": 2,
+  "run_sha256": "d1368e5862645377ef916b2fa2db86e5059c6bdaf38506dd1c012afd3d4f5a4f"
+}
+[R62-CASH] sold=49 clicks=512851 gold=2000000 tick=0 n=1026390
+[R62-TRAIN] tick=496 n=1146609 x=33569 y=6580 fat=100 levels=200,200,200,200,200 stores=250/250
+[R62-REACH] T25 area=1 current=220 target=1646 gold=1795841
+[R2 ERROR] seed=503003 D157+25 T25 金=99,905: R62 resource stop T25 area=1 got=412/1646 spend=1695936 @ at Gem01Runner.TapeSession.Reach(Int32 area, Int32 target) in ./TapeSession.cs:line 232
+RESULT_JSON:{"seed":503003,"ok":false,"day":157,"remTick":25,"tick":7561,"ops":1220272,"gold":99905,"sec":12.84,"rs":"","err":"R62 resource stop T25 area=1 got=412/1646 spend=1695936 @ at Gem01Runner.TapeSession.Reach(Int32 area, Int32 target) in ./TapeSession.cs:line 232","splits":{"seg1a_malacca":72},"flags":{"v4":true,"skipLon":true,"dualNow":true,"f64NoRem":false,"sell86":true,"singleIndia":true,"f16Factor":0.88,"f16Cap":440000}}
+
+{
+  "core": "f65a9713691fa784f2ab7332ec59044dd190a08a",
+  "source": "1418fa6b842810bcf05d77ae959f0a05cdea835c",
+  "cash": 16000000,
+  "build_s": 5.68,
+  "build_exit": 0,
+  "build_sha256": "86cdaa485e69ef2db8374fe290b548f6f0df1838f0bc9d4f8c3d74e2b6eadcbf",
+  "run_s": 54.42,
+  "run_exit": 2,
+  "run_sha256": "e9bb37efee5c64a50afa3ab92308a201230fb836c26f11b476e9c75fb6ab1c6f"
+}
+[R62-CASH] sold=100 clicks=842250 gold=4040000 tick=0 n=1685851
+[R62-CASH] sold=200 clicks=1604529 gold=8040000 tick=0 n=3211709
+[R62-CASH] sold=300 clicks=2428490 gold=12040000 tick=0 n=4860931
+[R62-CASH] sold=399 clicks=3239939 gold=16000000 tick=0 n=6485116
+[R62-TRAIN] tick=496 n=6605335 x=33569 y=6580 fat=100 levels=200,200,200,200,200 stores=250/250
+[R62-REACH] T25 area=1 current=220 target=1634 gold=15715328
+BOOST area=1 target=1634 ops=388649 D154
+[1B] D195+18 (t=9378 n=7013567) ★★★第一證 #149 入手！(舊線 D321+28 金 185,843，耗205刻)★★★ | T22 金=4,281,019 MED=1733(次/首=1677) 續航=27日
+[R62-REACH] T2 area=0 current=260 target=700 gold=4167882
+BOOST area=0 target=700 ops=103321 D228
+[2A] D280+46 (t=13486 n=7125479) ★★★抵卡恩內 T71！(耗844刻)★★★ | T71 金=705,890 NS=838 續航=14日
+[2B1] D435+36 (t=20916 n=7139166) ★★★F19 埃斯康特軍正式解散！(舊線 D605+35)★★★ | T68 金=250,222 NW=944 F19(cap=98,rel=4) [T65:94/0 T66:100/0 T70:100/0 T67:88/0 T68:100/0 T64:51/0 T61:29/0]
+[2B1] D450+33 (t=21633 n=7140939) 委拉克路斯 E127=True | T65 金=241,490 NW=968 F19(cap=98,rel=4) [T65:100/0 T66:100/0 T70:100/0 T67:88/0 T68:100/0 T64:51/0 T61:29/0]
+[R62-REACH] T61 area=6 current=968 target=2000 gold=241226
+[R2 ERROR] seed=503003 D454+20 T61 金=99,786: R62 resource stop T61 area=6 got=983/2000 spend=141440 @ at Gem01Runner.TapeSession.Reach(Int32 area, Int32 target) in ./TapeSession.cs:line 232
+RESULT_JSON:{"seed":503003,"ok":false,"day":454,"remTick":20,"tick":21812,"ops":7145957,"gold":99786,"sec":53.96,"rs":"","err":"R62 resource stop T61 area=6 got=983/2000 spend=141440 @ at Gem01Runner.TapeSession.Reach(Int32 area, Int32 target) in ./TapeSession.cs:line 232","splits":{"seg1a_malacca":71,"seg1b_149":195,"seg2a_cayenne":280},"flags":{"v4":true,"skipLon":true,"dualNow":true,"f64NoRem":false,"sell86":true,"singleIndia":true,"f16Factor":0.88,"f16Cap":440000}}
