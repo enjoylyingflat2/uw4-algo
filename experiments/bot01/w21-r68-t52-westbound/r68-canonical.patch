@@ -1,0 +1,274 @@
+--- a/CampaignCaribbean.cs
++++ b/CampaignCaribbean.cs
+@@ -559,7 +559,7 @@
+     }
+ 
+     /// <summary>暫將華梅(P3, 戴 #111) 換入參謀室執行動作，結束後換回艦長室！（若華梅染病 State=3/4 致 AbilityShort 則先在旅館休養痊癒，杜絕無法發壞話與被踢回待命區！）</summary>
+-    public static void WithHuameiAsStaff(TapeSession ts, Action body)
++    public static void WithHuameiAsStaff(TapeSession ts, Action body, Func<bool>? restoreCabin = null)
+     {
+         var flag = ts.World.Ships[ts.Bot.PlayerFleet.ShipInstanceIds[0]];
+         int staffSlot = Array.IndexOf(flag.RoomTypes, (byte)19);
+@@ -581,10 +581,13 @@
+         try { body(); }
+         finally
+         {
+-            if (moved && ts.World.FlagshipCabinPersonIds[staffSlot] == 3)
+-                ts.SwapCabinSlots(staffSlot, restoreSlot, "華梅回艦長室");
+-            else if (Array.IndexOf(ts.World.FlagshipCabinPersonIds, (byte)3) < 0)
+-                MainCampaign.SeatOfficer(ts, 3, 14, "華梅復位艦長室");
++            if (restoreCabin?.Invoke() != false)
++            {
++                if (moved && ts.World.FlagshipCabinPersonIds[staffSlot] == 3)
++                    ts.SwapCabinSlots(staffSlot, restoreSlot, "華梅回艦長室");
++                else if (Array.IndexOf(ts.World.FlagshipCabinPersonIds, (byte)3) < 0)
++                    MainCampaign.SeatOfficer(ts, 3, 14, "華梅復位艦長室");
++            }
+         }
+     }
+ 
+--- a/CampaignSeaEastEnd.cs
++++ b/CampaignSeaEastEnd.cs
+@@ -868,8 +868,9 @@
+                             if (!sentOne) break;
+                         }
+                         ts.RestAtInn("原地迎壞話徹底解散F16");
++                        if (opt.Round2 && R68West.TrySail(ts,sail,mode)) break;
+                     }
+-                });
++                }, R68West.RestoreCabin);
+                 CampaignCaribbean.SeatBestSpareInStaffRoom(ts);
+                 LogM($"F16 第{f16Rounds}輪結算 | F16=[{string.Join(',', AllF16Ports().Select(p => $"T{p}:{Pct(ts.World, p, 16)}%"))}]");
+             }
+@@ -914,6 +915,7 @@
+         {
+             ts.VisitFacilityForEvent(3, $"T{ts.CurrentTown}碼頭 E112");
+             LogM($"T{ts.CurrentTown} E112={ts.Session.EventRecordState(112).Completed}");
++            R68West.PortE112(ts);
+         }
+         if (!ts.Session.EventRecordState(112).Completed)
+         {
+--- a/TapeSession.cs
++++ b/TapeSession.cs
+@@ -119,8 +119,10 @@
+         op=VisibleSteering.Map(this,op);
+         R65Bruges.Before(this,op);
+         uint r65Before=Tick;
++        var r68Marker=R68West.Before(this,op);
+         var r = Driver.Execute(op);
+         R65Bruges.After(this,r65Before,op,r);
++        R68West.After(this,r65Before,op,r.Ok,r68Marker);
+         if (op.Kind is TrialOpKind.Submit or TrialOpKind.YesNo && r.Ok == false)
+             throw new InvalidOperationException($"操作被拒 n={r.N} {op.Kind} {op.Action}: {r.Reason} | screen={VideoTape.FlowSig(Session)}");
+ 
+--- /dev/null
++++ b/R68West.cs
+@@ -0,0 +1,208 @@
++using System.Text.Json;
++using Uw4.Bot.Video;
++using Uw4.Core.Flow;
++using Uw4.Core.Rules;
++using Uw4.Data;
++
++namespace Gem01Runner;
++
++internal static class R68West
++{
++    private const int Here=52, Destination=51, LastPort=53, Enemy=16;
++    private const int AnchorOp=13972443;
++    private const uint Anchor=44507, HardEnd=Anchor+480;
++    private static readonly int[] MainIds={9,8};
++    private static readonly uint[] Expiry={44603,44699,44651,44843};
++    private static readonly uint[] Sent={44171,44219,44267,44315};
++    private static readonly int[] AckOps={13972387,13972399,13972411,13972423};
++    private static int confirmations=0;
++    private static bool considered,active,stopped,departure;
++    private static int lastShare=-1;
++    private static uint? collapse;
++    private static string firstFight="";
++    internal static bool Passed {get;private set;}
++    internal static bool RestoreCabin()=>!stopped;
++    private static int Pct(TapeSession t,int port,int f)=>t.World.Towns[port].ForceShares.Where(x=>x.ForceId==f).Sum(x=>(int)x.SharePercent);
++    private static int[] Holdings(TapeSession t)=>Enumerable.Range(0,t.World.Towns.Length).Where(i=>Pct(t,i,Enemy)>0).ToArray();
++    private static bool AtSea(Fleet f)=>(f.NavigationFlags&8)!=0;
++    private static bool HoldsShips(Fleet f)=>f.ShipInstanceIds.Any(x=>x!=Uw4Constants.NO_SHIP);
++    private static int Owner(TapeSession t,Fleet f)
++    {
++        var w=t.World;
++        int pid=f.CommanderPersonId;
++        return pid==w.ProtagonistId?w.PlayerPerson.ForceId:pid<235&&pid<w.Persons.Length?w.Persons[pid].ForceId:26;
++    }
++    private static int[] MainFleet(TapeSession t)=>t.Bot.PlayerFleet.ShipInstanceIds.Where(x=>x!=Uw4Constants.NO_SHIP).Select(x=>(int)x).ToArray();
++    private static bool Slot(TapeSession t,int i)
++    {
++        var s=t.World.SchemeSlots[i+4];
++        return s.Kind==8&&s.ForceA==3&&s.ForceB==Enemy&&s.LeaderOfForceA==3&&s.TargetTownId==LastPort&&s.ExpireTick==Expiry[i];
++    }
++    private static (int x,int y) PortXY(TapeSession t,int p)=>(t.World.TownStatics[p].SeaEntryX,t.World.TownStatics[p].SeaEntryY);
++    private static double Dist(Fleet f,(int x,int y) xy)=>Math.Sqrt(Math.Pow(f.PosX-xy.x,2)+Math.Pow(f.PosY-xy.y,2));
++    private static bool HealthyCrew(TapeSession t)
++    {
++        if(!MainFleet(t).SequenceEqual(MainIds)||ShipyardRules.FigureheadOf(t.World.Ships[8])!=114)return false;
++        var ships=t.Bot.PlayerShips.ToArray();
++        int req=ships.Sum(s=>t.Rules.Ships.RequiredCrew(s));
++        int count=ships.Sum(s=>s.SailorCount);
++        // Original predeparture helper never needs repair or a recruitment day at this preflight.
++        return ships.All(s=>s.SailorCount>=t.Rules.Ships.RequiredCrew(s)&&s.Durability>=s.MaxDurability*92/100)
++            &&count>=req+R57Veracruz.TransitAutoCrewPadding;
++    }
++    private static bool NativeMenu(TapeSession t,ScreenId screen,int row,string name)=>
++        t.Session.Pending.Screen==screen&&t.Session.Pending.Kind==PendingKind.Menu
++        &&t.Session.Pending.MenuOptions?.Any(x=>x.Index==row&&x.Enabled&&x.Text==name)==true;
++    private static object State(TapeSession t)
++    {
++        var w=t.World;
++        var f=t.Bot.PlayerFleet;
++        return new{ t=t.Tick,n=t.Ops,town=t.CurrentTown,ui=t.Session.Pending.Screen.ToString(),kind=t.Session.Pending.Kind.ToString(),
++            t.Session.Pending.MsgId,t.Gold,f.PosX,f.PosY,atSea=AtSea(f),f.Fatigue, cap=w.Forces[Enemy].CapitalTownId,
++            rel=SchemeRules.State(w,3,Enemy),sea=w.Forces[3].SeaAreaInfluence[4],first=CampaignAfricaIndia.IsAreaFirst(t,4),
++            e112=t.Session.EventRecordState(112).Completed, p3=w.PlayerPerson.State,hp=w.PlayerPerson.CurrentHp,
++            staff=t.Rules.Crew.FindFlagshipRolePerson(2),cabins=w.FlagshipCabinPersonIds.ToArray().Select(x=>(int)x).ToArray(),
++            stocks=t.Rules.Pier.SailableDays(),ships=t.Bot.PlayerShips.Select(s=>new{s.ShipTypeId,s.SailorCount,s.Durability,s.MaxDurability,
++                s.Water,s.Food,req=t.Rules.Ships.RequiredCrew(s),fig=ShipyardRules.FigureheadOf(s)}).ToArray(),ids=MainFleet(t),
++            ports=Holdings(t).Concat(new[]{Here,Destination,LastPort}).Distinct().Select(p=>new{p,us=Pct(t,p,3),f16=Pct(t,p,Enemy)}).ToArray(),
++            orders=w.SchemeSlots.Select((s,i)=>(s,i)).Where(x=>x.s.Kind<=9&&(x.s.ForceA==Enemy||x.s.ForceB==Enemy)).Select(x=>
++                new{x.i,x.s.Kind,x.s.ForceA,x.s.ForceB,x.s.LeaderOfForceA,x.s.TargetTownId,x.s.ExpireTick}).ToArray(),
++            rivals=w.Fleets.Select((u,i)=>(u,i)).Where(x=>Owner(t,x.u)==Enemy||x.i is 20 or 35 or 36).Select(x=>
++                new{x.i,x.u.CommanderPersonId,x.u.CurrentTownId,x.u.ActionTargetTownId,x.u.ActionOrderMode,x.u.PosX,x.u.PosY,x.u.NavigationFlags,
++                    toT52=Dist(x.u,PortXY(t,Here)),toT51=Dist(x.u,PortXY(t,Destination))}).ToArray() };
++    }
++    private static void Log(TapeSession t,string tag,object? data=null)=>Console.WriteLine("[R68] "+tag+" "+JsonSerializer.Serialize(new{state=State(t),data}));
++    internal static void Fail(TapeSession t,string why)
++    {
++        if(!stopped){stopped=true;Log(t,"HARD STOP "+why,new{firstFight,collapse,sig=VideoTape.RuleSig(t.Session)});}
++        throw new InvalidOperationException("R68 hard stop: "+why);
++    }
++
++    // Hook is action-free outside the single R68 sailing window; original letter observations are exact known action stamps.
++    internal static (int slot,int log) Before(TapeSession t,TrialOp op)
++    {
++        if(stopped)throw new InvalidOperationException("R68 bounded stop; no further input");
++        if(active)
++        {
++            if(t.Tick>HardEnd||(op.Action is SailStep ss&&(ss.Ticks<0||(ulong)t.Tick+(ulong)ss.Ticks>HardEnd)))
++                Fail(t,"would cross real 480t budget");
++            if(op.Action is SelectDepartMenu {Index: not 0} or SelectTavernMenu or SelectInnMenu or AdjustCrewAlloc or CommercialInvest)
++                Fail(t,"unexpected non-sailing input after activation");
++            if(firstFight.Length>0&&t.Session.Pending.Screen is ScreenId.DuelView or ScreenId.BoardingView)
++                Fail(t,"non-retreat battle panel");
++        }
++        if(t.Tick<Sent[0]||t.Tick>Sent[^1]||op.Kind!=TrialOpKind.YesNo||!op.Yes||t.Session.Pending.MsgId!=1124)return(-1,0);
++        for(int i=0;i<Sent.Length;i++)if(t.Tick==Sent[i]&&t.Ops+1==AckOps[i])return(i,t.Session.DialogLog.Count);
++        return(-1,0);
++    }
++
++    internal static void After(TapeSession t,uint before,TrialOp op,bool ok,(int slot,int log) marker)
++    {
++        if(marker.slot>=0&&ok&&Slot(t,marker.slot))
++        {
++            var talk=t.Session.DialogLog.Skip(marker.log).Where(d=>d.MsgId is 1124 or 1132)
++                .Select(d=>new{d.Seq,d.MsgId,d.ShownText,d.Answer}).ToArray();
++            if(talk.Any(d=>d.MsgId==1124&&d.Answer==true)&&talk.Any(d=>d.MsgId==1132))confirmations|=1<<marker.slot;
++            Log(t,"original K8 native",new{slot=marker.slot+4,before,actions=op.Doing,talk,confirmations});
++        }
++        if(!active)return;
++        if(!ok&&(op.Kind is TrialOpKind.Submit or TrialOpKind.YesNo))Fail(t,"native input denied");
++        if(t.Tick>HardEnd)Fail(t,"native action completed over 480t");
++        bool sailing=AtSea(t.Bot.PlayerFleet);
++        if(t.Session.Pending.Screen is ScreenId.NavalBattleView && firstFight.Length==0)
++        {
++            var fleets=t.Session.Screen.NavalBattle?.Ships.Select(s=>s.FleetId).Distinct().ToArray();
++            firstFight=$"t{t.Tick}/n{t.Ops}";
++            Log(t,"native encounter; one normal retreat only",new{before,fleets});
++        }
++        if(departure&&t.Session.Pending.Screen is ScreenId.BoardingView or ScreenId.DuelView or ScreenId.MutinyMenu or ScreenId.CrewGoneMenu)
++            Fail(t,"unexpected duel/boarding or unseaworthy screen");
++        if(departure&&sailing&&!MainFleet(t).SequenceEqual(MainIds))Fail(t,"main fleet changed while underway");
++        int now=Pct(t,LastPort,Enemy);
++        bool dead=t.World.Forces[Enemy].CapitalTownId==98;
++        if(now!=lastShare||(dead&&!collapse.HasValue))
++        {
++            if(dead&&!collapse.HasValue)collapse=t.Tick;
++            var talk=t.Session.Screen.Dialogs.Where(d=>d.Line.MsgId is 398 or 399 or 400 or 2833 or 2835)
++                .Select(d=>new{d.Line.MsgId,d.Line.ShownText}).ToArray();
++            Log(t,"native K8/F16 state transition",new{before,prior=lastShare,now,collapse,op=op.Action?.ToString(),talk});
++            lastShare=now;
++        }
++    }
++
++    internal static bool TrySail(TapeSession t,SailingEngine sail,SailMode mode)
++    {
++        if(t.Tick<Anchor||considered)return false;
++        considered=true;
++        var w=t.World;
++        var fleet=t.Bot.PlayerFleet;
++        var e=w.Fleets[35];
++        var theirs=w.Fleets.Select((s,i)=>(s,i)).Where(v=>Owner(t,v.s)==Enemy&&(v.s.NavigationFlags&1)==0&&HoldsShips(v.s)).ToArray();
++        bool motion=Owner(t,e)==Enemy&&e.CommanderPersonId==67&&AtSea(e)&&e.ActionOrderMode==1&&e.ActionTargetTownId==LastPort
++            &&e.PosX==34156&&e.PosY==10374&&Dist(e,PortXY(t,Here))>=384
++            &&theirs.All(v=>v.i is 20 or 35 or 36)&&theirs.All(v=>Dist(v.s,PortXY(t,Here))>=384
++              &&Dist(v.s,PortXY(t,Destination))>=384&&v.s.ActionTargetTownId==LastPort);
++        bool local=t.Tick==Anchor&&t.Ops==AnchorOp&&t.CurrentTown==Here&&t.IsInTownIdle()&&!AtSea(fleet)
++            &&fleet.PosX==34152&&fleet.PosY==9854&&w.Forces[Enemy].CapitalTownId==LastPort
++            &&SchemeRules.State(w,3,Enemy)==2&&Holdings(t).SequenceEqual(new[]{LastPort})&&Pct(t,LastPort,Enemy)==11
++            &&Pct(t,Here,3)==100&&Pct(t,Destination,3)==100&&Pct(t,Here,Enemy)==0&&Pct(t,Destination,Enemy)==0
++            &&(w.Towns[Destination].TownFlags&3)==3&&TownQueries.IsActive(w,Destination)
++            &&t.Rules.Town.IsFacilityOpen(Here,3)&&t.Rules.Town.IsFacilityOpen(Destination,3)
++            &&CampaignAfricaIndia.IsAreaFirst(t,4)&&!t.Session.EventRecordState(112).Completed;
++        bool staff=w.FlagshipCabinPersonIds[12]==3&&w.Ships[9].RoomTypes[12]==19&&t.Rules.Crew.FindFlagshipRolePerson(2)==3
++            &&w.PlayerPerson.State==0&&w.PlayerPerson.CurrentHp==400;
++        bool crew=HealthyCrew(t)&&fleet.Fatigue<80&&t.Rules.Pier.SailableDays()>=12&&t.Gold>5000;
++        bool order=confirmations==15&&Enumerable.Range(0,4).All(i=>Slot(t,i))&&w.SchemeSlots.Count(s=>s.Kind<=9&&(s.ForceA==Enemy||s.ForceB==Enemy))==4;
++        Log(t,local&&staff&&crew&&order&&motion?"ACTIVE true original anchor":"UNACTIVATED, zero new input",new{local,staff,crew,order,motion,confirmations});
++        if(!(local&&staff&&crew&&order&&motion))return false;
++
++        active=true;lastShare=11;
++        try
++        {
++            long gold=t.Gold;
++            t.Submit(new EnterFacility(3),"R68 T52原生碼頭");
++            t.ClearDialogs();
++            var prompt=t.Session.Pending.MsgId;
++            if(t.Session.Pending.Kind==PendingKind.YesNo&&prompt is 54 or 958)
++            {
++                t.Answer(true,"R68原生單次補給");
++                t.ClearDialogs();
++                if(t.Session.Pending.Kind==PendingKind.YesNo&&t.Session.Pending.MsgId is 951 or 957)
++                {
++                    t.Answer(true,"R68同一補給的原生水糧確認");
++                    t.ClearDialogs();
++                }
++            }
++            if(!NativeMenu(t,ScreenId.PierMenu,0,"出港")||t.Tick!=Anchor||!HealthyCrew(t)||t.Rules.Pier.SailableDays()<12)
++                Fail(t,"no safe original pier/crew/supplies before manual order");
++            Log(t,"ordinary single supply",new{paid=gold-t.Gold,prompt});
++            t.Submit(new SelectPierMenu(0),"R68原生出港選項");
++            t.ClearDialogs();
++            if(!NativeMenu(t,ScreenId.DepartMenu,0,"出海")||t.Tick!=Anchor)Fail(t,"not original manual depart menu");
++            departure=true;
++            t.Submit(new SelectDepartMenu(0),"R68原生手動出海");
++            t.ClearDialogs();
++            if(t.Session.Pending.Screen is not (ScreenId.OceanSceneView or ScreenId.NavalBattleView)
++                &&!(t.Session.Pending.Kind==PendingKind.YesNo&&t.Session.Pending.MsgId is >=70 and <=76))
++                Fail(t,"manual departure failed");
++            var leg=sail.SailToPort(Destination,mode,10,"R68正常西航 T52→T51",maxRetreats:1);
++            if(leg.AbortedByBlockade||firstFight.Length>0)Fail(t,"first native retreat complete; no other harbor");
++            if(t.Tick>HardEnd||t.CurrentTown!=Destination||!t.IsInTownIdle()||AtSea(t.Bot.PlayerFleet)||!MainFleet(t).SequenceEqual(MainIds)
++                ||w.FlagshipCabinPersonIds[12]!=3||w.Forces[Enemy].CapitalTownId!=98||Holdings(t).Length!=0||Pct(t,Here,3)!=100||Pct(t,Destination,3)!=100
++                ||!CampaignAfricaIndia.IsAreaFirst(t,4)||!collapse.HasValue)Fail(t,"native final berth/real F16 collapse gate not met; no wait");
++            active=false;
++            Passed=true;
++            Log(t,"native T51 berth passed; original scope will restore P3",new{leg,collapse,taken=t.Tick-Anchor});
++            return true;
++        }
++        catch(InvalidOperationException ex) when(!stopped){Fail(t,"native sailing stopped: "+ex.Message);throw;}
++        catch when(!stopped){stopped=true;Log(t,"HARD STOP unexpected native failure");throw;}
++    }
++
++    internal static void PortE112(TapeSession t)
++    {
++        if(!Passed)return;
++        if(t.CurrentTown!=Destination||!t.Session.EventRecordState(112).Completed)Fail(t,"native T51 E112 did not actually complete");
++        Log(t,"native T51 E112 verified");
++    }
++}
