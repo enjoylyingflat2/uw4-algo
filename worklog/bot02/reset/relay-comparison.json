@@ -1,0 +1,253 @@
+{
+  "route": "R6.3 UI only -> ordinary London lime -> F19 x2/x3. No accelerated R2a lime, no cash/experience bootstrap, no tape or replay. D1281+29 is the best full result here, not a formal submission. R6.3 original = 66127; 4610 ticks saved. Official taping still needs Phase 推骰 during Tavern Reach().",
+  "source": "worklog/bot02/reset at 5be7d8eb740277b713caf34831fa23ab453bf5aa; run with clean game and Sprint as pinned in logs.",
+  "run": [
+    "python3 relay-x2.py r6 GAME out 56000000 --source SPRINT",
+    "BASRA_REST=2 python3 relay-x2.py r6 GAME out2 56000000 --source SPRINT",
+    "python3 relay-x2-mix.py r6 GAME out3 56000000 --source SPRINT",
+    "mkdir out4; BOT02_MODE=x3 R6CASH=56000000 BASRA_REST=0 dotnet out2/bin/Release/net10.0/Sprint.dll r2 GAME out4 --notape"
+  ],
+  "notes": "First x2 ran before optional rest instrumentation (which is disabled by default). FINISH prints the rule signature; RESULT_JSON.rs empty in Sprint when --notape; errors trimmed before paths. Ignore historical hardcoded claims (e.g. selling #95) in inherited Sprint's output.",
+  "runs": [
+    {
+      "hash": "4c6e39b9f624d1794f5d8d57b1ff376d4e4d1f8b0ef8bab2301d6c10d82eb30b",
+      "measure": {
+        "core": "f65a9713691fa784f2ab7332ec59044dd190a08a",
+        "source": "1418fa6b842810bcf05d77ae959f0a05cdea835c",
+        "cash": 56000000,
+        "build_s": 8.715,
+        "build_exit": 0,
+        "build_sha256": "69ad3bffe0b079c768b90fb13c1e643a1aa45a92a4500beb9205c1f84a8a72dc",
+        "run_s": 104.996,
+        "run_exit": 2,
+        "run_sha256": "4c6e39b9f624d1794f5d8d57b1ff376d4e4d1f8b0ef8bab2301d6c10d82eb30b"
+      },
+      "events": [
+        "[R63-CASH] #94 sold=3 clicks=62525 gold=160000 tick=0 n=125140",
+        "[R62-TRAIN] tick=496 n=245359 x=33569 y=6580 fat=100 levels=200,200,200,200,200 stores=250/250",
+        "[R63-CASH] #105 sold=736 clicks=6130000 gold=56008102 tick=1456 n=12516899",
+        "[1B] D192+4 (t=9220 n=12916793) ★★★第一證 #149 入手！(舊線 D321+28 金 185,843，耗207刻)★★★ | T22 金=44,284,934 MED=1694(次/首=1640) 續航=26日",
+        "[2B1] D375+1 (t=18001 n=13023062) ★★★F19 埃斯康特軍正式解散！(舊線 D605+35)★★★ | T65 金=40,730,428 NW=1230 F19(cap=98,rel=4) [T65:96/0 T66:99/0 T70:97/0 T67:95/0 T68:100/0 T64:48/0 T61:29/0]",
+        "[2B2] D549+18 (t=26370 n=13244678) ★★★第二證 #154 水晶頭蓋骨入手！(2/7，舊線 D886+42，耗1365刻，剩續航=2日)★★★ | T69 金=35,529,028 續航=2日 船數=2",
+        "[Seg3] D681+21 (t=32709 n=13250724) ★★★克利福德軍 F4 正式解散！！★★★ | T1 金=35,254,492 NS=1861(F5=994) F4(cap=98,rel=4) [T0:93/0 T1:96/0]",
+        "[Seg3] D715+22 (t=34342 n=13253408) ★★★第三證 #148 狩獵神烏爾的弓箭入手！(3/7，舊線 D1071+31，耗294刻)★★★ | T9 金=35,187,162 NS=1906(F5=1012) F4(cap=98,rel=4) [T0:93/0 T1:96/0]",
+        "[Seg4] D858+44 (t=41228 n=13462772) ★★★埃斯皮諾沙商會 F12 正式解散！！★★★ | T37 金=30,073,629 AF=2591 IN=30 F12(cap=98,rel=4) 船=2 軍貨=0/0/0",
+        "[Seg4] D877+28 (t=42124 n=13464371) ★★★第四證 #150 阿克斯姆王的金印入手！(4/7，耗471刻)★★★ | T34 金=30,073,294 AF=2661 IN=30 F12(cap=98,rel=4) 船=2 軍貨=0/0/0",
+        "[Seg4] D901+41 (t=43289 n=13919714) ★★★巴斯拉零等停戰直取 #184 成功！(省 12 天！)★★★ | T38 金=15,530,357 AF=2661 IN=1909 F12(cap=98,rel=4) 船=2 軍貨=0/0/0"
+      ],
+      "result": {
+        "seed": 503003,
+        "ok": false,
+        "day": 904,
+        "remTick": 13,
+        "tick": 43405,
+        "ops": 13920584,
+        "gold": 15529851,
+        "sec": 104.64,
+        "rs": "",
+        "err": "航行中離開海上畫面：GameOverView / e1|pGameOver/GameOverView|tGameOverView/GameOverView|dq0|aw1|r102|h102|sa42|ev91|bp2",
+        "splits": {
+          "seg1a_malacca": 73,
+          "seg1b_149": 192,
+          "seg2a_cayenne": 275,
+          "seg2b1_f19": 379,
+          "seg2b2_154": 549,
+          "seg3_148": 723
+        },
+        "flags": {
+          "v4": true,
+          "skipLon": true,
+          "dualNow": true,
+          "f64NoRem": false,
+          "sell86": true,
+          "singleIndia": true,
+          "f16Factor": 0.88,
+          "f16Cap": 440000
+        }
+      },
+      "variant": "x2"
+    },
+    {
+      "hash": "7434c8edeb1504efb9044668d9365ab4bf5df6d6ec5d63cefe13dc0f9478c189",
+      "measure": {
+        "core": "f65a9713691fa784f2ab7332ec59044dd190a08a",
+        "source": "1418fa6b842810bcf05d77ae959f0a05cdea835c",
+        "cash": 56000000,
+        "build_s": 5.636,
+        "build_exit": 0,
+        "build_sha256": "20ed551372c4c1528a7b5ef6801efeed47473b0d1d98a39888dd02c8b4f85e0a",
+        "run_s": 109.355,
+        "run_exit": 2,
+        "run_sha256": "7434c8edeb1504efb9044668d9365ab4bf5df6d6ec5d63cefe13dc0f9478c189"
+      },
+      "events": [
+        "[R63-CASH] #94 sold=3 clicks=62525 gold=160000 tick=0 n=125140",
+        "[R62-TRAIN] tick=496 n=245359 x=33569 y=6580 fat=100 levels=200,200,200,200,200 stores=250/250",
+        "[R63-CASH] #105 sold=736 clicks=6130000 gold=56008102 tick=1456 n=12516899",
+        "[1B] D192+4 (t=9220 n=12916793) ★★★第一證 #149 入手！(舊線 D321+28 金 185,843，耗207刻)★★★ | T22 金=44,284,934 MED=1694(次/首=1640) 續航=26日",
+        "[2B1] D375+1 (t=18001 n=13023062) ★★★F19 埃斯康特軍正式解散！(舊線 D605+35)★★★ | T65 金=40,730,428 NW=1230 F19(cap=98,rel=4) [T65:96/0 T66:99/0 T70:97/0 T67:95/0 T68:100/0 T64:48/0 T61:29/0]",
+        "[2B2] D549+18 (t=26370 n=13244678) ★★★第二證 #154 水晶頭蓋骨入手！(2/7，舊線 D886+42，耗1365刻，剩續航=2日)★★★ | T69 金=35,529,028 續航=2日 船數=2",
+        "[Seg3] D681+21 (t=32709 n=13250724) ★★★克利福德軍 F4 正式解散！！★★★ | T1 金=35,254,492 NS=1861(F5=994) F4(cap=98,rel=4) [T0:93/0 T1:96/0]",
+        "[Seg3] D715+22 (t=34342 n=13253408) ★★★第三證 #148 狩獵神烏爾的弓箭入手！(3/7，舊線 D1071+31，耗294刻)★★★ | T9 金=35,187,162 NS=1906(F5=1012) F4(cap=98,rel=4) [T0:93/0 T1:96/0]",
+        "[Seg4] D858+44 (t=41228 n=13462772) ★★★埃斯皮諾沙商會 F12 正式解散！！★★★ | T37 金=30,073,629 AF=2591 IN=30 F12(cap=98,rel=4) 船=2 軍貨=0/0/0",
+        "[Seg4] D877+28 (t=42124 n=13464371) ★★★第四證 #150 阿克斯姆王的金印入手！(4/7，耗471刻)★★★ | T34 金=30,073,294 AF=2661 IN=30 F12(cap=98,rel=4) 船=2 軍貨=0/0/0",
+        "[Seg4] D901+41 (t=43289 n=13919714) ★★★巴斯拉零等停戰直取 #184 成功！(省 12 天！)★★★ | T38 金=15,530,357 AF=2661 IN=1909 F12(cap=98,rel=4) 船=2 軍貨=0/0/0"
+      ],
+      "result": {
+        "seed": 503003,
+        "ok": false,
+        "day": 909,
+        "remTick": 1,
+        "tick": 43633,
+        "ops": 13921450,
+        "gold": 15529849,
+        "sec": 108.91,
+        "rs": "",
+        "err": "航行中離開海上畫面：GameOverView / e1|pGameOver/GameOverView|tGameOverView/GameOverView|dq0|aw1|r242|h226|sa222|ev90|bp0",
+        "splits": {
+          "seg1a_malacca": 73,
+          "seg1b_149": 192,
+          "seg2a_cayenne": 275,
+          "seg2b1_f19": 379,
+          "seg2b2_154": 549,
+          "seg3_148": 723
+        },
+        "flags": {
+          "v4": true,
+          "skipLon": true,
+          "dualNow": true,
+          "f64NoRem": false,
+          "sell86": true,
+          "singleIndia": true,
+          "f16Factor": 0.88,
+          "f16Cap": 440000
+        }
+      },
+      "variant": "x2 rest2"
+    },
+    {
+      "hash": "5da993d6775939af84e781b85653607ad02d569b18a975776d0d6f9049399847",
+      "measure": {
+        "core": "f65a9713691fa784f2ab7332ec59044dd190a08a",
+        "source": "1418fa6b842810bcf05d77ae959f0a05cdea835c",
+        "cash": 56000000,
+        "build_s": 4.095,
+        "build_exit": 0,
+        "build_sha256": "432481c2010ff12d0c2a5ef2de677714d64d0ab9898e7c3dcf8d13ce80aecdb2",
+        "run_s": 110.872,
+        "run_exit": 0,
+        "run_sha256": "5da993d6775939af84e781b85653607ad02d569b18a975776d0d6f9049399847"
+      },
+      "events": [
+        "[R63-CASH] #94 sold=3 clicks=62525 gold=160000 tick=0 n=125140",
+        "[R62-TRAIN] tick=496 n=245359 x=33569 y=6580 fat=100 levels=200,200,200,200,200 stores=250/250",
+        "[R63-CASH] #105 sold=736 clicks=6130000 gold=56008102 tick=1456 n=12516899",
+        "[1B] D192+4 (t=9220 n=12916793) ★★★第一證 #149 入手！(舊線 D321+28 金 185,843，耗207刻)★★★ | T22 金=44,284,934 MED=1694(次/首=1640) 續航=26日",
+        "[2B1] D375+1 (t=18001 n=13023062) ★★★F19 埃斯康特軍正式解散！(舊線 D605+35)★★★ | T65 金=40,730,428 NW=1230 F19(cap=98,rel=4) [T65:96/0 T66:99/0 T70:97/0 T67:95/0 T68:100/0 T64:48/0 T61:29/0]",
+        "[2B2] D536+42 (t=25770 n=13243362) ★★★第二證 #154 水晶頭蓋骨入手！(2/7，舊線 D886+42，耗1198刻，剩續航=6日)★★★ | T69 金=35,529,557 續航=6日 船數=2",
+        "[Seg3] D671+35 (t=32243 n=13249805) ★★★克利福德軍 F4 正式解散！！★★★ | T1 金=35,246,697 NS=2000(F5=988) F4(cap=98,rel=4) [T0:100/0 T1:99/0]",
+        "[Seg3] D705+28 (t=33868 n=13252490) ★★★第三證 #148 狩獵神烏爾的弓箭入手！(3/7，舊線 D1071+31，耗334刻)★★★ | T9 金=35,178,582 NS=2048(F5=1005) F4(cap=98,rel=4) [T0:100/0 T1:99/0]",
+        "[Seg4] D883+43 (t=42427 n=13466799) ★★★埃斯皮諾沙商會 F12 正式解散！！★★★ | T37 金=30,054,729 AF=2553 IN=30 F12(cap=98,rel=4) 船=2 軍貨=0/0/0",
+        "[Seg4] D902+20 (t=43316 n=13468297) ★★★第四證 #150 阿克斯姆王的金印入手！(4/7，耗476刻)★★★ | T34 金=30,054,402 AF=2623 IN=30 F12(cap=98,rel=4) 船=2 軍貨=0/0/0",
+        "[Seg4] D920+31 (t=44191 n=13955966) ★★★巴斯拉零等停戰直取 #184 成功！(省 12 天！)★★★ | T38 金=14,332,557 AF=2623 IN=2015 F12(cap=98,rel=4) 船=2 軍貨=0/0/0",
+        "[Seg4] D963+29 (t=46253 n=13960659) ★★★第五證 #151 雷格·貝達入手！(5/7，耗349刻)★★★ | T42 金=14,293,900 AF=2623 IN=2179 F12(cap=98,rel=4) 船=2 軍貨=0/0/0",
+        "[Seg5] D1122+38 (t=53894 n=13974251) ★★★庫恩商會 F16 正式解散！！★★★ | T48 金=13,646,136 證=5/7 SEA=2263 EA=175 F16(cap=98,rel=4) [#63:OFF #64:OFF]",
+        "[Seg5] D1197+0 (t=57456 n=13982376) ★★★第六證 #152 庫德利之衣入手！(6/7，耗118刻)★★★ | T49 金=13,572,170 證=6/7 SEA=2380 EA=175 F16(cap=98,rel=4) [#63:OFF #64:OFF]",
+        "[Seg5] D1276+23 (t=61271 n=14180894) ★★★第七證 #153 竹藝品的組合說明圖入手！(7/7 齊全！！耗199刻)★★★ | T54 金=7,522,293 證=7/7 SEA=2380 EA=1017 F16(cap=98,rel=4) [#63:OFF #64:OFF]",
+        "[FINISH] tick=61517 rs=11a40c938ad0bbf2 seven=True E54=True E56=True title=True"
+      ],
+      "result": {
+        "seed": 503003,
+        "ok": true,
+        "day": 1281,
+        "remTick": 29,
+        "tick": 61517,
+        "ops": 14181629,
+        "gold": 7522293,
+        "sec": 110.24,
+        "rs": "",
+        "err": null,
+        "splits": {
+          "seg1a_malacca": 73,
+          "seg1b_149": 192,
+          "seg2a_cayenne": 275,
+          "seg2b1_f19": 379,
+          "seg2b2_154": 536,
+          "seg3_148": 713,
+          "seg4_151": 988,
+          "seg5_end": 1281
+        },
+        "flags": {
+          "v4": true,
+          "skipLon": true,
+          "dualNow": true,
+          "f64NoRem": false,
+          "sell86": true,
+          "singleIndia": true,
+          "f16Factor": 0.88,
+          "f16Cap": 440000
+        }
+      },
+      "variant": "x2 mix"
+    },
+    {
+      "hash": "62dff2f67de6bdcc6e0f404686b6bc2320862bf57be49668910a4b05d454c636",
+      "measure": null,
+      "events": [
+        "[R63-CASH] #94 sold=3 clicks=62525 gold=160000 tick=0 n=125140",
+        "[R62-TRAIN] tick=496 n=245359 x=33569 y=6580 fat=100 levels=200,200,200,200,200 stores=250/250",
+        "[R63-CASH] #105 sold=736 clicks=6130000 gold=56008102 tick=1456 n=12516899",
+        "[1B] D192+4 (t=9220 n=12916793) ★★★第一證 #149 入手！(舊線 D321+28 金 185,843，耗207刻)★★★ | T22 金=44,284,934 MED=1694(次/首=1640) 續航=26日",
+        "[2B1] D388+1 (t=18625 n=13023182) ★★★F19 埃斯康特軍正式解散！(舊線 D605+35)★★★ | T65 金=40,725,420 NW=1119 F19(cap=98,rel=4) [T65:96/0 T66:99/0 T70:97/0 T67:95/0 T68:88/0 T64:48/0 T61:29/0]",
+        "[2B2] D617+10 (t=29626 n=13276253) ★★★第二證 #154 水晶頭蓋骨入手！(2/7，舊線 D886+42，耗1450刻，剩續航=1日)★★★ | T69 金=34,813,356 續航=1日 船數=2",
+        "[Seg3] D743+37 (t=35701 n=13282284) ★★★克利福德軍 F4 正式解散！！★★★ | T1 金=34,552,215 NS=1863(F5=1048) F4(cap=98,rel=4) [T0:96/0 T1:96/0]",
+        "[Seg3] D772+8 (t=37064 n=13284486) ★★★第三證 #148 狩獵神烏爾的弓箭入手！(3/7，舊線 D1071+31，耗171刻)★★★ | T9 金=34,484,996 NS=1908(F5=1091) F4(cap=98,rel=4) [T0:96/0 T1:96/0]",
+        "[Seg4] D924+47 (t=44399 n=13494468) ★★★埃斯皮諾沙商會 F12 正式解散！！★★★ | T37 金=29,326,553 AF=2458 IN=30 F12(cap=98,rel=4) 船=2 軍貨=0/0/0",
+        "[Seg4] D942+25 (t=45241 n=13496056) ★★★第四證 #150 阿克斯姆王的金印入手！(4/7，耗236刻)★★★ | T34 金=29,327,101 AF=2528 IN=30 F12(cap=98,rel=4) 船=2 軍貨=0/0/0",
+        "[Seg4] D957+28 (t=45964 n=14028919) ★★★巴斯拉零等停戰直取 #184 成功！(省 12 天！)★★★ | T38 金=13,739,521 AF=2528 IN=2010 F12(cap=98,rel=4) 船=2 軍貨=0/0/0",
+        "[Seg4] D980+35 (t=47075 n=14031824) ★★★第五證 #151 雷格·貝達入手！(5/7，耗295刻)★★★ | T42 金=13,740,031 AF=2528 IN=2050 F12(cap=98,rel=4) 船=2 軍貨=0/0/0",
+        "[Seg5] D1134+35 (t=54467 n=14042931) ★★★庫恩商會 F16 正式解散！！★★★ | T50 金=13,020,677 證=5/7 SEA=2327 EA=175 F16(cap=98,rel=4) [#63:OFF #64:OFF]",
+        "[Seg5] D1224+32 (t=58784 n=14053248) ★★★第六證 #152 庫德利之衣入手！(6/7，耗113刻)★★★ | T49 金=12,935,557 證=6/7 SEA=2443 EA=175 F16(cap=98,rel=4) [#63:OFF #64:OFF]",
+        "[Seg5] D1316+32 (t=63200 n=14251446) ★★★第七證 #153 竹藝品的組合說明圖入手！(7/7 齊全！！耗372刻)★★★ | T54 金=6,972,479 證=7/7 SEA=2443 EA=1034 F16(cap=98,rel=4) [#63:OFF #64:OFF]",
+        "[FINISH] tick=63436 rs=db174cd2daaf7fdc seven=True E54=True E56=True title=True"
+      ],
+      "result": {
+        "seed": 503003,
+        "ok": true,
+        "day": 1321,
+        "remTick": 28,
+        "tick": 63436,
+        "ops": 14252021,
+        "gold": 6972479,
+        "sec": 125.37,
+        "rs": "",
+        "err": null,
+        "splits": {
+          "seg1a_malacca": 73,
+          "seg1b_149": 192,
+          "seg2a_cayenne": 275,
+          "seg2b1_f19": 392,
+          "seg2b2_154": 617,
+          "seg3_148": 779,
+          "seg4_151": 1002,
+          "seg5_end": 1321
+        },
+        "flags": {
+          "v4": true,
+          "skipLon": true,
+          "dualNow": true,
+          "f64NoRem": false,
+          "sell86": true,
+          "singleIndia": true,
+          "f16Factor": 0.88,
+          "f16Cap": 440000
+        }
+      },
+      "variant": "x3",
+      "wallUtc": [
+        "2026-12-17T09:39:09Z",
+        "2026-12-17T09:41:15Z"
+      ]
+    }
+  ]
+}
