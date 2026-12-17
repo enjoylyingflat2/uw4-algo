@@ -58,7 +58,17 @@ grep -E '^\[(FINISH|VISIBLE-STEER-SUMMARY)\]' "$base/v1232/joint99.log"
 ```
 期望 59,158 刻、177a7341a1d49df3、四旗標 True；14,201,221 操作，操舵按分類加總 17,594。此數是新跑，並非原輸出覆寫。單機同時只開負擔得起的局數，每席最多一局。人工把堆積上限壓在約 1.15 GiB 的長局曾到巴斯拉掉出 OutOfMemoryException，不能當作遊戲敗局。
 
-### 採用的東非重疊與提前借藥比較
+### 最新採用：W9 一局，D1171+00
+同一個 [d49a5fef9f3f2ae20bcb589f8711a13f73f451f9](https://github.com/enjoylyingflat2/uw4-algo/tree/d49a5fef9f3f2ae20bcb589f8711a13f73f451f9/worklog/bot02/reset) 可取生成器及原始輸出。前述 `lab` 需含 run.py、f19.py、relay-x2-mix.py、r6/{run.py,relay.py,R6Relay.cs}、audit/VisibleSteering.cs、r3/west-cape.py。已對照雲端實跑檔案，內容相同（僅五檔本次測試複本多一個末尾空白行）；不用雲端暫存做復原。
+```bash
+DOTNET_GCHeapHardLimit=68000000 DOTNET_GCConserveMemory=6 \
+  R3WEST_INN=0 R3WEST_CROSS=1 R3WEST_CARGO=1 R3WEST_E29=3 BASRA_REST=1 \
+  python3 "$lab/r3/west-cape.py" "$GameRoot" "$base/w9" 56000000 --source "$src"
+grep -E '^\[(FINISH|VISIBLE-STEER-SUMMARY)\]|★★★第.證' "$base/w9/run.log"
+```
+腳本會設 BOT02_MODE=x2、R5G=mix、R5CAP=joint99、R6CASH=56000000，非起始金。起始資金不注入。預期 14,135,310 次操作，56,208 刻、e89f5056bcbf3eb4、七證 E54 E56 title 真。原始 [日誌](../../../worklog/bot02/reset/r3/visible-west-cape.log) SHA256 8385ebb211ae77fa9645317c301f0ad43fe6a35a55f4fdbd9db2dbba5b4437c5；新跑含 elapsed，勿按整檔 SHA 比速度或判同步。舊 Sprint 抬頭仍有 RESEARCH/A，判據為實際開局金、R62-TRAIN、轉向明細及 [FINISH]。**不是錄製／提交指令。**
+
+### 備援：東非重疊與提前借藥各自的對照
 以下各自從標題出發，不接續舊結果；一列跑完再跑下一列。相依的完整生成器、自有補丁與日誌在同一 `worklog/bot02/reset/` 目錄下。不要用上一節已建置的 DLL 取代這兩支生成器。
 ```bash
 BASRA_REST=2 python3 "$lab/r5/return.py" "$lab" "$lab/r6" "$GameRoot" "$src" "$base/v1223" joint99
