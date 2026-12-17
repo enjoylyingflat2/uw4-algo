@@ -1,5 +1,5 @@
 # Bot02 B｜從乾淨目錄重現，再比較整局
-2026-12-17 台灣。**釘版研究對照已跑通；目前滿值最快 [R5 D1269+00](../../../worklog/bot02/reset/r5/keep-reports.json)，自家正式 B 仍未完賽。** 開工 17:07:26 至第一個實跑回報 17:10:17 是 2 分 51 秒；程式內側計時 23.99 秒。這是現有完整程式的重現，不是從零發明整套策略所花的時間，也沒有產帶。
+2026-12-17 台灣。**釘版研究對照已跑通；滿值與正常開局均已從標題跑通。即時最佳看 [交接](brain_handoff.md)；正式帶尚未提交。** 開工 17:07:26 至第一個實跑回報 17:10:17 是 2 分 51 秒；程式內側計時 23.99 秒。這是現有完整程式的重現，不是從零發明整套策略所花的時間，也沒有產帶。
 
 ## 操作順序
 1. [x] 固定來源。主規則 [README §2、§8](https://github.com/enjoylyingflat2/uw4-algo/blob/4e63d68754dc84c00b148e73143a28afaddad4ed/README.md)、[環境](https://github.com/enjoylyingflat2/uw4-algo/blob/4e63d68754dc84c00b148e73143a28afaddad4ed/docs/DEV_GUIDE.md)、[交付](https://github.com/enjoylyingflat2/uw4-algo/blob/4e63d68754dc84c00b148e73143a28afaddad4ed/docs/SUBMISSION.md)。只用雲端、獨立輸出，舊證據不重寫。升版先驗 5 fixtures、指紋 8f495a4803c97ec0fa1136b9、範例 6651/6651；不符停止回報。
@@ -7,9 +7,10 @@
 3. [x] R1 只測跨站成本：保塞維亞 #111 和參謀室，T13→T2 直走，刪南特整站；若補給不足，僅留下南特補給、跳過買股和喝酒。保留 #162、#128 及北海勢力 700。比較 #154、#148、E56；短測過關不等於候選勝出。**皆否決**：R1 #154 早 12 天 46 刻，之後 #148 反晚，第 1144 天 26 刻四證敗局。R1b #148 早 1 天 28 刻，最後卻是 67,836 刻（D1413+12），比對照慢 138 天 12 刻。
 4. [x] R2 刪重複北海折返：兩港空股僅約 144 勢力，單靠買空股不夠。西行 T29 公會先買 #165，請酒補非洲勢力到 500，經過 T32 北順撈 #51 (18096,7664)，清掉已聞情報的優先權。過地中海 #149、塞維亞 #111/參謀室後直航 T29，檢查 #191、#21、剩餘勢力與委託，依 [KB03](https://github.com/enjoylyingflat2/uw4-algo/blob/4e63d68754dc84c00b148e73143a28afaddad4ed/kb/03_劇情條件.md) 接取第 9 類 #21 委託、取消、聖多美外搜萊姆後往新大陸；拿 #154 後再阿姆斯特丹買禮物和地圖、倫敦 E256/257。用事件實況決定借藥日，不能硬等 E258。若委託不可取得，記首次真失敗點與旗標，保基線路，不用編造事件。先看 E127 和 #180 都完成是否早於 D465+2，再看 #154、#148、片尾。[盲驗](https://github.com/enjoylyingflat2/uw4-algo/commit/eaebdb695e71bcc11011f2b10517b5bf72ef06c5) 進出 0 起試，10 次中 #21 但全局 D1449+07，否決。改測 F19 外港留敵 1% 撤獨佔、發 K8 清末股。
 5. [x] [R3 北海](../../../worklog/bot02/reset/r3/results.json)：借藥還期前 9–16 日預發 K4，搭配 K8 先破布里斯托、是否停戰、E261 即時保股。8 次 7 完賽，最好 D1357+40，否決。[R3v](../../../worklog/bot02/reset/r3/vmg.py) 改順逆風交替的淨前進速度，從不同證物節點測手航。E93 不優先：手航 1313 刻，即使六港自動瞬間航行，扣 6 日簽約後最多也只省 21 天 17 刻。
-6. [ ] [R4](../../../worklog/bot02/reset/r4/) 早清 F16：首趟麻六甲預先認識目標、宣戰、清七港，後程分開補 #168 與 E263；判 F16 退場及與原 T47 往返額外天數，若多花逾 95 天轉試早期破產。
+6. [x] [R4](../../../worklog/bot02/reset/r4/) 早清 F16：首趟麻六甲預先認識目標、宣戰、清七港，後程分開補 #168 與 E263；判 F16 退場及與原 T47 往返額外天數，若多花逾 95 天轉試早期破產。
 7. [x] [R5](../../../worklog/bot02/reset/r5/keep.py) 打完鯊魚不要先砍到 40 人再重募。旗艦改留 150 人，不足則受可用人數與容量限制。實跑 D1269+00，七證/E54/E56/標題真，R3v 重跑 keep150 同末簽。
-8. [ ] [R6](../../../worklog/bot02/reset/r6/) 正常標題 40,000，用杭州 #94 售回、離岸訓練，先驗不同金額的第一個真缺口與 600 秒內完整無帶局。正式 B 不得有研究初值，正常操作取得資源。記首次持證 148–154，推骰段標「推骰」。齊證、E54、E56 並首次回標題才可收帶。正式壓縮帶解壓後無頭重播：exit 0、total=matched=ops、first_diff=none、end_ok=True。按 SUBMISSION §1 交正式資料夾。不拼帶、不用診斷帶申報。
+8. [x] [R6](../../../worklog/bot02/reset/r6/) 正常標題 40,000，用杭州 #94 售回、離岸訓練，先驗不同金額的第一個真缺口與 600 秒內完整無帶局。
+9. [ ] 正式 B 不得有研究初值，正常操作取得資源。記首次持證 148–154，推骰段標「推骰」。齊證、E54、E56 並首次回標題才可收帶。正式壓縮帶解壓後無頭重播：exit 0、total=matched=ops、first_diff=none、end_ok=True。按 SUBMISSION §1 交正式資料夾。不拼帶、不用診斷帶申報。
 
 ## 可直接重現 R0、R1、R1b（僅研究）
 取本分支 [程式與指紋表](https://github.com/enjoylyingflat2/uw4-algo/blob/b6ea7bb02569788955425b35c4b14c6edf912939/worklog/bot02/reset/run.py)；已建好 Release 的乾淨 GameRoot 與獨立輸出目錄，Python 3.10+、.NET 10、Git。從本專案根目錄執行（下列為有 Git 時的重現方法），路徑不能是遊戲樹：
@@ -28,6 +29,26 @@ wait "$p2"
 printf '%s\n' "$base"
 ```
 [實跑 R0 原始文字](../../../worklog/bot02/reset/r0.stdout.log)。核 report.json 的 matches_baseline、finished、observed_sig；R1 中途敗局，預期 exit 3，另核 run.log。R1b 變慢仍需 finished=true。r2 的 RESULT_JSON 自身只查七證/E56/Title，額外觀測 E54 和末簽不可省。舊 Sprint 程式來源含 Gem01 先前作品；保留作者與釘版。無帶執行不等於官方重播。
+
+## 重現 x2mix、北海與正常資金三個對照
+沿用上節的 GameRoot（釘版）、已 fetch 的 Sprint，以及本分支最新工作樹，從根目錄執行。只需原始 15 檔，不續任何存檔。每局寫新目錄，完成看輸出的四個旗標、tick 與末簽。
+```bash
+set -eu
+base=$(mktemp -d)
+src="$base/src"
+mkdir -p "$src"
+git archive 1418fa6b842810bcf05d77ae959f0a05cdea835c:tools/huamei-b-sprint | tar -x -C "$src"
+lab=worklog/bot02/reset
+# 改初值研究。單一程式整局，一個候選或三個獨立進程。
+python3 "$lab/r5/ghost.py" "$GameRoot" "$src" "$base/e29" x2mix x2join x2helm
+# 獨立檢查 R3 的 F19 基準、獵鯊兩個半徑、F4 預寄兩種時機
+python3 "$lab/r3/x2.py" "$GameRoot" "$base/north" "$src"
+# 真資金，無帶。不可把以上分段拼入。
+python3 "$lab/r6/route.py" "$GameRoot" "$base/ui" 56000000 --source "$src"
+printf '%s\n' "$base"
+```
+- x2mix 預期 58,615 刻、1dfe5d5e08f55c55；控制 x2join 58,965、x2helm 59,241。x2.py 的全零組為 59,375，671d37bf3457fb93。
+- UI 56M 預期 65,676 刻，7625371e5e93d392。程式標題保留上游研究字串，以 TapeSession 是否保留 ResearchInit、實際金額和操作序列為準。壓縮前尚需重新產帶與官驗。
 
 ## 避免再丟工
 - 模型、責任、程式 commit、參數、起訖與第一個失敗點跟著每個候選一起交接；研究跑可以沒有大帶，必須明標。起跑前先查磁碟；若只能留暫存，先把能從零重建的程式差異、設定存入自己 Git 分支，跑完立即保存小摘要與驗收輸出，讀回對照。
