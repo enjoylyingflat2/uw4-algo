@@ -1,0 +1,11 @@
+--- a/R2Options.cs
++++ b/R2Options.cs
+@@ -45,7 +45,7 @@
+ 
+     public static R2Options Research(bool tape) => new()
+     {
+-        Seed = 503003, Round2 = true, WriteTape = tape, SignEveryStep = false,
++        Seed = 503110u, Round2 = true, WriteTape = tape, SignEveryStep = false,
+         UseV4Opening = true, SkipDuplicateLondonStop = true, SinglePassIndia = true,
+         SimultaneousDualFleets = true, Sell86After64 = true, F16First = true,
+         GulfIndia = true, F16CostFactor = 0.88, F16WarChestMin = 340000, F16WarChestCap = 440000
