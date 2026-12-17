@@ -1,0 +1,163 @@
+[
+  {
+    "variant": "r1",
+    "baseline": "1418fa6b842810bcf05d77ae959f0a05cdea835c",
+    "core": "f65a9713691fa784f2ab7332ec59044dd190a08a",
+    "research": true,
+    "tape": false,
+    "start": "2026-12-17T09:12:03.111934+00:00",
+    "build_start": "2026-12-17T09:12:03.120480+00:00",
+    "build_sec": 5.519,
+    "build_exit": 0,
+    "build_end": "2026-12-17T09:12:08.639694+00:00",
+    "build_sha256": "fbb2a5ac230316c336caabc3c767f6aa32b2f636ff70cc132928e2094bea3225",
+    "run_start": "2026-12-17T09:12:08.640016+00:00",
+    "run_sec": 23.119,
+    "run_exit": 2,
+    "run_end": "2026-12-17T09:12:31.759633+00:00",
+    "run_sha256": "933fec3cabad1ecd36de8b377d295ee1416915fc3ac1818bce6b93f7759d31bc",
+    "proofs": [
+      [
+        "191+35",
+        "9203",
+        "149"
+      ],
+      [
+        "583+21",
+        "28005",
+        "154"
+      ],
+      [
+        "893+5",
+        "42869",
+        "148"
+      ],
+      [
+        "1118+27",
+        "53691",
+        "150"
+      ]
+    ],
+    "result": {
+      "seed": 503003,
+      "ok": false,
+      "day": 1144,
+      "remTick": 26,
+      "tick": 54938,
+      "ops": 1536314,
+      "gold": 54115767,
+      "sec": 22.84,
+      "rs": "",
+      "err": "航行中離開海上畫面：GameOverView / e1|pGameOver/GameOverView|tGameOverView/GameOverView|dq0|aw1|r84|h38|sa206|ev89|bp2 @ at Gem01Runner.SailingEngine.SailToPort(Int32 targetTownId, SailMode mode, Int32 maxDays, String label, Boolean acceptDock, Boolean useDirectBurstTurnSail, Int32 maxRetreats) in SailingEngine.cs:line 596",
+      "splits": {
+        "seg1a_malacca": 70,
+        "seg1b_149": 191,
+        "seg2a_cayenne": 265,
+        "seg2b1_f19": 394,
+        "seg2b2_154": 583,
+        "seg3_148": 901
+      },
+      "flags": {
+        "v4": true,
+        "skipLon": true,
+        "dualNow": true,
+        "f64NoRem": false,
+        "sell86": true,
+        "singleIndia": true,
+        "f16Factor": 0.88,
+        "f16Cap": 440000
+      }
+    },
+    "finished": false,
+    "observed_sig": null
+  },
+  {
+    "variant": "r1b",
+    "baseline": "1418fa6b842810bcf05d77ae959f0a05cdea835c",
+    "core": "f65a9713691fa784f2ab7332ec59044dd190a08a",
+    "research": true,
+    "tape": false,
+    "start": "2026-12-17T09:12:03.109739+00:00",
+    "build_start": "2026-12-17T09:12:03.114805+00:00",
+    "build_sec": 5.397,
+    "build_exit": 0,
+    "build_end": "2026-12-17T09:12:08.512248+00:00",
+    "build_sha256": "5ca1c774c74d96e6a79141c82dfd06341089e513cfdecbfce1be0fa66b4ba9f3",
+    "run_start": "2026-12-17T09:12:08.512569+00:00",
+    "run_sec": 26.093,
+    "run_exit": 0,
+    "run_end": "2026-12-17T09:12:34.605211+00:00",
+    "run_sha256": "95e22d6e069109dd6baed5ac8c32a2d72430a2c653e6cf447c1968f5296bd2e2",
+    "proofs": [
+      [
+        "191+35",
+        "9203",
+        "149"
+      ],
+      [
+        "595+43",
+        "28603",
+        "154"
+      ],
+      [
+        "751+2",
+        "36050",
+        "148"
+      ],
+      [
+        "1009+22",
+        "48454",
+        "150"
+      ],
+      [
+        "1049+34",
+        "50386",
+        "151"
+      ],
+      [
+        "1318+15",
+        "63279",
+        "152"
+      ],
+      [
+        "1407+37",
+        "67573",
+        "153"
+      ]
+    ],
+    "result": {
+      "seed": 503003,
+      "ok": true,
+      "day": 1413,
+      "remTick": 12,
+      "tick": 67836,
+      "ops": 1788525,
+      "gold": 49011964,
+      "sec": 25.81,
+      "rs": "",
+      "err": null,
+      "splits": {
+        "seg1a_malacca": 70,
+        "seg1b_149": 191,
+        "seg2a_cayenne": 272,
+        "seg2b1_f19": 415,
+        "seg2b2_154": 595,
+        "seg3_148": 758,
+        "seg4_151": 1073,
+        "seg5_end": 1413
+      },
+      "flags": {
+        "v4": true,
+        "skipLon": true,
+        "dualNow": true,
+        "f64NoRem": false,
+        "sell86": true,
+        "singleIndia": true,
+        "f16Factor": 0.88,
+        "f16Cap": 440000
+      }
+    },
+    "finished": true,
+    "observed_sig": "6500cacd5423314f"
+  }
+]
