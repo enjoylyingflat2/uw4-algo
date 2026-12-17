@@ -26,14 +26,14 @@ def mod(f,b,v):
     if f=="CampaignNorthProof.cs":
         part="""        MainCampaign.SellAllCargo(ts, "倫敦清艙準備載非洲軍貨");
         EnsureCargoCapacityFor12MilitaryGoods(ts);"""
-        s=north.r.replace(s,part,'        if (yard3==0){ PrepNorth3(); }')
+        s=north.r.replace(s,part,part.splitlines()[0]+'\n        if (yard3==0){ PrepNorth3(); }')
         a=s.index('        // 3. 30 天等待期')
         b=s.index('        // 4. 倫敦(T0)',a)
         s=s[:a]+"""
         int yard3=int.Parse(Environment.GetEnvironmentVariable("R3")!.Split('-')[5]);
         void PrepNorth3() {
             LogM("R3 借藥窗口試軍貨船");
-"""+part+"""
+"""+part.splitlines()[1]+"""
             LogM("R3 軍貨船就位");
         }
         if(yard3==2) PrepNorth3();
