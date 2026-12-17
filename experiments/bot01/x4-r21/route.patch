@@ -1,0 +1,90 @@
+--- a/CampaignAfricaIndia.cs
++++ b/CampaignAfricaIndia.cs
+@@ -244,6 +244,20 @@
+         foreach (int pId in new[] { 35, 36, 75, 37 })
+         {
+             if (ts.World.Forces[12].CapitalTownId == 98) break;
++            if ((pId,ts.CurrentTown) is (75,36) or (37,75) && ts.IsInTownIdle()) {
++                int target20=pId==75?35:34;
++                int max20=pId==75?3:2;
++                for(int i20=0;i20<max20;i20++){
++                int left20=Pct(ts.World,target20,12);
++                int inFlight20=ts.World.SchemeSlots.Count(s=>s.ForceA==3&&s.ForceB==12&&s.Kind==8&&s.TargetTownId==target20);
++                int count20=Math.Min(max20,(left20+2)/3)-inFlight20;
++                bool can20=left20>0&&left20<=(pId==75?12:8)&&SchemeRules.State(ts.World,3,12)==2&&Pct(ts.World,ts.CurrentTown,12)==0&&(pId!=37||ts.World.Forces[12].CapitalTownId==34)&&count20>0&&ts.Rules.Schemes.FreePlayerSlot()>=0&&ts.Rules.Deck.CheckPlace(3,19).Ok&&ts.Rules.Town.IsFacilityOpen(ts.CurrentTown,4)&&ts.Rules.Schemes.PlanTowns(12,ts.CurrentTown).Contains(target20);
++                long start20=ts.Tick;
++                int sent20=can20?CampaignCaribbean.SendBadmouthAsHuamei(ts,12,target20,1,"R20 東非殘股預投"):0;
++                LogM($"[R20] T{ts.CurrentTown}→T{target20} {left20}% inFlight={inFlight20} eligible={can20} sent={sent20} ticks={ts.Tick-start20} after={Pct(ts.World,target20,12)}%");
++                if(sent20==0)break;
++                }
++            }
+             if (Pct(ts.World, pId, 12) <= 0 && EmptyPct(ts.World, pId) <= 0) continue;
+             // 低續航護欄：連遇封鎖絕不在海上耗到斷糧觸發 CrewGoneMenu！剩餘續航 < 22 天立即強制返靠索法拉(T34)補給！
+             if (ts.Session.Pending.Screen == ScreenId.OceanSceneView && ts.Rules.Pier.SailableDays() < 22)
+--- a/CampaignSeaEastEnd.cs
++++ b/CampaignSeaEastEnd.cs
+@@ -563,6 +563,7 @@
+             //   立刻對 F16 寄停戰信切回 rel16=0（凍結 SectionAttackSoutheastAsia，F16 絕對無法反買我方 100% 港！），
+             //   和平蓄款 2 個月兼每日免費壞話削弱首都 T50，滿血第二波 20 天直接收光解散！！
+             int f16Rounds = 0;
++            bool used21=false;
+             int truceWavesUsed = 0;
+             var skipUntil = new Dictionary<int, int>();
+             while (ts.World.Forces[16].CapitalTownId != 98 && f16Rounds < 25)
+@@ -670,6 +671,25 @@
+                     && ts.World.SeaAreaPrices[ts.World.TownStatics[p].SeaAreaId].RegionIndex == curRegion;
+                 bool allReachable = allEnemy.All(CanBadmouthFromHere);
+                 int totalF16Pct = allEnemy.Sum(p => Pct(ts.World, p, 16));
++                if(ts.CurrentTown==84 || used21){
++                    LogM($"[R21] cap={cap16} T50me={Pct(ts.World,50,3)} enemy={Pct(ts.World,50,16)} guild={ts.Rules.Town.IsFacilityOpen(50,5)} T83enemy={Pct(ts.World,83,16)} T84enemy={Pct(ts.World,84,16)} fleets={string.Join(',',ts.World.Fleets.Select((f,i)=>(f,i)).Where(x=>x.f.ForceId==16 && x.f.ShipInstanceIds[0]<ts.World.Ships.Length).Select(x=>$"{x.i}:T{x.f.CurrentTownId}"))}");
++                }
++                if(!used21 && ts.CurrentTown==84 && ts.IsInTownIdle() && cap16==50 && allEnemy.Count==2 && allReachable
++                    && Pct(ts.World,50,16) is >5 and <=12 && Pct(ts.World,83,16) is >0 and <=12 && totalF16Pct<=24
++                    && Pct(ts.World,50,3)>0 && ts.Rules.Town.IsFacilityOpen(50,5) && SchemeRules.State(ts.World,3,16)==2){
++                    used21=true;
++                    for(int i=0;i<2&&ts.Rules.Schemes.FreePlayerSlot()>=0&&ts.Rules.Deck.CheckPlace(3,19).Ok&&ts.Rules.Town.IsFacilityOpen(84,4);i++){
++                        int pending=ts.World.SchemeSlots.Count(x=>x.ForceA==3&&x.ForceB==16&&x.Kind==8&&x.TargetTownId==83);
++                        if(pending>=Math.Min(2,(Pct(ts.World,83,16)+2)/3)||!ts.Rules.Schemes.PlanTowns(16,84).Contains(83))break;
++                        int sent=CampaignCaribbean.SendBadmouthAsHuamei(ts,16,83,1,"X4 殘股");
++                        LogM($"[R21] T84→T83 pending={pending} sent={sent}");
++                        if(sent==0)break;
++                    }
++                    LogM("[R21] T84→T50");
++                    if(TrySailAndClearPort(50))continue;
++                    if(ts.Session.Pending.Screen==ScreenId.OceanSceneView)sail.SailToPort(47,mode,45,"R21 blocked return T47");
++                    continue;
++                }
+                 bool richBlitz = ts.Gold >= 90000;
+                 int sailThreshOur = richBlitz ? 12 : 26;
+                 int sailThreshZero = megaRich ? 25 : 38;
+@@ -775,6 +795,7 @@
+                     int truceCnt = Math.Min(3, ts.World.SchemeSlots.Count(s => s.ForceA == 26));
+                     if (truceCnt < 1) truceCnt = 1;
+                     ts.SendDiplomacyLetter(3, 16, truceCnt, $"收官停戰鎖港防反買(餘{totalF16Pct}%)");
++                    if(used21)LogM($"[R21] truce requests={truceCnt} active={ts.World.SchemeSlots.Count(x=>x.ForceA==3&&x.ForceB==16&&x.Kind==3)}");
+                     ts.SwapCabinSlots(15, 14, "還原副官");
+                 }
+ 
+@@ -806,6 +827,7 @@
+                                 if (inFlight < 1)
+                                 {
+                                     int s = ts.SendTavernBadmouth(16, tgt, 1, $"絕殺覆蓋F16港T{tgt}({Pct(ts.World, tgt, 16)}%)");
++                                    if(used21)LogM($"[R21] K8 T{tgt} sent={s}");
+                                     if (s > 0) { sentOne = true; break; }
+                                 }
+                             }
+@@ -818,12 +840,14 @@
+                                 if (inFlight < needSlots)
+                                 {
+                                     int s = ts.SendTavernBadmouth(16, tgt, 1, $"絕殺加壓F16港T{tgt}({Pct(ts.World, tgt, 16)}%)");
++                                    if(used21)LogM($"[R21] K8 T{tgt} sent={s}");
+                                     if (s > 0) { sentOne = true; break; }
+                                 }
+                             }
+                             if (!sentOne) break;
+                         }
+                         ts.RestAtInn("原地迎壞話徹底解散F16");
++                        if(used21)LogM($"[R21] inn cap={ts.World.Forces[16].CapitalTownId} free={ts.Rules.Schemes.FreePlayerSlot()} {string.Join(',', AllF16Ports().Select(p => $"T{p}:{Pct(ts.World, p, 16)}%"))}");
+                     }
+                 });
+                 CampaignCaribbean.SeatBestSpareInStaffRoom(ts);
