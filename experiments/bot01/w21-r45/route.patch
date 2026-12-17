@@ -1,0 +1,158 @@
+--- a/CampaignSeaEastEnd.cs
++++ b/CampaignSeaEastEnd.cs
+@@ -997,23 +997,49 @@
+             throw new InvalidOperationException($"麻六甲未觸發 E113！(E112={ts.Session.EventRecordState(112).Completed})");
+         LogM("★麻六甲 E113 完成！啟程赴關島 V20 (#185) → 馬尼拉 E114 (#159) → 海搜第六證 #152！");
+ 
++        uint plazaStart = ts.Tick;
++        for (int tries = 0; tries < 2 && !ts.Session.EventRecordState(141).Completed; tries++)
++            ts.VisitFacilityForEvent(0, "R45 麻六甲廣場 E141");
++        bool PlazaReady() => ts.Session.EventRecordState(141).Completed && (ts.World.EventFlags[0] & (1u << 4)) != 0;
++        bool plazaReady = PlazaReady() && ts.Tick == plazaStart;
++        LogM($"[R45] plaza E141={ts.Session.EventRecordState(141).Completed} flag4={(ts.World.EventFlags[0] & (1u << 4)) != 0} elapsed={ts.Tick - plazaStart}");
++
+         // 關島 V20 (E300 #185) → 馬尼拉(T49) 碼頭 E114(#159) + 廣場 E110/E141 → 海搜第六證 #152 (6/7)！
+         ts.DepartManual(true, "離麻六甲→關島V20");
+         sail.SailToVillage(20, mode, restIfAvailable: true, repairIfAvailable: false, maxDays: 60, label: "麻六甲→關島V20(E300 #185)");
+         if (!Held(ts, 185)) throw new InvalidOperationException("關島 V20 未取得 #185！");
+         LogM("★關島 V20 取得 #185！");
+ 
+-        sail.SailToPort(49, mode, 45, "關島V20→馬尼拉(T49)");
+-        ts.VisitFacilityForEvent(3, "馬尼拉碼頭 E114 (#159)");
+-        if (!Held(ts, 159)) throw new InvalidOperationException("馬尼拉碼頭未合出 #159！");
+-        if (!ts.Session.EventRecordState(141).Completed) ts.VisitFacilityForEvent(0, "馬尼拉廣場 E110");
+-        if (!ts.Session.EventRecordState(141).Completed) ts.VisitFacilityForEvent(0, "馬尼拉廣場 E141");
+-        LogM($"馬尼拉完成 #159={Held(ts, 159)} E141={ts.Session.EventRecordState(141).Completed}");
+-
+-        ts.DepartManual(true, "離馬尼拉海搜第六證 #152");
+-        var leg152 = sail.SailToSearchItem(152, mode, 25, "海搜東南亞第六證 #152");
+-        if (!Held(ts, 152)) throw new InvalidOperationException("未取得第六證 #152！");
+-        LogM($"★★★第六證 #152 庫德利之衣入手！(6/7，耗{leg152.Ticks}刻)★★★");
++        bool EnemyOwns(int town) => ts.World.Towns[town].ForceShares.Any(x =>
++            x.SharePercent == 100 && x.ForceId < 25 && x.ForceId != 3 && SchemeRules.State(ts.World, 3, x.ForceId) == 2);
++        int rel17 = SchemeRules.State(ts.World,3,17);
++        int f16Residual = ts.World.Towns.Sum(t => t.ForceShares.Where(x => x.ForceId == 16).Sum(x => (int)x.SharePercent));
++        bool osakaGate = TownQueries.IsActive(ts.World,59) && ts.Rules.Town.IsFacilityOpen(59,4) && !EnemyOwns(59)
++            && (rel17 != 2 || ts.World.Forces[17].CapitalTownId == 98);
++        bool macauGate = TownQueries.IsActive(ts.World,56) && ts.Rules.Town.IsFacilityOpen(56,4)
++            && ts.Rules.Town.IsFacilityOpen(56,3) && ts.Rules.Town.IsFacilityOpen(56,7) && !EnemyOwns(56);
++        bool r45 = plazaReady && Held(ts,185) && Held(ts,178) && Held(ts,171) && osakaGate && macauGate
++            && f16Residual == 0 && ts.World.Forces[16].CapitalTownId == 98;
++        LogM($"[R45] branch={(r45 ? "osaka-first" : "R41-fallback")} plaza={plazaReady} osaka={osakaGate} macau={macauGate} F17rel={rel17} F17T59={Pct(ts.World,59,17)} F16residual={f16Residual} #171={Held(ts,171)} #178={Held(ts,178)}");
++        sail.StopOnR45BranchBattle = r45;
++
++        void GetSoutheastProof(string origin)
++        {
++            var manilaLeg = sail.SailToPort(49, mode, 45, origin + "→馬尼拉(T49)");
++            LogM($"[R45] leg {origin}->T49 ticks={manilaLeg.Ticks}");
++            ts.VisitFacilityForEvent(3, "馬尼拉碼頭 E114 (#159)");
++            if (!Held(ts, 159)) throw new InvalidOperationException("馬尼拉碼頭未合出 #159！");
++            if (!ts.Session.EventRecordState(141).Completed) ts.VisitFacilityForEvent(0, "馬尼拉廣場 E110");
++            if (!ts.Session.EventRecordState(141).Completed) ts.VisitFacilityForEvent(0, "馬尼拉廣場 E141");
++            LogM($"馬尼拉完成 #159={Held(ts, 159)} E141={ts.Session.EventRecordState(141).Completed}");
++
++            ts.DepartManual(true, "離馬尼拉海搜第六證 #152");
++            var leg152 = sail.SailToSearchItem(152, mode, 25, "海搜東南亞第六證 #152");
++            if (!Held(ts, 152)) throw new InvalidOperationException("未取得第六證 #152！");
++            LogM($"[R45] leg T49->#152 ticks={leg152.Ticks}");
++            LogM($"★★★第六證 #152 庫德利之衣入手！(6/7，耗{leg152.Ticks}刻)★★★");
++        }
++        if (!r45) GetSoutheastProof("關島V20");
+ 
+         // ════════════════════════════════════════════════════════════════════════
+         // 6. 東亞收官：大阪 E278/E180 → 杭州投空股 → 澳門 E279/280/281 → 大阪 E282/E277/遺跡E96 → V18 → 科爾夫 V22(#179) → 直返杭州 E108/E109 → 第七證 #153 → 杭州 E54→E56 回標題！
+@@ -1022,7 +1048,7 @@
+         ts.Goal = "目標：大阪澳門科爾夫鏈取得 #179、東亞第一過杭州 E108/E109 海搜第七證 #153，返杭觸發 E54→E56 回標題完賽！";
+ 
+         // 若 F17(來島家) 仍處於交戰(rel17=2)且佔大阪 T59，先靠我方杭州 T54 公會停戰，絕不硬闖 100% 敵港大阪斷糧！
+-        if (ts.World.Forces[17].CapitalTownId != 98 && SchemeRules.State(ts.World, 3, 17) == 2 && Pct(ts.World, 59, 17) >= 95)
++        if (!r45 && ts.World.Forces[17].CapitalTownId != 98 && SchemeRules.State(ts.World, 3, 17) == 2 && Pct(ts.World, 59, 17) >= 95)
+         {
+             sail.SailToPort(54, mode, 45, "#152→先赴杭州(T54)停戰F17");
+             for (int d = 0; d < 6 && ts.Rules.Schemes.FreePlayerSlot() < 0; d++) ts.RestAtInn("等槽寄F17停戰");
+@@ -1032,11 +1058,14 @@
+             // 三封信寄完即離港，讓文書與大阪航段重疊。
+             ts.DepartManual(true, "寄信後直航大阪(T59)");
+         }
+-        sail.SailToPort(59, mode, 75, "#152→大阪(T59)");
++        var osakaFirst = sail.SailToPort(59, mode, 75, r45 ? "關島V20→大阪(T59)" : "#152→大阪(T59)");
++        LogM($"[R45] leg {(r45 ? "V20" : "#152")}->T59 ticks={osakaFirst.Ticks} F17rel={SchemeRules.State(ts.World,3,17)} F17T59={Pct(ts.World,59,17)}");
++        if (r45 && (ts.CurrentTown != 59 || !ts.IsInTownIdle())) throw new InvalidOperationException("R45 大阪未正常靠港");
+         LogM($"抵大阪時 F17 關係={SchemeRules.State(ts.World,3, 17)}");
+         ts.DrinkInTavern("大阪酒館認識櫻子"); ts.Reach(5,CampaignAfricaIndia.MaxRivalInfluence(ts,5)+80);
+         ts.VisitFacilityForEvent(4, "大阪酒館 E278");
+         if (!ts.Session.EventRecordState(278).Completed) ts.VisitFacilityForEvent(4, "大阪酒館再進 E278");
++        if (r45 && !ts.Session.EventRecordState(278).Completed) throw new InvalidOperationException("R45 E278 未完成");
+         ts.VisitFacilityForEvent(8, "大阪旅館 E180 (#116)");
+         if (Held(ts, 116)) ts.SellGuildItem(116, "虎鯨像#116");
+         if (EmptyPct(ts.World, 59) > 0 && !CampaignAfricaIndia.IsAreaFirst(ts, 5))
+@@ -1044,15 +1073,26 @@
+         LogM($"大阪首訪完 E278={ts.Session.EventRecordState(278).Completed}");
+ 
+         ts.DepartManual(true, "離大阪直達澳門");
+-        sail.SailToPort(56,mode,35,"大阪→澳門");
++        var macau = sail.SailToPort(56,mode,35,"大阪→澳門");
++        LogM($"[R45] leg T59->T56 ticks={macau.Ticks}");
++        if (r45 && (ts.CurrentTown != 56 || !ts.IsInTownIdle())) throw new InvalidOperationException("R45 澳門未正常靠港");
+         ts.VisitFacilityForEvent(4, "澳門酒館 E279");
+         ts.VisitFacilityForEvent(3, "澳門碼頭 E280");
+         ts.VisitFacilityForEvent(ts.Rules.Town.IsFacilityOpen(56, 6) ? 6 : 7, "澳門總督府 E281");
+ 
+         LogM($"澳門完成 E279={ts.Session.EventRecordState(279).Completed} E280={ts.Session.EventRecordState(280).Completed} E281={ts.Session.EventRecordState(281).Completed}");
+ 
+-        ts.DepartManual(true, "離澳門→大阪二訪");
+-        sail.SailToPort(59, mode, 55, "澳門→大阪(T59)");
++        if (r45)
++        {
++            if (new[] {279,280,281}.Any(e => !ts.Session.EventRecordState(e).Completed))
++                throw new InvalidOperationException("R45 澳門硬門未完整完成");
++            ts.DepartManual(true, "離澳門→馬尼拉 E114");
++            GetSoutheastProof("澳門");
++        }
++        else ts.DepartManual(true, "離澳門→大阪二訪");
++        var osakaSecond = sail.SailToPort(59, mode, 55, r45 ? "#152→大阪(T59)" : "澳門→大阪(T59)");
++        LogM($"[R45] leg {(r45 ? "#152" : "T56")}->T59 ticks={osakaSecond.Ticks} F17rel={SchemeRules.State(ts.World,3,17)} F17T59={Pct(ts.World,59,17)}");
++        if (r45 && (ts.CurrentTown != 59 || !ts.IsInTownIdle())) throw new InvalidOperationException("R45 大阪二訪未正常靠港");
+         ts.VisitFacilityForEvent(4, "大阪酒館 E282");
+         ts.VisitFacilityForEvent(11, "大阪城門 E277 (磁石)", opts =>
+         {
+@@ -1066,6 +1106,11 @@
+             ts.ClearDialogs();
+         }
+         LogM($"大阪二訪完 E282={ts.Session.EventRecordState(282).Completed} E277={ts.Session.EventRecordState(277).Completed} E96={ts.Session.EventRecordState(96).Completed}");
++
++        bool combined = Held(ts,152) && ts.Session.EventRecordState(96).Completed && (ts.World.EventFlags[1] & (1u << 2)) != 0;
++        LogM($"[R45] joint #152/E96/flag34={combined}, t={ts.Tick} vs_R41={((long)ts.Tick - 51598):+0;-0;0}");
++        if (r45 && (!combined || !ts.Session.EventRecordState(282).Completed)) throw new InvalidOperationException("R45 合流證據未達");
++        sail.StopOnR45BranchBattle = false;
+ 
+         ts.DepartManual(true, "離大阪→北海道V18");
+         sail.SailToVillage(18, mode, restIfAvailable: true, repairIfAvailable: true, maxDays: 35, label: "大阪→北海道V18");
+--- a/SailingEngine.cs
++++ b/SailingEngine.cs
+@@ -441,6 +441,8 @@
+     /// 航行到指定港口並靠港（或抵達海面座標 targetTownId == null）。
+     /// 完全只看可見海面、靜態地圖、自身狀態，不讀敵艦內部命令或骰子。
+     /// </summary>
++    public bool StopOnR45BranchBattle { get; set; }
++
+     public LegStats SailToPort(
+         int targetTownId,
+         SailMode mode,
+@@ -556,6 +558,7 @@
+ 
+             if (_ts.Session.Pending.Screen == ScreenId.NavalBattleView)
+             {
++                if (StopOnR45BranchBattle) throw new InvalidOperationException($"R45 分岔航段遇戰：{label} t={_ts.Tick}");
+                 if (FightSharkOnEncounter && _ts.Session.Screen.NavalBattle?.Ships.Any(x => x.FleetId == 62) == true)
+                 {
+                     Console.WriteLine($"  [鯊魚 E105 海上直接觸發!!] D{_ts.Day}+{_ts.RemTick} 開打！");
+@@ -914,6 +917,8 @@
+         while (_ts.Tick <= deadlineTick)
+         {
+             _ts.ClearDialogs();
++            if (StopOnR45BranchBattle && _ts.Session.Pending.Screen == ScreenId.NavalBattleView)
++                throw new InvalidOperationException($"R45 搜索前遇戰：{label} t={_ts.Tick}");
+ 
+             if (_ts.Session.Pending.Kind == PendingKind.YesNo)
+             {
