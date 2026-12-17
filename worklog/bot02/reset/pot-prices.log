@@ -1,0 +1,68 @@
+Bot02 zero-day price measurement, f65a9713691fa784f2ab7332ec59044dd190a08a + 1418fa6b842810bcf05d77ae959f0a05cdea835c, seed503003, visible steering.
+Extract: opening, cash, boosts, time at key events and end conditions. Hash is over unfiltered stdout, not over this exhibit.
+
+west11 run.log sha256=841f69c30c189e3ef78afe4ae71d1946e52317b89073ceb6764a4778e5452df0
+[R63-CASH] #94 sold=3 clicks=62525 gold=160000 tick=0 n=125140
+[R63-RELAY] start #105 held=True T47 n=247065 gold=72102 tick=1456
+[R63-CASH] #105 sold=74 clicks=651975 gold=5696102 tick=1456 n=1552082
+[TREAT] area=2 T32 fee=110 start=0 end=500 spent=1642190 drinks=14929 ops=119437 tick=5569
+[R63-RELAY] start #102 held=True T19 n=1687568 gold=3824940 tick=8678
+[R63-CASH] #102 sold=100 clicks=779496 gold=28424940 tick=8678 n=3247963
+[R63-CASH] #102 sold=200 clicks=1609861 gold=53024940 tick=8678 n=4910097
+[R63-CASH] #102 sold=213 clicks=1697036 gold=56222940 tick=8678 n=5084629
+[TREAT] area=1 T25 fee=267 start=362 end=1649 spent=10424481 drinks=39043 ops=351389 tick=8947
+[TREAT] area=0 T2 fee=268 start=291 end=700 spent=3202332 drinks=11949 ops=95601 tick=12208
+[TREAT] area=6 T61 fee=244 start=1089 end=2000 spent=6736352 drinks=27608 ops=220866 tick=18976
+[TREAT] area=2 T29 fee=189 start=632 end=1000 spent=2153277 drinks=11393 ops=102538 tick=35756
+[TREAT] area=3 T38 fee=257 start=30 end=1901 spent=14829414 drinks=57702 ops=461623 tick=41986
+[TREAT] area=5 T59 fee=264 start=175 end=943 spent=6032664 drinks=22852 ops=182853 tick=54166
+[FINISH] tick=57051 rs=82a041e9aa91b049 seven=True E54=True E56=True title=True
+n=6580433 t=57051 wall=52.828 gold=10604636 TREAT totals {"ops":1534307,"drinks":185476,"spent":45020710}
+
+west14 run.log sha256=de156404e2f348e69af0892ad06faf004bc91fddb9d4aa8f64d5686f8ff551f7
+[PURSE] old=-1 now=236 T54 gold=40000
+[R63-CASH] #94 sold=3 clicks=62525 gold=160000 tick=0 n=125140
+[R63-RELAY] start #105 held=True T47 n=247070 gold=72102 tick=1456
+[PURSE] old=-1 now=14 T47 gold=154752
+[R63-CASH] #105 sold=28 clicks=311602 gold=2386302 tick=1456 n=870771
+[TREAT] area=2 T32 fee=110 start=0 end=500 spent=1701700 drinks=15470 ops=77358 tick=5616
+[R63-RELAY] start #102 held=True T22 n=965247 gold=254762 tick=8883
+[PURSE] old=-1 now=14 T22 gold=518762
+[R63-CASH] #102 sold=100 clicks=853410 gold=26654762 tick=8883 n=2673466
+[R63-CASH] #102 sold=159 clicks=1312971 gold=42230762 tick=8883 n=3593414
+[TREAT] area=1 T25 fee=270 start=347 end=1645 spent=10923930 drinks=40459 ops=242758 tick=9203
+[TREAT] area=0 T4 fee=188 start=260 end=690 spent=2307136 drinks=12272 ops=73636 tick=12222
+[TREAT] area=0 T2 fee=268 start=690 end=700 spent=91388 drinks=341 ops=1708 tick=12774
+[TREAT] area=6 T67 fee=105 start=418 end=1000 spent=1760850 drinks=16770 ops=100623 tick=16433
+[TREAT] area=6 T61 fee=276 start=1792 end=2000 spent=1611012 drinks=5837 ops=35025 tick=19293
+[TREAT] area=2 T29 fee=188 start=641 end=1000 spent=2067248 drinks=10996 ops=54988 tick=36376
+[TREAT] area=3 T38 fee=260 start=30 end=2000 spent=14945840 drinks=57484 ops=287429 tick=43413
+[TREAT] area=5 T59 fee=259 start=175 end=932 spent=6164977 drinks=23803 ops=119063 tick=56356
+[FINISH] tick=59258 rs=14152a3808dcccfd seven=True E54=True E56=True title=True
+n=4596002 t=59258 wall=42.742 gold=148846 TREAT totals {"ops":992588,"drinks":183432,"spent":41574081}
+
+west16 run.log sha256=45594a243484753166f4e9761a6c69b8c49999b2721b7cf842202e723a2e57f8
+[PURSE] old=-1 now=236 T54 gold=40000
+[R63-CASH] #94 sold=3 clicks=62525 gold=160000 tick=0 n=125140
+[R63-RELAY] start #105 held=True T47 n=247070 gold=72102 tick=1456
+[PURSE] old=-1 now=14 T47 gold=154752
+[R63-CASH] #105 sold=28 clicks=311602 gold=2386302 tick=1456 n=870771
+[TREAT] area=2 T32 fee=110 start=0 end=500 spent=1701700 drinks=15470 ops=77358 tick=5616
+[R63-RELAY] start #102 held=True T22 n=965247 gold=254762 tick=8883
+[PURSE] old=-1 now=14 T22 gold=518762
+[R63-CASH] #102 sold=100 clicks=853410 gold=26654762 tick=8883 n=2673466
+[R63-CASH] #102 sold=128 clicks=1075295 gold=34046762 tick=8883 n=3117628
+[TREAT] area=1 T21 fee=151 start=150 end=1390 spent=5536264 drinks=36664 ops=183339 tick=9105
+[TREAT] area=1 T25 fee=270 start=1583 end=1650 spent=455220 drinks=1686 ops=10120 tick=9321
+[TREAT] area=0 T4 fee=188 start=260 end=700 spent=2512056 drinks=13362 ops=80176 tick=13685
+[TREAT] area=0 T2 fee=268 start=700 end=700 spent=0 drinks=0 ops=0 tick=14132
+[TREAT] area=6 T67 fee=105 start=472 end=1175 spent=2144625 drinks=20425 ops=122553 tick=18024
+[TREAT] area=6 T61 fee=274 start=1751 end=2000 spent=2049794 drinks=7481 ops=37409 tick=20255
+[TREAT] area=2 T32 fee=113 start=574 end=975 spent=1383572 drinks=12244 ops=73468 tick=35987
+[TREAT] area=2 T29 fee=184 start=1041 end=1041 spent=0 drinks=0 ops=0 tick=36425
+[TREAT] area=3 T41 fee=207 start=30 end=1985 spent=11697777 drinks=56511 ops=282562 tick=43535
+[TREAT] area=3 T38 fee=255 start=1985 end=2011 spent=238680 drinks=936 ops=4683 tick=43745
+[TREAT] area=5 T60 fee=150 start=175 end=927 spent=3606000 drinks=24040 ops=120204 tick=56247
+[TREAT] area=5 T59 fee=259 start=927 end=932 spent=25123 drinks=97 ops=531 tick=56577
+[FINISH] tick=59515 rs=253b21bc11562700 seven=True E54=True E56=True title=True
+n=4119792 t=59515 wall=41.412 gold=2163644 TREAT totals {"ops":992403,"drinks":188916,"spent":31350811}
