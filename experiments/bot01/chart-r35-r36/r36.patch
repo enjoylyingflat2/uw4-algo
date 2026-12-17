@@ -1,0 +1,94 @@
+--- a/CampaignCaribbean.cs
++++ b/CampaignCaribbean.cs
+@@ -431,8 +431,28 @@
+         // 8c. 哈瓦那 T61：收查理(P21, E63)、買空股
+         if (ts.CurrentTown != 61)
+         {
+-            ts.DepartManual(true, "前往哈瓦那收查理");
+-            sail.SailToPort(61, mode, 25, "前往哈瓦那");
++                    var rooms36=ts.Bot.PlayerShips.First().RoomTypes;
++                    var slots36=ts.World.FlagshipCabinPersonIds;
++                    int slot36=Enumerable.Range(0,Math.Min(rooms36.Length,slots36.Length)).FirstOrDefault(k=>rooms36[k]==3,-1);
++                    int who36=ts.Rules.Deck.Unassigned().Where(k=>ts.Rules.Deck.CheckPlace(k,3).Ok)
++                        .OrderByDescending(k=>ts.Rules.Deck.AbilityIn(k,3)).FirstOrDefault(236);
++                    bool add36=ts.CurrentTown==65 && slot36>=0 && slots36[slot36]==236 && who36!=236;
++                    if (add36) MainCampaign.SeatOfficer(ts,who36,slot36,"公開甲板備員轉測量");
++                    LogM($"[CHART36] slot={slot36} selected={who36} stationed={add36 && ts.World.FlagshipCabinPersonIds[slot36]==who36} stat={(who36!=236?ts.Rules.Deck.AbilityIn(who36,3):0)}");
++            ts.DepartManual(true, "前往哈瓦那收查理", havanaChart:true);
++            var y35=sail.SailToPort(61, mode, 25, "前往哈瓦那");
++            LogM($"[CHART35] t={ts.Tick} ticks={y35.Ticks}");
++                    if (add36 && ts.World.FlagshipCabinPersonIds[slot36]==who36)
++                    {
++                        ts.Submit(new OpenDeck(),"抵港復原甲板");ts.ClearDeckEvents();
++                        ts.Submit(new DeckOp(DeckOpKind.Slot,slot36),"取測量員");ts.ClearDialogs();
++                        ts.Submit(new DeckOp(DeckOpKind.Unassigned),"放回待命區");ts.ClearDialogs();
++                        while(ts.Session.Pending.Screen is ScreenId.DeckPersonnelView or ScreenId.DeckView)
++                        {
++                            ts.Submit(new DeckOp(DeckOpKind.Leave),"離開甲板");ts.ClearDialogs();
++                        }
++                        LogM($"[CHART36] unassigned={ts.Rules.Deck.Unassigned().Contains(who36)}");
++                    }
+         }
+         if (!ts.Rules.Deck.CompanionPool().Contains(21))
+             ts.VisitFacilityForEvent(2, "哈瓦那造船廠試 E63 收查理(P21)");
+--- a/SailingEngine.cs
++++ b/SailingEngine.cs
+@@ -596,6 +596,11 @@
+             if (_ts.Session.Pending.Screen != ScreenId.OceanSceneView)
+                 throw new InvalidOperationException($"航行中離開海上畫面：{_ts.Session.Pending.Screen} / {Uw4.Bot.Video.VideoTape.FlowSig(_ts.Session)}");
+ 
++            if (targetTownId==61 && Sail.IsAutoSailing)
++            {
++                _ts.SeaStep(1,"哈瓦那自航");
++                continue;
++            }
+             var fleet = _ts.Bot.PlayerFleet;
+             var flag = W.MobileShips[fleet.MobileShipIds[0]];
+             int fxNow = fleet.PosX, fyNow = fleet.PosY;
+--- a/TapeSession.cs
++++ b/TapeSession.cs
+@@ -536,7 +536,7 @@
+     }
+ 
+     /// <summary>進碼頭（可選是否自動補給）並手動出港。</summary>
+-    public void DepartManual(bool acceptAutoSupply = true, string doing = "出港")
++    public void DepartManual(bool acceptAutoSupply = true, string doing = "出港", bool havanaChart = false)
+     {
+         if (AutoRepairBeforeDepart && IsInTownIdle() && Rules.Town.IsFacilityOpen(CurrentTown, 2) && Gold > 5000
+             && Bot.PlayerShips.Any(s => s.Durability < s.MaxDurability * 92 / 100))
+@@ -667,6 +667,35 @@
+         }
+         if (Session.Pending.Screen == ScreenId.DepartMenu)
+         {
++            if (havanaChart && CurrentTown==65)
++            {
++                var ship=Bot.PlayerShips.First();
++                bool Staff(int type)=>Enumerable.Range(0,Math.Min(ship.RoomTypes.Length,World.FlagshipCabinPersonIds.Length))
++                    .Any(k=>ship.RoomTypes[k]==type && World.FlagshipCabinPersonIds[k]!=236);
++                var route=Rules.Sailing.AutoSailPath(65,61)?.Select(r=>r.Id).ToArray() ?? Array.Empty<int>();
++                bool ok=Rules.Sailing.IsPassableForPlayer(65) && Rules.Sailing.IsPassableForPlayer(61)
++                    && Bot.PlayerShips.Sum(b=>(int)b.Water)>0 && Bot.PlayerShips.Sum(b=>(int)b.Food)>0;
++                Console.WriteLine($"[CHART35] t={Tick} survey={Staff(3)} captain={Staff(5)} route={string.Join('/',route)} passSupply={ok}");
++                if (ok && Staff(3) && Staff(5) && route.SequenceEqual(new[]{85}))
++                {
++                    Submit(new SelectDepartMenu(1),"航線圖");
++                    ClearDialogs();
++                    if (Session.Pending.Kind==PendingKind.AutoSailTarget)
++                    {
++                        Submit(new OpenRouteMapTownInfo(61),"哈瓦那港資訊");
++                        ClearDialogs();
++                        Submit(new ConfirmAutoSailMove(),"確定自動移動");
++                        ClearDialogs();
++                        if (Session.Pending.Kind==PendingKind.AutoSailTarget)
++                        {
++                            Submit(new AutoSailGoManual(),"條件未符，手航");
++                            ClearDialogs();
++                        }
++                    }
++                    Console.WriteLine($"[CHART35] t={Tick} accepted={Rules.Sailing.IsAutoSailing}");
++                    return;
++                }
++            }
+             Submit(new SelectDepartMenu(0), $"{doing}：選「手動航行」");
+             ClearDialogs();
+         }
