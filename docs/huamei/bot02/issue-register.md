@@ -431,3 +431,7 @@ E51 在相關小海域19街道掃描，單純海上發現 T64 不算進港。E51
 ### B02-068｜操舵 API 可送不代表當下按得出來
 
 **Bot02 已有重現，已改實驗輸入，未官驗。** [同路線探針統計](https://github.com/enjoylyingflat2/uw4-algo/blob/3fab8aa8d06dc2d75f42f5ee615b505d2f85a2b3/worklog/bot02/reset/audit/joint-steering-probe.json)：n=245504、t=584 當下要求角 5，八向鍵／舵輪／海面像素無一能輸入；截至探針中止共 467 次找不到同角見證，不是全局數。[新舵角介面](https://github.com/enjoylyingflat2/uw4-algo/blob/6a1d93e8a0ae548cbe48930e222e98a8c0f95fff/worklog/bot02/reset/audit/VisibleSteering.cs) 取可按的近角再從頭跑。建議 KB 在迴避測試入口之外，也提醒作者對照實體按鍵與像素。詳 [findings.md](findings.md) B02-068，勿歸因於原版遊戲。
+
+### B02-069｜攻略順序不是劇情鎖：#154 首證、F4 先滅後還藥
+
+**可供 KB 收錄，非遊戲錯誤。** 正常資源、可見舵，未官驗。[W12](https://github.com/enjoylyingflat2/uw4-algo/blob/94cf8e32e4c63971d2484e7b41f8eae60b1190be/worklog/bot02/reset/r3/nw-first.log) 在聖喬治先改參謀室，無需先到塞維亞拿 #111 也不用先拿地中海證，D277+33 F19 解散，D461+08 首證 #154；[W13](https://github.com/enjoylyingflat2/uw4-algo/blob/94cf8e32e4c63971d2484e7b41f8eae60b1190be/worklog/bot02/reset/r3/nw-med-loan.log) 倫敦借藥期間先打完整場 F4，D680+08 解散，D682+16 才過 E261。只證明順序可換，並未比 W11 快。詳 [findings.md](findings.md) B02-069。
