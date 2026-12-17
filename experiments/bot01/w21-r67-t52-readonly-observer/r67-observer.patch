@@ -1,0 +1,105 @@
+--- a/TapeSession.cs
++++ b/TapeSession.cs
+@@ -119,7 +119,9 @@
+         op=VisibleSteering.Map(this,op);
+         R65Bruges.Before(this,op);
+         uint r65Before=Tick;
++        var r67 = R67Observer.Read(this);
+         var r = Driver.Execute(op);
++        R67Observer.Emit(this, r67, op, r);
+         R65Bruges.After(this,r65Before,op,r);
+         if (op.Kind is TrialOpKind.Submit or TrialOpKind.YesNo && r.Ok == false)
+             throw new InvalidOperationException($"操作被拒 n={r.N} {op.Kind} {op.Action}: {r.Reason} | screen={VideoTape.FlowSig(Session)}");
+--- /dev/null
++++ b/R67Observer.cs
+@@ -0,0 +1,90 @@
++using System.Text.Json;
++using Uw4.Bot.Video;
++using Uw4.Core.Flow;
++using Uw4.Core.Rules;
++using Uw4.Core.Time;
++
++namespace Gem01Runner;
++
++// Observation only. Nothing here feeds a policy or consumes an input.
++internal static class R67Observer
++{
++    private static readonly int[] Watched = { 50, 51, 52, 53, 83, 84, 93 };
++    internal sealed record Sample(uint Tick, int Day, int Month, int Town, bool AtSea, int Cap,
++        int Share53, string Key, bool NativeMenuOrResult, object Detail);
++
++    internal static Sample? Read(TapeSession t)
++    {
++        if (t.Tick is < 42316 or > 44891) return null;
++        var w = t.World;
++        var f16 = w.Forces[16];
++        var p = t.Session.Pending;
++        var m = w.Fleets[w.PlayerFleetId];
++        var cal = Calendar.At(t.Tick);
++        var atSea = (m.NavigationFlags & 8) != 0;
++        int owner(int pid) =>
++            pid == w.ProtagonistId ? w.PlayerPerson.ForceId
++            : pid < 235 && pid < w.Persons.Length ? w.Persons[pid].ForceId : 26;
++        int share(int idx) => w.Towns[idx].ForceShares.Where(x => x.ForceId == 16).Sum(x => (int)x.SharePercent);
++        var ports = Enumerable.Range(0, Math.Min(97, w.Towns.Length))
++            .Where(i => Watched.Contains(i) || share(i) > 0)
++            .Select(i => new {
++                i, flags = w.Towns[i].TownFlags, region = TownQueries.RegionOf(w, i),
++                shares = w.Towns[i].ForceShares.Select(x => new { f = x.ForceId, pct = x.SharePercent }).ToArray(),
++                vacant = Math.Max(0, 100 - w.Towns[i].ForceShares.Where(x => x.ForceId < 26).Sum(x => (int)x.SharePercent))
++            }).ToArray();
++        var orders = w.SchemeSlots.Select((s,i) => (s,i))
++            .Where(x => x.s.Kind <= 9 && (x.s.ForceA == 16 || x.s.ForceB == 16))
++            .Select(x => new { slot=x.i,x.s.Kind,x.s.ForceA,x.s.ForceB,actor=x.s.LeaderOfForceA,
++                x.s.TargetTownId,x.s.ExpireTick }).ToArray();
++        var fs = w.Fleets.Select((f,i) => (f,i))
++            .Where(x => owner(x.f.CommanderPersonId) == 16 || x.i is 20 or 35 or 36)
++            .Select(x => new { id=x.i, pid=x.f.CommanderPersonId, force=owner(x.f.CommanderPersonId),
++                flags=x.f.NavigationFlags, town=x.f.CurrentTownId, mode=x.f.ActionOrderMode,
++                target=x.f.ActionTargetTownId, x=x.f.PosX, y=x.f.PosY }).ToArray();
++        var lead = t.Rules.Schemes.Leader(16);
++        var actor = t.Rules.Crew.FindFlagshipRolePerson(2);
++        var sf = w.Ships[m.ShipInstanceIds[0]];
++        int slot(int pid) => pid < 235 ? Array.IndexOf(w.FlagshipCabinPersonIds,(byte)pid) : -1;
++        object person(int pid) => pid < 235 ? new { pid, state=(int)w.GetPerson(pid).State,
++            hp=(int)w.GetPerson(pid).CurrentHp, room=slot(pid)>=0 ? (int)sf.RoomTypes[slot(pid)] : 0,
++            estimate=t.Rules.Schemes.PlanEstimate(pid,16) } : new { pid, state=-1, hp=-1, room=-1, estimate=-1 };
++        var t52 = w.Towns[52];
++        int seed = (t52.EconomyDev + t52.MilitaryDev + 52*7 + 47*(cal.DayIndex/365+cal.MonthIndex+cal.DayInMonth)) % 600;
++        int[] free = Enumerable.Range(4,10).Where(i=>w.SchemeSlots[i].Kind == 11).ToArray();
++        var gate = new { idle=t.IsInTownIdle() && t.CurrentTown==52 && !atSea,
++            tavern=t.Rules.Town.IsFacilityOpen(52,4), seed, free, leader=lead,
++            leaderTalk=lead is >= 0 and < 235 ? (int)w.GetPerson(lead).TalkMark : -1,
++            rival=t.Rules.Schemes.RegionRivals(52).Contains(16), target=t.Rules.Schemes.PlanTowns(16,52).Contains(53),
++            staffRoom=Array.IndexOf(sf.RoomTypes,(byte)19), actor=person(actor), p3=person(3),
++            actualAbility=t.Rules.Ability.GetRoleStat(2,8,0), p3CanSeat=t.Rules.Deck.CheckPlace(3,19).Ok,
++            p3IfSeated=t.Rules.Ability.GetPersonStat(3,8,19,0), eco=t52.EconomyDev, mil=t52.MilitaryDev };
++        var ids = t.Session.Screen.Dialogs.Select(x=>x.Line.MsgId).Where(x=>x.HasValue).ToArray();
++        bool native = p.Screen is ScreenId.TavernMenu or ScreenId.PlanMenu or ScreenId.SelectForceView or ScreenId.SelectTownView
++            || ids.Contains(398) || ids.Contains(399) || ids.Contains(400);
++        var ui = new { screen=p.Screen.ToString(), kind=p.Kind.ToString(), p.MsgId, ids,
++            menu=native ? p.MenuOptions?.Select(x=>new {x.Index,x.Enabled,x.Text}).ToArray() : null };
++        var rel = SchemeRules.State(w,3,16);
++        var key = JsonSerializer.Serialize(new { ports, orders, gate, rel,
++            fleet=fs.Select(x=>new {x.id,x.pid,x.force,x.flags,x.town,x.mode,x.target}).ToArray() });
++        var detail = new { t=t.Tick, n=t.Ops, cal, ui, p3gold=t.Gold, f16gold=f16.TreasuryGold,
++            cap=f16.CapitalTownId, rel, port=t.CurrentTown, pos=new {m.PosX,m.PosY,atSea},
++            ports, orders, fs, gate };
++        return new Sample(t.Tick,cal.DayIndex,cal.MonthIndex,t.CurrentTown,atSea,f16.CapitalTownId,
++            share(53),key,native,detail);
++    }
++
++    internal static void Emit(TapeSession t, Sample? before, TrialOp op, TapeRecord result)
++    {
++        if (!result.Ok || (before is null && (t.Tick is < 42316 or > 44891))) return;
++        var after=Read(t);
++        if (after is null) return;
++        bool native = (before?.NativeMenuOrResult ?? false) || after.NativeMenuOrResult;
++        if (before != null && !native && before.Key==after.Key && before.Day==after.Day
++            && before.Cap==after.Cap && before.Town==after.Town && before.AtSea==after.AtSea) return;
++        Console.WriteLine("[R67] " + JsonSerializer.Serialize(new { result.N,
++            from=before?.Tick, to=after.Tick, opKind=op.Kind.ToString(), action=op.Action?.GetType().Name,
++            op.Doing, op.Yes, t53Before=before?.Share53,t53After=after.Share53,
++            before=before?.Detail,after=after.Detail }));
++    }
++}

@@ -1,0 +1,8 @@
+[1A] D25+22 (t=1222 n=246264) 抵吉阿丁補給(耗377刻) | T81 金=72,254 關係17=2 續航=21日
+[1A] D29+33 (t=1425 n=246763) 抵麻六甲(耗203刻) | T47 金=72,118 關係17=2 續航=25日
+System.ArgumentNullException: Value cannot be null. (Parameter 's')
+   at Gem01Runner.MainCampaign.ExecuteSeg1A(TapeSession ts, SailingEngine sail, SailMode mode, R2Options opt) in <isolated-runner>/MainCampaign.cs:line 79
+[R2 ERROR] seed=503003 D29+33 T47 金=72,118: Value cannot be null. (Parameter 's') @ at Gem01Runner.MainCampaign.ExecuteSeg1A(TapeSession ts, SailingEngine sail, SailMode mode, R2Options opt) in <isolated-runner>/MainCampaign.cs:line 79
+RESULT_JSON:{"seed":503003,"ok":false,"day":29,"remTick":33,"tick":1425,"ops":246835,"gold":72118,"sec":6.12,"rs":"","err":"Value cannot be null. (Parameter \u0027s\u0027) @ at Gem01Runner.MainCampaign.ExecuteSeg1A(TapeSession ts, SailingEngine sail, SailMode mode, R2Options opt) in <isolated-runner>/MainCampaign.cs:line 79","splits":{},"flags":{"v4":true,"skipLon":true,"dualNow":true,"f64NoRem":false,"sell86":true,"singleIndia":true,"f16Factor":0.88,"f16Cap":440000}}
+
+Raw: 4482 bytes; SHA-256 a61f4c3d092e6c436da9bf56ba11cce3932e1a80ef12394eb288cdd431377e70. Zero observer lines.

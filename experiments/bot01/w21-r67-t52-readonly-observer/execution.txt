@@ -1,0 +1,20 @@
+running base R66 archived commit: d2e86f6e2e607f590006a0e10e25a54299915b5c
+game/core: f65a9713691fa784f2ab7332ec59044dd190a08a
+seed=503003
+data_fp=8f495a4803c97ec0fa1136b9
+failed start: PID36, UTC 15:56:20.420823597 -> 15:56:27.047297452, exit2, t1425, observer=0
+corrected canonical R67 canonical PID=72
+start 2026-12-17T15:57:56,681485480+00:00
+finish 2026-12-17T15:59:45,199984149+00:00
+exit=0
+game-wall=108.02s; native process wall~109s
+t53296 / n14165225 / rs ddfbfcb979f3deec / gold8569922 / all seven + E54/E56 + first TitleView
+R66 native log exact after dropping 208 observer lines and wall durations: 886 of 886; new first divergence none
+offline build: 5.61 s, 0 errors / 3 unchanged baseline warnings
+raw-full-bytes=1255371
+raw-full-sha256=649920658c507f2b372ad1c33d49a9c4079970ed57728db612ac547d2201babf
+failed-raw-sha256=a61f4c3d092e6c436da9bf56ba11cce3932e1a80ef12394eb288cdd431377e70
+launch-script-sha256=6b163f64bf0ec813c55809dc226b694ca6fbc9a1fd677bb419989e1d9ff77c25
+observer-patch-sha256=271457703a479387539c7a3e4ea0854f82d5901bb87e94bb503a097de5c20474
+built-Sprint.dll-sha256=a49a48fe63779fc8febf0834d1c2f22c628a6e336f1144144525e04a79df16a3
+official tape=false; no action tape written.
