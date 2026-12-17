@@ -441,3 +441,7 @@ E51 在相關小海域19街道掃描，單純海上發現 T64 不算進港。E51
 [W14 未完賽](https://github.com/enjoylyingflat2/uw4-algo/blob/0e9c968f1cbe8dfd49a5d253bd70db9da76b4a86/worklog/bot02/reset/r3/north-first-partial.log) 在 D365+04 觀察到 F4 本據 T61，D381+04 北海已無 F4 股；舊策略只補揭北海，故空等到 D582+47。[W15 對照](https://github.com/enjoylyingflat2/uw4-algo/blob/0e9c968f1cbe8dfd49a5d253bd70db9da76b4a86/worklog/bot02/reset/r3/north-open.log) 無此遷都，先北海、再交軍貨、後新大陸能通關。建議 KB 將「沒有觀察到跨區股」限定到所測局，不推成普遍規則。遷都規則與檢查方法詳 [findings.md](findings.md) B02-070；**未證 K5 可提前**。
 
 補證：[W14 日探針與條件](../../../worklog/bot02/reset/f4-w14.md) 獨立觀察到 D357+04 #8/P39 抵 T61 後實購5%，非固定劇情送股。對策需查未發現港殘股；不可把發往某港視同已買入。
+
+### B02-072｜和平先拿布利斯特 1%，不是回程保底
+
+[W22 正常整局](https://github.com/enjoylyingflat2/uw4-algo/blob/0517c6adddb80d6ee00d47b330cf30147094141d/worklog/bot02/reset/r3/bristol-stake.log) 首訪和平 K8 真開2%再簽1%，跨洋後及 D597+07 剛宣戰都仍保有；D603+07 倫敦先買到96%時，布利斯特已變敵100／我0。這是早防封鎖的一個反例：正股只保證不是敵 100% 港砲，不保證無艦隊、不保證出海後不反買。前置成本785刻；全局 D1213+39，比 W21 慢4446刻，不採。建議回主線只記這些已量條件；不將失股具體歸因給某艘敵艦。見 [findings.md](findings.md) B02-072。
