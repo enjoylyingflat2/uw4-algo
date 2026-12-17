@@ -1,0 +1,202 @@
+--- a/CampaignNorthProof.cs
++++ b/CampaignNorthProof.cs
+@@ -70,6 +70,26 @@
+         e258Day = ts.Day;
+         LogM($"★E258 借藥完成！(借藥日 D{e258Day}，D{e258Day + 30} 起可還藥)");
+ 
++
++        var r5=Environment.GetEnvironmentVariable("R5X");
++        LogM($"[R5X] after E258 holds={ts.Bot.PlayerShips.Sum(s=>s.RoomTypes.Count(r=>r==10))} T8 free={EmptyPct(ts.World,8)}");
++        if(r5 is "early" or "hull"){
++            if(r5=="hull") EnsureCargoCapacityFor12MilitaryGoods(ts);
++            ts.DepartManual(true,"借藥期間採購甲冑");
++            sail.SailToPort(8,mode,23,"直抵奧斯陸");
++            if(Pct(ts.World,8,3)==0 && EmptyPct(ts.World,8)>0)
++                ts.SignContract(Math.Min(20,EmptyPct(ts.World,8)),"採購甲冑取得合約");
++            if(Pct(ts.World,8,3)>0){
++                MainCampaign.SellAllCargo(ts,"清艙備軍貨");
++                BuyCommodityQty(ts,93,5,"倫敦候藥先購五甲冑");
++                if(CountCargo(ts,93)<5 && EmptyPct(ts.World,8)>0){
++                    CampaignMed.BuyAllEmptySharesCheapest(ts,8,80000);
++                    BuyCommodityQty(ts,93,5-CountCargo(ts,93),"增持後購足甲冑");
++                }
++            }
++            LogM($"[R5X] early #93={CountCargo(ts,93)} T8 share={Pct(ts.World,8,3)} since={ts.Day-e258Day}");
++            ts.DepartManual(true,"返倫敦還藥");
++        } else {
+         // 3. 30 天等待期：路過發現布利斯特(T1) → 哥本哈根(T9) E214 → 發現奧斯陸(T8) → 海搜 #69 & #74 → 漢堡(T5) E61 → 布魯日(T3) E70 → 返倫敦
+         ts.DepartManual(true, "離倫敦赴哥本哈根與搜寶");
+         if ((ts.World.Towns[1].TownFlags & 2) == 0)
+@@ -101,6 +121,8 @@
+             LogM($"★取得 #69！(耗{leg69.Ticks}刻)");
+         }
+ 
++
++        }
+         // 發現所有 F4 目前佔股且未發現的港（不入港）
+         foreach (int f4p in nsPorts.Where(p => p != 0 && Pct(ts.World, p, 4) > 0 && (ts.World.Towns[p].TownFlags & 2) == 0))
+         {
+@@ -433,7 +455,7 @@
+         LogM("★倫敦碼頭 E124 完成！");
+ 
+         // 先清掉多餘雜貨，並在倫敦買 2 艘 3 型船改 5 貨 2 補（+10 貨艙，連同原 4 貨艙共 14 貨艙！）以一趟裝滿 12 箱非洲軍貨（5甲冑+5洋槍+2大砲，不影響旗艦航速！）
+-        MainCampaign.SellAllCargo(ts, "倫敦清艙準備載非洲軍貨");
++        if(CountCargo(ts,93)==0) MainCampaign.SellAllCargo(ts, "倫敦清艙準備載非洲軍貨");
+         EnsureCargoCapacityFor12MilitaryGoods(ts);
+         // 倫敦需商業開發 ≥ 4000 才解鎖 #90 洋槍（3500 解鎖 #91 大砲）
+         if (ts.World.Towns[0].EconomyDev < 4000 && Pct(ts.World, 0, 3) > 0)
+@@ -465,6 +487,19 @@
+             LogM($"布魯日補洋槍後：洋槍(90)={CountCargo(ts, 90)}");
+         }
+ 
++
++        if(r5=="joint" && CountCargo(ts,93)<5){
++            ts.DepartManual(true,"北海地圖後先至奧斯陸");
++            sail.SailToPort(8,mode,22,"取得甲冑");
++            if(Pct(ts.World,8,3)==0 && EmptyPct(ts.World,8)>0)
++                ts.SignContract(Math.Min(20,EmptyPct(ts.World,8)),"採購甲冑取得合約");
++            if(Pct(ts.World,8,3)>0) BuyCommodityQty(ts,93,5-CountCargo(ts,93),"購足甲冑");
++        }
++        bool complete5=CountCargo(ts,93)>=5 && CountCargo(ts,90)>=5 && CountCargo(ts,91)>=2;
++        LogM($"[R5X] before #148, full={complete5}, #93={CountCargo(ts,93)}");
++        if(complete5){
++            ts.DepartManual(true,"軍貨已滿直搜#148");
++        }else{
+         // 哥本哈根(T9)：補買 2 大砲(若倫敦沒買到)，先順路海上發現奧斯陸 T8（若未發現），再對滿股的奧斯陸(T8)預發 3 封壞話開空股（趁我們去波羅的海撈 #148 剛好 10 天結算！）
+         ts.DepartManual(true, "赴哥本哈根發奧斯陸壞話並往波羅的海搜 #148");
+         if ((ts.World.Towns[8].TownFlags & 2) == 0)
+@@ -501,10 +536,16 @@
+ 
+         // 海搜北海第三證 #148 狩獵神烏爾的弓箭！
+         ts.DepartManual(true, "離哥本哈根進波羅的海搜第三證 #148");
++
++        }
+         var leg148 = sail.SailToSearchItem(148, mode, 30, "海搜北海第三證 #148");
+         if (!Held(ts, 148)) throw new InvalidOperationException("未取得北海第三證 #148！");
+         LogM($"★★★第三證 #148 狩獵神烏爾的弓箭入手！(3/7，舊線 D1071+31，耗{leg148.Ticks}刻)★★★");
+ 
++        if(complete5){
++            LogM($"[R5X] Sea #148 → T32, endurance={ts.Rules.Pier.SailableDays()}");
++            return;
++        }
+         // 返程順靠奧斯陸(T8) 買 5 甲冑(#93)！
+         var legOslo = sail.SailToPort(8, mode, 25, "#148→順靠奧斯陸(T8)買5甲冑");
+         // 若預發壞話還沒結算，就地宿幾天（最多 10 天）等開空股！
+--- a/CampaignAfricaIndia.cs
++++ b/CampaignAfricaIndia.cs
+@@ -30,7 +30,11 @@
+         // 1. 奧斯陸(T8) → 綠角(T32) → 聖喬治(T29)：對西非霸主 F11 宣戰搶下聖喬治(T29)＋周邊港衝過非洲 1,000，單趟交付 12 軍貨取 #176 免走回頭路！
+         ts.Phase = "非洲12軍貨與聖喬治#176";
+         ts.Goal = "目標：南下西非對 F11 宣戰搶下聖喬治衝非洲勢力 ≥ 1,000，交付 12 箱軍貨過 E290–E293 與 E288/E99 取 #176";
+-        ts.DepartManual(true, "滿載12箱軍貨離奧斯陸南下西非");
++        if(ts.Session.Pending.Screen!=ScreenId.OceanSceneView)ts.DepartManual(true, "滿載12箱軍貨離奧斯陸南下西非");
++        else if(ts.Rules.Pier.SailableDays()<34){
++            sail.SailToPort(8,mode,25,"奧斯陸補給");
++            ts.DepartManual(true,"南下西非");
++        }
+         var legCv = sail.SailToPort(32, mode, 40, "奧斯陸→綠角(T32)");
+         if (EmptyPct(ts.World, 32) > 0) CampaignMed.BuyAllEmptySharesCheapest(ts, 32, reserveGold: 45000);
+         ts.DepartManual(true, "赴聖喬治(T29)對F11宣戰衝非洲1000並交軍貨");
+@@ -81,7 +85,19 @@
+         {
+             ts.DepartManual(true, "F12仍交戰且T34滿股→先靠開普敦T35開缺");
+             sail.SailToPort(35, mode, 35, "盧安達→開普敦(T35)");
+-            CampaignCaribbean.EnsureEmptyAndBuyOut(ts, 35, 12, reserveGold: 55000);
++
++            var variant35=Environment.GetEnvironmentVariable("R5CAP")!;
++            LogM($"[R5X] T35 {variant35} F3={Pct(ts.World,35,3)} F12={Pct(ts.World,35,12)} tavern={ts.Rules.Town.IsFacilityOpen(35,4)}");
++            if (variant35.EndsWith("99") && (Pct(ts.World,35,3)>0||EmptyPct(ts.World,35)>0) && Pct(ts.World,35,12)>0) {
++                if(Pct(ts.World,35,3)==0) ts.SignContract(Math.Min(20,EmptyPct(ts.World,35)+Pct(ts.World,35,12)),"開普敦簽約");
++                for(int k=0;k<5 && Pct(ts.World,35,3)<99 && Pct(ts.World,35,12)>0;k++){
++                    int amount=Math.Min(20,99-Pct(ts.World,35,3));
++                    if(ts.Rules.Town.IsFacilityOpen(35,6)||ts.Rules.Town.IsFacilityOpen(35,7)) ts.InvestMilitary(amount,"開普敦壓99");
++                    else ts.InvestCommercial(amount,"開普敦壓99");
++                }
++            } else CampaignCaribbean.EnsureEmptyAndBuyOut(ts, 35, 12, reserveGold: 55000);
++            LogM($"[R5X] T35 after F3={Pct(ts.World,35,3)} F12={Pct(ts.World,35,12)}");
++
+             CampaignCaribbean.WithHuameiAsStaff(ts, () =>
+             {
+                 for (int d = 0; d < 14 && Pct(ts.World, 34, 12) >= 100 && ts.World.Forces[12].CapitalTownId != 98; d++)
+@@ -239,11 +255,29 @@
+             }
+         }
+ 
++
++        var opt35=Environment.GetEnvironmentVariable("R5CAP")!;
++        bool use35=opt35.EndsWith("99")||opt35.EndsWith("k8")||opt35.EndsWith("pre");
++        void Cover(int t,int limit){
++            int here=ts.CurrentTown,left=Pct(ts.World,t,12);
++            if(!use35||left<=0||left>18||!ts.IsInTownIdle()||!ts.Rules.Town.IsFacilityOpen(here,4)||
++                ts.Rules.Schemes.FreePlayerSlot()<0||!ts.Rules.Deck.CheckPlace(3,19).Ok)return;
++            int amt=Math.Min(limit,(left+2)/3)-ts.World.SchemeSlots.Count(i=>i.ForceA==3 && i.ForceB==12 && i.Kind==8 && i.TargetTownId==t);
++            if(amt<=0)return;
++            int sent=CampaignCaribbean.SendBadmouthAsHuamei(ts,12,t,amt,"東非順向減持");
++            LogM($"[R5X] T{here}→T{t} {left}% K8 *{sent}");
++        }
+         // 首輪先南下開普敦(T35，無敵艦攔阻) → 再由南往北 T36(莫三比克) → T75(蒙巴薩) → T37(摩加迪休)，不走回頭路！
+         var blockadedPorts = new HashSet<int>();
+         foreach (int pId in new[] { 35, 36, 75, 37 })
+         {
+             if (ts.World.Forces[12].CapitalTownId == 98) break;
++
++            if(use35){
++                Cover(35,4);
++                if(pId==35 && Pct(ts.World,35,12)<=18)continue;
++                if(opt35.EndsWith("pre") && pId==37) Cover(34,3);
++            }
+             if (Pct(ts.World, pId, 12) <= 0 && EmptyPct(ts.World, pId) <= 0) continue;
+             // 低續航護欄：連遇封鎖絕不在海上耗到斷糧觸發 CrewGoneMenu！剩餘續航 < 22 天立即強制返靠索法拉(T34)補給！
+             if (ts.Session.Pending.Screen == ScreenId.OceanSceneView && ts.Rules.Pier.SailableDays() < 22)
+@@ -456,7 +490,7 @@
+                 }
+             }
+ 
+-            // 所有剩餘 F12 敵股皆 <= 15%（或高股港暫被封鎖）：原地由華梅坐鎮參謀室，對所有剩餘敵港發絕殺壞話並守港迎接解散！
++            bool sail35=false; // 所有剩餘 F12 敵股皆 <= 15%（或高股港暫被封鎖）：原地由華梅坐鎮參謀室，對所有剩餘敵港發絕殺壞話並守港迎接解散！
+             CampaignCaribbean.WithHuameiAsStaff(ts, () =>
+             {
+                 for (int d = 0; d < 14 && ts.World.Forces[12].CapitalTownId != 98; d++)
+@@ -502,10 +536,20 @@
+                             if (!sentOne) break;
+                         }
+                     }
++                    if(ts.CurrentTown==37 && ts.World.Forces[12].CapitalTownId==34 && Pct(ts.World,34,12) is >0 and <=10
++                      && AllF12Ports().Count==1 && ts.World.SchemeSlots.Any(i=>i.ForceA==3 && i.ForceB==12 && i.Kind==8 && i.TargetTownId==34)){
++                         sail35=true;
++                         break;
++                    }
+                     ts.RestAtInn("原地守港迎壞話解散F12");
+                 }
+             });
+             CampaignCaribbean.SeatBestSpareInStaffRoom(ts);
++            if(sail35){
++                LogM($"[R5X] T37→T34 邊走邊等餘{Pct(ts.World,34,12)}%");
++                ts.DepartManual(true,"T34 壞話在途，順勢回索法拉");
++                sail.SailToPort(34,mode,30,"索法拉等最後壞話");
++            }
+             LogM($"F12 第{f12Rounds}輪結算後狀態 | F12=[{string.Join(',', AllF12Ports().Select(p => $"T{p}:{Pct(ts.World, p, 12)}%"))}]");
+         }
+         if (ts.World.Forces[12].CapitalTownId != 98)
+--- a/TapeSession.cs
++++ b/TapeSession.cs
+@@ -110,7 +110,7 @@
+         if (op.Action is SailStep ss && ss.FramePhase != null)
+             throw new InvalidOperationException("禁止指定 SailStep.FramePhase（違反 A 版規則）");
+ 
+-        var r = Driver.Execute(op);
++        op = VisibleSteering.Map(this, op); var r = Driver.Execute(op);
+         if (op.Kind is TrialOpKind.Submit or TrialOpKind.YesNo && r.Ok == false)
+             throw new InvalidOperationException($"操作被拒 n={r.N} {op.Kind} {op.Action}: {r.Reason} | screen={VideoTape.FlowSig(Session)}");
+ 
+--- a/CampaignRound2.cs
++++ b/CampaignRound2.cs
+@@ -116,7 +116,7 @@
+                 f16Cap = opt.F16WarChestCap,
+             }
+         };
+-        Console.WriteLine("RESULT_JSON:" + JsonSerializer.Serialize(summary));
++        VisibleSteering.Report(); Console.WriteLine("RESULT_JSON:" + JsonSerializer.Serialize(summary));
+         return ok ? 0 : 2;
+     }
+ }
