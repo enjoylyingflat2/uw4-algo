@@ -1,0 +1,233 @@
+--- a/CampaignSeaEastEnd.cs
++++ b/CampaignSeaEastEnd.cs
+@@ -492,8 +492,10 @@
+                             int ask=R56Surabaya.Bags(ts,pId,ep,emp,floor,bags);
+                             uint before=ts.Tick;
+                             long goldBefore=ts.Gold;
+-                            int bought=useMil?ts.InvestMilitary(ask, $"精算買斷F16(軍{ask}袋) T{pId}")
++                            int r71=R71Jakarta.Plan(ts,pId,useMil,ask);
++                            int bought=useMil?ts.InvestMilitary(ask, $"精算買斷F16(軍{(r71==2?3:ask)}袋) T{pId}",r71)
+                                              :ts.InvestCommercial(ask, $"精算買斷F16(商{ask}袋) T{pId}");
++                            if (R71Jakarta.StopThisBuyout(ts,r71,bought)) break;
+                             if (R56Surabaya.ReadBack(ts,before,goldBefore,bags,ask,bought)) break;
+                             // 僅於「已處首都底限 (≤6% 且無空股)」且投入後敵股毫無下降時才跳出，避免空轉 16 輪也絕不誤判敵艦加股！
+                             if (pId == ts.World.Forces[16].CapitalTownId && ep <= 6 && emp == 0 && Pct(ts.World, pId, 16) >= ep) break;
+--- a/TapeSession.cs
++++ b/TapeSession.cs
+@@ -134,6 +134,7 @@
+         Probe54?.Observe(Tick!=observeTick);
+         R56Surabaya.Observe(this);
+         R57Veracruz.Observe(this);
++        R71Jakarta.Observe(this,op,r65Before);
+ 
+         return r;
+     }
+@@ -860,7 +861,7 @@
+     }
+ 
+     /// <summary>在王宮(6)或總督府(7)軍事投資（一次最多 20 點，自動分次投完）。</summary>
+-    public int InvestMilitary(int totalBags, string doing = "軍事投資")
++    public int InvestMilitary(int totalBags, string doing = "軍事投資", int r71 = 0)
+     {
+         int fac = Rules.Town.IsFacilityOpen(CurrentTown, 6) ? 6 : 7;
+         int done = 0;
+@@ -878,14 +879,17 @@
+                 if (Session.Pending.Screen == ScreenId.PalaceMenu) { Submit(new LeaveFacility(), "離開王宮/總督府"); ClearDialogs(); }
+                 break;
+             }
+-            Submit(new CommercialInvest(step * maxBags), $"{doing} {maxBags} 點（單價 {step}）");
++            int nativeBags=R71Jakarta.Amount(this,r71,maxBags);
++            Submit(new CommercialInvest(step * nativeBags), $"{doing} {nativeBags} 點（單價 {step}）");
++            R71Jakarta.ImmediatelyAccepted(this,r71,nativeBags);
+             ClearDialogs();
+             if (Session.Pending.Screen == ScreenId.PalaceMenu)
+             {
+                 Submit(new LeaveFacility(), $"{doing}：離開王宮/總督府");
+                 ClearDialogs();
+             }
+-            done += maxBags;
++            done += nativeBags;
++            if (nativeBags != maxBags) break; // Exactly one existing native payment here.
+         }
+         return done;
+     }
+--- /dev/null
++++ b/R71Guard.cs
+@@ -0,0 +1,10 @@
++namespace Gem01Runner;
++internal static class R71Guard
++{
++    internal static int Amount(int plan,uint tick,int n,bool nativePad,bool world,int normal)
++      => !nativePad||!world?0 : plan==1&&tick==40572&&n==13966410&&normal==20?4
++        : plan==2&&tick==40620&&n==13966416&&normal>=3?3 : 0;
++    internal static bool Return(int plan,uint tick,int n,bool world,int effective)
++      => world&&(plan==1&&tick==40620&&n==13966413&&effective==4
++                 ||plan==2&&tick==40668&&n==13966419&&effective==3);
++}
+--- /dev/null
++++ b/R71Jakarta.cs
+@@ -0,0 +1,164 @@
++using System.Text.Json;
++using Uw4.Bot.Video;
++using Uw4.Core.Flow;
++using Uw4.Core.Rules;
++using Uw4.Data;
++
++namespace Gem01Runner;
++
++internal static class R71Jakarta
++{
++    private const int Town=50,Enemy=16,Cost=1750;
++    private static readonly int[] FleetIds={20,35,36};
++    private static int attempt,issued,lastCap=-1,last53=-1,lastTown=-1,post53Midnights;
++    private static uint? cleared53;
++    private static int stage; // 0 untouched, 1 first accepted, 2 both accepted, -1 clean fallback, -2 changed then original safe continuation
++    private static long nativeGold;
++    private static uint nativeRng;
++    private static uint lastObserved=uint.MaxValue;
++    private static bool departed, ended;
++
++    internal static int Plan(TapeSession t,int town,bool military,int original)
++    {
++        if(town!=Town || stage<0 || stage==2) return 0;
++        int n=stage==0?13966407:13966413;
++        uint tick=stage==0?40572u:40620u;
++        if(t.Ops<n) return 0;
++        int want=stage==0?1:2;
++        bool ok=t.Tick==tick&&t.Ops==n&&military&&(want==1?original==20:original>=3)
++            &&t.IsInTownIdle()&&Gate(t,want==1?80:84,want==1?20:16)
++            &&(want!=1 || t.World.RngState==3711660568u && t.Gold==14614119);
++        if(!ok)
++        {
++            stage=want==1?-1:-2;
++            Log(t,want==1?"first gate unactivated; original action":"second gate missed; original safe continuation",new{n,tick,original,military});
++            return 0;
++        }
++        attempt=want;
++        Log(t,"original street gate",new{part=want,original});
++        return want;
++    }
++
++    internal static int Amount(TapeSession t,int plan,int nativeBags)
++    {
++        if(plan==0)return nativeBags;
++        var p=t.Session.Pending;
++        var conditions=R71Guard.Amount(plan,t.Tick,t.Ops,p.Screen==ScreenId.InvestmentPadView&&p.Kind==PendingKind.Amount
++            && p.MinAmount==Cost&&p.Step==Cost&&p.MaxAmount>=20*Cost,Gate(t,plan==1?80:84,plan==1?20:16),nativeBags);
++        if(attempt!=plan||conditions==0)
++        {
++            stage=plan==1?-1:-2; attempt=0;
++            Log(t,"native amount gate declined; original amount",new{plan,issued,nativeBags,p.MinAmount,p.Step,p.MaxAmount});
++            return nativeBags;
++        }
++        nativeGold=t.Gold;
++        nativeRng=t.World.RngState;
++        issued=plan;
++        Log(t,"confirmed native amount pad",new{plan,nativeBags,realBags=conditions,p.MinAmount,p.Step,p.MaxAmount});
++        return conditions;
++    }
++
++    internal static void ImmediatelyAccepted(TapeSession t,int plan,int got)
++    {
++        if(plan==0||issued!=plan||attempt!=plan)return;
++        var expected=plan==1?4:3;
++        bool ok=got==expected&&t.Tick==(plan==1?40572u:40620u)
++            &&t.Ops==(plan==1?13966411:13966417)&&nativeGold-t.Gold==got*Cost
++            && t.World.RngState==nativeRng&&Gate(t,plan==1?84:87,plan==1?16:13)
++            &&t.Session.Screen.Dialogs.Any(d=>d.Line.MsgId==1355);
++        Log(t,ok?"native q1355 accepted; same RNG; original day still pending":"native amount moved but immediate readback differed",new{plan,got,ok,paid=nativeGold-t.Gold,beforeRng=nativeRng});
++        if(!ok)stage=-2;
++    }
++
++    internal static bool StopThisBuyout(TapeSession t,int plan,int got)
++    {
++        if(plan==0)return false;
++        bool ok=R71Guard.Return(plan,t.Tick,t.Ops,stage>=0&&issued==plan&&attempt==plan&&t.IsInTownIdle()
++            &&Gate(t,plan==1?84:87,plan==1?16:13),got);
++        if(!ok)
++        {
++            stage=issued==0?-1:-2;attempt=0;
++            Log(t,stage==-1?"R71 unactivated; original route only":"R71 irregular after debit; original safe continuation",new{plan,got,issued});
++            return false;
++        }
++        stage=plan;attempt=0;
++        Log(t,plan==1?"original day 1 (48t) passed; keep next native three bags":"original day 2 (48t) passed; 87/13 at departure threshold",new{plan,got,stopThisVisit=plan==2});
++        return plan==2;
++    }
++
++    internal static void Observe(TapeSession t,TrialOp op,uint oldTick)
++    {
++        if(stage!=2||ended)return;
++        if(!departed&&t.CurrentTown==Town&&t.Session.Pending.Screen==ScreenId.OceanSceneView
++           && (t.Bot.PlayerFleet.NavigationFlags&8)!=0 && op.Action is SelectDepartMenu)
++        {
++            departed=true;
++            Log(t,"unchanged original departure input",new{exact=t.Tick==40668 && t.Ops==13966424&&Gate(t,87,13)});
++        }
++        if(!departed)return;
++        int cap=t.World.Forces[16].CapitalTownId; int pct=Share(t,53,Enemy), cur=t.CurrentTown;
++        bool milestone=cur!=lastTown&&cur is 84 or 53;
++        bool clearedHere=last53>0&&pct==0&&cur==53;
++        if(clearedHere && cleared53 is null)cleared53=t.Tick;
++        bool timeWindow=new uint[]{40752,40800,40869,40896}.Any(x=>oldTick<x&&t.Tick>=x);
++        bool post53Clock=cleared53 is uint c&&post53Midnights<2&&t.Tick>c&&t.Tick/48>Math.Max(oldTick,c)/48;
++        if(post53Clock)post53Midnights++;
++        bool change=cap!=lastCap||pct!=last53;
++        if((timeWindow||post53Clock)&&t.Tick!=lastObserved||milestone||change)
++        {
++            Log(t,"native subsequent shares and missions",new{milestone,previousCap=lastCap,previousT53=last53,oldTick,post53Clock,cleared53,
++                dialogs=t.Session.Screen.Dialogs.Where(d=>d.Line.MsgId is 102 or 103 or 398 or 399 or 400)
++                    .Select(d=>new{d.Line.MsgId,d.Line.ShownText}).ToArray()});
++            lastObserved=t.Tick;
++        }
++        lastCap=cap;last53=pct;lastTown=cur;
++        if(t.Session.EventRecordState(263).Completed)
++        {
++            Log(t,"native E263 reached",new{e112=t.Session.EventRecordState(112).Completed});
++            ended=true;
++        }
++    }
++
++    private static int Share(TapeSession t,int port,int f)=>t.World.Towns[port].ForceShares.Where(s=>s.ForceId==f).Sum(s=>(int)s.SharePercent);
++    private static bool Slot(TapeSession t,int i,uint expiry)
++    {
++        var s=t.World.SchemeSlots[i];
++        return s.Kind==8&&s.ForceA==3&&s.ForceB==Enemy&&s.LeaderOfForceA==3&&s.TargetTownId==Town&&s.ExpireTick==expiry;
++    }
++    private static int Owner(TapeSession t,Fleet f)
++    {
++        // Same original public-data calculation as internal FleetQueries, without reflection.
++        int k=f.CommanderPersonId;
++        return k==t.World.ProtagonistId?t.World.PlayerPerson.ForceId:k<235&&k<t.World.Persons.Length?t.World.Persons[k].ForceId:26;
++    }
++    private static bool Active(TapeSession t,int i)
++    {
++        var f=t.World.Fleets[i];
++        return Owner(t,f)==Enemy&&(f.NavigationFlags&1)==0&&f.ShipInstanceIds.Any(s=>s!=Uw4Constants.NO_SHIP);
++    }
++    private static bool Gate(TapeSession t,int us,int foe)
++    {
++        var w=t.World;var h=w.Towns[Town];
++        return t.CurrentTown==Town && w.PlayerForceId==3&&w.Forces[Enemy].CapitalTownId==Town &&
++            SchemeRules.State(w,3,Enemy)==2&&h.TownFlags==3&&h.EconomyDev==3599&&h.MilitaryDev==3500
++            &&t.Rules.Palace.MilitaryStep(Town)==Cost&&t.Gold>=20*Cost
++            && Share(t,Town,3)==us&&Share(t,Town,Enemy)==foe&&us+foe==100
++            && Slot(t,4,40716)&&Slot(t,5,40860)
++            &&w.Fleets.Count(f=>(f.NavigationFlags&1)==0&&Owner(t,f)==Enemy)==3&&FleetIds.All(i=>Active(t,i));
++    }
++    private static void Log(TapeSession t,string tag,object details)
++    {
++        var w=t.World;
++        var p=t.Session.Pending;
++        Console.WriteLine("[R71] "+JsonSerializer.Serialize(new{tag,t.Tick,t.Ops,t.CurrentTown,
++            screen=p.Screen.ToString(),kind=p.Kind.ToString(),p.MsgId,t.Gold,rng=w.RngState,
++            cap=w.Forces[Enemy].CapitalTownId,treasury=w.Forces[Enemy].TreasuryGold,rel=SchemeRules.State(w,3,Enemy),
++            towns=new[]{50,53,84}.Select(i=>new{i,flags=w.Towns[i].TownFlags,eco=w.Towns[i].EconomyDev,mil=w.Towns[i].MilitaryDev,
++                shares=w.Towns[i].ForceShares.Select(s=>new{s.ForceId,s.SharePercent})}),
++            fleets=FleetIds.Select(i=>{var f=w.Fleets[i];return new{i,active=Active(t,i),f.CurrentTownId,
++                f.ActionTargetTownId,f.ActionOrderMode,f.PosX,f.PosY,f.NavigationFlags};}),
++            orders=w.SchemeSlots.Select((s,i)=>(s,i)).Where(o=>o.s.Kind==8&&o.s.TargetTownId is 50 or 53)
++                .Select(o=>new{o.i,o.s.Kind,o.s.ForceA,o.s.ForceB,o.s.LeaderOfForceA,o.s.TargetTownId,o.s.ExpireTick}),
++            stage,details}));
++    }
++}
