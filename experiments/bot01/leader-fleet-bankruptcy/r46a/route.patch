@@ -1,0 +1,46 @@
+--- a/CampaignSeaEastEnd.cs
++++ b/CampaignSeaEastEnd.cs
+@@ -195,6 +195,43 @@
+         }
+ 
+         LogM("承接 07-africa-india 起點（麻六甲 T47）");
++        // R46a: pure observations before any Seg5 command. Explicit diagnostic exit; no tape or completion claim.
++        {
++            var w=ts.World; var r=ts.Rules;
++            bool match=ts.Tick==41232 && ts.Ops==13983939 && ts.CurrentTown==47;
++            var c=Uw4.Core.Time.Calendar.At(w.WorldTick);
++            var day0=Uw4.Core.Time.Calendar.MonthDays[c.MonthIndex]-c.DayInMonth;
++            var f=w.Forces[16]; var rng=w.RngState;
++            Console.WriteLine($"R46a match={match} t={ts.Tick} n={ts.Ops} date={c.Month}/{c.Day} midnight={c.IsMidnight} next_month_t={w.WorldTick+day0*48-c.HourTick} T{ts.CurrentTown} decision={ts.Session.Pending.Screen} funds={ts.Gold}");
++            Console.WriteLine($"R46a F16 treasury={f.TreasuryGold} cap={f.CapitalTownId} leader={f.LeaderPersonId} overlord={f.OverlordForceId} influence={string.Join(',',f.SeaAreaInfluence)} rel={SchemeRules.State(w,3,16)} friendship={SchemeRules.Friendship(w,3,16)}");
++            for(int i=0;i<w.Fleets.Length;i++){
++                var fl=w.Fleets[i]; int pid=fl.CommanderPersonId; int owner=pid==236?26:w.GetPerson(pid).ForceId;
++                if(owner!=16 && fl.ForceId!=16 && i!=w.PlayerFleetId && i!=20 && i!=35 && i!=36)continue;
++                Console.WriteLine($"R46a fleet={i} F={owner} nominalF={fl.ForceId} P={pid} nav={fl.NavigationFlags} active={(fl.NavigationFlags&1)==0} sea={(fl.NavigationFlags&8)!=0} ships={string.Join(',',fl.ShipInstanceIds)} mode={fl.ActionOrderMode} T{fl.CurrentTownId} target={fl.ActionTargetTownId} x={fl.PosX} y={fl.PosY} fatigue={fl.Fatigue} route={fl.AutoSailRouteId} wp={fl.AutoSailWaypointIndex}");
++            }
++            int tax=0;
++            for(int t=0;t<w.Towns.Length;t++){
++                var p=w.Towns[t]; var st=w.TownStatics[t];
++                if(t!=47 && t!=50 && t!=51 && t!=84 && !p.ForceShares.Any(s=>s.ForceId==16))continue;
++                var top=p.ForceShares[0];
++                if((p.TownFlags&1)!=0 && top.ForceId==16 && top.SharePercent==100){int q=p.EconomyDev/10; tax+=p.MarketFlag==3?q*3/2:p.MarketFlag==4?q/2:q;}
++                Console.WriteLine($"R46a T{t} flags={p.TownFlags} facilities={p.FacilityBitmask} entry={st.SeaEntryX},{st.SeaEntryY} eco={p.EconomyDev} military={p.MilitaryDev} shares={string.Join(',',p.ForceShares.Select(s=>$"{s.ForceId}:{s.SharePercent}"))}");
++            }
++            Console.WriteLine($"R46a current_monopoly_tax_if_unchanged={tax} guildOpen={r.Town.IsFacilityOpen(47,5)} current_eloquence={r.Schemes.Eloquence()} letterMenu={string.Join(',',r.Schemes.LetterMenu(47))} declaration_targets={string.Join(',',r.Schemes.LetterTargets(4,47))} freeSlot={r.Schemes.FreePlayerSlot()} days={r.Pier.SailableDays()}");
++            int k46=0;
++            foreach(var sid in ts.Bot.PlayerFleet.ShipInstanceIds){
++                if(sid==208)continue;
++                var sh=w.Ships[sid]; int pid=k46==0?r.Crew.FindFlagshipRolePerson(9):sh.CaptainPersonId==236?r.Crew.FallbackShipClerk():sh.CaptainPersonId;
++                int ab=k46==0?r.Ability.GetRoleStat(9,6,0):r.Ability.GetPersonStat(pid,6,MeleeQueries.CabinRoomOf(w,pid),0);
++                int rooms=sh.RoomTypes.Count(v=>v==8);
++                Console.WriteLine($"R46a own={sid} type={sh.ShipTypeId} captain={sh.CaptainPersonId} gunPid={pid} gunStat={ab} decks={rooms} cannon={sh.CannonId} reloadIfArmed={r.NavalBattle.CalcReloadMax(k46,rooms,ab)} sail={r.Ships.SailPower(sh)} crew={sh.SailorCount} hp={sh.Durability}/{sh.MaxDurability} food={sh.Food} water={sh.Water}");
++                k46++;
++            }
++            Console.WriteLine("R46a cabinPeople="+string.Join(',',w.FlagshipCabinPersonIds));
++            Console.WriteLine("R46a P:gunAsCaptain="+string.Join(',',Enumerable.Range(0,w.Persons.Length).Where(p=>w.GetPerson(p).ForceId==3).Select(p=>$"{p}:{r.Ability.GetPersonStat(p,6,0,0)}")));
++            Console.WriteLine($"R46a DIAGNOSTIC_ONLY exit at t={ts.Tick} n={ts.Ops} unchangedRng={rng==w.RngState} no Seg5 inputs");
++            Console.Out.Flush(); Environment.Exit(match && rng==w.RngState ? 0 : 7);
++        }
+         bool f16First = opt.Round2 && opt.F16First && (ts.Gold >= 450000 || (ts.Gold >= 210000 && ts.Rules.Proxy.IsActive(65)));
+ 
+         // ════════════════════════════════════════════════════════════════════════
