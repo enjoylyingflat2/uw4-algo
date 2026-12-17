@@ -1,0 +1,67 @@
+[
+  {
+    "variant": "early",
+    "build_shared_sec": 5.25,
+    "run_wall_sec": 94.972,
+    "source_sha256": {
+      "CampaignAfricaIndia.cs": "2f7f9d24bc27b582c3c01b290d200a3f9604b2ef9aefb15204862f7446943ae0",
+      "CampaignCaribbean.cs": "09b6111b9300eeb13aa0c8aee2226dc03daf5a49d526278c3da7efe81c58ac20",
+      "CampaignCaribbeanPart2.cs": "fd24439681f05d0454ee32a49e34d3e0b2fb825603b91613700649cb40ff063f",
+      "CampaignMed.cs": "e6728feb28a614ab68718dc1e12e1f9c8b47096736e52ff044e4e20f121223b2",
+      "CampaignNorthLime.cs": "039af00598c21f08470bd18038bde076917ea3eb88ccc2f9abc2374f92ac3652",
+      "CampaignNorthProof.cs": "df4a5ce174bf12e6462e620c039c7ccbd1ab8fbce2300da7fd95591d3b931e40",
+      "CampaignRound2.cs": "f0ca93b3d0b7672e29fa35cc6710b0f0b17ba1f870e85f2d85e0c8d32610118f",
+      "CampaignSeaEastEnd.cs": "e3be8f34e8c869c5a156f8632cf31d80640684769ee936d7c7340d92b47a0c47",
+      "MainCampaign.cs": "d58525691b808ab0aa57464c1195dd42b9def2806294c49bffd9b8b70e1b4ebd",
+      "Program.cs": "30cc6f1aa4f3c333d1763ad8a6c795c87cb5cfbe4e96f8c499c11385812f0221",
+      "R2Options.cs": "b247a75e62cbfa4a0b663d5e4e17a5eef55ceac2568b44aa1b09757937a4963b",
+      "R6Open.cs": "6624f18d343970126df9927d0091b5e34e61fe5672f6683881fafa76cfcda8b7",
+      "SailingEngine.cs": "a0e28da06c371a9890018a1d8bc71c8917193e7909bab1918bfda5ac65c3b773",
+      "Sprint.csproj": "a8c93139ff7d4ae3cffd74fdac587dbb73e109567868f7cdb1e50ae78bace66e",
+      "TapeSession.cs": "77c315266e294966b297212773eb17c8906eb922ea2d930b238a85900daf13e5"
+    },
+    "exit": 2,
+    "result": {
+      "seed": 503003,
+      "ok": false,
+      "day": 920,
+      "remTick": 27,
+      "tick": 44187,
+      "ops": 14178164,
+      "gold": 7596318,
+      "sec": 94.6,
+      "rs": "",
+      "err": "R5 early E264 still missing @ at Gem01Runner.CampaignSeaEastEnd.ExecuteSeg5(TapeSession ts, SailingEngine sail, SailMode mode, R2Options opt) in CampaignSeaEastEnd.cs:line 228",
+      "splits": {
+        "seg1a_malacca": 73,
+        "seg1b_149": 223,
+        "seg2a_cayenne": 274,
+        "seg2b1_f19": 383,
+        "seg2b2_154": 552,
+        "seg3_148": 685,
+        "seg4_151": 882
+      },
+      "flags": {
+        "v4": true,
+        "skipLon": true,
+        "dualNow": true,
+        "f64NoRem": false,
+        "sell86": true,
+        "singleIndia": true,
+        "f16Factor": 0.88,
+        "f16Cap": 440000
+      }
+    },
+    "finish": null,
+    "finished": false,
+    "checkpoints": [
+      "[航行 海搜印度洋第五證 #151] D865+0 pos=(26848,8848) wp=7/14(26776,8792) goal=(25669,8340) d=1284 h=218 sa=214 blk=0",
+      "[Seg4] D869+26 (t=41738 n=13935957) ★★★第五證 #151 雷格·貝達入手！(5/7，耗410刻)★★★",
+      "[Seg5] D882+18 (t=42354 n=14174176) [R5END] T47 prewar E263 #168=False",
+      "[R5END] hunt port=84 rounds=8 fin ready t=43924",
+      "[R5END] T84 after hunt: no fin yet, my=0, empty=0, eco=1659; keep #4=True for war share",
+      "[R5END] direct roundtrip completed t=44187"
+    ],
+    "run_sha256": "59de9c19ea9d686f695891485ebf5097e5285406eed09ee98c985c380965c621"
+  }
+]
