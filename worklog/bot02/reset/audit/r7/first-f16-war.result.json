@@ -1,0 +1,104 @@
+{
+  "method": "W11 unchanged up to T47 42354t; early K4 only when normal guild target available, T50 sole peaceful previsit; headless live no tape",
+  "baseline_commit": "af5091d1669fcaeb746bb74108f1bfa7a3b91fa2",
+  "baseline": {
+    "log_sha256": "152b3485a7df07f9139d41ed7201e3e6f3eb2b6f40eb4a94aeac7aa984110737",
+    "summary": {
+      "seed": 503003,
+      "ok": true,
+      "day": 1158,
+      "remTick": 22,
+      "tick": 55606,
+      "ops": 14138677,
+      "gold": 8996357,
+      "sec": 98.81,
+      "rs": "",
+      "err": null,
+      "splits": {
+        "seg1a_malacca": 73,
+        "seg1b_149": 223,
+        "seg2a_cayenne": 274,
+        "seg2b1_f19": 383,
+        "seg2b2_154": 552,
+        "seg3_148": 685,
+        "seg4_151": 882,
+        "seg5_end": 1158
+      },
+      "flags": {
+        "v4": true,
+        "skipLon": true,
+        "dualNow": true,
+        "f64NoRem": false,
+        "sell86": true,
+        "singleIndia": true,
+        "f16Factor": 0.88,
+        "f16Cap": 440000
+      }
+    },
+    "milestones": [
+      "[Seg4] D882+18 (t=42354 n=13936746) ★★★分段 4 完成！抵麻六甲 T47(耗616刻)，5/7 證 #149/#154/#148/#150/#151 在手！E42=False★★★ | T47 金=15,321,391 AF=2690 IN=1942 F12(cap=98,rel=4) 船=2 軍貨=0/0/0",
+      "[Seg5] D912+27 (t=43803 n=13940657) 和平探港完 #168=True 估餘費=574,740 F16港=T50:100%,T51:78%,T52:58%,T53:78%,T83:78%,T84:94%,T93:2% | T50 金=15,317,864 證=5/7 SEA=0 EA=175 F16(cap=50,rel=2) [#63:OFF #64:OFF]",
+      "[Seg5] D1006+11 (t=48299 n=13943622) ★★★庫恩商會 F16 正式解散！！★★★ | T51 金=14,675,628 證=5/7 SEA=1930 EA=175 F16(cap=98,rel=4) [#63:OFF #64:OFF]",
+      "[Seg5] D1048+33 (t=50337 n=13949173) ★麻六甲 E113 完成！啟程赴關島 V20 (#185) → 馬尼拉 E114 (#159) → 海搜第六證 #152！ | T47 金=14,599,080 證=5/7 SEA=1986 EA=175 F16(cap=98,rel=4) [#63:OFF #64:OFF]",
+      "[Seg5] D1079+12 (t=51804 n=13952200) ★★★第六證 #152 庫德利之衣入手！(6/7，耗148刻)★★★ | T49 金=14,595,562 證=6/7 SEA=2046 EA=175 F16(cap=98,rel=4) [#63:OFF #64:OFF]",
+      "[Seg5] D1147+10 (t=55066 n=14137548) ★杭州 E108/E109 完成！出海搜第七證 #153！ | T54 金=8,994,678 證=6/7 SEA=2046 EA=953 F16(cap=98,rel=4) [#63:OFF #64:OFF]",
+      "[Seg5] D1151+11 (t=55259 n=14138012) ★★★第七證 #153 竹藝品的組合說明圖入手！(7/7 齊全！！耗193刻)★★★ | T54 金=8,994,270 證=7/7 SEA=2046 EA=1003 F16(cap=98,rel=4) [#63:OFF #64:OFF]",
+      "[FINISH] tick=55606 rs=e6ccd7ca419b7d0d seven=True E54=True E56=True title=True"
+    ]
+  },
+  "r7": {
+    "log_sha256": "2baddcf3e4db337936f65a678df39899902ad033aee2572a41f9fb0808868926",
+    "summary": {
+      "seed": 503003,
+      "ok": true,
+      "day": 1194,
+      "remTick": 42,
+      "tick": 57354,
+      "ops": 14138406,
+      "gold": 9060668,
+      "sec": 103.95,
+      "rs": "",
+      "err": null,
+      "splits": {
+        "seg1a_malacca": 73,
+        "seg1b_149": 223,
+        "seg2a_cayenne": 274,
+        "seg2b1_f19": 383,
+        "seg2b2_154": 552,
+        "seg3_148": 685,
+        "seg4_151": 882,
+        "seg5_end": 1194
+      },
+      "flags": {
+        "v4": true,
+        "skipLon": true,
+        "dualNow": true,
+        "f64NoRem": false,
+        "sell86": true,
+        "singleIndia": true,
+        "f16Factor": 0.88,
+        "f16Cap": 440000
+      }
+    },
+    "milestones": [
+      "[Seg4] D882+18 (t=42354 n=13936746) ★★★分段 4 完成！抵麻六甲 T47(耗616刻)，5/7 證 #149/#154/#148/#150/#151 在手！E42=False★★★ | T47 金=15,321,391 AF=2690 IN=1942 F12(cap=98,rel=4) 船=2 軍貨=0/0/0",
+      "[Seg5] D883+18 (t=42402 n=13936770) [R7] T47 declarePending=True rel=0 | T47 金=15,320,391 證=5/7 SEA=0 EA=175 F16(cap=50,rel=0) [#63:OFF #64:OFF]",
+      "[Seg5] D887+33 (t=42609 n=13937289) 和平探港完 #168=True 估餘費=570,201 F16港=T50:100%,T51:72%,T52:58%,T53:78%,T83:76%,T84:100%,T93:5% | T50 金=15,318,013 證=5/7 SEA=0 EA=175 F16(cap=50,rel=0) [#63:OFF #64:OFF]",
+      "[Seg5] D887+33 (t=42609 n=13937289) [R7] T50 declarePending=True rel=0 | T50 金=15,318,013 證=5/7 SEA=0 EA=175 F16(cap=50,rel=0) [#63:OFF #64:OFF]",
+      "[Seg5] D1026+7 (t=49255 n=13941875) ★★★庫恩商會 F16 正式解散！！★★★ | T93 金=14,687,757 證=5/7 SEA=2130 EA=175 F16(cap=98,rel=4) [#63:OFF #64:OFF]",
+      "[Seg5] D1081+11 (t=51899 n=13948930) ★麻六甲 E113 完成！啟程赴關島 V20 (#185) → 馬尼拉 E114 (#159) → 海搜第六證 #152！ | T47 金=14,612,779 證=5/7 SEA=2196 EA=175 F16(cap=98,rel=4) [#63:OFF #64:OFF]",
+      "[Seg5] D1110+22 (t=53302 n=13951839) ★★★第六證 #152 庫德利之衣入手！(6/7，耗116刻)★★★ | T49 金=14,609,162 證=6/7 SEA=2256 EA=175 F16(cap=98,rel=4) [#63:OFF #64:OFF]",
+      "[Seg5] D1183+18 (t=56802 n=14137095) ★杭州 E108/E109 完成！出海搜第七證 #153！ | T54 金=9,059,109 證=6/7 SEA=2256 EA=952 F16(cap=98,rel=4) [#63:OFF #64:OFF]",
+      "[Seg5] D1187+22 (t=56998 n=14137614) ★★★第七證 #153 竹藝品的組合說明圖入手！(7/7 齊全！！耗196刻)★★★ | T54 金=9,060,668 證=7/7 SEA=2256 EA=1002 F16(cap=98,rel=4) [#63:OFF #64:OFF]",
+      "[FINISH] tick=57354 rs=30936b6e0e3df313 seven=True E54=True E56=True title=True"
+    ]
+  },
+  "delta_ticks_variant_minus_baseline": {
+    "和平探港完": -1194,
+    "F16 正式解散": 956,
+    "第六證 #152": 1562,
+    "第七證 #153": 1736,
+    "E56": 1748
+  },
+  "outcome": "Reject: first #168 entry earlier 1194 ticks; F16 elimination later 956 ticks; E56 later 1748 ticks on matching W11 prefix. Early departure did not keep T84 open (100% when declaration settled); capital moved from T50 into T84. First wartime clearance reached one-time low-share T93 physically rather than eliminating its residual stake from the ordinary planned sweep."
+}
