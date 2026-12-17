@@ -1,0 +1,23 @@
+PASS exact native allocation
+PASS wrong proof tick
+PASS wrong proof n
+PASS wrong actual town
+PASS non-original street
+PASS no actual176
+PASS wrong transport or eagle
+PASS still cargo
+PASS not completed E293/E99
+PASS clock moved on entry
+PASS wrong/bad native alloc
+PASS missing old men
+PASS bad row count
+PASS row order
+PASS ship ID
+PASS native current count
+PASS native original count
+PASS capacity
+PASS flag minimum
+PASS eagle minimum
+PASS transport minimum
+PASS transport capacity
+R76 C# PURE PASS 22

@@ -1,0 +1,28 @@
+using Gem01Runner;
+using Row=Gem01Runner.R76Guard.Row;
+var a=new R76Guard.Anchor(33703,13521575,29,true,true,true,true,true);
+Row[] rows={new(0,9,111,111,184,74),new(1,8,13,13,21,6),new(2,18,25,25,44,19),new(3,19,25,25,44,19)};
+Row[] Edit(int i,Row r)=>rows.Select((x,j)=>i==j?r:x).ToArray();
+int pass=0;
+void Test(string label,bool expected, R76Guard.Anchor? x=null,long t=33703,bool visible=true,int target=174,Row[]? rs=null)
+{
+ if(R76Guard.Retain(x??a,t,visible,target,rs??rows)!=expected) throw new InvalidOperationException(label);
+ Console.WriteLine("PASS "+label);pass++;
+}
+Test("exact native allocation",true);
+Test("wrong proof tick",false,a with{Tick=33702}); Test("wrong proof n",false,a with{Ops=13521576});
+Test("wrong actual town",false,a with{Town=34}); Test("non-original street",false,a with{Street=false});
+Test("no actual176",false,a with{ProofHeld=false}); Test("wrong transport or eagle",false,a with{ExactShips=false});
+Test("still cargo",false,a with{EmptyCargo=false});Test("not completed E293/E99",false,a with{MapAndProofStep=false});
+Test("clock moved on entry",false,t:33704);Test("wrong/bad native alloc",false,visible:false);
+Test("missing old men",false,target:173);Test("bad row count",false,rs:rows[..3]);
+Test("row order",false,rs:Edit(3,rows[3] with{Slot=2}));
+Test("ship ID",false,rs:Edit(3,rows[3] with{ShipId=18}));
+Test("native current count",false,rs:Edit(2,rows[2] with{Current=24}));
+Test("native original count",false,rs:Edit(3,rows[3] with{Initial=24}));
+Test("capacity",false,rs:Edit(0,rows[0] with{Capacity=83}));
+Test("flag minimum",false,rs:Edit(0,rows[0] with{Required=85}));
+Test("eagle minimum",false,rs:Edit(1,rows[1] with{Required=11}));
+Test("transport minimum",false,rs:Edit(3,rows[3] with{Required=18}));
+Test("transport capacity",false,rs:Edit(2,rows[2] with{Capacity=43}));
+Console.WriteLine($"R76 C# PURE PASS {pass}");
