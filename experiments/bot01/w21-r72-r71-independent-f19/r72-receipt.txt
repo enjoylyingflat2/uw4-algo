@@ -1,0 +1,19 @@
+source_base_r71_remote=5e760150ad633be788d35331327f2718a0d1b5b2
+source_base_r71_patch_blob=9eb9c5af1b9eb0747efe47b914d6d627fff34e5e
+base_raw_sha256=d12206f5ad9a78abdaeda01539258578394535ae745c650c5d3d847221fe03a4
+canonical_inputs=all ten original names/values verified; omission of each independently rejected in no-game env-only checks
+observer_scope=6 exact observation statements; removing exactly those leaves byte-identical R71 C# sources; new observer has zero game calls
+concurrency=prior R71 exited normally; zero active game before the sole R72 PID
+raw_path=isolated R72 evidence-r72/full.log (local original only)
+raw_sha256=8209b1666457fa103ca0390a9465972c447d8c64bad18663a81a1b126b3dc364
+raw_bytes=1153688
+raw_lines=1162
+r71_raw_lines=1076; r72_new_prefixed_lines=86; stripped+wall-normalized rows=1076/1076 exact
+process=R72 PID=166
+started_utc=2026-12-17T16:53:56.822468428+00:00
+finished_utc=2026-12-17T16:55:45.993259656+00:00
+exit=0
+launcher_floor_seconds=109; exact UTC delta 109.170791228s; runner sec field 108.68s
+offline_build_shell=5.723s; dotnet reported5.52s; 0 errors, 3 unchanged warnings
+command=dotnet bin/Release/net10.0/Sprint.dll r2 <pinned-game> <fresh-r72-dir> --notape
+No original policy change, no snapshot insertion, no tape and no formal replay verification.

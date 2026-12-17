@@ -1,0 +1,154 @@
+--- a/CampaignCaribbean.cs
++++ b/CampaignCaribbean.cs
+@@ -22,6 +22,7 @@
+         }
+ 
+         LogM("承接 03-north-lime 起點（卡恩內 T71）");
++        R72F19.Prefix(ts);
+ 
+         // 1. 離卡恩內 → 海搜 #54 → 繞開小海域 19 港（不觸發 E51，維持 #40 休眠！）直奔委拉克路斯 T65
+         ts.Phase = "加勒比早西與F19解散";
+@@ -76,6 +77,7 @@
+             }
+             if(cap&&capRounds<maxLetters&&Pct(ts.World,p,19)>0)TrySend(p,maxLetters);
+             LogM($"逆向清港{p} [K8] {cfg} sent={volley}");
++            if(p==67)R72F19.Arm(ts);
+         }
+         // 2. 委拉克路斯(T65) 宣戰前空窗：賣 #83 & #54、買 #172；若開戰軍費偏低 (<270k，如未拿 #83)，趁和平先在門口花 5 天撈賣 #62/#43 (+51k) 再宣戰（零額外淨時間！）
+         ts.BuyGuildItem(172, "新大陸地圖#172");
+@@ -435,6 +437,7 @@
+             R57Veracruz.E127(ts);
+             CampaignMed.BuyAllEmptySharesCheapest(ts, 65, reserveGold: 25000);
+             LogM($"委拉克路斯 E127={ts.Session.EventRecordState(127).Completed}");
++            R72F19.End(ts);
+         }
+ 
+         // 8c. 哈瓦那 T61：收查理(P21, E63)、買空股
+@@ -465,6 +468,7 @@
+         if (!ts.Session.EventRecordState(298).Completed)
+             throw new InvalidOperationException($"哈瓦那 E298 未完成！(NW={ts.World.Forces[3].SeaAreaInfluence[6]}, Gold={ts.Gold})");
+         LogM($"★★★分段 2B-1 完成！E127={ts.Session.EventRecordState(127).Completed} E298={ts.Session.EventRecordState(298).Completed} #86持={Held(ts, 86)} #172持={Held(ts, 172)} (舊線 D699+14 金313,610)★★★");
++        R72F19.Havana(ts);
+     }
+ 
+     /// <summary>確保港有空股或我方已有股，再於戰時把目標敵國買到 0%（或首都保底）。</summary>
+--- a/TapeSession.cs
++++ b/TapeSession.cs
+@@ -120,7 +120,9 @@
+         R65Bruges.Before(this,op);
+         uint r65Before=Tick;
+         var r68Marker=R68West.Before(this,op);
++        var r72Marker=R72F19.Before(this);
+         var r = Driver.Execute(op);
++        R72F19.After(this,op,r.Ok,r72Marker);
+         R65Bruges.After(this,r65Before,op,r);
+         R68West.After(this,r65Before,op,r.Ok,r68Marker);
+         if (op.Kind is TrialOpKind.Submit or TrialOpKind.YesNo && r.Ok == false)
+--- /dev/null
++++ b/R72F19.cs
+@@ -0,0 +1,105 @@
++using System.Text.Json;
++using Uw4.Bot.Harness;
++using Uw4.Bot.Video;
++using Uw4.Core.Flow;
++using Uw4.Core.Persistence;
++using Uw4.Core.Prompts;
++using Uw4.Core.Rules;
++
++namespace Gem01Runner;
++
++// Observer only. It neither chooses nor submits any ordinary input.
++internal static class R72F19
++{
++    static readonly int[] Ports={68,67,70,66,65};
++    static bool prefix, active, closed, first65;
++    static int transitions, nativeLetters, crossings;
++    internal sealed record Port(int Id,int Our,int Enemy,int Eco,int Mil,int Flags,int Facilities,string Shares);
++    internal sealed record Order(int Slot,int From,int To,int Kind,int Actor,int Target,uint Expiry);
++    internal sealed record ShipFleet(int Id,int P,int X,int Y,int Town,int Target,int Mode,int Route,int Flag,string Ships);
++    internal sealed record Report(int Slot,int Town,int A,int B,int Flags,int Month);
++    internal sealed record State(uint Tick,int N,int Town,string Screen,int? Msg,long Gold,uint EnemyGold,int Capital,int Relation,Port[] Ports,Order[] Orders,ShipFleet[] Fleets,Report[] Reports);
++    internal sealed record Marker(State Before,int DialogCount);
++    private static int Pct(TapeSession t,int p,int f)=>t.World.Towns[p].ForceShares.Where(s=>s.ForceId==f).Sum(s=>s.SharePercent);
++    private static int Owner(TapeSession t,Uw4.Data.Fleet f)
++    {
++        int actor=f.CommanderPersonId;
++        return actor==236?26:actor==t.World.ProtagonistId?t.World.PlayerPerson.ForceId:t.World.Persons[actor].ForceId;
++    }
++    private static void Log(string tag,object packet)=>Console.WriteLine("[R72] "+tag+" "+JsonSerializer.Serialize(packet));
++    private static bool Street(TapeSession t,int p)=>t.CurrentTown==p && t.IsInTownIdle();
++    private static State Take(TapeSession t)
++    {
++        var w=t.World;
++        var ports=Ports.Select(i=>{var p=w.Towns[i];return new Port(i,Pct(t,i,3),Pct(t,i,19),
++          p.EconomyDev,p.MilitaryDev,p.TownFlags,(int)p.FacilityBitmask,
++          string.Join("/",p.ForceShares.Select(s=>$"{s.ForceId}:{s.SharePercent}")));}).ToArray();
++        var orders=w.SchemeSlots.Select((s,i)=>(s,i)).Where(q=>q.s.Kind<=9&&(q.s.ForceA==19||q.s.ForceB==19))
++          .Select(q=>new Order(q.i,q.s.ForceA,q.s.ForceB,q.s.Kind,q.s.LeaderOfForceA,q.s.TargetTownId,q.s.ExpireTick)).ToArray();
++        var fleets=w.Fleets.Select((f,i)=>(f,i)).Where(q=>Owner(t,q.f)==19)
++          .Select(q=>new ShipFleet(q.i,q.f.CommanderPersonId,q.f.PosX,q.f.PosY,q.f.CurrentTownId,
++            q.f.ActionTargetTownId,q.f.ActionOrderMode,q.f.AutoSailRouteId,q.f.NavigationFlags,string.Join(",",q.f.ShipInstanceIds.Where(x=>x!=208)))).ToArray();
++        var reports=WorldExtras.GetInnBattleRecords(w).Select((r,i)=>(r,i)).Where(q=>!q.r.IsEmpty&&Ports.Contains(q.r.TownId))
++          .Select(q=>new Report(q.i,q.r.TownId,q.r.Field4,q.r.Field5,q.r.Flags,q.r.Month)).ToArray();
++        return new(t.Tick,t.Ops,t.CurrentTown,t.Session.Pending.Screen.ToString(),t.Session.Pending.MsgId,t.Gold,w.Forces[19].TreasuryGold,
++           w.Forces[19].CapitalTownId,SchemeRules.State(w,3,19),ports,orders,fleets,reports);
++    }
++    internal static void Prefix(TapeSession t)
++    {
++        var sig=VideoTape.RuleSig(t.Session);
++        prefix=t.Tick==13409&&t.Ops==13157949&&Street(t,71)&&sig=="1430b89bbd12933e";
++        Log("Cayenne exact read",new{t=t.Tick,n=t.Ops,sig,prefix});
++    }
++    internal static void Arm(TapeSession t)
++    {
++        var before=VideoTape.RuleSig(t.Session);
++        var d=Take(t);
++        var after=VideoTape.RuleSig(t.Session);
++        active=prefix&&before==after&&t.Tick==15940&&t.Ops==13161415&&Street(t,67)
++          &&d.Capital==65&&d.Relation==2&&Pct(t,67,3)==99&&Pct(t,67,19)==1&&Pct(t,68,3)==88&&Pct(t,68,19)==10;
++        Log(active?"ACTIVE after original T67 clean":"UNACTIVATED original replay only",new{before,after,prefix,state=d});
++    }
++    internal static Marker? Before(TapeSession t)=>active?new(Take(t),t.Session.DialogLog.Count):null;
++    internal static void After(TapeSession t,TrialOp op,bool ok,Marker? mark)
++    {
++        if(mark is null||!active)return;
++        State before=mark.Before, after=Take(t);
++        var mid=new List<uint>();
++        for(uint v=(before.Tick/48+1)*48;v<=after.Tick;v+=48)mid.Add(v);
++        if(mid.Count>0)crossings+=mid.Count;
++        var added=after.Orders.Except(before.Orders).ToArray();
++        var gone=before.Orders.Except(after.Orders).ToArray();
++        var talks=t.Session.DialogLog.Skip(mark.DialogCount).Where(d=>d.MsgId is 100 or 1124 or 1132 or 398 or 399 or 400 or 2833 or 2834 or 2835)
++          .Select(d=>new {d.Seq,d.MsgId,d.ShownText,d.Answer}).ToArray();
++        bool native=ok&&before.Msg==1124&&op.Kind==TrialOpKind.YesNo&&op.Yes;
++        if(native&&added.Any(x=>x.From==3&&x.To==19&&x.Kind==8))nativeLetters++;
++        bool dock=!first65&&Street(t,65);
++        if(dock)first65=true;
++        bool portChanges=!before.Ports.SequenceEqual(after.Ports)||before.Capital!=after.Capital;
++        if(portChanges)transitions++;
++        bool fleetChanges=!before.Fleets.Select(f=>(f.Id,f.Town,f.Target,f.Mode,f.Route,f.Flag,f.Ships))
++          .SequenceEqual(after.Fleets.Select(f=>(f.Id,f.Town,f.Target,f.Mode,f.Route,f.Flag,f.Ships)));
++        bool reports=!before.Reports.SequenceEqual(after.Reports);
++        if (!(dock||portChanges||native||added.Length>0||gone.Length>0||mid.Count>0||fleetChanges||reports||talks.Length>0))return;
++        var role=dock?new{Gov=t.Rules.Town.IsFacilityOpen(65,7),Palace=t.Rules.Town.IsFacilityOpen(65,6),Tavern=t.Rules.Town.IsFacilityOpen(65,4),
++          free=t.Rules.Schemes.FreePlayerSlot(),rivals=t.Rules.Schemes.RegionRivals(65),targets=t.Rules.Schemes.PlanTowns(19,65),
++          staff=t.Rules.Crew.FindFlagshipRolePerson(2),actualMenuOpened=false}:null;
++        Log(dock?"first T65 normal berth on street":native?"original q1124 yes":"normal observation",new{before,after,
++           input=new{kind=op.Kind.ToString(),action=op.Action?.ToString(),op.Doing,op.Yes,ok},mid,
++           added,gone,talks,role,pendingTalk=t.Session.Screen.Dialogs.Where(d=>d.Line.MsgId is 100 or 1124 or 1132 or 398 or 399 or 400 or 2833 or 2834 or 2835)
++              .Select(d=>new{d.Line.MsgId,d.Line.ShownText}).ToArray()});
++    }
++    internal static void End(TapeSession t)
++    {
++        if(!active)return;
++        closed=t.Tick==18127&&t.Ops==13163362&&Street(t,65)&&t.World.Forces[19].CapitalTownId==98&&t.Session.EventRecordState(127).Completed;
++        Log("observer closed at original E127",new{closed,first65,nativeLetters,transitions,crossings,state=Take(t)});
++        active=false;
++    }
++    internal static void Havana(TapeSession t)
++    {
++        var sig=VideoTape.RuleSig(t.Session);
++        Log("Havana exact read",new{t=t.Tick,n=t.Ops,sig,closed,exact=t.Tick==18305&&t.Ops==13411265&&Street(t,61)&&sig=="5361d0384fd23e5d"});
++        active=false;
++    }
++}
