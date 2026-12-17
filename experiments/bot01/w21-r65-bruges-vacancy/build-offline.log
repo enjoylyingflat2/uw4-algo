@@ -1,0 +1,16 @@
+  Determining projects to restore...
+  Restored /workspace/scratch/b6df09ed1b5f/uw4-recovery-20261217-lean/bot01-w11r4-33/w21-r65-bruges-vacancy/Sprint.csproj (in 123 ms).
+/workspace/scratch/b6df09ed1b5f/uw4-recovery-20261217-lean/bot01-w11r4-33/w21-r65-bruges-vacancy/R65Bruges.cs(29,18): warning CS0028: 'R65Bruges.Main(TapeSession)' has the wrong signature to be an entry point [/workspace/scratch/b6df09ed1b5f/uw4-recovery-20261217-lean/bot01-w11r4-33/w21-r65-bruges-vacancy/Sprint.csproj]
+/workspace/scratch/b6df09ed1b5f/uw4-recovery-20261217-lean/bot01-w11r4-33/w21-r65-bruges-vacancy/R54Lime.cs(168,20): warning CS8602: Dereference of a possibly null reference. [/workspace/scratch/b6df09ed1b5f/uw4-recovery-20261217-lean/bot01-w11r4-33/w21-r65-bruges-vacancy/Sprint.csproj]
+/workspace/scratch/b6df09ed1b5f/uw4-recovery-20261217-lean/bot01-w11r4-33/w21-r65-bruges-vacancy/R54Lime.cs(170,124): warning CS8602: Dereference of a possibly null reference. [/workspace/scratch/b6df09ed1b5f/uw4-recovery-20261217-lean/bot01-w11r4-33/w21-r65-bruges-vacancy/Sprint.csproj]
+  Sprint -> /workspace/scratch/b6df09ed1b5f/uw4-recovery-20261217-lean/bot01-w11r4-33/w21-r65-bruges-vacancy/bin/Release/net10.0/Sprint.dll
+
+Build succeeded.
+
+/workspace/scratch/b6df09ed1b5f/uw4-recovery-20261217-lean/bot01-w11r4-33/w21-r65-bruges-vacancy/R65Bruges.cs(29,18): warning CS0028: 'R65Bruges.Main(TapeSession)' has the wrong signature to be an entry point [/workspace/scratch/b6df09ed1b5f/uw4-recovery-20261217-lean/bot01-w11r4-33/w21-r65-bruges-vacancy/Sprint.csproj]
+/workspace/scratch/b6df09ed1b5f/uw4-recovery-20261217-lean/bot01-w11r4-33/w21-r65-bruges-vacancy/R54Lime.cs(168,20): warning CS8602: Dereference of a possibly null reference. [/workspace/scratch/b6df09ed1b5f/uw4-recovery-20261217-lean/bot01-w11r4-33/w21-r65-bruges-vacancy/Sprint.csproj]
+/workspace/scratch/b6df09ed1b5f/uw4-recovery-20261217-lean/bot01-w11r4-33/w21-r65-bruges-vacancy/R54Lime.cs(170,124): warning CS8602: Dereference of a possibly null reference. [/workspace/scratch/b6df09ed1b5f/uw4-recovery-20261217-lean/bot01-w11r4-33/w21-r65-bruges-vacancy/Sprint.csproj]
+    3 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:07.86
