@@ -1,0 +1,248 @@
+--- a/CampaignNorthProof.cs
++++ b/CampaignNorthProof.cs
+@@ -220,10 +220,11 @@
+         }
+ 
+         bool preparedInTruce=false;
+-        void PrepareLondonCargo(){
++        void PrepareLondonCargo(bool r66=false){
++        if (r66) R66London.Mark(ts,"original military-cargo package start");
+         // 先清掉多餘雜貨，並在倫敦買 2 艘 3 型船改 5 貨 2 補（+10 貨艙，連同原 4 貨艙共 14 貨艙！）以一趟裝滿 12 箱非洲軍貨（5甲冑+5洋槍+2大砲，不影響旗艦航速！）
+         MainCampaign.SellAllCargo(ts, "倫敦清艙準備載非洲軍貨");
+-        EnsureCargoCapacityFor12MilitaryGoods(ts);
++        EnsureCargoCapacityFor12MilitaryGoods(ts,r66);
+         // 倫敦需商業開發 ≥ 4000 才解鎖 #90 洋槍（3500 解鎖 #91 大砲）
+         if (ts.World.Towns[0].EconomyDev < 4000 && Pct(ts.World, 0, 3) > 0)
+         {
+@@ -231,8 +232,11 @@
+             int bags = Math.Min(40, (needDev + 14) / 15 + 2);
+             ts.InvestCommercial(bags, "補倫敦商業度至4000解鎖洋槍");
+         }
++        if (r66) R66London.Mark(ts,"before original #90 trade");
+         int boughtGuns = BuyCommodityQty(ts, 90, 5, "倫敦買5洋槍(#90)");
++        if (r66) R66London.Mark(ts,"after original #90 and before original #91 trade",new { boughtGuns });
+         int boughtCannons = BuyCommodityQty(ts, 91, 2, "倫敦買2大砲(#91)");
++        if (r66) R66London.Mark(ts,"after original #91 trade",new { boughtCannons });
+         LogM($"倫敦購軍貨完：洋槍(90)={CountCargo(ts, 90)} 大砲(91)={CountCargo(ts, 91)} (剛買 {boughtGuns}/{boughtCannons})");
+ 
+             preparedInTruce=true;
+@@ -465,9 +469,10 @@
+             throw new InvalidOperationException($"倫敦碼頭未觸發 E124！(NS3={ts.World.Forces[3].SeaAreaInfluence[0]}, F5={ts.World.Forces[5].SeaAreaInfluence[0]})");
+         LogM("★倫敦碼頭 E124 完成！");
+ 
+-        if(!preparedInTruce) PrepareLondonCargo();
++        if(!preparedInTruce) PrepareLondonCargo(opt.Round2 && R66London.Arm(ts));
+         // 阿姆斯特丹(T2)：酒館 E125 (#181) → 碼頭 E126 (#155)
+         ts.DepartManual(true, "離倫敦→阿姆斯特丹 E125/E126");
++        if(opt.Round2)R66London.Mark(ts,"original London departure",new { guns=CountCargo(ts,90),cannons=CountCargo(ts,91) });
+         var legAms = sail.SailToPort(2, mode, 15, "倫敦→阿姆斯特丹(T2)");
+         ts.VisitFacilityForEvent(4, "阿姆斯特丹酒館 E125 (#181)");
+         ts.VisitFacilityForEvent(3, "阿姆斯特丹碼頭 E126 (#155)");
+@@ -621,7 +626,7 @@
+     }
+ 
+     /// <summary>確保艦隊總貨艙數 ≥ 12（以 1 艘 7 型 + 1 艘 27 型 = 4 貨艙，加買 2 艘 3 型船改 5 貨 2 補 = +10 貨艙共 14 貨艙，不減旗艦航速！）。</summary>
+-    private static void EnsureCargoCapacityFor12MilitaryGoods(TapeSession ts)
++    private static void EnsureCargoCapacityFor12MilitaryGoods(TapeSession ts, bool r66=false)
+     {
+         int curHolds = ts.Bot.PlayerShips.Sum(s => s.RoomTypes.Count(r => r == 10));
+         if (curHolds >= 12) return;
+@@ -701,7 +706,8 @@
+         ts.ClearDialogs();
+         // 若總水手不足最低需求，酒館募一點水手並分配（每艘 3 型最低需求約 10 人）
+         int minNeed = ts.Bot.PlayerShips.Sum(s => Math.Max(10, ts.Rules.Ships.RequiredCrew(s))) + 15;
+-        if (ts.Bot.PlayerShips.Sum(s => s.SailorCount) < minNeed)
++        bool r66Hired = r66 && R66London.Recruit(ts);
++        if (!r66Hired && ts.Bot.PlayerShips.Sum(s => s.SailorCount) < minNeed)
+         {
+             ts.Submit(new EnterFacility(4), "酒館補運輸船水手");
+             ts.ClearDialogs();
+@@ -734,6 +740,7 @@
+             if (ts.Session.Pending.Screen == ScreenId.TavernMenu) { ts.Submit(new SelectTavernMenu(4), "離酒館"); ts.ClearDialogs(); }
+         }
+         ts.SupplyAtPier("運輸船滿補");
++        if(r66Hired) R66London.Mark(ts,"original SupplyAtPier complete");
+         Console.WriteLine($"  [軍貨運輸編組] 總船數={ts.Bot.PlayerShips.Count()} 總貨艙={ts.Bot.PlayerShips.Sum(s => s.RoomTypes.Count(r => r == 10))} 續航={ts.Rules.Pier.SailableDays()}日");
+     }
+ 
+--- /dev/null
++++ b/R66London.cs
+@@ -0,0 +1,178 @@
++using System.Text;
++using System.Text.Json;
++using System.Text.RegularExpressions;
++using Uw4.Core.Flow;
++using Uw4.Core.Rules;
++
++namespace Gem01Runner;
++
++internal static class R66London
++{
++    private static readonly int[] Ids = { 9, 8, 18, 19 };
++    private static readonly int[] Types = { 29, 27, 10, 10 };
++    private static readonly int[] Before = { 84, 10, 0, 0 };
++    private static readonly int[] Target = { 84, 10, 19, 19 };
++    private static readonly int[] Need = { 74, 6, 19, 19 };
++    private static readonly int[] Captains = { 3, 236, 7, 16 };
++    private const int Total = 132;
++    private const uint Start = 30823;
++    private const int StartN = 13434268;
++
++    private static int[] FleetIds(TapeSession t) => t.Bot.PlayerFleet.ShipInstanceIds.Where(id => id != 208).Select(id => (int)id).ToArray();
++    private static int[] Crew(TapeSession t) => t.Bot.PlayerShips.Select(s => (int)s.SailorCount).ToArray();
++    private static bool Menu(TapeSession t, ScreenId screen, int index, string label) =>
++        t.Session.Pending is { Kind: PendingKind.Menu } p && p.Screen == screen &&
++        p.MenuOptions?.Any(m => m.Index == index && m.Enabled && m.Text == label) == true;
++    private static bool Yes(TapeSession t, int min, int max) => t.Session.Pending is { Kind: PendingKind.YesNo, MsgId: int id } && id >= min && id <= max;
++    private static string Prompt(TapeSession t) => t.Session.Screen.YesNo?.Text ?? "";
++    private static string Norm(string s) => s.Normalize(NormalizationForm.FormKC);
++    private static int? Number(string s, string pattern)
++    {
++        var m = Regex.Match(Norm(s), pattern);
++        return m.Success && int.TryParse(m.Groups[1].Value, out int value) ? value : null;
++    }
++    private static int[] Roles(TapeSession t) => t.World.FlagshipCabinPersonIds.Select(x => (int)x).ToArray();
++    private static string Shape(TapeSession t) => string.Join(";", t.Bot.PlayerShips.Select(s =>
++        $"{s.ShipTypeId}/{s.CaptainPersonId}/{s.Durability}/{s.MaxDurability}/{s.SpecialFlags}/{s.EquipmentFlags}/{s.CannonId}/{string.Join(',',s.RoomTypes)}/{string.Join(',',s.SailConfig)}"));
++    internal static void Mark(TapeSession t, string title, object? evidence = null) =>
++        Console.WriteLine($"[R66] {title} t={t.Tick} n={t.Ops} town={t.CurrentTown} pending={t.Session.Pending.Screen}/{t.Session.Pending.Kind}/{t.Session.Pending.MsgId} gold={t.Gold} " +
++            JsonSerializer.Serialize(new { evidence, ids = FleetIds(t), crew = Crew(t), ships = t.Bot.PlayerShips.Select(s => new
++               { type=s.ShipTypeId, cap=s.CaptainPersonId, s.Durability, s.MaxDurability, s.Food, s.Water, figures=ShipyardRules.FigureheadOf(s) }).ToArray(),
++               supply = t.Rules.Pier.SailableDays() }));
++    private static void Stop(TapeSession t, string error)
++    {
++        Mark(t, "SAFE STOP " + error, new { prompt=Prompt(t), rows=t.Session.Screen.CrewAlloc?.Rows });
++        throw new InvalidOperationException("R66 safe stop: " + error);
++    }
++
++    internal static bool Arm(TapeSession t)
++    {
++        var w = t.World;
++        bool gate = t.Tick == Start && t.Ops == StartN && t.CurrentTown == 0 && t.IsInTownIdle()
++            && t.Session.EventRecordState(124).Completed && w.Forces[4].CapitalTownId == 98
++            && FleetIds(t).SequenceEqual(Ids.Take(2)) && Crew(t).SequenceEqual(Before.Take(2))
++            && ShipyardRules.FigureheadOf(w.Ships[8]) == 114;
++        Mark(t, gate ? "armed original E124 anchor" : "unactivated: old late-London anchor did not match",
++            new { gate, e124=t.Session.EventRecordState(124).Completed, capital=w.Forces[4].CapitalTownId });
++        return gate;
++    }
++
++    private static bool LeaveUnpaid(TapeSession t, uint start, long cash, string reason)
++    {
++        Mark(t, "original prepay fallback: " + reason);
++        if (Yes(t, 1050, 1056))
++        {
++            t.Answer(false, "R66拒絕未合原報價的募員");
++            t.ClearDialogs();
++        }
++        if (Menu(t, ScreenId.TavernMenu, 4, "離開酒館"))
++        {
++            t.Submit(new SelectTavernMenu(4), "R66未付費退酒館回原法");
++            t.ClearDialogs();
++        }
++        if (!t.IsInTownIdle() || t.CurrentTown != 0 || t.Tick != start || t.Gold != cash)
++            Stop(t, "no proven normal unpaid return to original London street");
++        return false;
++    }
++
++    internal static bool Recruit(TapeSession t)
++    {
++        var w = t.World;
++        var ships = t.Bot.PlayerShips.ToArray();
++        var cost = w.Towns[0].EconomyDev / 5 + 500;
++        bool gate = t.CurrentTown == 0 && t.IsInTownIdle() && t.Tick == Start && w.Towns[0].EconomyDev == 5509
++            && t.Gold >= 2L * cost && t.Rules.Town.IsFacilityOpen(0, 4) && FleetIds(t).SequenceEqual(Ids)
++            && Crew(t).SequenceEqual(Before) && ships.Select(s => (int)s.ShipTypeId).SequenceEqual(Types)
++            && ships.Select(s => (int)s.CaptainPersonId).SequenceEqual(Captains) && ships.All(s => s.Durability == s.MaxDurability)
++            && ships.Select(s => t.Rules.Ships.RequiredCrew(s)).SequenceEqual(Need)
++            && ships.Select((s,i) => t.Rules.Ships.MaxCrewCapacity(s) >= Target[i]).All(ok=>ok)
++            && ships.Sum(s => s.RoomTypes.Count(r => r == 10)) == 14 && ShipyardRules.FigureheadOf(w.Ships[8]) == 114;
++        Mark(t, gate ? "original ship/captain/minimum crew gates true" : "unactivated: ship/captain/economy gate", new { gate, cost, eco=w.Towns[0].EconomyDev });
++        if (!gate) return false;
++
++        uint start=t.Tick;
++        long cash=t.Gold;
++        var roles=Roles(t);
++        string shape=Shape(t);
++        int played=t.Session.PlayedEvents.Count;
++        t.Submit(new EnterFacility(4), "R66原生船員酒館");
++        t.ClearDialogs();
++        if (!Menu(t, ScreenId.TavernMenu, 2, "募集水手"))
++            return LeaveUnpaid(t,start,cash,"no true native recruit row");
++        t.Submit(new SelectTavernMenu(2), "R66選正常募集水手");
++        t.ClearDialogs();
++        if (!Yes(t,1050,1056) || Number(Prompt(t),@"([0-9]+)\s*金幣") != cost ||
++            t.Tick != start || t.Gold != cash || t.Session.PlayedEvents.Count != played)
++            return LeaveUnpaid(t,start,cash,"native first recruit price/context differs");
++
++        int hired=0, rounds=0;
++        for (; rounds < 6; )
++        {
++            var ask=t.Session.Pending.MsgId;
++            if (!(rounds == 0 ? Yes(t,1050,1056) : Yes(t,1203,1218)))
++                Stop(t, "unexpected native paid recruit prompt");
++            uint day=t.Tick;
++            long paidFrom=t.Gold;
++            int dialogStart=t.Session.DialogLog.Count;
++            string line=Prompt(t);
++            t.Answer(true,"R66同一場正常募水手");
++            t.ClearDialogs();
++            var lines=t.Session.DialogLog.Skip(dialogStart).Where(d=>d.MsgId==1066).ToArray();
++            int? count=lines.Length==1 ? Number(lines[0].ShownText,@"募集了\s*([0-9]+)\s*人") : null;
++            Mark(t,"native hire accepted",new { round=rounds+1,ask,line,before=day,elapsed=t.Tick-day,paid=paidFrom-t.Gold,
++                count,voices=lines.Select(d=>new { d.Seq,d.MsgId,d.ShownText }).ToArray(),continuation=Prompt(t) });
++            rounds++;
++            if (count is not int recruited || recruited<=0 || t.Tick!=day+48 || paidFrom-t.Gold!=cost
++                || t.Session.PlayedEvents.Count!=played || !FleetIds(t).SequenceEqual(Ids)
++                || !Crew(t).SequenceEqual(Before) || !Roles(t).SequenceEqual(roles) || Shape(t)!=shape)
++                Stop(t,"native count/payment/day or original crew/hulls/officers not verifiable");
++            hired += count!.Value;
++            if (t.Session.Pending.Screen==ScreenId.CrewAllocView) break;
++            if (!Yes(t,1203,1218) || !Norm(Prompt(t)).Contains("募集"))
++                Stop(t,"no recognized native continued-hire question");
++            if (Before.Sum()+hired>=Total)
++            {
++                t.Answer(false,"R66實招足額，拒絕追加");
++                t.ClearDialogs();
++                break;
++            }
++            if (rounds==2) Mark(t,"native fallback: two rounds insufficient, continue only within same authentic screen");
++        }
++        var alloc=t.Session.Screen.CrewAlloc;
++        if (t.Session.Pending.Screen!=ScreenId.CrewAllocView || alloc==null ||
++            alloc.Target!=Before.Sum()+hired || alloc.Target<Total || alloc.CanCancel ||
++            !alloc.Rows.Select(r=>r.ShipId).SequenceEqual(Ids) ||
++            !alloc.Rows.Select(r=>r.InitialCount).SequenceEqual(Before) ||
++            !alloc.Rows.Select(r=>r.ReqCrew).SequenceEqual(Need) ||
++            alloc.Rows.Where((r,i)=>r.Capacity<Target[i]).Any())
++            Stop(t,"cannot prove native 132-person pool, correct ship rows or safe capacities");
++        Mark(t,"native pool before allocation",new { hired,rounds,alloc!.Target,alloc.Rows });
++        uint beforeAlloc=t.Tick;
++        for (int i=0;i<Target.Length;i++)
++        {
++            // Original allocation already has 84/10 in the old ships. Only add actual people to the two empty rows.
++            if (t.Session.Screen.CrewAlloc!.Rows[i].Count!=Target[i])
++                t.Submit(new AdjustCrewAlloc(i,Target[i]),"R66保留原雙船、依法填同一編組");
++        }
++        if (t.Session.Screen.CrewAlloc is not { } prepared || !prepared.Rows.Select(r=>r.Count).SequenceEqual(Target))
++            Stop(t,"native crew editor did not show intended roster before commit");
++        t.Submit(new ConfirmCrewAlloc(),"R66正常確認原編組");
++        t.ClearDialogs();
++        if (alloc!.Target>Total)
++        {
++            if (!Yes(t,77,82) || Number(Prompt(t),@"([0-9]+)\s*名水手")!=alloc.Target-Total)
++                Stop(t,"native surplus decision is not the verified number");
++            t.Answer(true,"R66正常確認保留132人、同意真餘員不上船");
++            t.ClearDialogs();
++        }
++        if (!Crew(t).SequenceEqual(Target)||!Roles(t).SequenceEqual(roles)||Shape(t)!=shape||
++            !FleetIds(t).SequenceEqual(Ids)||t.Tick!=beforeAlloc||!Menu(t,ScreenId.TavernMenu,4,"離開酒館"))
++            Stop(t,"native assignment did not actually restore original 84/10/19/19, roles and ship state");
++        t.Submit(new SelectTavernMenu(4),"R66正常離開酒館");
++        t.ClearDialogs();
++        if (!t.IsInTownIdle()||!Crew(t).SequenceEqual(Target)||t.Tick!=beforeAlloc||Shape(t)!=shape||
++            !Roles(t).SequenceEqual(roles)) Stop(t,"unsafe street after normal allocation");
++        Mark(t,"native roster verified; preserve original pure supply",new { hired,rounds,elapsed=t.Tick-start,cost=cash-t.Gold });
++        return true;
++    }
++}

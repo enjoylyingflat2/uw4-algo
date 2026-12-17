@@ -1,0 +1,16 @@
+  Determining projects to restore...
+  Restored Sprint.csproj (in 85 ms).
+R65Bruges.cs(29,18): warning CS0028: 'R65Bruges.Main(TapeSession)' has the wrong signature to be an entry point [Sprint.csproj]
+R54Lime.cs(168,20): warning CS8602: Dereference of a possibly null reference. [Sprint.csproj]
+R54Lime.cs(170,124): warning CS8602: Dereference of a possibly null reference. [Sprint.csproj]
+  Sprint -> bin/Release/net10.0/Sprint.dll
+
+Build succeeded.
+
+R65Bruges.cs(29,18): warning CS0028: 'R65Bruges.Main(TapeSession)' has the wrong signature to be an entry point [Sprint.csproj]
+R54Lime.cs(168,20): warning CS8602: Dereference of a possibly null reference. [Sprint.csproj]
+R54Lime.cs(170,124): warning CS8602: Dereference of a possibly null reference. [Sprint.csproj]
+    3 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:05.96
