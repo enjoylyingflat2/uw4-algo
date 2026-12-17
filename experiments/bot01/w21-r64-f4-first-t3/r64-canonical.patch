@@ -1,0 +1,199 @@
+--- a/TapeSession.cs
++++ b/TapeSession.cs
+@@ -116,8 +116,11 @@
+         if (op.Action is SailStep ss && ss.FramePhase != null)
+             throw new InvalidOperationException("禁止指定 SailStep.FramePhase（違反 A 版規則）");
+ 
++        R64FirstT3.TapRaw(this,op);
+         op=VisibleSteering.Map(this,op);
++        R64FirstT3.TapBefore(this,op);
+         var r = Driver.Execute(op);
++        R64FirstT3.TapAfter(this,op,r);
+         if (op.Kind is TrialOpKind.Submit or TrialOpKind.YesNo && r.Ok == false)
+             throw new InvalidOperationException($"操作被拒 n={r.N} {op.Kind} {op.Action}: {r.Reason} | screen={VideoTape.FlowSig(Session)}");
+ 
+--- /dev/null
++++ b/R64FirstT3.cs
+@@ -0,0 +1,182 @@
++using System.Text.Json;
++using Uw4.Bot.Video;
++using Uw4.Core.Flow;
++using Uw4.Core.Rules;
++using Uw4.Core.Time;
++using Uw4.Data;
++
++namespace Gem01Runner;
++
++internal static class R64FirstT3
++{
++    private const uint Start=29303, End=30455;
++    private const int StartN=13433194, OldN=13163283, EndN=13433416;
++    private static readonly int[] Towns={0,1,3};
++    private static readonly (uint Tick,int N,string Name)[] Published={
++        (18079,13163347,"F19 disbanded"),(18127,13163362,"E127"),
++        (18305,13411265,"Havana"),(19531,13412918,"E29"),
++        (19608,13413054,"#180"),(25671,13426881,"#154"),(27320,13432166,"London"),(27320,13432178,"E261")
++    };
++    private static int verified;
++    private static bool originalGate,armed,firstAction;
++    private static OldState? gate;
++    private static Frame? before;
++    private static string preRule="",preFlow="";
++    private static OpView? raw;
++    private sealed record OpView(string Kind,string? Action,bool Yes,bool Sea,string Doing);
++    private sealed record OldState(uint t,int n,int town,int[] Played,int[] T65Shares,string Screen);
++    private sealed record FleetRow(int Fid,int Pid,int Force,bool Active,bool AtSea,int X,int Y,int From,int Target,int Mode,int Route,int Waypoint,int Flags,int Fatigue,int DistanceT3,int[] Ships);
++    private sealed record CutTown(int Town,int Flags,bool Active,int Economy,int Military,int Player,int F4,int[][] Shares,int EntryX,int EntryY);
++    private sealed record DialogRow(long Seq,int? Msg,int? Person,string Text);
++    private sealed record Frame(uint Tick,int N,int Town,string Screen,string Kind,int? Msg,string? YesNo,int ScanCount,int[] Played,
++        object Calendar,CutTown[] Ports,int Capital,uint Gold,int[] Wars,object[] Scheme,FleetRow[] Fleet,int Encounter,DialogRow[] Dialogue);
++
++    private static void Log(string label,object value)=>Console.WriteLine("[R64] "+label+" "+JsonSerializer.Serialize(value));
++    private static void Stop(TapeSession t,string reason)
++    {
++        Log("END",new{status=reason,t=t.Tick,n=t.Ops,town=t.CurrentTown,rule=VideoTape.RuleSig(t.Session),
++            flow=VideoTape.FlowSig(t.Session),diagnosticOnly=true,finalCampaign=false});
++        throw new InvalidOperationException("R64 diagnostic-only stop: "+reason);
++    }
++    private static OpView View(TrialOp op)=>new(op.Kind.ToString(),op.Action?.ToString(),op.Yes,op.Sea,op.Doing);
++    private static int Share(TapeSession t,int p,int f)=>t.World.Towns[p].ForceShares.Where(x=>x.ForceId==f).Sum(x=>(int)x.SharePercent);
++    private static bool Held(TapeSession t,int id)=>(t.World.Items[id].Flags&4)!=0;
++    private static bool Complete(TapeSession t,int id)=>t.Session.EventRecordState(id).Completed;
++    private static int Force(TapeSession t,int p)=>p==t.World.ProtagonistId?t.World.PlayerPerson.ForceId:
++        p>=0&&p<t.World.Persons.Length&&p!=236?t.World.Persons[p].ForceId:26;
++    private static int Dist(TapeSession t,int x,int y)
++    {
++        var a=t.World.TownStatics[3];
++        int dx=Math.Abs(x-a.SeaEntryX);dx=Math.Min(dx,Uw4Constants.WORLD_PIXEL_WIDTH-dx);
++        return Math.Max(dx,Math.Abs(y-a.SeaEntryY));
++    }
++    private static Frame Snap(TapeSession t)
++    {
++        var w=t.World;
++        var ports=Towns.Select(i=>
++        {
++            var x=w.Towns[i];var a=w.TownStatics[i];
++            return new CutTown(i,x.TownFlags,TownQueries.IsActive(w,i),x.EconomyDev,x.MilitaryDev,
++                Share(t,i,3),Share(t,i,4),x.ForceShares.Select(s=>new[]{(int)s.ForceId,(int)s.SharePercent}).ToArray(),a.SeaEntryX,a.SeaEntryY);
++        }).ToArray();
++        var fleet=Enumerable.Range(0,w.Fleets.Length).Select(i=>
++        {
++            var f=w.Fleets[i];int p=f.CommanderPersonId,force=Force(t,p);
++            int[] ships=f.ShipInstanceIds.Where(x=>x!=Uw4Constants.NO_SHIP).Select(x=>(int)x).ToArray();
++            return new FleetRow(i,p,force,(f.NavigationFlags&1)==0&&p!=236&&ships.Length>0,(f.NavigationFlags&8)!=0,
++               f.PosX,f.PosY,f.CurrentTownId,f.ActionTargetTownId,f.ActionOrderMode,f.AutoSailRouteId,f.AutoSailWaypointIndex,
++               f.NavigationFlags,f.Fatigue,Dist(t,f.PosX,f.PosY),ships);
++        }).Where(f=>f.Force==4||(f.Active&&(f.DistanceT3<=192||f.From==3||f.Target==3))).ToArray();
++        var scheme=w.SchemeSlots.Select((s,i)=>new{i,kind=s.Kind,a=s.ForceA,b=s.ForceB,actor=s.LeaderOfForceA,
++           town=s.TargetTownId,to=s.TargetForceId,expiry=s.ExpireTick}).Where(s=>s.kind<=9&&(s.a==4||s.b==4||Towns.Contains(s.town))).Cast<object>().ToArray();
++        var pending=t.Session.Pending;
++        var lines=t.Session.Screen.Dialogs.Select(d=>new DialogRow(d.Line.Seq,d.Line.MsgId,d.Line.SpeakerPersonId,d.Line.ShownText)).ToArray();
++        return new Frame(t.Tick,t.Ops,t.CurrentTown,pending.Screen.ToString(),pending.Kind.ToString(),pending.MsgId,
++            t.Session.Screen.YesNo?.Text,t.Session.EventScans.Count,t.Session.PlayedEvents.ToArray(),Calendar.At(t.Tick),ports,
++            w.Forces[4].CapitalTownId,w.Forces[4].TreasuryGold,Enumerable.Range(0,24).Select(i=>SchemeRules.State(w,4,i)).ToArray(),
++            scheme,fleet,w.TargetOrRetreatFleetId,lines);
++    }
++    private static void Historical(TapeSession t)
++    {
++        if(verified>=Published.Length)return;
++        var g=Published[verified];
++        if(t.Tick<g.Tick||t.Ops<g.N)return;
++        bool detail=verified switch{
++            0=>t.World.Forces[19].CapitalTownId==98&&t.CurrentTown==65,
++            1=>Complete(t,127)&&t.CurrentTown==65,
++            2=>Complete(t,298)&&t.CurrentTown==61,
++            3=>Complete(t,29)&&t.CurrentTown==61,
++            4=>Held(t,180)&&t.CurrentTown==61,
++            5=>Held(t,154)&&t.CurrentTown==69,
++            6=>t.CurrentTown==0,
++            7=>Complete(t,261)&&t.CurrentTown==0,
++            _=>false
++        };
++        if(t.Tick!=g.Tick||t.Ops!=g.N||!detail)Stop(t,"divergence at published R58 "+g.Name);
++        Log("matching historical R58 anchor",new{g.Name,t=t.Tick,n=t.Ops,town=t.CurrentTown,detail,actualRule=VideoTape.RuleSig(t.Session),
++            ruleComparison="no R58 comparison unless published"});
++        verified++;
++    }
++    public static void TapRaw(TapeSession t,TrialOp op)
++    {
++        if(armed||t.Tick>=Start)raw=View(op);
++        if(!originalGate&&t.Tick==17887&&t.Ops==OldN)
++        {
++            string s=VideoTape.RuleSig(t.Session),f=VideoTape.FlowSig(t.Session);
++            gate=new OldState(t.Tick,t.Ops,t.CurrentTown,t.Session.PlayedEvents.ToArray(),new[]{Share(t,65,3),Share(t,65,19)},t.Session.Pending.Screen.ToString());
++            string ss=VideoTape.RuleSig(t.Session),ff=VideoTape.FlowSig(t.Session);
++            bool same=s==ss&&f==ff,exact=s=="72f7228f44a64ddb"&&gate.town==65&&gate.T65Shares.SequenceEqual(new[]{96,4})&&op.Action is EnterFacility{FacilityId:2};
++            Log("R58 published read-only pre-enter snapshot",new{rule=s,afterRead=ss,flow=f,flowAfterRead=ff,exact,same,op=View(op),gate});
++            if(!(exact&&same))Stop(t,"historical t17887 signature or original shipyard input disagrees");
++            originalGate=true;
++        }
++        else if(!originalGate&&t.Tick>=17887&&t.Ops>OldN)
++            Stop(t,"missed historical R58 t17887 / n13163283 original pre-enter anchor");
++
++        if(!armed&&t.Tick>=Start)
++        {
++            bool good=t.Tick==Start&&t.Ops==StartN&&verified==Published.Length&&originalGate&&t.CurrentTown==1
++                &&t.World.Forces[4].CapitalTownId==1&&SchemeRules.State(t.World,3,4)==2
++                &&Share(t,0,3)==96&&Share(t,0,4)==0&&Share(t,1,3)==5&&Share(t,1,4)==95&&Share(t,3,4)==0;
++            Log("arm after published re-declaration",new{good,verified,frame=Snap(t)});
++            if(!good)Stop(t,"divergence from R58 re-declaration or T3 was already positive");
++            armed=true;firstAction=true;
++        }
++    }
++    public static void TapBefore(TapeSession t,TrialOp op)
++    {
++        if(!armed)return;
++        if(firstAction){preRule=VideoTape.RuleSig(t.Session);preFlow=VideoTape.FlowSig(t.Session);}
++        before=Snap(t);
++        if(firstAction)
++        {
++            string ss=VideoTape.RuleSig(t.Session),ff=VideoTape.FlowSig(t.Session);
++            Log("first armed pre-action observer purity",new{t=t.Tick,n=t.Ops,rule=preRule,afterRead=ss,flow=preFlow,flowAfterRead=ff,
++                same=ss==preRule&&ff==preFlow,raw,mapped=View(op)});
++            if(ss!=preRule||ff!=preFlow)Stop(t,"unexpected preobserver side effect, original input not sent");
++        }
++    }
++    public static void TapAfter(TapeSession t,TrialOp op,TapeRecord r)
++    {
++        if(gate!=null)
++        {
++            bool shipyard=r.Ok&&t.Tick==17887&&t.Ops==OldN+1&&t.CurrentTown==65&&t.Session.Pending.Screen==ScreenId.ShipyardMenu
++                &&t.Session.PlayedEvents.SequenceEqual(gate.Played);
++            Log("R58 published real ShipyardMenu",new{matches=shipyard,t=t.Tick,n=t.Ops,rule=VideoTape.RuleSig(t.Session),
++                screen=t.Session.Pending.Screen.ToString(),choices=t.Session.Pending.MenuOptions?.Where(x=>x.Enabled).Select(x=>new{x.Index,x.Text}),op=View(op)});
++            gate=null;
++            if(!shipyard)Stop(t,"historical native shipyard result differs");
++        }
++        if(!armed){if(t.Tick>=18079)Historical(t);return;}
++        if(before==null)Stop(t,"missing actual pre-action evidence");
++        var prev=before!;
++        string p0=firstAction?VideoTape.RuleSig(t.Session):"",f0=firstAction?VideoTape.FlowSig(t.Session):"";
++        var next=Snap(t);
++        if(firstAction)
++        {
++            string p1=VideoTape.RuleSig(t.Session),f1=VideoTape.FlowSig(t.Session);
++            Log("first armed post-action observer purity",new{t=t.Tick,n=t.Ops,rule=p0,afterRead=p1,flow=f0,flowAfterRead=f1,
++                same=p0==p1&&f0==f1,nativeInputCanChangeState=true,raw,mapped=View(op),ok=r.Ok});
++            firstAction=false;
++            if(p0!=p1||f0!=f1)Stop(t,"unexpected postobserver side effect");
++        }
++        var midnight=new List<CalendarInfo>();
++        for(uint m=(prev.Tick/48+1)*48;m<=next.Tick;m+=48)midnight.Add(Calendar.At(m));
++        var deltas=next.Fleet.Select(x=>new{pre=prev.Fleet.FirstOrDefault(y=>y.Fid==x.Fid),post=x}).ToArray();
++        var berthed=deltas.Where(x=>x.pre is {Active:true,Force:4}&&x.post is {Active:true,Force:4,From:3,AtSea:false,DistanceT3:<32}
++            &&(x.pre.AtSea||x.pre.From!=3)).Select(x=>new{x.post.Fid,x.post.Pid,x.pre.Mode,afterMode=x.post.Mode}).ToArray();
++        var fromMode2=deltas.Where(x=>x.pre is {Force:4,Active:true,Mode:2,Target:3}
++            &&x.post is {Force:4,Active:true,Mode:1,From:3,AtSea:false,DistanceT3:<32}).Select(x=>new{x.post.Fid,x.post.Pid,alreadyDocked=x.pre.From==3&&!x.pre.AtSea}).ToArray();
++        int oldShare=prev.Ports.Single(x=>x.Town==3).F4;int newShare=next.Ports.Single(x=>x.Town==3).F4;
++        bool rose=oldShare==0&&newShare>0;
++        Log(rose?"FIRST positive F4 T3 on this actual input":"original action interval",new{raw,mapped=View(op),r.Ok,r.Reason,
++            midnight,monthStart=midnight.Where(x=>x.DateState==DateState.MonthStart),berthed,fromMode2,
++            playedAdded=next.Played.Skip(prev.Played.Length),scansAdded=t.Session.EventScans.Skip(prev.ScanCount).ToArray(),
++            dialoguesAdded=next.Dialogue.Where(x=>!prev.Dialogue.Any(y=>y.Seq==x.Seq)),
++            dialoguesRemoved=prev.Dialogue.Where(x=>!next.Dialogue.Any(y=>y.Seq==x.Seq)),
++            lowExclusive=prev.Tick,highInclusive=next.Tick,oldShare,newShare,before=prev,after=next});
++        if(rose)Stop(t,"first observed T3 positive; preserved raw before/after, no further native inputs");
++        if(t.Tick>=End||t.Ops>=EndN)Stop(t,"R58 end of first round reached without a T3 foothold; no holdover");
++        if(!r.Ok&&(op.Kind==TrialOpKind.Submit||op.Kind==TrialOpKind.YesNo))Stop(t,"unexpected original input refused in diagnostic window");
++    }
++}
