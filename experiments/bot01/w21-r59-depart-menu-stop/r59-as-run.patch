@@ -1,0 +1,306 @@
+diff --git a/CampaignRound2.cs b/CampaignRound2.cs
+--- a/CampaignRound2.cs
++++ b/CampaignRound2.cs
+@@ -41,6 +41,7 @@
+         try
+         {
+             MainCampaign.ExecuteSeg1A(ts, sail, mode, opt);
++            R59Opening.Need(ts,false,"unexpected return from bounded E134 opening");
+             Mark("seg1a_malacca");
+ 
+             CampaignMed.ExecuteSeg1B(ts, sail, mode, opt);
+diff --git a/MainCampaign.cs b/MainCampaign.cs
+--- a/MainCampaign.cs
++++ b/MainCampaign.cs
+@@ -55,6 +55,7 @@
+         if (opt.Round2 && opt.UseV4Opening)
+             ts.VisitFacilityForEvent(0, "京城廣場 0 天收 #28 乙鳳 (E142)");
+         LogM($"京城買 #142 完成(耗{legSeoul.Ticks}刻，乙鳳={ts.Rules.Deck.CompanionPool().Contains(28)})");
++        R59Opening.MoveTraining(ts,sail,mode);
+ 
+         // 2. 京城 → (V4 跳泉州直下吉阿丁!) → 麻六甲
+         if (!(opt.Round2 && opt.UseV4Opening))
+@@ -67,10 +68,12 @@
+         ts.DepartManual(true, "離東亞→吉阿丁");
+         var legGd = sail.SailToPort(81, mode, 45, "→吉阿丁");
+         LogM($"抵吉阿丁補給(耗{legGd.Ticks}刻)");
++        R59Opening.Port(ts,81);
+ 
+         ts.DepartManual(true, "離吉阿丁→麻六甲");
+         var legMal = sail.SailToPort(47, mode, 45, "吉阿丁→麻六甲");
+         LogM($"抵麻六甲(耗{legMal.Ticks}刻)");
++        R59Opening.Port(ts,47);
+ 
+         // 3. 麻六甲：進交易所觸發 E132 得 #105（並收科魯羅 P22）→ 公會賣 #105 → 換裝 7 型＋27 型並配置艙室（保留空主帆艙維持死區！）
+         ts.Phase = "麻六甲換船";
+@@ -99,6 +102,7 @@
+         ts.DepartManual(true, "離麻六甲→卡利亥特");
+         var legCal1 = sail.SailToPort(42, mode, 45, "麻六甲→卡利亥特");
+         LogM($"首抵卡利亥特(耗{legCal1.Ticks}刻)");
++        R59Opening.Port(ts,42);
+ 
+         // 卡利亥特酒館：首次進酒館 E115 → 喝一杯認識委奈治爾（部分種子須喝 2 次才自我介紹！）→ 送 #142 青瓷碗觸發 E100
+         ts.VisitFacilityForEvent(4, "卡利亥特酒館 E115");
+@@ -110,6 +114,7 @@
+         ts.BuyGuildItem(171, "印度地圖#171");
+         ts.VisitFacilityForEvent(0, "卡利亥特廣場 E134 收塞維(P25)");
+         LogM($"卡利亥特完成 E100={ts.Session.EventRecordState(100).Completed} E134={ts.Session.EventRecordState(134).Completed} #171={Held(ts, 171)} 同伴={string.Join(',', ts.Rules.Deck.CompanionPool())}");
++        R59Opening.Finish(ts);
+ 
+         // 5. 卡利亥特(T42) → 巴斯拉(T38)：直航不繞馬斯喀特／荷姆玆！酒館 E129 收阿爾 P20、公會買 #167
+         ts.DepartManual(true, "離卡利亥特→巴斯拉");
+diff --git a/R59Opening.cs b/R59Opening.cs
+new file mode 100644
+--- /dev/null
++++ b/R59Opening.cs
+@@ -0,0 +1,177 @@
++using System.Text.Json;
++using Uw4.Bot.Video;
++using Uw4.Core.Flow;
++using Uw4.Core.Rules;
++using Uw4.Data;
++
++namespace Gem01Runner;
++
++internal static class R59Opening
++{
++    private static int stage;
++    private static uint localEnd;
++    private static readonly int[] OriginalCrew={3,13,14,15,24};
++    private static readonly int[] TrainedCrew={3,13,14,15,24,28};
++
++    public static void Need(TapeSession t,bool value,string why)
++    {
++        if (!value) Exit(t,false,why);
++    }
++
++    private static void Exit(TapeSession t,bool success,string why)
++    {
++        Snap(t,success?"FINAL SHORT PASS "+why:"FINAL SHORT FAIL "+why);
++        Console.Out.Flush();
++        Environment.Exit(success?0:2);
++    }
++
++    private static bool HealthyMain(TapeSession t,int id) =>
++        t.World.GetPerson(id).ForceId==t.World.PlayerForceId
++        && t.World.GetPerson(id).State==0 && t.Rules.Deck.CompanionPool().Contains(id);
++
++    private static int GuardGun(TapeSession t)=>t.Rules.Ability.GetPersonStat(28,6,5,0);
++
++    private static void Snap(TapeSession t,string why)
++    {
++        var w=t.World;var f=t.Bot.PlayerFleet;
++        var sea=t.Rules.Sailing.ConditionsAt(f.PosX,f.PosY);
++        var used=f.ShipInstanceIds.Select((id,k)=>(id,k)).Where(z=>z.id!=Uw4Constants.NO_SHIP && z.id<w.Ships.Length);
++        var hulls=used.Select(z=>{
++            var b=w.Ships[z.id];int m=f.MobileShipIds[z.k];
++            var live=(f.NavigationFlags&8)!=0 && m<w.MobileShips.Length ? w.MobileShips[m] : null;
++            return new {z.id,z.k,b.ShipTypeId,b.MaxDurability,hp=b.Durability,crew=b.SailorCount,b.Water,b.Food,
++                req=t.Rules.Ships.RequiredCrew(b),mobile=live==null?null:new {live.Durability,live.SailorCount}};
++        });
++        var pending=t.Session.Pending;
++        var o=t.Session.Screen.Ocean;
++        Console.WriteLine($"[R59] {why} "+JsonSerializer.Serialize(new {
++            t=t.Tick,n=t.Ops,day=t.Day,half=t.RemTick,town=t.CurrentTown,x=f.PosX,y=f.PosY,stage,localEnd,t.Gold,
++            screen=pending.Screen.ToString(),kind=pending.Kind.ToString(),p=pending.MsgId,d=t.Session.Screen.Dialogs.Select(x=>x.Line.MsgId),
++            yes=t.Session.Screen.YesNo?.Text,nav=f.NavigationFlags,f.Fatigue,w.PlayerFleetStatus,w.WeatherType,sea,
++            heading=o?.Heading,anchor=o?.Anchored,water=o?.Water,food=o?.Food,sailable=t.Rules.Pier.SailableDays(),
++            helm15=t.Rules.Ability.GetPersonStat(15,2,4,0),lookout13=t.Rules.Ability.GetPersonStat(13,9,1,0),
++            maxTurn=t.Rules.Sailing.MaxTurn(),searchRadius=t.Rules.SeaSearch.Radius(),
++            hulls,cabins=w.FlagshipCabinPersonIds.Select(x=>(int)x),
++            people=TrainedCrew.Append(25).Select(i=>new {i,p=t.World.GetPerson(i).ForceId,t.World.GetPerson(i).State,
++                 level=AbilityRules.CompositeLevel(t.World.GetPerson(i)),expSea=t.World.GetPerson(i).SeaExp,expTrade=t.World.GetPerson(i).TradeExp}),
++            leadership28=t.Rules.Proxy.Leadership(28),guardGun28=GuardGun(t),p28Candidate=t.Rules.Proxy.CandidateCommanders().Contains(28),
++            E142=t.Session.EventRecordState(142).Completed,E134=t.Session.EventRecordState(134).Completed,
++            E100=t.Session.EventRecordState(100).Completed,has142=(w.Items[142].Flags&4)!=0,has171=(w.Items[171].Flags&4)!=0,
++            rs=VideoTape.RuleSig(t.Session)
++        }));
++    }
++
++    public static void ObserveBoundary(TapeSession t)
++    {
++        var screen=t.Session.Pending.Screen;
++        if (screen is ScreenId.CrewGoneMenu or ScreenId.MutinyMenu or ScreenId.NavalBattleView or ScreenId.DuelView or ScreenId.BoardingView)
++            Exit(t,false,"unexpected safety screen, not accepted");
++        uint deadline=stage switch {0=>1552u,1=>localEnd,2=>1552u,_=>2303u};
++        if(t.Tick>deadline) Exit(t,false,"absolute clock exceeded");
++    }
++
++    public static void ClearOnlyTalk(TapeSession t)
++    {
++        for(int k=0;k<24 && t.Session.Screen.Dialogs.Count>0;k++)
++        {
++            Need(t,t.Session.Pending.Kind!=PendingKind.EventDialog,"unexpected local story not advanced");
++            t.Dismiss("R59 ordinary navigation dialogue");
++        }
++        Need(t,t.Session.Screen.Dialogs.Count==0,"too many local dialogues");
++    }
++
++    public static void LocalSeaGate(TapeSession t)
++    {
++        var f=t.Bot.PlayerFleet;var w=t.World;
++        int m=f.MobileShipIds[0],id=f.ShipInstanceIds[0];
++        Need(t,t.Session.Pending.Screen==ScreenId.OceanSceneView && t.Session.Screen.Ocean!=null &&
++             (f.NavigationFlags&8)!=0 && w.PlayerFleetStatus==Uw4Constants.FLEET_STATUS_NORMAL &&
++             !t.Rules.Sailing.IsAutoSailing && !t.Rules.Sailing.IsAnchored &&
++             id<w.Ships.Length&&m<w.MobileShips.Length&&
++             w.MobileShips[m].Durability>=w.Ships[id].MaxDurability*92/100 &&
++             w.MobileShips[m].SailorCount>=t.Rules.Ships.RequiredCrew(w.Ships[id]) &&
++             t.Session.Screen.Ocean.Water>0 && t.Session.Screen.Ocean.Food>0
++             && w.Ships[id].Water>0 && w.Ships[id].Food>0 &&
++             f.PosX>=33956 && f.PosX<=34110 && Math.Abs(f.PosY-6008)<=52 &&
++             TrainedCrew.All(i=>HealthyMain(t,i)),
++             "unsafe local hull/crew/health/status/position/supply");
++    }
++
++    private static void OpenPierAndNativeSupply(TapeSession t)
++    {
++        t.Submit(new EnterFacility(3),"R59 ordinary T57 pier");
++        ClearOnlyTalk(t);
++        for(int k=0;k<4 && t.Session.Pending.Kind==PendingKind.YesNo
++             && t.Session.Pending.MsgId is 54 or 958 or 951 or 957;k++)
++        {
++            t.Answer(true,"R59 native T57 resupply");
++            ClearOnlyTalk(t);
++        }
++        Need(t,t.Session.Pending.Screen==ScreenId.PierMenu&&t.Session.Pending.Kind==PendingKind.Menu,"no clean T57 pier menu");
++    }
++
++    public static void MoveTraining(TapeSession t,SailingEngine sail,SailMode mode)
++    {
++        Snap(t,"first T57 after native E142 (R56 T57 t653 n245675)");
++        var ship=t.Bot.PlayerShips.SingleOrDefault();
++        Need(t,stage==0&&!R6Open.DidTrain&&t.IsInTownIdle()&&t.CurrentTown==57
++          &&t.Session.EventRecordState(142).Completed && TrainedCrew.All(i=>HealthyMain(t,i))
++          &&t.World.FlagshipCabinPersonIds[3]==13&&t.World.FlagshipCabinPersonIds[8]==15&&t.World.FlagshipCabinPersonIds[15]==24
++          &&(t.World.Items[142].Flags&4)!=0 && ship is not null && ship.ShipTypeId==29
++          &&ship.SailorCount>=t.Rules.Ships.RequiredCrew(ship)
++          &&ship.Durability>=ship.MaxDurability*92/100 && t.Rules.Pier.SailableDays()>=20,
++          "T57 native recruitment / unchanged required personnel / safe flagship gate");
++        stage=1;
++        uint before=t.Tick;
++        localEnd=before+48;
++        OpenPierAndNativeSupply(t);
++        Need(t,t.Session.Pending.MenuOptions?.Any(x=>x.Index==0&&x.Enabled)==true,"manual departure not visibly enabled");
++        t.Submit(new SelectPierMenu(0),"R59 ordinary manual departure");
++        ClearOnlyTalk(t);
++        LocalSeaGate(t);
++        Snap(t,"T57 departure");
++        sail.R59Navigate(33992,6008,false,mode,localEnd);
++        Snap(t,"true offshore pretraining: nearLand=false, treasure=null");
++        uint trainTick=t.Tick;long gold=t.Gold;int n=t.Ops;
++        R6Open.TryTrain(t);
++        Need(t,R6Open.DidTrain&&t.Tick==trainTick&&t.Gold==gold&&t.Ops-n==120002,
++          "original 30000 no-find actions did not finish exactly once or changed tick/gold");
++        Snap(t,"true offshore posttraining: 30000 zero-tick normal empty searches");
++        Need(t,HealthyMain(t,28)&& t.Rules.Proxy.Leadership(28)>=150&&GuardGun(t)>=301
++            &&t.Rules.Proxy.CandidateCommanders().Contains(28),"P28 healthy leadership / artillery / proxy eligibility below gate");
++        sail.R59Navigate(34056,6008,true,mode,localEnd);
++        Snap(t,"T57 native dock before ordinary supplies");
++        OpenPierAndNativeSupply(t);
++        t.Submit(new SelectPierMenu(3),"R59 leave T57 pier after ordinary resupply");
++        ClearOnlyTalk(t);
++        var back=t.Bot.PlayerShips.SingleOrDefault();
++        Need(t,t.Tick<=localEnd&&t.CurrentTown==57&&t.IsInTownIdle()&&t.Rules.Pier.SailableDays()>=20
++             &&t.Bot.PlayerFleet.Fatigue<=80 && back is not null && back.SailorCount>=t.Rules.Ships.RequiredCrew(back),
++             "native T57 resupply and return fail time / supplies / fatigue <=80 / crew gate");
++        Snap(t,$"T57 short round trip total={t.Tick-before} ticks");
++        stage=2;
++    }
++
++    public static void Port(TapeSession t,int port)
++    {
++        var baseline=port switch { 81=>1254,47=>1456,42=>2207,_=>0};
++        Snap(t,$"ordinary port T{port}, R56 t={baseline}");
++        Need(t,t.CurrentTown==port&&t.IsInTownIdle()&&R6Open.DidTrain && TrainedCrew.All(i=>HealthyMain(t,i))
++          && t.Rules.Proxy.Leadership(28)>=150&&GuardGun(t)>=301,"ordinary port / trained main gate");
++        if (port==47)
++        {
++            Need(t,t.Tick<=1552,"late T47");
++            stage=3;
++        }
++    }
++
++    public static void Finish(TapeSession t)
++    {
++        Need(t,t.Tick<=2303 && t.CurrentTown==42 && t.IsInTownIdle()
++          && t.Session.EventRecordState(100).Completed && t.Session.EventRecordState(134).Completed
++          && (t.World.Items[171].Flags&4)!=0 && TrainedCrew.Append(25).All(i=>HealthyMain(t,i))
++          &&t.Rules.Proxy.Leadership(28)>=150&&GuardGun(t)>=301&&t.Rules.Proxy.CandidateCommanders().Contains(28),
++          "E134/P25/real healthy P28 alternate commander gate");
++        Exit(t,true,"E134 and healthy P28; stopped before Basra; NOT full campaign");
++    }
++}
+diff --git a/R6Open.cs b/R6Open.cs
+--- a/R6Open.cs
++++ b/R6Open.cs
+@@ -47,6 +47,7 @@
+   ts.Phase=phase;
+  }
+  static bool trained=false;
++ internal static bool DidTrain=>trained;
+  public static void TryTrain(TapeSession ts){
+   if(trained)return;
+   var s=ts.Session;var p=ts.Bot.PlayerFleet;
+diff --git a/SailingEngine.cs b/SailingEngine.cs
+--- a/SailingEngine.cs
++++ b/SailingEngine.cs
+@@ -782,7 +782,6 @@
+             if (_ts.Tick - startTick > 480 && _ts.Tick % 240 == 0)
+                 Console.WriteLine($"    [航行 {label}] D{_ts.Day}+{_ts.RemTick} pos=({fxNow},{fyNow}) wp={wpIdx}/{path.Count}({targetPt.X},{targetPt.Y}) goal=({goalX},{goalY}) d={curGoalDist:F0} h={curH} rud={ocean.Rudder} cmd={cmdH} mt={Sail.MaxTurn()} anch={Sail.IsAnchored} auto={Sail.IsAutoSailing} st={W.PlayerFleetStatus} spd={Sail.LastSpeed} half={wantHalf} sa={W.PlayerFleetSailAngle} blk={blockedTicks}");
+ 
+-            R6Open.TryTrain(_ts);
+             _ts.SeaStep(1, $"{label} ({fxNow},{fyNow})");
+         }
+ 
+@@ -963,6 +962,39 @@
+         throw new TimeoutException($"{label} 超過 {maxDays} 天未抵海搜點 ({tx},{ty})（目前 {_ts.Bot.PlayerFleet.PosX},{_ts.Bot.PlayerFleet.PosY}）");
+     }
+ 
++    // R59: reuse the original Ocean step, with external hard local/time/safety gates.
++    internal void R59Navigate(int tx, int ty, bool isReturn, SailMode mode, uint deadline)
++    {
++        var path = FindWindOptimalPath(_ts.Bot.PlayerFleet.PosX,_ts.Bot.PlayerFleet.PosY,tx,ty,mode!=SailMode.BaselineHold);
++        int wpIdx = path.Count > 1 ? 1 : 0;
++        int blocked = 0, half = 0, turns = 0, deadzone = 0, stuck = 0, px = -1, py = -1, noProg = 0;
++        double best = double.MaxValue;
++        while (true)
++        {
++            var pending = _ts.Session.Pending;
++            if (isReturn && pending.Kind == PendingKind.YesNo && pending.MsgId is >=70 and <=76)
++            {
++                R59Opening.Need(_ts,(_ts.Session.Screen.YesNo?.Text??"").Contains(W.TownStatics[57].Name),"return prompt not native T57");
++                _ts.Answer(true,"R59 京城原生靠港");
++                R59Opening.ClearOnlyTalk(_ts);
++                R59Opening.Need(_ts,_ts.IsInTownIdle()&&_ts.CurrentTown==57,"native T57 dock did not reach street");
++                return;
++            }
++            R59Opening.Need(_ts,_ts.Tick<deadline && pending.Screen==ScreenId.OceanSceneView && pending.Kind==PendingKind.Action,
++                "local sailing deadline or unexpected native prompt");
++            R59Opening.LocalSeaGate(_ts);
++            var f = _ts.Bot.PlayerFleet;
++            if (!isReturn && Math.Abs(f.PosX-tx)<=12 && Math.Abs(f.PosY-ty)<=12
++                && !_ts.Rules.SeaSearch.IsNearLand(f.PosX,f.PosY) && _ts.Rules.SeaSearch.FindTreasure()==null
++                && PassMap.PixelDistance(f.PosX,f.PosY,34088,6008)>40)
++                return;
++            StepOneOceanTick(ref path,ref wpIdx,tx,ty,tx,ty,12,false,mode,
++                isReturn?"R59 return T57":"R59 T57 outer water",
++                ref blocked,ref half,ref turns,ref deadzone,ref stuck,ref px,ref py,ref best,ref noProg);
++            R59Opening.ClearOnlyTalk(_ts);
++        }
++    }
++
+     private void StepOneOceanTick(
+         ref List<(int X, int Y)> path, ref int wpIdx, int goalX, int goalY, int cx, int cy, int arriveR,
+         bool allowDeadzone, SailMode mode, string label,
+diff --git a/TapeSession.cs b/TapeSession.cs
+--- a/TapeSession.cs
++++ b/TapeSession.cs
+@@ -128,6 +128,7 @@
+         _writer?.Write(r);
+         Probe54?.Observe(Tick!=observeTick);
+         R56Surabaya.Observe(this);
++        R59Opening.ObserveBoundary(this);
+ 
+         return r;
+     }
