@@ -1,0 +1,190 @@
+{
+  "scope": "UI-only title runs, no tape, non-submission. h=3 seed=503003 core=f65a9713691fa784f2ab7332ec59044dd190a08a sprint=1418fa6b842810bcf05d77ae959f0a05cdea835c. UTC+8 2026-12-17. 48 ticks/day. sec is run's own stopwatch.",
+  "recommended": "R2_PLAN=defer, stdout pot-defer.stdout.log at 19a758c8752297f733c113b4f898cfb71efa7a89. Same full game conditions as relay-pot.py, only leave T83 until after T52 to avoid two visits.",
+  "commands": [
+    "python3 relay-pot.py r6 GAME out 56000000 --source SPRINT",
+    "python3 pot-patch.py runner.py r4",
+    "R2_PLAN=defer python3 runner.py r6 GAME out2 56000000 --source SPRINT",
+    "R2_PLAN=press python3 runner.py r6 GAME out3 56000000 --source SPRINT",
+    "python3 pot-patch.py accounts.py P14",
+    "python3 accounts.py r6 GAME out4 56000000 --source SPRINT",
+    "For joint, stage relay-pot.py as relay-x2-mix.py in an isolated copy of reset, run python3 r5/cargo.py . r6 GAME SPRINT out5 joint at R5 0fec29561d0782476c8ffb6daf28e183fce45989"
+  ],
+  "notes": "P14 raises 246k to 264k per #102 sale but end time is worse. T21 item #102 unlocks too, yet the two probes below exhausted eligible market shops, not retained. F19 military fallback must dismiss q884 before ordinary commercial investment, except T84 delivery (handled by original consumer).",
+  "trials": {
+    "base": {
+      "log_sha256": "7bce685e3fb969442350ed873712c035256f083c774bf05af5166c7879ecd0d6",
+      "checks": [
+        "[R63-CASH] #102 sold=224 clicks=1864541 gold=56096986 tick=7751 n=4357031",
+        "[FINISH] tick=60231 rs=31bffea70acaf890 seven=True E54=True E56=True title=True"
+      ],
+      "proof_ticks": [
+        9897,
+        27986,
+        35211,
+        43294,
+        45488,
+        56074,
+        59894
+      ],
+      "result": {
+        "tick": 60231,
+        "ops": 5966125,
+        "day": 1254,
+        "remTick": 39,
+        "ok": true,
+        "gold": 11533484,
+        "sec": 60.22
+      }
+    },
+    "press": {
+      "log_sha256": "baf6e42e4e5a9d2398402eeabefd331b9738322f2cb9eb3f1c9c2d172153b0d5",
+      "checks": [
+        "[R63-CASH] #102 sold=224 clicks=1864541 gold=56096986 tick=7751 n=4357031",
+        "[FINISH] tick=60231 rs=31bffea70acaf890 seven=True E54=True E56=True title=True"
+      ],
+      "proof_ticks": [
+        9897,
+        27986,
+        35211,
+        43294,
+        45488,
+        56074,
+        59894
+      ],
+      "result": {
+        "tick": 60231,
+        "ops": 5966139,
+        "day": 1254,
+        "remTick": 39,
+        "ok": true,
+        "gold": 11533484,
+        "sec": 53.76
+      }
+    },
+    "defer": {
+      "log_sha256": "c8f1cc035a8d1ffee26dcb0cc4756a00180582a718e465f56c06841b2778c4c1",
+      "checks": [
+        "[R63-CASH] #102 sold=224 clicks=1864541 gold=56096986 tick=7751 n=4357031",
+        "[FINISH] tick=60010 rs=2a95e5c8d1eb887a seven=True E54=True E56=True title=True"
+      ],
+      "proof_ticks": [
+        9897,
+        27986,
+        35211,
+        43294,
+        45488,
+        55782,
+        59638
+      ],
+      "result": {
+        "tick": 60010,
+        "ops": 5930306,
+        "day": 1250,
+        "remTick": 10,
+        "ok": true,
+        "gold": 11971734,
+        "sec": 72.65
+      }
+    },
+    "joint": {
+      "log_sha256": "08c79aa91ac0fbe5de41b6b8e3f94bdabec52df5e8483b85367221e62c9399b9",
+      "checks": [
+        "[R63-CASH] #102 sold=224 clicks=1864541 gold=56096986 tick=7751 n=4357031",
+        "[FINISH] tick=62011 rs=ba4bb49cb8cedcf5 seven=True E54=True E56=True title=True"
+      ],
+      "proof_ticks": [
+        9897,
+        27986,
+        35553,
+        44276,
+        46206,
+        57784,
+        61762
+      ],
+      "result": {
+        "tick": 62011,
+        "ops": 5935461,
+        "day": 1291,
+        "remTick": 43,
+        "ok": true,
+        "gold": 11052477,
+        "sec": 72.77
+      }
+    },
+    "P14": {
+      "log_sha256": "24df8f94c6304709f2d0088f0c11ae474b5c34ffe90a6c6a9ae618fa5a694cb3",
+      "checks": [
+        "[R63-CASH] #102 sold=209 clicks=1696367 gold=56168986 tick=7751 n=4020471",
+        "[FINISH] tick=65168 rs=e9f025e44e980170 seven=True E54=True E56=True title=True"
+      ],
+      "proof_ticks": [
+        9932,
+        27910,
+        35513,
+        44943,
+        47002,
+        60087,
+        64896
+      ],
+      "result": {
+        "tick": 65168,
+        "ops": 5689917,
+        "day": 1357,
+        "remTick": 32,
+        "ok": true,
+        "gold": 7276351,
+        "sec": 61.85
+      }
+    },
+    "T21 → T25": {
+      "log_sha256": "bbf717587d89107df1b407040ccda5220229047a61554423f951fe84075f68fa",
+      "checks": [],
+      "proof_ticks": [],
+      "result": {
+        "tick": 7604,
+        "ops": 371643,
+        "day": 158,
+        "remTick": 20,
+        "ok": false,
+        "gold": 555039,
+        "sec": 9.42,
+        "err": "Sequence contains no matching element"
+      }
+    },
+    "T21 → T19 + P14": {
+      "log_sha256": "18e0dcd33a35a95e983c9df6384e95b9940dcf33a980b638c74e408f6fbcaa83",
+      "checks": [],
+      "proof_ticks": [],
+      "result": {
+        "tick": 7547,
+        "ops": 371586,
+        "day": 157,
+        "remTick": 11,
+        "ok": false,
+        "gold": 573059,
+        "sec": 8.29,
+        "err": "Sequence contains no matching element"
+      }
+    },
+    "T68 q884 (before fix)": {
+      "log_sha256": "30629f66c3c8e84b88206a4fbc22fb8c7c870661edb856c01cb5a2271e4bdd00",
+      "checks": [
+        "[R63-CASH] #102 sold=224 clicks=1864541 gold=56096986 tick=7751 n=4357031"
+      ],
+      "proof_ticks": [
+        9897
+      ],
+      "result": {
+        "tick": 16062,
+        "ops": 4794012,
+        "day": 334,
+        "remTick": 30,
+        "ok": false,
+        "gold": 42995941,
+        "sec": 35.99,
+        "err": "操作被拒 n=4794012 Submit SelectTradeMenu { Index = 1 }: 是／否詢問還沒回答 | screen=e1|pYesNo/YesNoDialog|q884|tYesNoDialog/TownSceneView|dq0|aw0|ev43|bp2"
+      }
+    }
+  }
+}
