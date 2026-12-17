@@ -1,0 +1,14 @@
+  Determining projects to restore...
+  All projects are up-to-date for restore.
+/workspace/scratch/b6df09ed1b5f/uw4-recovery-20261217-lean/bot01-w11r4-33/w21-r62-t84-first-shark/R54Lime.cs(168,20): warning CS8602: Dereference of a possibly null reference. [/workspace/scratch/b6df09ed1b5f/uw4-recovery-20261217-lean/bot01-w11r4-33/w21-r62-t84-first-shark/Sprint.csproj]
+/workspace/scratch/b6df09ed1b5f/uw4-recovery-20261217-lean/bot01-w11r4-33/w21-r62-t84-first-shark/R54Lime.cs(170,124): warning CS8602: Dereference of a possibly null reference. [/workspace/scratch/b6df09ed1b5f/uw4-recovery-20261217-lean/bot01-w11r4-33/w21-r62-t84-first-shark/Sprint.csproj]
+  Sprint -> /workspace/scratch/b6df09ed1b5f/uw4-recovery-20261217-lean/bot01-w11r4-33/w21-r62-t84-first-shark/bin/Release/net10.0/Sprint.dll
+
+Build succeeded.
+
+/workspace/scratch/b6df09ed1b5f/uw4-recovery-20261217-lean/bot01-w11r4-33/w21-r62-t84-first-shark/R54Lime.cs(168,20): warning CS8602: Dereference of a possibly null reference. [/workspace/scratch/b6df09ed1b5f/uw4-recovery-20261217-lean/bot01-w11r4-33/w21-r62-t84-first-shark/Sprint.csproj]
+/workspace/scratch/b6df09ed1b5f/uw4-recovery-20261217-lean/bot01-w11r4-33/w21-r62-t84-first-shark/R54Lime.cs(170,124): warning CS8602: Dereference of a possibly null reference. [/workspace/scratch/b6df09ed1b5f/uw4-recovery-20261217-lean/bot01-w11r4-33/w21-r62-t84-first-shark/Sprint.csproj]
+    2 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:05.43

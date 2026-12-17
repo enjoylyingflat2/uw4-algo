@@ -1,0 +1,25 @@
+
+=== started-at.txt ===
+2026-12-17T22:53:37,113640574+08:00
+
+=== finished-at.txt ===
+2026-12-17T22:55:31,330640418+08:00
+
+=== process.txt ===
+R62 PID=40
+
+=== times.txt ===
+run_wall_seconds=114.218
+
+=== exit-code.txt ===
+0
+
+=== build-times.txt ===
+
+real	0m5.782s
+user	0m13.062s
+sys	0m1.915s
+8d7edec44283a480b50ce070b397f272d3b0a95470aebae804510bf320e57b82  full.log
+b5cc8d44b3265ae3baf7979b7f1bb850e9f68e26c5019f4eb9a4dc71ee286746  r62-canonical.patch
+aabca3ebcd5d22541b933d4a3c98631ded3aae04d1b2eece4b07169ee00d8b62  bin/Release/net10.0/Sprint.dll
+176869 full.log
