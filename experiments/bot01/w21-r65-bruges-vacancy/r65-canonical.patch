@@ -1,0 +1,293 @@
+--- a/CampaignNorthProof.cs
++++ b/CampaignNorthProof.cs
+@@ -130,6 +130,7 @@
+         if (!ts.Session.EventRecordState(261).Completed)
+             throw new InvalidOperationException($"倫敦公會未觸發 E261！(Day={ts.Day}, E257={ts.Session.EventRecordState(257).Completed})");
+         LogM($"★E261 還藥完成！倫敦我股={Pct(ts.World, 0, 3)}%");
++        if(opt.Round2)R65Bruges.TryOne(ts,sail,mode);
+ 
+         if (Held(ts, 69)) ts.SellGuildItem(69, "#69艾提拉套裝");
+         if (Held(ts, 74)) ts.SellGuildItem(74, "#74魔法皮手套");
+@@ -439,6 +440,7 @@
+         if (ts.World.Forces[4].CapitalTownId != 98)
+             throw new InvalidOperationException($"F4 尚未解散！(cap={ts.World.Forces[4].CapitalTownId})");
+         LogM("★★★克利福德軍 F4 正式解散！！★★★");
++        R65Bruges.Milestone(ts,"F4 disbanded");
+ 
+         // 6. 確保北海第一 → 倫敦碼頭 E124 + 買 5 洋槍(#90) & 2 大砲(#91) → 阿姆斯特丹 E125/E126 → 哥本哈根發奧斯陸壞話 → 海搜第三證 #148 → 奧斯陸買 5 甲冑(#93)！
+         ts.Phase = "北海第三證#148與非洲軍貨";
+@@ -591,6 +593,7 @@
+             throw new InvalidOperationException($"奧斯陸僅買到 {CountCargo(ts, 93)}/5 甲冑！(我股={Pct(ts.World, 8, 3)}%)");
+ 
+         LogM($"★★★分段 3 完成！(3/7證 #149/#154/#148，F4已滅，軍貨 甲冑={CountCargo(ts, 93)} 洋槍={CountCargo(ts, 90)} 大砲={CountCargo(ts, 91)}，耗奧斯陸{legOslo.Ticks}刻)★★★");
++        R65Bruges.Milestone(ts,"E124 / #148 / Oslo");
+     }
+ 
+     private static void EnsureNorthSeaFirst(TapeSession ts, bool forceBoost = false)
+--- a/TapeSession.cs
++++ b/TapeSession.cs
+@@ -117,7 +117,10 @@
+             throw new InvalidOperationException("禁止指定 SailStep.FramePhase（違反 A 版規則）");
+ 
+         op=VisibleSteering.Map(this,op);
++        R65Bruges.Before(this,op);
++        uint r65Before=Tick;
+         var r = Driver.Execute(op);
++        R65Bruges.After(this,r65Before,op,r);
+         if (op.Kind is TrialOpKind.Submit or TrialOpKind.YesNo && r.Ok == false)
+             throw new InvalidOperationException($"操作被拒 n={r.N} {op.Kind} {op.Action}: {r.Reason} | screen={VideoTape.FlowSig(Session)}");
+ 
+--- /dev/null
++++ b/R65Bruges.cs
+@@ -0,0 +1,251 @@
++using System.Text.Json;
++using Uw4.Bot.Video;
++using Uw4.Core.Flow;
++using Uw4.Core.Rules;
++using Uw4.Core.Time;
++using Uw4.Data;
++
++namespace Gem01Runner;
++
++internal static class R65Bruges
++{
++    const int T0=0,T3=3,F4=4;
++    const uint Anchor=27320, HardEnd=Anchor+350;
++    const int NorthN=13432178;
++    static readonly int[] Watched={0,1,3,4,5,61,90};
++    static bool oldT65,proof154,detour,ordered,completed,stopped;
++    static int sailingTo=-1, playedAtStart, buys;
++    static int[] mainIds=Array.Empty<int>();
++    static string rivalToken="",lastWatch="";
++    static long goldStart,paid;
++    static uint lastTick=uint.MaxValue;
++    static int PayQty=0,PayStep=0,PayOwned=0,PayVacant=0;
++    static int Pct(TapeSession t,int p,int f)=>t.World.Towns[p].ForceShares.Where(x=>x.ForceId==f).Sum(x=>(int)x.SharePercent);
++    static int Vacant(TapeSession t,int p)=>100-t.World.Towns[p].ForceShares.Where(x=>x.ForceId!=26).Sum(x=>(int)x.SharePercent);
++    static bool KnownOpen(TapeSession t,int p)=>TownQueries.IsActive(t.World,p)&&(t.World.Towns[p].TownFlags&2)!=0;
++    static int Peace(TapeSession t)=>SchemeRules.State(t.World,3,F4);
++    static bool Held(TapeSession t,int i)=>(t.World.Items[i].Flags&4)!=0;
++    static bool Event(TapeSession t,int i)=>t.Session.EventRecordState(i).Completed;
++    static int[] Main(TapeSession t)=>t.Bot.PlayerFleet.ShipInstanceIds.Where(x=>x!=Uw4Constants.NO_SHIP).Select(x=>(int)x).ToArray();
++    static string Foreign(TapeSession t)=>string.Join(";",t.World.Towns[T3].ForceShares.Where(s=>s.ForceId is not (3 or 26))
++        .OrderBy(s=>s.ForceId).Select(s=>$"{s.ForceId}/{s.SharePercent}"));
++    static object Port(TapeSession t,int p)=>new {p,flags=t.World.Towns[p].TownFlags,open=KnownOpen(t,p),region=TownQueries.RegionOf(t.World,p),
++        vacant=Vacant(t,p),our=Pct(t,p,3),enemy=Pct(t,p,F4),shares=t.World.Towns[p].ForceShares.Select(x=>new{force=x.ForceId,pct=x.SharePercent}).ToArray(),
++        eco=t.World.Towns[p].EconomyDev,mil=t.World.Towns[p].MilitaryDev};
++    static int Canonical(TapeSession t,int p)=>p==t.World.ProtagonistId?t.World.PlayerPerson.ForceId:
++        p<t.World.Persons.Length&&p>=0&&p!=236?t.World.Persons[p].ForceId:26;
++    static object Fleet(TapeSession t,int id)
++    {
++        var f=t.World.Fleets[id];
++        return new{id,p=f.CommanderPersonId,force=Canonical(t,f.CommanderPersonId),flags=f.NavigationFlags,atSea=(f.NavigationFlags&8)!=0,
++          x=f.PosX,y=f.PosY,town=f.CurrentTownId,target=f.ActionTargetTownId,mode=f.ActionOrderMode,route=f.AutoSailRouteId,wp=f.AutoSailWaypointIndex,
++          ships=f.ShipInstanceIds.Where(x=>x!=Uw4Constants.NO_SHIP).Select(x=>(int)x).ToArray()};
++    }
++    static int[] F4Ports(TapeSession t)=>Enumerable.Range(0,t.World.Towns.Length).Where(p=>Pct(t,p,F4)>0).ToArray();
++    static bool Cross(TapeSession t,int[] own)=>own.Any(p=>TownQueries.RegionOf(t.World,p)!=0);
++    static object Snap(TapeSession t)
++    {
++        var w=t.World;
++        return new{current=t.CurrentTown,t.Gold,calendar=Calendar.At(t.Tick),war=Peace(t),f4Cap=w.Forces[F4].CapitalTownId,f4Gold=w.Forces[F4].TreasuryGold,
++            ports=Watched.Select(p=>Port(t,p)).ToArray(),allF4=F4Ports(t).Select(p=>Port(t,p)).ToArray(),
++            f4Fleets=Enumerable.Range(0,w.Fleets.Length).Where(i=>i==8||Canonical(t,w.Fleets[i].CommanderPersonId)==F4).Select(i=>Fleet(t,i)).ToArray(),
++            scheme=w.SchemeSlots.Select((s,i)=>new{i,s.Kind,s.ForceA,s.ForceB,s.TargetTownId,s.ExpireTick}).Where(s=>s.Kind<=9&&(s.ForceA==F4||s.ForceB==F4)).ToArray(),
++            main=Fleet(t,w.PlayerFleetId),member=w.FlagshipCabinPersonIds.Select(x=>(int)x).ToArray(),
++            hulls=t.Bot.PlayerShips.Select(s=>new{s.SailorCount,need=t.Rules.Ships.RequiredCrew(s),s.Durability,s.MaxDurability,s.Water,s.Food}).ToArray(),
++            supply=t.Rules.Pier.SailableDays(),e261=Event(t,261),e255=Event(t,255),e90=Event(t,90),e124=Event(t,124),has148=Held(t,148),
++            has154=Held(t,154),played=t.Session.PlayedEvents.TakeLast(7).ToArray(),detour,ordered,completed,buys,paid};
++    }
++    static void Log(TapeSession t,string tag,object? info=null)=>
++        Console.WriteLine($"[R65] t={t.Tick} n={t.Ops} {tag} "+JsonSerializer.Serialize(new{screen=t.Session.Pending.Screen.ToString(),
++            kind=t.Session.Pending.Kind.ToString(),msg=t.Session.Pending.MsgId,info}));
++    static void Stop(TapeSession t,string why)
++    {
++        if(!stopped)
++        {
++            stopped=true;
++            Log(t,"BOUNDED STOP: "+why,new{sig=VideoTape.RuleSig(t.Session),snapshot=Snap(t),sameOriginal=ordered?"no; detour operated":"no T3 action admitted"});
++        }
++        throw new InvalidOperationException("R65: "+why);
++    }
++    static void Check(TapeSession t,bool yes,string why){if(!yes)Stop(t,why);}
++    static bool Menu(TapeSession t,ScreenId screen,int id,string label)=>
++        t.Session.Pending.Screen==screen&&t.Session.Pending.Kind==PendingKind.Menu
++        &&t.Session.Pending.MenuOptions?.Any(o=>o.Enabled&&o.Index==id&&o.Text==label)==true;
++    static bool Palace(TapeSession t,int p)=>t.Rules.Town.IsFacilityOpen(p,6)||t.Rules.Town.IsFacilityOpen(p,7);
++    static bool Seaworthy(TapeSession t)=>Main(t).Length==2&&t.Bot.PlayerShips.All(s=>s.SailorCount>=t.Rules.Ships.RequiredCrew(s)
++        &&s.Durability>=s.MaxDurability*9/10)&&t.Bot.PlayerFleet.Fatigue<80;
++
++    // Observe published earlier anchors before this comparator can submit anything.
++    public static void Before(TapeSession t,TrialOp op)
++    {
++        if(stopped)throw new InvalidOperationException("R65 bounded stop latched; no cleanup actions accepted");
++        if(!oldT65&&t.Tick==17887&&t.Ops==13163283)
++        {
++            string s=VideoTape.RuleSig(t.Session);
++            oldT65=t.CurrentTown==65&&op.Action is EnterFacility{FacilityId:2}&&s=="72f7228f44a64ddb";
++            Log(t,"exact original R58 T65 read-only gate",new{s,oldT65,action=op.Action?.ToString()});
++            Check(t,oldT65,"original R58 T65 gate mismatch before any variant");
++        }
++        if(!detour)return;
++        Check(t,t.Tick<=HardEnd&&Peace(t)==0&&Foreign(t)==rivalToken&&t.Session.PlayedEvents.Count==playedAtStart&&Main(t).SequenceEqual(mainIds),
++          "detour changed peace, foreign shares, fleet or story / exceeded time");
++        if(op.Action is SailStep ss)Check(t,ss.Ticks>=0&&t.Tick+(uint)ss.Ticks<=HardEnd,"next native sail would cross 350-tick cap");
++        if(op.Action is CommercialInvest pay)
++        {
++            int step=t.Session.Pending.Step;
++            Check(t,t.CurrentTown==T3&&sailingTo<0&&PayQty is >0 and <=20&&t.Tick+48<=HardEnd
++               &&step==PayStep&&step>0&&pay.Amount==PayQty*step&&Pct(t,T3,3)==PayOwned
++               &&PayVacant==Vacant(t,T3)&&PayQty<=PayVacant&&Pct(t,T3,F4)==0&&Foreign(t)==rivalToken,
++               "native payment would squeeze shares/change bid or exceed cap");
++        }
++        if(op.Kind==TrialOpKind.YesNo)
++        {
++            int q=t.Session.Pending.MsgId??-1;
++            bool dock=q is >=70 and <=76;
++            bool dockCorrect=sailingTo>=0&&(t.Session.Screen.YesNo?.Text??"").Contains(t.World.TownStatics[sailingTo].Name);
++            Check(t,q is 54 or 958 or 99||(dock&&(!op.Yes||dockCorrect)),"unexpected native prompt; no optional confirmation/recruitment/combat");
++        }
++        var sNow=t.Session.Pending.Screen;
++        Check(t,sNow is not (ScreenId.NavalBattleView or ScreenId.BoardingView or ScreenId.DuelView or ScreenId.CrewGoneMenu or ScreenId.MutinyMenu),
++           "native dangerous screen / no combat or rescue admitted");
++    }
++    public static void After(TapeSession t,uint previous,TrialOp op,TapeRecord r)
++    {
++        if(!proof154&&t.Tick==25671&&t.Ops==13426881)
++        {
++            proof154=oldT65&&Held(t,154)&&t.CurrentTown==69&&t.Session.Pending.Screen==ScreenId.OceanSceneView;
++            Log(t,"exact old #154 prefix; not new",new{proof154,sig=VideoTape.RuleSig(t.Session),t.CurrentTown});
++            Check(t,proof154,"original R58 #154 prefix mismatch");
++        }
++        if(!ordered)return;
++        if(detour)
++        {
++            Check(t,t.Tick<=HardEnd,"native action exceeded detour cap");
++            Check(t,Peace(t)==0&&Foreign(t)==rivalToken&&Pct(t,T3,F4)==0&&Main(t).SequenceEqual(mainIds),
++                "actual foreign shareholder/peace/fleet changed during detour; no compensation");
++            Check(t,t.Session.PlayedEvents.Count==playedAtStart,"additional story on detour; not advancing it");
++            Check(t,t.Session.Pending.Screen is not (ScreenId.NavalBattleView or ScreenId.BoardingView or ScreenId.DuelView or ScreenId.CrewGoneMenu or ScreenId.MutinyMenu),
++                "encountered genuine unsafe state; no new combat or evasion");
++        }
++        if(!r.Ok&&op.Kind is TrialOpKind.Submit or TrialOpKind.YesNo)Stop(t,"native action refused; stop unchanged policy");
++
++        if(t.Tick!=lastTick||op.Action is CommercialInvest)
++        {
++            lastTick=t.Tick;
++            var w=t.World;var f=w.Fleets[8];int[] ports=F4Ports(t);
++            bool outside=Cross(t,ports);
++            string state=$"{w.Forces[F4].CapitalTownId}/{Peace(t)}/{f.ActionOrderMode}/{f.CurrentTownId}/{f.ActionTargetTownId}/{f.NavigationFlags}/{f.AutoSailRouteId}/{f.AutoSailWaypointIndex}"+
++               $"/{string.Join(';',ports.Concat(Watched).Distinct().Select(p=>$"{p}:{w.Towns[p].TownFlags}|{Vacant(t,p)}|{Pct(t,p,3)}|{Pct(t,p,F4)}"))}";
++            if(state!=lastWatch)
++            {
++                lastWatch=state;
++                Log(t,"original action / local and redirected F4 state",new{prev=previous,t=t.Tick,action=op.Action?.ToString(),op.Doing,
++                    outside,snapshot=Snap(t)});
++            }
++            if(outside)Stop(t,"F4 has genuine non-North share; not treating cross-region revival as a win");
++        }
++    }
++    static void Depart(TapeSession t,string tag)
++    {
++        Check(t,t.IsInTownIdle()&&Seaworthy(t)&&t.Rules.Pier.SailableDays()>=7&&t.Rules.Town.IsFacilityOpen(t.CurrentTown,3),
++            "no safe actual healthy crew/hulls/supply/native pier for direct leg");
++        t.Submit(new EnterFacility(3),"R65 "+tag+" 進正常碼頭");
++        t.ClearDialogs();
++        while(t.Session.Pending.Kind==PendingKind.YesNo&&t.Session.Pending.MsgId is 54 or 958)
++        {
++            t.Answer(true,"R65 原補給報價");
++            t.ClearDialogs();
++        }
++        Check(t,Menu(t,ScreenId.PierMenu,0,"出港"),"ordinary Pier出港 not available; no hires, repair, or retry");
++        t.Submit(new SelectPierMenu(0),"R65 原生出港");
++        t.ClearDialogs();
++        Check(t,Menu(t,ScreenId.DepartMenu,0,"出海"),"ordinary Depart出海 not available");
++        t.Submit(new SelectDepartMenu(0),"R65 正常手動出海");
++        t.ClearDialogs();
++        Check(t,t.Session.Pending.Screen==ScreenId.OceanSceneView,"not at sea after true native departure");
++    }
++    static void Purchase(TapeSession t,int venue)
++    {
++        bool contract=Pct(t,T3,3)==0;
++        int menu=contract?0:1;
++        string label=contract?"合約":"軍事投資";
++        Check(t,t.IsInTownIdle()&&t.CurrentTown==T3&&Vacant(t,T3)>0&&Foreign(t)==rivalToken&&Pct(t,T3,F4)==0
++             &&(!contract||t.World.Towns[T3].ForceShares.Any(s=>s.ForceId==26))
++             &&t.Tick+48<=HardEnd,"native vacant shares or legal payment window closed");
++        t.Submit(new EnterFacility(venue),"R65 真布魯日總督府/王宮");
++        t.ClearDialogs();
++        Check(t,Menu(t,ScreenId.PalaceMenu,menu,label),"no native legal contract/military investment");
++        t.Submit(new ChooseMenuItem(menu),"R65 只取空股："+label);
++        t.ClearDialogs();
++        var prompt=t.Session.Pending;
++        PayStep=prompt.Step;PayVacant=Vacant(t,T3);PayOwned=Pct(t,T3,3);
++        Check(t,prompt.Kind==PendingKind.Amount&&PayStep>0&&prompt.MaxAmount>0&&PayVacant>0&&Foreign(t)==rivalToken
++            &&(PayOwned==0)==contract&&t.CurrentTown==T3&&Peace(t)==0,"native bid quote or actual shares not eligible");
++        PayQty=Math.Min(20,PayVacant);
++        long amount=(long)PayQty*PayStep;
++        Check(t,amount>0&&amount<=prompt.MaxAmount&&amount<=t.Gold&&t.Tick+48<=HardEnd,"native bag quote / true time or cash inadequate");
++        long gold=t.Gold;
++        uint time=t.Tick;
++        int oldOwn=PayOwned,oldVacant=PayVacant,bags=PayQty;
++        Log(t,"before real native vacant-only bid",new{contract,bags,amount,PayStep,oldOwn,oldVacant,foreign=rivalToken,port=Port(t,T3)});
++        t.Submit(new CommercialInvest((int)amount),"R65 付真空股 "+bags+" 袋");
++        PayQty=0;
++        t.ClearDialogs();
++        Check(t,t.Tick==time+48&&Foreign(t)==rivalToken&&Vacant(t,T3)==oldVacant-bags&&Pct(t,T3,3)==oldOwn+bags
++            &&t.Gold==gold-amount&&Pct(t,T3,F4)==0&&t.Session.Pending.Screen==ScreenId.PalaceMenu,
++            "native transaction did not exactly preserve foreign shares/price/points/day; stop at actual state");
++        buys++;paid+=amount;
++        Log(t,"vacant-only purchase verified",new{contract,bags,amount,time,elapsed=t.Tick-time,port=Port(t,T3)});
++        t.Submit(new LeaveFacility(),"R65 離總督府/王宮回街");
++        t.ClearDialogs();
++        Check(t,t.IsInTownIdle()&&t.CurrentTown==T3,"no normal street return after purchase");
++    }
++
++    public static void TryOne(TapeSession t,SailingEngine sail,SailMode mode)
++    {
++        string rule=VideoTape.RuleSig(t.Session),flow=VideoTape.FlowSig(t.Session);
++        var initial=Snap(t);
++        string after=VideoTape.RuleSig(t.Session),afterFlow=VideoTape.FlowSig(t.Session);
++        var ts3=t.World.TownStatics[T3];var ts0=t.World.TownStatics[T0];
++        Log(t,"exact E261 peaceful London preflight",new{rule,after,flow,afterFlow,oldT65,proof154,state=initial,
++            officialLeg="original R2, nominal 125 px each way (not elapsed ETA)",
++            entry0=new{x=ts0.SeaEntryX,y=ts0.SeaEntryY},entry3=new{x=ts3.SeaEntryX,y=ts3.SeaEntryY}});
++        Check(t,rule==after&&flow==afterFlow&&rule=="25d06654e0d48892"&&oldT65&&proof154&&t.Tick==Anchor&&t.Ops==NorthN
++            &&t.CurrentTown==T0&&t.IsInTownIdle()&&Event(t,261)&&!Event(t,255)&&!Event(t,90)&&Held(t,154)
++            &&Peace(t)==0&&t.World.Forces[F4].CapitalTownId==T0&&Pct(t,T0,3)==1&&Pct(t,T0,F4)==99&&Seaworthy(t)
++            &&t.Rules.Pier.SailableDays()>=7&&!Cross(t,F4Ports(t)),
++            "exact original E261/peace/security/supply do not admit visit");
++        int vacant=Vacant(t,T3);
++        Check(t,KnownOpen(t,T3)&&Palace(t,T3)&&Pct(t,T3,F4)==0&&vacant>0
++          &&(Pct(t,T3,3)>0||t.World.Towns[T3].ForceShares.Any(s=>s.ForceId==26)),
++          "T3 no true known open governor or genuine F4-free vacant share before departure");
++        int planned=(vacant+19)/20;
++        Check(t,planned*48<350,"actual payment count leaves no native travel budget");
++        int host=t.Rules.Town.IsFacilityOpen(T3,6)?6:7;
++        mainIds=Main(t);rivalToken=Foreign(t);playedAtStart=t.Session.PlayedEvents.Count;goldStart=t.Gold;
++        ordered=true;detour=true;sailingTo=T3;
++        Depart(t,"倫敦直赴布魯日");
++        var outLeg=sail.SailToPort(T3,mode,4,"R65 倫敦→布魯日(T3)短程正常手航");
++        Check(t,!outLeg.AbortedByBlockade&&t.CurrentTown==T3&&t.IsInTownIdle()&&KnownOpen(t,T3)
++          &&Palace(t,T3)&&Pct(t,T3,F4)==0&&Vacant(t,T3)==vacant
++          &&t.Tick+planned*48<HardEnd,"actual T3 berth / return reserve and same vacancies not established");
++        Log(t,"true native T3 berth",new{outLeg,state=Snap(t)});
++        sailingTo=-1;
++        for(int j=0;j<planned&&Vacant(t,T3)>0;j++)Purchase(t,host);
++        Check(t,buys==planned&&Vacant(t,T3)==0&&Foreign(t)==rivalToken&&Pct(t,T3,F4)==0,
++            "true vacant-only fill not fully verified; no further batches");
++        sailingTo=T0;
++        Depart(t,"布魯日立即返倫敦");
++        var back=sail.SailToPort(T0,mode,4,"R65 布魯日→倫敦(T0)短程正常手航");
++        Check(t,!back.AbortedByBlockade&&t.CurrentTown==T0&&t.IsInTownIdle()&&t.Tick<=HardEnd&&Event(t,261)
++             &&!Event(t,255)&&!Event(t,90)&&Foreign(t)==rivalToken&&Vacant(t,T3)==0,
++             "safe exact original London street not restored in 350t");
++        detour=false;sailingTo=-1;completed=true;
++        Log(t,"one visit and immediate normal London return verified",new{elapsed=t.Tick-Anchor,totalSpent=goldStart-t.Gold,
++          purchases=buys,paid,outLeg,back,state=Snap(t),changedOnlyNewDetour=true});
++    }
++    public static void Milestone(TapeSession t,string name)
++    {
++        if(completed)Log(t,"original F4/North milestone "+name,new{rule=VideoTape.RuleSig(t.Session),state=Snap(t)});
++    }
++}
