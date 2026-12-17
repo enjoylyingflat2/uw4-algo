@@ -1,0 +1,106 @@
+--- a/MainCampaign.cs
++++ b/MainCampaign.cs
+@@ -77,6 +77,29 @@
+         ts.Goal = "目標：麻六甲觸發 E132 變現 #105，買 7 型改裝 [13,13,13]+首帆+4物資艙並配 27 型僚艦";
+         ts.VisitFacilityForEvent(1, "麻六甲交易所 E132");
+         R6Open.Cash(ts,105,int.Parse(Environment.GetEnvironmentVariable("R6CASH")!));
++        // Trace original D30 setup without submitting a player action.
++        {
++            var world = ts.World;
++            var f16 = world.Forces[16];
++            var t50 = world.Towns[50];
++            var active = world.Fleets.Select((f,i)=>(f,i)).Where(x=>x.f.ForceId==16 && (x.f.NavigationFlags & 0x80)==0)
++                .Select(x=>new { id=x.i, commander=x.f.CommanderPersonId, x=x.f.PosX, y=x.f.PosY,
++                    ships=x.f.ShipInstanceIds.Where(k=>k<world.Ships.Length).ToArray() })
++                .Where(x=>x.ships.Length>0).ToArray();
++            var f16holdings = world.Towns.Select((t,i)=>new { town=i, pct=t.ForceShares.Where(s=>s.ForceId==16).Sum(s=>(int)s.SharePercent) })
++                .Where(x=>x.pct>0).ToArray();
++            var letterMenu = ts.Rules.Schemes.LetterMenu(47);
++            int diplomat = ts.Rules.Crew.FindFlagshipRolePerson(1);
++            bool guildEnabled = ts.Rules.Town.IsFacilityOpen(47,5) && ts.Gold>=1000 && diplomat!=236;
++            Console.WriteLine("[R47-D30-F16] "+System.Text.Json.JsonSerializer.Serialize(new {
++                tick=ts.Tick, n=ts.Ops, gold=ts.Gold, treasury=f16.TreasuryGold, capital=f16.CapitalTownId,
++                rel=SchemeRules.State(world,3,16), fleetCount=active.Length, shipCount=active.Sum(f=>f.ships.Length),
++                active, f16holdings, t50Flags=t50.TownFlags, t50Economic=t50.EconomyDev, t50Military=t50.MilitaryDev,
++                t50Shares=t50.ForceShares.Select(s=>new { force=s.ForceId, pct=s.SharePercent }).ToArray(),
++                diplomat, guildEnabled, letterMenu, probe="native predicates only; did not open UI",
++                f16NativeKinds=Enumerable.Range(0,6).Where(k=>ts.Rules.Schemes.LetterTargets(k,47).Contains(16)).ToArray(),
++                f16EnabledKinds=letterMenu.Where(k=>guildEnabled && ts.Rules.Schemes.LetterTargets(k,47).Contains(16)).ToArray() }));
++        }
+         CampaignCaribbeanPart2.BuyShipsAtCurrentPort(ts,27,1,"大鷲載艦");
+         Act(new EnterFacility(3));while(ts.Session.Pending.Kind==PendingKind.YesNo)Yes();
+         Act(new SelectPierMenu(1));Act(new SelectDockMenu(0));Act(new OpenDockCrewAlloc());
+@@ -167,6 +190,21 @@
+             Console.WriteLine($"  [大鷲像確認] slot={targetSlot} ShipType={escort.ShipTypeId} Figurehead={ShipyardRules.FigureheadOf(escort)} SpecialFlags={escort.SpecialFlags}");
+         }
+ 
++        if (ts.CurrentTown==42 && ts.IsInTownIdle() && ts.Session.EventRecordState(100).Completed
++            && ts.Session.EventRecordState(101).Completed && ts.World.GetPerson(226).TalkMark == 2
++            && ts.Rules.Town.IsFacilityOpen(42,4) && (ts.World.Towns[42].TownFlags & 4)==0)
++        {
++            uint start=ts.Tick;
++            long gold=ts.Gold;
++            int target=CampaignAfricaIndia.MaxRivalInfluence(ts,3)+1;
++            ts.Reach(3,target);
++            for(int tries=0; tries<2 && !Held(ts,177); tries++) ts.VisitFacilityForEvent(4,"R47 卡利亥特 E116 #177");
++            bool good = Held(ts,177) && ts.Session.EventRecordState(116).Completed;
++            LogM($"[R47] early E116={ts.Session.EventRecordState(116).Completed} held177={Held(ts,177)} target={target} IN={ts.World.Forces[3].SeaAreaInfluence[3]} cost={gold-ts.Gold} ticks={ts.Tick-start}");
++            if(good && ts.Tick!=start) throw new InvalidOperationException("R47 前置不是零刻，停止避免混淆");
++        }
++        else LogM($"[R47] early fallback E100={ts.Session.EventRecordState(100).Completed} E101={ts.Session.EventRecordState(101).Completed} talk226={ts.World.GetPerson(226).TalkMark}");
++
+         LogM($"★分段 1A 完成！(舊線 D98+17 金 92,873)");
+     }
+ 
+--- a/CampaignAfricaIndia.cs
++++ b/CampaignAfricaIndia.cs
+@@ -904,6 +904,28 @@
+             LogM("★★★巴斯拉 E274/E276 完成！取得 #184 庫夏那朝的大盤！★★★");
+         }
+ 
++        bool basraLocalMap=false;
++        if (opt.Round2 && opt.SinglePassIndia && ts.CurrentTown==38 && ts.IsInTownIdle()
++            && ts.Session.EventRecordState(116).Completed && ts.Session.EventRecordState(276).Completed
++            && Held(ts,177) && Held(ts,184) && ts.Rules.Town.IsFacilityOpen(38,8)
++            && (ts.World.Towns[38].TownFlags & 4)==0)
++        {
++            uint beforeMap=ts.Tick;
++            LogM($"[R47] Basra gate E276=True #177=True #184=True rel13={SchemeRules.State(ts.World,3,13)} water={ts.Rules.Pier.SailableDays()}");
++            for(int tries=0; tries<2 && !Held(ts,158); tries++) ts.VisitFacilityForEvent(8,"R47 巴斯拉旅館 E117 #158");
++            basraLocalMap=Held(ts,158) && ts.Session.EventRecordState(117).Completed;
++            LogM($"[R47] Basra E117={ts.Session.EventRecordState(117).Completed} held158={Held(ts,158)} ticks={ts.Tick-beforeMap}");
++            if (!basraLocalMap && (!Held(ts,177)||!Held(ts,184))) throw new InvalidOperationException("R47 巴斯拉合圖素材消失但未取得地圖");
++            if(basraLocalMap)
++            {
++                for(int j=0;j<int.Parse(Environment.GetEnvironmentVariable("BASRA_REST")??"0");j++)
++                    ts.RestAtInn("避開灣口海戰");
++                LogM($"[R47] Basra ready to search #151 water={ts.Rules.Pier.SailableDays()}");
++            }
++        }
++        if(!basraLocalMap)
++        {
++            LogM($"[R47] late fallback town={ts.CurrentTown} E116={ts.Session.EventRecordState(116).Completed} E276={ts.Session.EventRecordState(276).Completed} held177={Held(ts,177)} held184={Held(ts,184)}");
+         // 離波斯灣一律保持 rel13=0 和平出灣（徹底杜絕荷姆茲海峽封鎖！），再由和平空股港一次補登印度洋第一！
+ 
+         // ★R2 零折返由西向東：出波斯灣直接進卡利亥特(T42)！若此時未達印度洋第一，就在卡利亥特城內對 F14 宣戰搶股（一來一回拉開 1,400 勢力瞬間登頂！）立刻過 E116/E117/#151 零繞東印度！
+@@ -1088,7 +1110,7 @@
+                 EnsureAreaFirst(ts, areaIdx: 3, "印度洋", maxRounds: 10);
+             }
+         }
+-        ts.VisitFacilityForEvent(4, "卡利亥特酒館 E116 (#177)");
++        if (!Held(ts,177)) ts.VisitFacilityForEvent(4, "卡利亥特酒館 E116 (#177)");
+         if (!Held(ts, 177))
+         {
+             EnsureAreaFirst(ts, areaIdx: 3, "印度洋", forceBoost: true, maxRounds: 10);
+@@ -1101,8 +1123,10 @@
+             throw new InvalidOperationException($"卡利亥特旅館未合出 #158！(E117={ts.Session.EventRecordState(117).Completed})");
+         LogM("★卡利亥特 E116/E117 完成！取得 #158 印度洋地圖！");
+ 
++        }
++
+         // 海搜第五證 #151 雷格·貝達！
+-        ts.DepartManual(true, "離卡利亥特海搜印度洋第五證 #151");
++        ts.DepartManual(true, basraLocalMap ? "離巴斯拉海搜印度洋第五證 #151" : "離卡利亥特海搜印度洋第五證 #151");
+         var leg151 = sail.SailToSearchItem(151, mode, 45, "海搜印度洋第五證 #151");
+         if (!Held(ts, 151)) throw new InvalidOperationException("未取得印度洋第五證 #151！");
+         LogM($"★★★第五證 #151 雷格·貝達入手！(5/7，耗{leg151.Ticks}刻)★★★");
