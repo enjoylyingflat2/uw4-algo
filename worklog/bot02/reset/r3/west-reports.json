@@ -601,6 +601,163 @@
         "[Seg5] D1083+41 (t=52025 n=13955728) ★★★第六證 #152 庫德利之衣入手！(6/7，耗185刻)★★★",
         "[Seg5] D1163+9 (t=55833 n=14134424) ★★★第七證 #153 竹藝品的組合說明圖入手！(7/7 齊全！！耗217刻)★★★"
       ]
+    },
+    {
+      "test": "w10",
+      "script": "early-cargo.py",
+      "switches": {
+        "R3WEST_CROSS": 1,
+        "R3WEST_CARGO": 1,
+        "R3WEST_E29": 3,
+        "BASRA_REST": 1
+      },
+      "visible": true,
+      "report": {
+        "core": "f65a9713691fa784f2ab7332ec59044dd190a08a",
+        "source": "1418fa6b842810bcf05d77ae959f0a05cdea835c",
+        "cash": 56000000,
+        "build_s": 6.241,
+        "build_exit": 0,
+        "build_sha256": "d36c399d6ec70a686f1af8169fae58d810be8e2567b0b646135bbd9a9e4e9bc5",
+        "run_s": 108.851,
+        "run_exit": 0,
+        "run_sha256": "8f84b59f4da0f60fcff2a971aa355ba31b10d24ba06c502b614972e3eebf8a5c"
+      },
+      "first_title": "[FINISH] tick=58312 rs=dc830bcb0f82a44b seven=True E54=True E56=True title=True",
+      "metrics": {
+        "seed": 503003,
+        "ok": true,
+        "day": 1214,
+        "remTick": 40,
+        "tick": 58312,
+        "ops": 14153347,
+        "gold": 8825781,
+        "sec": 108.37,
+        "rs": "",
+        "err": null,
+        "splits": {
+          "seg1a_malacca": 73,
+          "seg1b_149": 223,
+          "seg2a_cayenne": 274,
+          "seg2b1_f19": 383,
+          "seg2b2_154": 552,
+          "seg3_148": 685,
+          "seg4_151": 902,
+          "seg5_end": 1214
+        },
+        "flags": {
+          "v4": true,
+          "skipLon": true,
+          "dualNow": true,
+          "f64NoRem": false,
+          "sell86": true,
+          "singleIndia": true,
+          "f16Factor": 0.88,
+          "f16Cap": 440000
+        }
+      },
+      "marks": [
+        "[VISIBLE-STEER-FIRST-DELTA] n=245504 t=584 request=5 genuine=6 mode=sea-pixel",
+        "[1B] D130+0 (t=6240 n=12645335) [R3WEST] shortcut=True visits=8 cancels=20 delta_t=0 paid=804000 flags21=1",
+        "[1B] D223+12 (t=10716 n=13050645) ★★★第一證 #149 入手！(舊線 D321+28 金 185,843，耗202刻)★★★",
+        "[2A] D257+3 (t=12339 n=13145896) [R3WEST] first loan D257",
+        "[2A] D274+36 (t=13188 n=13147082) [R3WEST] arrived T71",
+        "[2B2] D399+25 (t=19177 n=13347639) [R3WEST] Havana visits=3 delta=0",
+        "[2B2] D419+21 (t=20133 n=13349476) ★★★幽靈船擊沉！E29 完成！(第8次靠港觸發)★★★",
+        "[2B2] D552+15 (t=26511 n=13363754) ★★★第二證 #154 水晶頭蓋骨入手！(2/7，舊線 D886+42，耗1411刻，剩續航=1日)★★★",
+        "[Seg3] D581+4 (t=27892 n=13366406) ★E261 還藥完成！倫敦我股=1%",
+        "[Seg3] D608+4 (t=29188 n=13366710) [W10] substitute cargo for truce wait, K8=3",
+        "[Seg3] D676+28 (t=32476 n=13369623) [R3WEST] armor=full #93=5",
+        "[Seg3] D685+9 (t=32889 n=13370389) ★★★第三證 #148 狩獵神烏爾的弓箭入手！(3/7，舊線 D1071+31，耗413刻)★★★",
+        "[Seg4] D749+13 (t=35965 n=13468433) [R5X] T35 joint99 F3=0 F12=61 tavern=True",
+        "[Seg4] D754+13 (t=36205 n=13468464) [R5X] T35 after F3=99 F12=1",
+        "[Seg4] D768+12 (t=36876 n=13469053) [R5X] T34→T35 1% K8 *1",
+        "[Seg4] D806+24 (t=38712 n=13471033) [R5X] T37→T34 邊走邊等餘6%",
+        "[Seg4] D826+12 (t=39660 n=13472773) ★★★第四證 #150 阿克斯姆王的金印入手！(4/7，耗479刻)★★★",
+        "[Seg4] D850+3 (t=40803 n=13933270) ★★★巴斯拉零等停戰直取 #184 成功！(省 12 天！)★★★",
+        "[Seg4] D888+21 (t=42645 n=13936988) ★★★第五證 #151 雷格·貝達入手！(5/7，耗499刻)★★★",
+        "[Seg5] D1130+15 (t=54255 n=13963937) ★★★第六證 #152 庫德利之衣入手！(6/7，耗114刻)★★★",
+        "[Seg5] D1207+32 (t=57968 n=14152455) ★★★第七證 #153 竹藝品的組合說明圖入手！(7/7 齊全！！耗192刻)★★★"
+      ]
+    },
+    {
+      "test": "w11",
+      "script": "india-cargo.py",
+      "switches": {
+        "R3WEST_CROSS": 1,
+        "R3WEST_CARGO": 1,
+        "R3WEST_E29": 3,
+        "BASRA_REST": 1
+      },
+      "visible": true,
+      "report": {
+        "core": "f65a9713691fa784f2ab7332ec59044dd190a08a",
+        "source": "1418fa6b842810bcf05d77ae959f0a05cdea835c",
+        "cash": 56000000,
+        "build_s": 5.135,
+        "build_exit": 0,
+        "build_sha256": "fdd257289fd9d40db53f81704d9260fe22d43c93e5ac603bbb9f7fce3b74a7e8",
+        "run_s": 99.161,
+        "run_exit": 0,
+        "run_sha256": "152b3485a7df07f9139d41ed7201e3e6f3eb2b6f40eb4a94aeac7aa984110737"
+      },
+      "first_title": "[FINISH] tick=55606 rs=e6ccd7ca419b7d0d seven=True E54=True E56=True title=True",
+      "metrics": {
+        "seed": 503003,
+        "ok": true,
+        "day": 1158,
+        "remTick": 22,
+        "tick": 55606,
+        "ops": 14138677,
+        "gold": 8996357,
+        "sec": 98.81,
+        "rs": "",
+        "err": null,
+        "splits": {
+          "seg1a_malacca": 73,
+          "seg1b_149": 223,
+          "seg2a_cayenne": 274,
+          "seg2b1_f19": 383,
+          "seg2b2_154": 552,
+          "seg3_148": 685,
+          "seg4_151": 882,
+          "seg5_end": 1158
+        },
+        "flags": {
+          "v4": true,
+          "skipLon": true,
+          "dualNow": true,
+          "f64NoRem": false,
+          "sell86": true,
+          "singleIndia": true,
+          "f16Factor": 0.88,
+          "f16Cap": 440000
+        }
+      },
+      "marks": [
+        "[VISIBLE-STEER-FIRST-DELTA] n=245504 t=584 request=5 genuine=6 mode=sea-pixel",
+        "[1B] D130+0 (t=6240 n=12645335) [R3WEST] shortcut=True visits=8 cancels=20 delta_t=0 paid=804000 flags21=1",
+        "[1B] D223+12 (t=10716 n=13050645) ★★★第一證 #149 入手！(舊線 D321+28 金 185,843，耗202刻)★★★",
+        "[2A] D257+3 (t=12339 n=13145896) [R3WEST] first loan D257",
+        "[2A] D274+36 (t=13188 n=13147082) [R3WEST] arrived T71",
+        "[2B2] D399+25 (t=19177 n=13347639) [R3WEST] Havana visits=3 delta=0",
+        "[2B2] D419+21 (t=20133 n=13349476) ★★★幽靈船擊沉！E29 完成！(第8次靠港觸發)★★★",
+        "[2B2] D552+15 (t=26511 n=13363754) ★★★第二證 #154 水晶頭蓋骨入手！(2/7，舊線 D886+42，耗1411刻，剩續航=1日)★★★",
+        "[Seg3] D581+4 (t=27892 n=13366406) ★E261 還藥完成！倫敦我股=1%",
+        "[Seg3] D608+4 (t=29188 n=13366710) [W10] substitute cargo for truce wait, K8=3",
+        "[Seg3] D676+28 (t=32476 n=13369623) [R3WEST] armor=full #93=5",
+        "[Seg3] D685+9 (t=32889 n=13370389) ★★★第三證 #148 狩獵神烏爾的弓箭入手！(3/7，舊線 D1071+31，耗413刻)★★★",
+        "[Seg4] D749+13 (t=35965 n=13468433) [R5X] T35 joint99 F3=0 F12=61 tavern=True",
+        "[Seg4] D754+13 (t=36205 n=13468464) [R5X] T35 after F3=99 F12=1",
+        "[Seg4] D768+12 (t=36876 n=13469053) [R5X] T34→T35 1% K8 *1",
+        "[Seg4] D806+24 (t=38712 n=13471033) [R5X] T37→T34 邊走邊等餘6%",
+        "[Seg4] D826+12 (t=39660 n=13472773) ★★★第四證 #150 阿克斯姆王的金印入手！(4/7，耗479刻)★★★",
+        "[Seg4] D850+3 (t=40803 n=13933270) ★★★巴斯拉零等停戰直取 #184 成功！(省 12 天！)★★★",
+        "[Seg4] D861+0 (t=41328 n=13934149) [W11] in T42, local supply IN=1895 max=1852 target=1902",
+        "[Seg4] D869+26 (t=41738 n=13935957) ★★★第五證 #151 雷格·貝達入手！(5/7，耗410刻)★★★",
+        "[Seg5] D1079+12 (t=51804 n=13952200) ★★★第六證 #152 庫德利之衣入手！(6/7，耗148刻)★★★",
+        "[Seg5] D1151+11 (t=55259 n=14138012) ★★★第七證 #153 竹藝品的組合說明圖入手！(7/7 齊全！！耗193刻)★★★"
+      ]
     }
   ]
 }
