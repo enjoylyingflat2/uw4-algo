@@ -1,0 +1,337 @@
+diff --git a/MainCampaign.cs b/MainCampaign.cs
+--- a/MainCampaign.cs
++++ b/MainCampaign.cs
+@@ -79,6 +79,7 @@
+         ts.Phase = "麻六甲換船";
+         ts.Goal = "目標：麻六甲觸發 E132 變現 #105，買 7 型改裝 [13,13,13]+首帆+4物資艙並配 27 型僚艦";
+         ts.VisitFacilityForEvent(1, "麻六甲交易所 E132");
++        R60Readiness.EnterFirstJakarta(ts,sail,mode);
+         R6Open.Cash(ts,105,int.Parse(Environment.GetEnvironmentVariable("R6CASH")!));
+         CampaignCaribbeanPart2.BuyShipsAtCurrentPort(ts,27,1,"大鷲載艦");
+         Act(new EnterFacility(3));while(ts.Session.Pending.Kind==PendingKind.YesNo)Yes();
+diff --git a/R59Opening.cs b/R59Opening.cs
+--- a/R59Opening.cs
++++ b/R59Opening.cs
+@@ -161,6 +161,7 @@
+     {
+         var baseline=port switch { 81=>1254,47=>1456,42=>2207,_=>0};
+         Snap(t,$"ordinary port T{port}, R56 t={baseline}");
++        if (port==81) R60Readiness.ExactInnNight(t);
+         Need(t,t.CurrentTown==port&&t.IsInTownIdle()&&R6Open.DidTrain && TrainedCrew.All(i=>HealthyMain(t,i))
+           && t.Rules.Proxy.Leadership(28)>=150&&GuardGun(t)>=301,"ordinary port / trained main gate");
+         if (port==47)
+diff --git a/R60Readiness.cs b/R60Readiness.cs
+new file mode 100644
+--- /dev/null
++++ b/R60Readiness.cs
+@@ -0,0 +1,299 @@
++using System.Diagnostics.CodeAnalysis;
++using System.Text.Json;
++using Uw4.Bot.Video;
++using Uw4.Core.Flow;
++using Uw4.Core.Prompts;
++using Uw4.Core.Rules;
++using Uw4.Data;
++
++namespace Gem01Runner;
++
++internal static class R60Readiness
++{
++    private static int phase;
++    private const uint LastT47 = 1552, LastT50 = 1792, PaperE134Budget = 2927;
++    private const int FixedReserve = 7*48, WestEstimate = 704;
++    private static readonly int[] Crew={3,13,14,15,24,28};
++    private static uint arrive50;
++    private static long gold50;
++    private static byte flags168;
++    private static bool contract, shelf, stocks, gun;
++    private static int us50;
++
++    private static bool Held(TapeSession t,int i)=>(t.World.Items[i].Flags&4)!=0;
++    private static bool RolesIntact(TapeSession t) =>
++        t.World.FlagshipCabinPersonIds[3]==13&&t.World.FlagshipCabinPersonIds[8]==15&&t.World.FlagshipCabinPersonIds[15]==24;
++    private static bool AllHealthy(TapeSession t) =>
++        Crew.All(i=>t.World.GetPerson(i).ForceId==t.World.PlayerForceId && t.World.GetPerson(i).State==0);
++    private static int Gunner(TapeSession t)=>t.Rules.Ability.GetPersonStat(28,6,5,0);
++
++    private static void Log(TapeSession t,string what,object? extra=null)
++    {
++        var w=t.World;var f=t.Bot.PlayerFleet;var p=t.Session.Pending;
++        var o=t.Session.Screen.Ocean;
++        var ships=f.ShipInstanceIds.Select((id,k)=>(id,k)).Where(z=>z.id<w.Ships.Length).Select(z=>{
++            var b=w.Ships[z.id]; int m=f.MobileShipIds[z.k];
++            var live=(f.NavigationFlags&8)!=0&&m<w.MobileShips.Length?w.MobileShips[m]:null;
++            return new {z.id,b.ShipTypeId,hp=b.Durability,max=b.MaxDurability,crew=b.SailorCount,req=t.Rules.Ships.RequiredCrew(b),
++                water=b.Water,food=b.Food,live=live==null?null:new {live.Durability,live.SailorCount}};
++        });
++        Console.WriteLine("[R60] "+what+" "+JsonSerializer.Serialize(new {
++            t=t.Tick,n=t.Ops,d=t.Day,rem=t.RemTick,phase,rs=VideoTape.RuleSig(t.Session),town=t.CurrentTown,
++            x=f.PosX,y=f.PosY,pending=p.Screen.ToString(),kind=p.Kind.ToString(),p.MsgId,p.MenuOptions,
++            visible=t.Session.Screen.YesNo?.Text,dialogs=t.Session.Screen.Dialogs.Select(d=>d.Line.MsgId),t.Gold,
++            f.NavigationFlags,f.Fatigue,w.PlayerFleetStatus,w.WeatherType,water=o?.Water,food=o?.Food,
++            sailable=t.Rules.Pier.SailableDays(),ships,roles=RolesIntact(t),
++            people=Crew.Select(i=>new {i,force=w.GetPerson(i).ForceId,w.GetPerson(i).State,
++                hp=w.GetPerson(i).CurrentHp,maxhp=AbilityRules.CalcBaseHp(w.GetPerson(i))}),
++            P28L=t.Rules.Proxy.Leadership(28),P28S6=Gunner(t),P28Candidate=t.Rules.Proxy.CandidateCommanders().Contains(28),
++            f16relation=SchemeRules.State(w,3,16),madeWar=false,sentK4=false,extra
++        }));
++    }
++
++    [DoesNotReturn]
++    private static void Stop(TapeSession t,bool pass,string why)
++    {
++        Log(t,(pass?"FINAL READINESS PASS ":"FINAL READINESS STOP ")+why,new {
++            contract,shelf,stocks,gun,arrive50,paid=false,appointed=false,remodeled=false,boughtHull=false,officialTape=false,E134=false
++        });
++        Console.Out.Flush();
++        Environment.Exit(pass?0:2);
++        throw new InvalidOperationException("unreachable after bounded exit");
++    }
++
++    private static void Require(TapeSession t,bool ok,string why){if(!ok)Stop(t,false,why);}
++
++    public static void ObserveBoundary(TapeSession t)
++    {
++        if(phase==0)return;
++        var p=t.Session.Pending.Screen;
++        if (p is ScreenId.CrewGoneMenu or ScreenId.MutinyMenu or ScreenId.NavalBattleView or ScreenId.DuelView or ScreenId.BoardingView)
++            Stop(t,false,"first adverse native safety screen; no intervention");
++        if(phase==1)
++        {
++            if(t.Tick>1129)Stop(t,false,"inn advanced past exactly one day");
++            return;
++        }
++        if(!AllHealthy(t)||!RolesIntact(t)) Stop(t,false,"first observed loss of healthy original crew / roles after the one true night");
++        if(t.Tick>(phase==2?LastT47:LastT50))Stop(t,false,"absolute T47/T50 clock exceeded");
++    }
++
++    private static bool Menu(TapeSession t,ScreenId id,int index,string text) =>
++        t.Session.Pending.Screen==id&&t.Session.Pending.Kind==PendingKind.Menu
++        &&t.Session.Pending.MenuOptions?.Any(x=>x.Index==index&&x.Text==text&&x.Enabled)==true;
++
++    private static void OpenAct(TapeSession t,PlayerAction a,string doing)
++    {
++        t.Submit(a,"R60 "+doing);
++        R59Opening.ClearOnlyTalk(t);
++    }
++
++    private static void AtTown(TapeSession t,int town,string label) =>
++        Require(t,t.CurrentTown==town&&t.IsInTownIdle(),label+" no native town scene");
++
++    private static void CanContinue(TapeSession t,int minSupply)
++    {
++        var s=t.Bot.PlayerShips.SingleOrDefault();
++        Require(t,s!=null && t.Bot.PlayerFleet.ShipInstanceIds[0]==9 && s.ShipTypeId==29 &&
++            s.Durability>=s.MaxDurability*92/100 && s.SailorCount>=t.Rules.Ships.RequiredCrew(s)+4 &&
++            t.Rules.Pier.SailableDays()>=minSupply && RolesIntact(t)&&AllHealthy(t)
++            &&t.Rules.Deck.CompanionPool().Contains(14)&&t.Rules.Deck.CompanionPool().Contains(28)
++            &&t.Rules.Proxy.Leadership(28)>=150&&Gunner(t)>=301&&t.Rules.Proxy.CandidateCommanders().Contains(28),
++            "healthy trained alternate / original single flagship / supply gate");
++    }
++
++    public static void ExactInnNight(TapeSession t)
++    {
++        const string origin="95cf9c32cc208baa";
++        var s=t.Bot.PlayerShips.SingleOrDefault();
++        Log(t,"R59 replay anchor T81 prior to the only proposed lodging");
++        Require(t,phase==0&&t.Tick==1081&&t.Ops==246749&&t.CurrentTown==81&&t.IsInTownIdle()
++            &&VideoTape.RuleSig(t.Session)==origin&&t.Gold==76170&&t.Bot.PlayerFleet.Fatigue==64
++            &&Crew.All(i=>t.World.GetPerson(i).ForceId==3&&t.World.GetPerson(i).State==1)
++            &&t.Rules.Proxy.Leadership(28)==380&&Gunner(t)==380
++            &&s!=null&&t.Bot.PlayerFleet.ShipInstanceIds[0]==9&&s.SailorCount==84&&s.Durability==80&&s.Water==172&&s.Food==174&&RolesIntact(t)
++            &&t.Rules.Town.IsFacilityOpen(81,8),"exact R59 T81 replay anchor not met; no lodging");
++        phase=1;long gold=t.Gold;
++        OpenAct(t,new EnterFacility(8),"enter T81 inn");
++        Require(t,Menu(t,ScreenId.InnMenu,0,"住宿一日"),"native one-day inn choice missing");
++        OpenAct(t,new SelectInnMenu(0),"view single night");
++        Require(t,t.Session.Pending.Kind==PendingKind.YesNo&&t.Session.Pending.MsgId==1387&&t.Tick==1081&&t.Gold==gold,
++            "not native one day q1387; no payment");
++        Log(t,"exact one-day q1387 native offer");
++        t.Answer(true,"R60 approve only one native night");
++        R59Opening.ClearOnlyTalk(t);
++        Log(t,"after exactly one requested native inn night, before leave");
++        Require(t,t.Tick==1129&&t.Gold==gold-1&&AllHealthy(t)&&RolesIntact(t)&&t.Bot.PlayerFleet.Fatigue<64
++            &&t.Session.Pending.Screen==ScreenId.InnMenu,"one night did not recover at exact elapsed/price; no retry");
++        OpenAct(t,new LeaveFacility(),"leave T81 inn");
++        AtTown(t,81,"one-night exit");
++        CanContinue(t,18);
++        Log(t,"one night ended, ready to resume original sail");
++        phase=2;
++    }
++
++    public static void EnterFirstJakarta(TapeSession t,SailingEngine sail,SailMode mode)
++    {
++        AtTown(t,47,"original T47");CanContinue(t,14);
++        Require(t,phase==2&&t.Tick<=LastT47&&t.Session.EventRecordState(132).Completed&&Held(t,105),
++            "original T47 anchor / E132 / ordinary #105 missing");
++        Log(t,"T47 after original E132, retained #105 and actual treasury, no escort purchase");
++        phase=3;
++        t.DepartManual(true,"R60 direct T47 to T50, original visible helm");
++        Require(t,t.Session.Pending.Screen==ScreenId.OceanSceneView&&t.Session.Pending.Kind==PendingKind.Action
++            &&t.Rules.Sailing.IsAutoSailing==false,"normal single flagship departure to T50 refused");
++        uint departure=t.Tick;
++        Log(t,"actual T47 departure to T50");
++        var leg=sail.SailToPort(50,mode,15,"R60 direct T47→T50");
++        AtTown(t,50,"first T50");arrive50=t.Tick;gold50=t.Gold;flags168=t.World.Items[168].Flags;
++        var town=t.World.Towns[50]; var s=town.ForceShares;
++        int occupied=s.Count(x=>x.ForceId!=26);
++        int empty=100-s.Where(x=>x.ForceId!=26).Sum(x=>(int)x.SharePercent);
++        us50=s.Where(x=>x.ForceId==3).Sum(x=>(int)x.SharePercent);
++        Log(t,"true first T50 dock and actual sailed leg",new {departure,leg=leg.Ticks,sailed=t.Tick-departure,town.TownFlags,
++            town.FacilityBitmask,town.EconomyDev,town.MilitaryDev,town.MarketFlag,occupied,empty,
++            shares=s.Select(x=>new {forceId=x.ForceId,share=x.SharePercent}),westTicksAvailable=(long)PaperE134Budget-t.Tick-FixedReserve,
++            westEstimate=WestEstimate,materialFleetNotFormed=true,deposit=ProxyFleetRules.Deposit,
++            candidates=t.Rules.Proxy.CandidateCommanders(),canForm=t.Rules.Proxy.CanForm(50),freeProxy=t.Rules.Proxy.FreeFleetSlot()});
++        CanContinue(t,12);
++        Require(t,t.Tick<=LastT50&&t.Tick+FixedReserve+WestEstimate<=PaperE134Budget
++            &&occupied<3&&empty>0&&us50==0&&SchemeRules.State(t.World,3,16)!=2,
++            "T50 feasibility or peaceful normal positive contract vacancy not met");
++        InspectContract(t);
++        InspectGuild(t);
++        InspectTavern(t);
++        InspectShipyard(t);
++        CheckNoPurchase(t);
++        Stop(t,true,"T50 normal access and quotes/readiness only. No ship, K4, appointment, E134 or whole campaign");
++    }
++
++    private static void CheckNoPurchase(TapeSession t)
++    {
++        AtTown(t,50,"preview exit");CanContinue(t,12);
++        Require(t,t.Tick==arrive50&&t.Gold==gold50&&t.World.Items[168].Flags==flags168
++            &&t.World.Towns[50].ForceShares.Where(x=>x.ForceId==3).Sum(x=>(int)x.SharePercent)==us50,
++            "preview changed clock/gold/shares/item");
++    }
++
++    private static void InspectContract(TapeSession t)
++    {
++        int fac=t.Rules.Town.IsFacilityOpen(50,6)?6:7;
++        Require(t,t.Rules.Town.IsFacilityOpen(50,fac),"no palace/governor facility");
++        OpenAct(t,new EnterFacility(fac),"governor contract menu");
++        Require(t,Menu(t,ScreenId.PalaceMenu,0,"合約"),"contract choice missing; no pay");
++        OpenAct(t,new ChooseMenuItem(0),"view native contract quote");
++        var p=t.Session.Pending;
++        Log(t,"native contract quote not paid",new {p.MinAmount,p.MaxAmount,p.Step});
++        Require(t,p.Screen==ScreenId.InvestmentPadView&&p.Kind==PendingKind.Amount&&p.Step>0&&p.MaxAmount>=p.MinAmount,"real native contract pad missing");
++        contract=true;
++        OpenAct(t,new CommercialInvest(0),"cancel native contract pad at amount zero");
++        Require(t,t.Session.Pending.Screen==ScreenId.PalaceMenu,"contract cancel did not return to governor menu");
++        OpenAct(t,new LeaveFacility(),"leave governor");
++        CheckNoPurchase(t);
++    }
++
++    private static void InspectGuild(TapeSession t)
++    {
++        OpenAct(t,new EnterFacility(5),"guild native menu");
++        Require(t,Menu(t,ScreenId.GuildMenu,0,"購買寶物"),"guild shelf choice missing");
++        OpenAct(t,new SelectGuildMenu(0),"inspect native shelf");
++        var view=t.Session.Screen.ItemSelect;
++        var item=view?.Items.SingleOrDefault(x=>x.ItemId==168);
++        Log(t,"native shelf items only",new {items=view?.Items.Select(x=>new{x.ItemId,x.Name,x.PriceText}),item});
++        Require(t,t.Session.Pending.Screen==ScreenId.ItemSelectView&&item!=null,"#168 absent from real shelf; no guild requests");
++        OpenAct(t,new SelectItemSlot(168),"inspect #168 details");
++        Require(t,t.Session.Screen.ItemSelect?.Info?.ItemId==168,"#168 native details did not open");
++        OpenAct(t,new ConfirmItemInfo(),"show #168 asking quote, not buy");
++        var ask=t.Session.Screen.YesNo?.Text??"";
++        Log(t,"native #168 quote before answering NO",new {q=t.Session.Pending.MsgId,ask,item!.PriceText});
++        Require(t,t.Session.Pending.Kind==PendingKind.YesNo&&t.Session.Pending.MsgId==1260,"#168 native q1260 purchase quote missing");
++        t.Answer(false,"R60 no purchase of #168");
++        R59Opening.ClearOnlyTalk(t);
++        shelf=true;
++        if(t.Session.Pending.Screen==ScreenId.ItemSelectView)OpenAct(t,new CancelItemSelect(),"leave guild shelf");
++        Require(t,t.Session.Pending.Screen==ScreenId.GuildMenu,"quoted item cancel did not return to guild");
++        OpenAct(t,new SelectGuildMenu(5),"leave guild");
++        CheckNoPurchase(t);
++    }
++
++    private static void InspectTavern(TapeSession t)
++    {
++        OpenAct(t,new EnterFacility(4),"read native tavern menu only");
++        Require(t,t.Session.Pending.Screen==ScreenId.TavernMenu,"T50 tavern did not open");
++        Log(t,"actual T50 tavern menu; no scheme opened, no appointment",new {
++            staff=t.Rules.Crew.FindFlagshipRolePerson(2),canForm=t.Rules.Proxy.CanForm(50),P28rule=t.Rules.Proxy.CandidateCommanders().Contains(28)
++        });
++        OpenAct(t,new LeaveFacility(),"leave tavern");
++        CheckNoPurchase(t);
++    }
++
++    private static void InspectShipyard(TapeSession t)
++    {
++        OpenAct(t,new EnterFacility(2),"read native shipyard menu, no repair");
++        if(t.Session.Pending.Kind==PendingKind.YesNo&&t.Session.Pending.MsgId==947)
++        {
++            Log(t,"decline unsolicited repair prompt");
++            t.Answer(false,"R60 decline optional yard repair");
++            R59Opening.ClearOnlyTalk(t);
++        }
++        Require(t,Menu(t,ScreenId.ShipyardMenu,0,"購買"),"yard purchase preview choice unavailable");
++        OpenAct(t,new SelectShipyardMenu(0),"open native stock filter");
++        Require(t,Menu(t,ScreenId.ShipyardBuyMenu,0,"標準船體"),"native stock filter missing");
++        OpenAct(t,new SelectShipyardBuyMenu(0),"view standard hull offers");
++        var view=t.Session.Screen.ShipSelect;
++        var numeric=t.Rules.Shipyard.StandardShipChoices(50);
++        Log(t,"true visible standard hull rows and price readout (no row selected)",new {
++            rows=view?.Rows.Select(x=>new{x.Index,x.ShipTypeId,x.Name,x.PriceText,x.Enabled,x.CannonId,x.GunRooms}),
++            prices=numeric.Select(x=>new{x.ShipTypeId,x.Price}),affordabilityNotProven=true});
++        Require(t,t.Session.Pending.Screen==ScreenId.ShipSelectView&&view!=null&&new[]{3,7}.All(id=>view.Rows.Any(x=>x.ShipTypeId==id&&x.Enabled)),
++            "standard T50 native type3/type7 stock not both displayed");
++        stocks=true;
++        OpenAct(t,new SelectShipSlot(-1),"cancel hull list without selecting any ship");
++        Require(t,Menu(t,ScreenId.ShipyardBuyMenu,2,"取消"),"ship list cancel did not return to buying sub-menu");
++        OpenAct(t,new SelectShipyardBuyMenu(2),"leave buying sub-menu");
++        Require(t,Menu(t,ScreenId.ShipyardMenu,3,"改造"),"cannon preview cannot enter stock flagship draft");
++        OpenAct(t,new SelectShipyardMenu(3),"open existing single flagship preview only");
++        view=t.Session.Screen.ShipSelect;
++        var row=view?.Rows.SingleOrDefault(x=>x.ShipTypeId==29&&x.Enabled);
++        Require(t,t.Session.Pending.Screen==ScreenId.ShipSelectView&&row!=null,"native existing single flagship draft row missing");
++        OpenAct(t,new SelectShipSlot(row!.Index),"open current #9 draft without editing");
++        Require(t,t.Session.Pending.Screen==ScreenId.DeckRemodelView&&t.Session.Screen.Remodel?.ShipId==9,"native #9 remodel preview missing");
++        OpenAct(t,new OpenCannonSelect(),"view available cannon menu without selecting");
++        var cannons=t.Session.Screen.Remodel?.Cannons;
++        Log(t,"live native cannon selector on current flagship, not a refit",new {cannons});
++        Require(t,t.Session.Pending.Screen==ScreenId.CannonSelectView&&cannons!=null&&new[]{2,3}.All(id=>cannons.Any(c=>c.CannonId==id)),
++            "c2/c3 not both native cannon options");
++        gun=true;
++        var yard=t.Rules.Shipyard;
++        var scenarios=new List<object>();
++        foreach(var spec in yard.BuildableSpecs(50,4).Where(x=>x.Id is 3 or 7))
++        foreach(int id in new[]{2,3})
++        {
++            byte[] old=spec.DefaultCabins.Select(x=>(byte)x).ToArray();
++            byte[] rig=spec.DefaultRigging.Select(x=>(byte)x).ToArray();
++            var draft=new RemodelSession(-1,rig,spec.BaseHullFlags,old,spec.BaseCannonId,"",cannons!.Select(x=>x.CannonId).ToArray(),spec.SizeClassCode);
++            int[] slots={9,10,11,17};
++            bool slotsOkay=true;
++            foreach(int slot in slots)
++            {
++                for(int k=0;k<4 && draft.Rooms[slot]!=8;k++) if(!draft.Apply(slot))break;
++                slotsOkay&=draft.Rooms[slot]==8;
++            }
++            int gunCount=draft.Rooms.Count(x=>x==8);
++            long val=yard.CannonValue(id,draft.Rooms),before=yard.CannonValue(spec.BaseCannonId,old);
++            long raw=id==spec.BaseCannonId?val-before:val-before/2;
++            int days=ShipyardRules.PrepDays(rig,spec.BaseHullFlags,old,spec.BaseCannonId,rig,spec.BaseHullFlags,draft.Rooms,id);
++            scenarios.Add(new {type=spec.Id,from=spec.BaseCannonId,to=id,gunCount,slotsOkay,slots,days,raw,
++                normalMarket=yard.AdjustShipPriceByMarket(50,raw),status="source-only hypothetical; no new ship/control/payment"});
++        }
++        Log(t,"hypothetical type3/type7 after only existing menu proof",new {scenarios});
++        OpenAct(t,new CancelCannonSelect(),"leave cannon list, no cannon chosen");
++        Require(t,t.Session.Pending.Screen==ScreenId.DeckRemodelView,"cannon cancel did not return to draft");
++        OpenAct(t,new CancelRemodel(),"leave original draft without confirming");
++        Require(t,t.Session.Pending.Screen==ScreenId.ShipSelectView,"draft cancel did not return to ship selector");
++        OpenAct(t,new SelectShipSlot(-1),"leave remodel ship selector");
++        Require(t,Menu(t,ScreenId.ShipyardMenu,5,"離開造船廠"),"ship selector cancel did not return to main shipyard");
++        OpenAct(t,new SelectShipyardMenu(5),"leave shipyard");
++        CheckNoPurchase(t);
++    }
++}
+diff --git a/TapeSession.cs b/TapeSession.cs
+--- a/TapeSession.cs
++++ b/TapeSession.cs
+@@ -128,6 +128,7 @@
+         _writer?.Write(r);
+         Probe54?.Observe(Tick!=observeTick);
+         R56Surabaya.Observe(this);
++        R60Readiness.ObserveBoundary(this);
+         R59Opening.ObserveBoundary(this);
+ 
+         return r;
