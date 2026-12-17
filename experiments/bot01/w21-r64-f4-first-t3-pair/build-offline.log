@@ -1,0 +1,18 @@
+  Determining projects to restore...
+  Restored /workspace/scratch/b6df09ed1b5f/uw4-recovery-20261217-lean/bot01-w11r4-33/w21-r64-f4-first-t3-pair/Sprint.csproj (in 83 ms).
+/workspace/scratch/b6df09ed1b5f/uw4-recovery-20261217-lean/bot01-w11r4-33/w21-r64-f4-first-t3-pair/R54Lime.cs(168,20): warning CS8602: Dereference of a possibly null reference. [/workspace/scratch/b6df09ed1b5f/uw4-recovery-20261217-lean/bot01-w11r4-33/w21-r64-f4-first-t3-pair/Sprint.csproj]
+/workspace/scratch/b6df09ed1b5f/uw4-recovery-20261217-lean/bot01-w11r4-33/w21-r64-f4-first-t3-pair/R54Lime.cs(170,124): warning CS8602: Dereference of a possibly null reference. [/workspace/scratch/b6df09ed1b5f/uw4-recovery-20261217-lean/bot01-w11r4-33/w21-r64-f4-first-t3-pair/Sprint.csproj]
+/workspace/scratch/b6df09ed1b5f/uw4-recovery-20261217-lean/bot01-w11r4-33/w21-r64-f4-first-t3-pair/R64FirstT3.cs(186,81): warning CS8602: Dereference of a possibly null reference. [/workspace/scratch/b6df09ed1b5f/uw4-recovery-20261217-lean/bot01-w11r4-33/w21-r64-f4-first-t3-pair/Sprint.csproj]
+/workspace/scratch/b6df09ed1b5f/uw4-recovery-20261217-lean/bot01-w11r4-33/w21-r64-f4-first-t3-pair/R64FirstT3.cs(188,139): warning CS8602: Dereference of a possibly null reference. [/workspace/scratch/b6df09ed1b5f/uw4-recovery-20261217-lean/bot01-w11r4-33/w21-r64-f4-first-t3-pair/Sprint.csproj]
+  Sprint -> /workspace/scratch/b6df09ed1b5f/uw4-recovery-20261217-lean/bot01-w11r4-33/w21-r64-f4-first-t3-pair/bin/Release/net10.0/Sprint.dll
+
+Build succeeded.
+
+/workspace/scratch/b6df09ed1b5f/uw4-recovery-20261217-lean/bot01-w11r4-33/w21-r64-f4-first-t3-pair/R54Lime.cs(168,20): warning CS8602: Dereference of a possibly null reference. [/workspace/scratch/b6df09ed1b5f/uw4-recovery-20261217-lean/bot01-w11r4-33/w21-r64-f4-first-t3-pair/Sprint.csproj]
+/workspace/scratch/b6df09ed1b5f/uw4-recovery-20261217-lean/bot01-w11r4-33/w21-r64-f4-first-t3-pair/R54Lime.cs(170,124): warning CS8602: Dereference of a possibly null reference. [/workspace/scratch/b6df09ed1b5f/uw4-recovery-20261217-lean/bot01-w11r4-33/w21-r64-f4-first-t3-pair/Sprint.csproj]
+/workspace/scratch/b6df09ed1b5f/uw4-recovery-20261217-lean/bot01-w11r4-33/w21-r64-f4-first-t3-pair/R64FirstT3.cs(186,81): warning CS8602: Dereference of a possibly null reference. [/workspace/scratch/b6df09ed1b5f/uw4-recovery-20261217-lean/bot01-w11r4-33/w21-r64-f4-first-t3-pair/Sprint.csproj]
+/workspace/scratch/b6df09ed1b5f/uw4-recovery-20261217-lean/bot01-w11r4-33/w21-r64-f4-first-t3-pair/R64FirstT3.cs(188,139): warning CS8602: Dereference of a possibly null reference. [/workspace/scratch/b6df09ed1b5f/uw4-recovery-20261217-lean/bot01-w11r4-33/w21-r64-f4-first-t3-pair/Sprint.csproj]
+    4 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:05.36

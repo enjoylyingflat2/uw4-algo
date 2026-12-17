@@ -1,0 +1,27 @@
+
+=== started-at.txt ===
+2026-12-17T23:26:01,138118844+08:00
+
+=== finished-at.txt ===
+2026-12-17T23:27:41,275752999+08:00
+
+=== process.txt ===
+R64-pair PID=46
+
+=== times.txt ===
+run_wall_seconds=100.134
+
+=== exit-code.txt ===
+2
+
+=== build-times.txt ===
+
+real	0m5.628s
+user	0m13.903s
+sys	0m1.515s
+5b43cd7bdb71dee786ed25939ed83c87b2f615bf7c40a6e530538bbea32b219b  full.log
+8ad9b2711ed03bea780459948510cac717ee469dbc3c2f61d201a7d9d3796806  r64-canonical.patch
+29e9212ac102c1a19fc0952df56f7eb6f682856503e20ace822884516570e951  r64-pair-only.patch
+1f7ae2d165eee6aa33640912f7f2e90a06bdfbac0612061d84dab3c120bb6301  bin/Release/net10.0/Sprint.dll
+876524 full.log
+706f4803d0f17a81a35792277465285b619e366d
