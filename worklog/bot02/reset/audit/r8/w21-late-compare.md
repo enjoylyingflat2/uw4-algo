@@ -22,3 +22,8 @@
 **未完賽：D896+39、t43047、n13981437，四證、印度洋地圖 #158 已取得；正要找 #151 時被拒，E54/E56/Title 未完成。** 觸發正常海戰畫面 `NavalBattleView`，但 Bot 的 `SailToSearchItem` 先按距離進入探索分支，就直接送只有海上畫面能用的 `OpenExplore`。原有 `StepOneOceanTick` 內的合法撤退處理在半徑分支之後，這一次沒被呼叫。這是 Bot 畫面守門缺口，不是自航路圖或遊戲 Core 問題。即便修守門，晚簽樣本在 #150 已落後50日47刻，沒有可將局部節省直接當全程收益的理由。
 
 W21 比較基線：`cfd02a08674fe19510e40c84fc6e5791298ba17c`（生成器）／`a06d12732a4760fd79b26e8d4b57f9ebee24b923`（stdout）。本次只跑一局，-notape。執行 `python3 pier-autosail-w21-late.py GENERATED_W21 GAME_ROOT NEW_EMPTY_OUT`；同目錄帶原 R8 的 `pier-autosail.py`。wrapper SHA256 `1a9e43e2d627685ad2b768e74c933f8e7a2f8dca899f4f4d695071cee6d14072`。分享 stdout 只將異常堆疊的絕對路徑換為 `./generated/`，其 SHA256 `8faab271692322b8260226cdfbf713313b1af12bc5d1d233ef7aab275b393499`；原始 stdout SHA256 `066c06d970400dd39183b29631a4d6714f81c1da8e385d07cf328d3c277d8994`。
+
+### 最小 Bot 守門（靜態核對／未實作與未重跑）
+1. `SailToSearchItem` 每輪清完對話後，**在碰半徑分支以前**先讀當前 `Session.Pending.Screen`。若為 `NavalBattleView`、`DuelView`、`BoardingView` 或 `MutinyMenu`，使用既有 `StepOneOceanTick` 的正常撤退／選單處理分支，絕不將 `OpenExplore` 送到這些畫面。
+2. 從例外畫面回到正常海上操作時，用當下可見位置重算回目標的既有航路；不延長原停損時間。只有海上、待正常玩家操作、沒有待回應問句且已在半徑內時才能送探索。遇不認得的畫面停下並記錄，不新增自動同意所有對話。
+3. 若以後決定修，最小驗收是控制組正常探索不變、同一個異常點先出現至少一次合法海戰處理，再回海上，並獨立檢查 #151 道具旗。這項防錯與速度策略分開，不用於挽救這條晚簽慢線。
