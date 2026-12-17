@@ -1,0 +1,75 @@
+--- a/CampaignSeaEastEnd.cs
++++ b/CampaignSeaEastEnd.cs
+@@ -920,8 +920,9 @@
+             {
+                 if (ts.CurrentTown != 84)
+                 {
+-                    ts.DepartManual(true, "赴泗水T84交幼魚買魚翅#21");
+-                    sail.SailToPort(84, mode, 30, "→泗水(T84)");
++                    ts.DepartManual(true, "赴泗水T84交幼魚買魚翅#21", fishChart:true);
++                    var y35=sail.SailToPort(84, mode, 30, "→泗水(T84)");
++                    LogM($"[CHART35] t={ts.Tick} ticks={y35.Ticks}");
+                 }
+                 if (!TryBuySharkFinAtSurabaya())
+                     throw new InvalidOperationException($"泗水未買到魚翅 #21！(Eco={ts.World.Towns[84].EconomyDev}, #4Held={Held(ts, 4)})");
+--- a/SailingEngine.cs
++++ b/SailingEngine.cs
+@@ -596,6 +596,11 @@
+             if (_ts.Session.Pending.Screen != ScreenId.OceanSceneView)
+                 throw new InvalidOperationException($"航行中離開海上畫面：{_ts.Session.Pending.Screen} / {Uw4.Bot.Video.VideoTape.FlowSig(_ts.Session)}");
+ 
++            if (targetTownId==84 && Sail.IsAutoSailing)
++            {
++                _ts.SeaStep(1,"泗水自航");
++                continue;
++            }
+             var fleet = _ts.Bot.PlayerFleet;
+             var flag = W.MobileShips[fleet.MobileShipIds[0]];
+             int fxNow = fleet.PosX, fyNow = fleet.PosY;
+--- a/TapeSession.cs
++++ b/TapeSession.cs
+@@ -536,7 +536,7 @@
+     }
+ 
+     /// <summary>進碼頭（可選是否自動補給）並手動出港。</summary>
+-    public void DepartManual(bool acceptAutoSupply = true, string doing = "出港")
++    public void DepartManual(bool acceptAutoSupply = true, string doing = "出港", bool fishChart = false)
+     {
+         if (AutoRepairBeforeDepart && IsInTownIdle() && Rules.Town.IsFacilityOpen(CurrentTown, 2) && Gold > 5000
+             && Bot.PlayerShips.Any(s => s.Durability < s.MaxDurability * 92 / 100))
+@@ -667,6 +667,35 @@
+         }
+         if (Session.Pending.Screen == ScreenId.DepartMenu)
+         {
++            if (fishChart && CurrentTown==47)
++            {
++                var ship=Bot.PlayerShips.First();
++                bool Staff(int type)=>Enumerable.Range(0,Math.Min(ship.RoomTypes.Length,World.FlagshipCabinPersonIds.Length))
++                    .Any(k=>ship.RoomTypes[k]==type && World.FlagshipCabinPersonIds[k]!=236);
++                var route=Rules.Sailing.AutoSailPath(47,84)?.Select(r=>r.Id).ToArray() ?? Array.Empty<int>();
++                bool ok=Rules.Sailing.IsPassableForPlayer(47) && Rules.Sailing.IsPassableForPlayer(84)
++                    && Bot.PlayerShips.Sum(b=>(int)b.Water)>0 && Bot.PlayerShips.Sum(b=>(int)b.Food)>0;
++                Console.WriteLine($"[CHART35] t={Tick} survey={Staff(3)} captain={Staff(5)} route={string.Join('/',route)} passSupply={ok}");
++                if (ok && Staff(3) && Staff(5) && route.SequenceEqual(new[]{67,139}))
++                {
++                    Submit(new SelectDepartMenu(1),"航線圖");
++                    ClearDialogs();
++                    if (Session.Pending.Kind==PendingKind.AutoSailTarget)
++                    {
++                        Submit(new OpenRouteMapTownInfo(84),"泗水港資訊");
++                        ClearDialogs();
++                        Submit(new ConfirmAutoSailMove(),"確定自動移動");
++                        ClearDialogs();
++                        if (Session.Pending.Kind==PendingKind.AutoSailTarget)
++                        {
++                            Submit(new AutoSailGoManual(),"條件未符，手航");
++                            ClearDialogs();
++                        }
++                    }
++                    Console.WriteLine($"[CHART35] t={Tick} accepted={Rules.Sailing.IsAutoSailing}");
++                    return;
++                }
++            }
+             Submit(new SelectDepartMenu(0), $"{doing}：選「手動航行」");
+             ClearDialogs();
+         }
