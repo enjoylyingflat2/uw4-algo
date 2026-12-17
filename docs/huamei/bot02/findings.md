@@ -87,3 +87,11 @@
 **釘版源碼核對，非遊戲問題。** W11 大型29型三桅都是 13（主縱帆＋上帆＋補帆），首尾帆齊。按 [ShipRules.cs](https://github.com/enjoylyingflat2/uw4-game/blob/f65a9713691fa784f2ab7332ec59044dd190a08a/src/Uw4.Core/Rules/ShipRules.cs) 與 [RemodelSession.cs](https://github.com/enjoylyingflat2/uw4-game/blob/f65a9713691fa784f2ab7332ec59044dd190a08a/src/Uw4.Core/Rules/RemodelSession.cs)，同三桅中型25雖船重從10降到4，卻沒有尾帆，橫帆力合計50→62，縱帆力244→232；不能當作相同帆力、更少水手的全面升級。兩者較低載水或海戰耐久也要計。手航可由艙內訓練補轉向，不能把所有人的能力直接乘到直航速度。
 
 自動移動的「高速」鍵在 [ScreenState.cs](https://github.com/enjoylyingflat2/uw4-game/blob/f65a9713691fa784f2ab7332ec59044dd190a08a/src/Uw4.Core/Flow/ScreenState.cs) 與 [OceanLayer.cs](https://github.com/enjoylyingflat2/uw4-game/blob/f65a9713691fa784f2ab7332ec59044dd190a08a/src/Uw4.Godot/Scripts/Layers/OceanLayer.cs) 讓畫面每影格送兩刻，不是每一遊戲刻跑兩倍像素。真正從地圖面板開的自航以 [SailingRules.AutoSail.cs](https://github.com/enjoylyingflat2/uw4-game/blob/f65a9713691fa784f2ab7332ec59044dd190a08a/src/Uw4.Core/Sailing/SailingRules.AutoSail.cs) 的 AutoSailBudget 另算，以艦隊加權帆力、前三槽能力、舵手與副官能力區分順逆風。只有該航線的每港正股、測量員與艦長等真條件滿足才測，不用測試入口。靜態例：T22→T12 需要 T20/T17/T28/T27 的可通行持股；T69→T67 需 T71/T68，審查席另做同一局實測。不能從高速按鈕推論總遊戲日縮半。
+
+## B02-072｜早持布利斯特一點股，能跨洋保到宣戰，仍可能在倫敦買港時被奪回
+
+**Bot02 W22，真操作已量；不是遊戲錯誤。** 正常開局、可見舵、503003。首次借藥後才順訪 T1，D260+20 是敵100/我0；和平酒館可真寄兩封 K8，D272+20 騰出兩點後，D273+20 正常簽1%。倫敦借藥到布利斯特拿股 785刻，其中到港161、首封前等待、兩封遞送與簽約各照遊戲明算。
+
+該1%跨洋回到倫敦 D587+07 還在；D597+07 已宣戰且領了 #174，仍持有，並不是側線一出港就消失。直到倫敦進行正常軍事投資、D603+07 已變敵100/我0，因此沒有跳過停戰原路。觀察指出首股當時不再有，未查明是哪一筆NPC交易，不當作100%會必然回奪的規則。
+
+[W22 整局原始](../../../worklog/bot02/reset/r3/bristol-stake.log) D1213+39／58,263刻／975abefc9457d1fb、四門相同，較基準 W21 慢4446刻。另 [f65 NavalBattleRules.Siege.cs](https://github.com/enjoylyingflat2/uw4-game/blob/f65a9713691fa784f2ab7332ec59044dd190a08a/src/Uw4.Core/Rules/NavalBattleRules.Siege.cs) L32–49 說明100%敵港砲門；持1%可消去那一類攻擊，仍不能消掉附近敵艦。勿使用『有股就必能靠』或『1%買好就永久有效』。
