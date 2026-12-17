@@ -1,0 +1,369 @@
+[
+  {
+    "variant": "keep144",
+    "core": "f65a9713691fa784f2ab7332ec59044dd190a08a",
+    "sprint": "1418fa6b842810bcf05d77ae959f0a05cdea835c",
+    "build_shared_sec": 7.333,
+    "start": "2026-12-17T09:23:16.069140+00:00",
+    "run_wall_sec": 54.908,
+    "exit": 0,
+    "finished": true,
+    "finish": "[FINISH] tick=61159 rs=e48d236324a14e55 seven=True E54=True E56=True title=True",
+    "result": {
+      "seed": 503003,
+      "ok": true,
+      "day": 1274,
+      "remTick": 7,
+      "tick": 61159,
+      "ops": 1687017,
+      "gold": 51491210,
+      "sec": 54,
+      "rs": "",
+      "err": null,
+      "splits": {
+        "seg1a_malacca": 70,
+        "seg1b_149": 191,
+        "seg2a_cayenne": 279,
+        "seg2b1_f19": 426,
+        "seg2b2_154": 596,
+        "seg3_148": 760,
+        "seg4_151": 975,
+        "seg5_end": 1274
+      },
+      "flags": {
+        "v4": true,
+        "skipLon": true,
+        "dualNow": true,
+        "f64NoRem": false,
+        "sell86": true,
+        "singleIndia": true,
+        "f16Factor": 0.88,
+        "f16Cap": 440000
+      }
+    },
+    "crew_rows": [
+      "depart t=336 town=54 shadow=0 before=70 available=179 kept=84 dt=192",
+      "depart t=1348 town=47 shadow=0 before=70 available=171 kept=94 dt=192",
+      "ghost t=20903 town=61 shadow=0 before=94 available=499 kept=476 dt=288",
+      "depart t=22466 town=61 shadow=0 before=50 available=146 kept=94 dt=192",
+      "north t=34976 town=0 shadow=0 before=94 available=321 kept=88 dt=288",
+      "supply t=35264 town=0 shadow=0 before=88 available=243 kept=132 dt=192",
+      "supply t=37865 town=29 shadow=0 before=50 available=134 kept=94 dt=192",
+      "shark t=53167 town=47 shadow=0 before=84 available=469 kept=364 dt=240",
+      "depart t=55084 town=47 shadow=0 before=132 available=253 kept=144 dt=192"
+    ],
+    "tavern_ticks": {
+      "0": 0,
+      "1": 0,
+      "2": 1968,
+      "3": 2784,
+      "4": 0
+    },
+    "log_sha256": "281bd938bddebd2c9caaed4847c21b949ed44c696fa023a5fe0b2642c03c3cd4"
+  },
+  {
+    "variant": "keep150",
+    "core": "f65a9713691fa784f2ab7332ec59044dd190a08a",
+    "sprint": "1418fa6b842810bcf05d77ae959f0a05cdea835c",
+    "build_shared_sec": 7.333,
+    "start": "2026-12-17T09:24:10.986594+00:00",
+    "run_wall_sec": 27.757,
+    "exit": 0,
+    "finished": true,
+    "finish": "[FINISH] tick=60912 rs=972c3c9bab3ab134 seven=True E54=True E56=True title=True",
+    "result": {
+      "seed": 503003,
+      "ok": true,
+      "day": 1269,
+      "remTick": 0,
+      "tick": 60912,
+      "ops": 1686235,
+      "gold": 51439559,
+      "sec": 27.4,
+      "rs": "",
+      "err": null,
+      "splits": {
+        "seg1a_malacca": 70,
+        "seg1b_149": 191,
+        "seg2a_cayenne": 279,
+        "seg2b1_f19": 426,
+        "seg2b2_154": 596,
+        "seg3_148": 760,
+        "seg4_151": 975,
+        "seg5_end": 1269
+      },
+      "flags": {
+        "v4": true,
+        "skipLon": true,
+        "dualNow": true,
+        "f64NoRem": false,
+        "sell86": true,
+        "singleIndia": true,
+        "f16Factor": 0.88,
+        "f16Cap": 440000
+      }
+    },
+    "crew_rows": [
+      "depart t=336 town=54 shadow=0 before=70 available=179 kept=84 dt=192",
+      "depart t=1348 town=47 shadow=0 before=70 available=171 kept=94 dt=192",
+      "ghost t=20903 town=61 shadow=0 before=94 available=499 kept=476 dt=288",
+      "depart t=22466 town=61 shadow=0 before=50 available=146 kept=94 dt=192",
+      "north t=34976 town=0 shadow=0 before=94 available=321 kept=88 dt=288",
+      "supply t=35264 town=0 shadow=0 before=88 available=243 kept=132 dt=192",
+      "supply t=37865 town=29 shadow=0 before=50 available=134 kept=94 dt=192",
+      "shark t=53167 town=47 shadow=0 before=84 available=469 kept=364 dt=240"
+    ],
+    "tavern_ticks": {
+      "0": 0,
+      "1": 0,
+      "2": 1776,
+      "3": 2784,
+      "4": 0
+    },
+    "log_sha256": "976f054cd5dafea6b97cd5877bd8407a0261ddf3ebcba5d969841c19aa2e4a37"
+  },
+  {
+    "variant": "keep154",
+    "core": "f65a9713691fa784f2ab7332ec59044dd190a08a",
+    "sprint": "1418fa6b842810bcf05d77ae959f0a05cdea835c",
+    "build_shared_sec": 7.333,
+    "start": "2026-12-17T09:23:16.069854+00:00",
+    "run_wall_sec": 57.682,
+    "exit": 0,
+    "finished": true,
+    "finish": "[FINISH] tick=60912 rs=565fa1d36c3bfb45 seven=True E54=True E56=True title=True",
+    "result": {
+      "seed": 503003,
+      "ok": true,
+      "day": 1269,
+      "remTick": 0,
+      "tick": 60912,
+      "ops": 1686235,
+      "gold": 51439521,
+      "sec": 57.23,
+      "rs": "",
+      "err": null,
+      "splits": {
+        "seg1a_malacca": 70,
+        "seg1b_149": 191,
+        "seg2a_cayenne": 279,
+        "seg2b1_f19": 426,
+        "seg2b2_154": 596,
+        "seg3_148": 760,
+        "seg4_151": 975,
+        "seg5_end": 1269
+      },
+      "flags": {
+        "v4": true,
+        "skipLon": true,
+        "dualNow": true,
+        "f64NoRem": false,
+        "sell86": true,
+        "singleIndia": true,
+        "f16Factor": 0.88,
+        "f16Cap": 440000
+      }
+    },
+    "crew_rows": [
+      "depart t=336 town=54 shadow=0 before=70 available=179 kept=84 dt=192",
+      "depart t=1348 town=47 shadow=0 before=70 available=171 kept=94 dt=192",
+      "ghost t=20903 town=61 shadow=0 before=94 available=499 kept=476 dt=288",
+      "depart t=22466 town=61 shadow=0 before=50 available=146 kept=94 dt=192",
+      "north t=34976 town=0 shadow=0 before=94 available=321 kept=88 dt=288",
+      "supply t=35264 town=0 shadow=0 before=88 available=243 kept=132 dt=192",
+      "supply t=37865 town=29 shadow=0 before=50 available=134 kept=94 dt=192",
+      "shark t=53167 town=47 shadow=0 before=84 available=469 kept=364 dt=240"
+    ],
+    "tavern_ticks": {
+      "0": 0,
+      "1": 0,
+      "2": 1776,
+      "3": 2784,
+      "4": 0
+    },
+    "log_sha256": "3449a19b0b4621be09f1a2a8ab93990358cdc154c333f70942349c986c1163a7"
+  },
+  {
+    "variant": "keep160",
+    "core": "f65a9713691fa784f2ab7332ec59044dd190a08a",
+    "sprint": "1418fa6b842810bcf05d77ae959f0a05cdea835c",
+    "build_shared_sec": 7.333,
+    "start": "2026-12-17T09:24:11.180023+00:00",
+    "run_wall_sec": 28.891,
+    "exit": 0,
+    "finished": true,
+    "finish": "[FINISH] tick=60912 rs=ce215bcede810a08 seven=True E54=True E56=True title=True",
+    "result": {
+      "seed": 503003,
+      "ok": true,
+      "day": 1269,
+      "remTick": 0,
+      "tick": 60912,
+      "ops": 1686235,
+      "gold": 51439459,
+      "sec": 28.59,
+      "rs": "",
+      "err": null,
+      "splits": {
+        "seg1a_malacca": 70,
+        "seg1b_149": 191,
+        "seg2a_cayenne": 279,
+        "seg2b1_f19": 426,
+        "seg2b2_154": 596,
+        "seg3_148": 760,
+        "seg4_151": 975,
+        "seg5_end": 1269
+      },
+      "flags": {
+        "v4": true,
+        "skipLon": true,
+        "dualNow": true,
+        "f64NoRem": false,
+        "sell86": true,
+        "singleIndia": true,
+        "f16Factor": 0.88,
+        "f16Cap": 440000
+      }
+    },
+    "crew_rows": [
+      "depart t=336 town=54 shadow=0 before=70 available=179 kept=84 dt=192",
+      "depart t=1348 town=47 shadow=0 before=70 available=171 kept=94 dt=192",
+      "ghost t=20903 town=61 shadow=0 before=94 available=499 kept=476 dt=288",
+      "depart t=22466 town=61 shadow=0 before=50 available=146 kept=94 dt=192",
+      "north t=34976 town=0 shadow=0 before=94 available=321 kept=88 dt=288",
+      "supply t=35264 town=0 shadow=0 before=88 available=243 kept=132 dt=192",
+      "supply t=37865 town=29 shadow=0 before=50 available=134 kept=94 dt=192",
+      "shark t=53167 town=47 shadow=0 before=84 available=469 kept=364 dt=240"
+    ],
+    "tavern_ticks": {
+      "0": 0,
+      "1": 0,
+      "2": 1776,
+      "3": 2784,
+      "4": 0
+    },
+    "log_sha256": "55f2e806d080a543778e063d92135be100f8c4f98cd4bee25d2b360de57019e9"
+  },
+  {
+    "variant": "keep164",
+    "core": "f65a9713691fa784f2ab7332ec59044dd190a08a",
+    "sprint": "1418fa6b842810bcf05d77ae959f0a05cdea835c",
+    "build_shared_sec": 7.333,
+    "start": "2026-12-17T09:23:16.070220+00:00",
+    "run_wall_sec": 55.107,
+    "exit": 0,
+    "finished": true,
+    "finish": "[FINISH] tick=60912 rs=9adc4b9741f375be seven=True E54=True E56=True title=True",
+    "result": {
+      "seed": 503003,
+      "ok": true,
+      "day": 1269,
+      "remTick": 0,
+      "tick": 60912,
+      "ops": 1686235,
+      "gold": 51439421,
+      "sec": 54.4,
+      "rs": "",
+      "err": null,
+      "splits": {
+        "seg1a_malacca": 70,
+        "seg1b_149": 191,
+        "seg2a_cayenne": 279,
+        "seg2b1_f19": 426,
+        "seg2b2_154": 596,
+        "seg3_148": 760,
+        "seg4_151": 975,
+        "seg5_end": 1269
+      },
+      "flags": {
+        "v4": true,
+        "skipLon": true,
+        "dualNow": true,
+        "f64NoRem": false,
+        "sell86": true,
+        "singleIndia": true,
+        "f16Factor": 0.88,
+        "f16Cap": 440000
+      }
+    },
+    "crew_rows": [
+      "depart t=336 town=54 shadow=0 before=70 available=179 kept=84 dt=192",
+      "depart t=1348 town=47 shadow=0 before=70 available=171 kept=94 dt=192",
+      "ghost t=20903 town=61 shadow=0 before=94 available=499 kept=476 dt=288",
+      "depart t=22466 town=61 shadow=0 before=50 available=146 kept=94 dt=192",
+      "north t=34976 town=0 shadow=0 before=94 available=321 kept=88 dt=288",
+      "supply t=35264 town=0 shadow=0 before=88 available=243 kept=132 dt=192",
+      "supply t=37865 town=29 shadow=0 before=50 available=134 kept=94 dt=192",
+      "shark t=53167 town=47 shadow=0 before=84 available=469 kept=364 dt=240"
+    ],
+    "tavern_ticks": {
+      "0": 0,
+      "1": 0,
+      "2": 1776,
+      "3": 2784,
+      "4": 0
+    },
+    "log_sha256": "d08c0f400b6739789a38e981351dc2e6f10676559c261ec77b2b1560bcb01221"
+  },
+  {
+    "variant": "keep180",
+    "core": "f65a9713691fa784f2ab7332ec59044dd190a08a",
+    "sprint": "1418fa6b842810bcf05d77ae959f0a05cdea835c",
+    "build_shared_sec": 7.333,
+    "start": "2026-12-17T09:24:13.757192+00:00",
+    "run_wall_sec": 27.165,
+    "exit": 0,
+    "finished": true,
+    "finish": "[FINISH] tick=60912 rs=6fa1b628122d6cef seven=True E54=True E56=True title=True",
+    "result": {
+      "seed": 503003,
+      "ok": true,
+      "day": 1269,
+      "remTick": 0,
+      "tick": 60912,
+      "ops": 1686241,
+      "gold": 51439297,
+      "sec": 26.82,
+      "rs": "",
+      "err": null,
+      "splits": {
+        "seg1a_malacca": 70,
+        "seg1b_149": 191,
+        "seg2a_cayenne": 279,
+        "seg2b1_f19": 426,
+        "seg2b2_154": 596,
+        "seg3_148": 760,
+        "seg4_151": 975,
+        "seg5_end": 1269
+      },
+      "flags": {
+        "v4": true,
+        "skipLon": true,
+        "dualNow": true,
+        "f64NoRem": false,
+        "sell86": true,
+        "singleIndia": true,
+        "f16Factor": 0.88,
+        "f16Cap": 440000
+      }
+    },
+    "crew_rows": [
+      "depart t=336 town=54 shadow=0 before=70 available=179 kept=84 dt=192",
+      "depart t=1348 town=47 shadow=0 before=70 available=171 kept=94 dt=192",
+      "ghost t=20903 town=61 shadow=0 before=94 available=499 kept=476 dt=288",
+      "depart t=22466 town=61 shadow=0 before=50 available=146 kept=94 dt=192",
+      "north t=34976 town=0 shadow=0 before=94 available=321 kept=88 dt=288",
+      "supply t=35264 town=0 shadow=0 before=88 available=243 kept=132 dt=192",
+      "supply t=37865 town=29 shadow=0 before=50 available=134 kept=94 dt=192",
+      "shark t=53167 town=47 shadow=0 before=84 available=469 kept=364 dt=240"
+    ],
+    "tavern_ticks": {
+      "0": 0,
+      "1": 0,
+      "2": 1776,
+      "3": 2784,
+      "4": 0
+    },
+    "log_sha256": "87f8e6f37658a89ff9e3e79c60e93559d8619c476b2b9e266a21f604034a3977"
+  }
+]
