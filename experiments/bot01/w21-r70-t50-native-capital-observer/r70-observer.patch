@@ -1,0 +1,170 @@
+--- a/TapeSession.cs
++++ b/TapeSession.cs
+@@ -120,6 +120,7 @@
+         R65Bruges.Before(this,op);
+         uint r65Before=Tick;
+         var r68Marker=R68West.Before(this,op);
++        var r70 = R70Observer.Before(this,op);
+         var r = Driver.Execute(op);
+         R65Bruges.After(this,r65Before,op,r);
+         R68West.After(this,r65Before,op,r.Ok,r68Marker);
+@@ -134,6 +135,7 @@
+         Probe54?.Observe(Tick!=observeTick);
+         R56Surabaya.Observe(this);
+         R57Veracruz.Observe(this);
++        R70Observer.After(this,op,r,r70);
+ 
+         return r;
+     }
+--- /dev/null
++++ b/R70Gate.cs
+@@ -0,0 +1,17 @@
++namespace Gem01Runner;
++
++// Pure gates also exercised by a standalone executable with no game reference.
++internal static class R70Gate
++{
++    internal const uint StartT = 40236, UpperT = 41109, PrefixT = 38656;
++    internal const int StartN = 13966295, UpperN = 13967004, PrefixN = 13961859;
++    internal enum StartState { Wait, Open, Miss }
++    internal enum EndState { Continue, CapitalChanged, UpperBound, CrossedUpperBound }
++    internal static StartState Start(uint t,int n,bool screen,bool nativeDock,bool prefix)
++        => n < StartN ? StartState.Wait
++            : n == StartN && t == StartT && screen && nativeDock && prefix ? StartState.Open
++            : StartState.Miss;
++    internal static EndState End(uint t,int cap)
++        => t > UpperT ? EndState.CrossedUpperBound
++            : cap != 50 ? EndState.CapitalChanged : t == UpperT ? EndState.UpperBound : EndState.Continue;
++}
+--- /dev/null
++++ b/R70Observer.cs
+@@ -0,0 +1,129 @@
++using System.Text.Json;
++using Uw4.Bot.Video;
++using Uw4.Core.Flow;
++using Uw4.Core.Sailing;
++using Uw4.Core.Rules;
++using Uw4.Core.Time;
++
++namespace Gem01Runner;
++
++// Bounded native diagnosis. Reads original pending ops and mutable-world facts without mutating them.
++// Only the observation clock/record references below are private to this observer.
++internal static class R70Observer
++{
++    internal sealed record Mark(uint T,int N,int Messages,object? Snapshot,Dock? DockWitness);
++    internal sealed record Dock(uint T,int N,int MsgId,string Text);
++    private const string PrefixRule="dc48881698467e4c";
++    private static readonly int[] Towns={50,53};
++    private static bool prefixChecked,armed;
++    private static Dock? actualDock;
++    private static int count;
++
++    internal static Mark? Before(TapeSession t,TrialOp op)
++    {
++        if(!armed && t.Ops+1 < R70Gate.StartN-64) return null;
++        var p=t.Session.Pending;
++        Dock? dock=null;
++        if(!armed && t.Ops < R70Gate.StartN && t.Tick==R70Gate.StartT &&
++            op.Kind==TrialOpKind.YesNo && op.Yes && p.Kind==PendingKind.YesNo && p.MsgId is >=70 and <=76)
++        {
++            string text=t.Session.Screen.YesNo?.Text??p.Text??string.Empty;
++            if(text.Contains(t.World.TownStatics[50].Name,StringComparison.Ordinal))
++                dock=new Dock(t.Tick,t.Ops+1,p.MsgId.Value,text);
++        }
++        return new Mark(t.Tick,t.Ops,t.Session.DialogLog.Count,armed?Snapshot(t):null,dock);
++    }
++
++    internal static void After(TapeSession t,TrialOp op,TapeRecord r,Mark? k)
++    {
++        if(!prefixChecked && t.Ops>=R70Gate.PrefixN)
++        {
++            string sig=VideoTape.RuleSig(t.Session);
++            prefixChecked=t.Tick==R70Gate.PrefixT && t.Ops==R70Gate.PrefixN && t.CurrentTown==47
++                && t.Session.Pending.Screen==ScreenId.TownSceneView && sig==PrefixRule;
++            Emit("prefix",new{t.Tick,t.Ops,Town=t.CurrentTown,screen=t.Session.Pending.Screen.ToString(),
++                type=op.TypeLabel(), r.Ok, sig,expected=PrefixRule,t.World.RngState,prefixChecked});
++            if(!prefixChecked) throw new R54Stop("R70 failed native frozen prefix; no diagnostic");
++        }
++        if(k?.DockWitness is { } d && r.Ok) actualDock=d;
++        if(!armed)
++        {
++            if(t.Ops<R70Gate.StartN) return;
++            var p=t.Session.Pending;
++            bool street=t.CurrentTown==50 && p.Screen==ScreenId.TownSceneView && p.Kind==PendingKind.Action &&
++                        p.MsgId==null && (t.Bot.PlayerFleet.NavigationFlags&8)==0 && t.Session.Screen.Dialogs.Count==0;
++            bool initial=t.World.Forces[16].CapitalTownId==50 && Share(t,50,16)==100 && t.Gold==14756600
++                        && (t.World.Items[168].Flags&4)!=0 && SchemeRules.State(t.World,3,16)==2;
++            bool dock=actualDock is {T:R70Gate.StartT} z && z.N<=R70Gate.StartN;
++            var gate=R70Gate.Start(t.Tick,t.Ops,street&&initial,dock,prefixChecked);
++            if(gate!=R70Gate.StartState.Open)
++            {
++                Emit("missed-anchor",new{t.Tick,t.Ops,street,initial,dock,actualDock,gate=gate.ToString(),state=Snapshot(t)});
++                throw new R54Stop("R70 missed exact T50 clock/input/native-dialog slot; no diagnostic");
++            }
++            armed=true;
++            Emit("anchor",new{t.Tick,t.Ops,actualDock,openNativeEmptyStreet=true,rule=VideoTape.RuleSig(t.Session),flow=VideoTape.FlowSig(t.Session),state=Snapshot(t)});
++            return;
++        }
++        if(k?.Snapshot is null)
++            throw new R54Stop("R70 active but missing prior observation");
++        var emitted=t.Session.DialogLog.Skip(k.Messages).Select(x=>new{x.Seq,x.MsgId,text=x.ShownText,x.Answer}).ToArray();
++        var after=Snapshot(t);
++        count++;
++        Emit("action",new{beforeT=k.T,afterT=t.Tick,beforeN=k.N,afterN=t.Ops,kind=op.Kind.ToString(),
++            action=op.Action?.ToString(),op.Doing,op.Yes,r.Ok,acceptedDialogs=emitted,
++            calendarBoundaries=Crossed(k.T,t.Tick),before=k.Snapshot,after});
++        var end=R70Gate.End(t.Tick,t.World.Forces[16].CapitalTownId);
++        if(end!=R70Gate.EndState.Continue)
++        {
++            Emit("bounded-end",new{stop=end.ToString(),beforeT=k.T,afterT=t.Tick,beforeN=k.N,afterN=t.Ops,
++                expectedUpperT=R70Gate.UpperT,expectedUpperN=R70Gate.UpperN,recordedActions=count,
++                treeRng=t.World.RngState,rule=VideoTape.RuleSig(t.Session),finishedGame=false,
++                exactWindow=end!=R70Gate.EndState.CrossedUpperBound,state=after});
++            throw new R54Stop("R70 bounded observation complete: "+end);
++        }
++    }
++
++    private static int Share(TapeSession t,int p,int force)
++        => t.World.Towns[p].ForceShares.Where(x=>x.ForceId==force).Sum(x=>(int)x.SharePercent);
++    private static object Snapshot(TapeSession t)
++    {
++        var w=t.World; var p=t.Session.Pending; var scr=t.Session.Screen;
++        var clocks=Calendar.At(t.Tick);
++        var state=new {t.Tick,t.Ops,t.Gold,town=t.CurrentTown,screen=p.Screen.ToString(),
++            kind=p.Kind.ToString(),p.MsgId,text=scr.YesNo?.Text??p.Text,
++            menu=p.Screen is ScreenId.TavernMenu or ScreenId.PlanMenu or ScreenId.SelectForceView or ScreenId.SelectTownView
++                ?p.MenuOptions?.Select(m=>new{m.Index,m.Text,m.Enabled}).ToArray():null,
++            activeDialogs=scr.Dialogs.Select(q=>new{q.Line.Seq,q.Line.MsgId,text=q.Line.ShownText,q.Line.Answer}).ToArray(),
++            clocks, rng=w.RngState,
++            cap=w.Forces[16].CapitalTownId,treasury=w.Forces[16].TreasuryGold,rel=SchemeRules.State(w,3,16),
++            actor=t.Rules.Crew.FindFlagshipRolePerson(2), held168=(w.Items[168].Flags&4)!=0,
++            ports=Towns.Select(id=>new{id,flags=w.Towns[id].TownFlags,econ=w.Towns[id].EconomyDev,
++                mil=w.Towns[id].MilitaryDev,slots=w.Towns[id].ForceShares.Select((s,i)=>new{i,s.ForceId,s.SharePercent}).ToArray()}).ToArray(),
++            fleets=w.Fleets.Select((f,i)=>(f,i)).Where(e=>e.i is 20 or 35 or 36 || Owner(t,e.f.CommanderPersonId)==16)
++                .Select(e=>new{fid=e.i,person=e.f.CommanderPersonId,force=Owner(t,e.f.CommanderPersonId),
++                    town=e.f.CurrentTownId,target=e.f.ActionTargetTownId,mode=e.f.ActionOrderMode,
++                    e.f.PosX,e.f.PosY,e.f.NavigationFlags,active=(e.f.NavigationFlags&1)==0,sea=(e.f.NavigationFlags&8)!=0,
++                    e.f.AutoSailRouteId,e.f.AutoSailWaypointIndex,shipIds=e.f.ShipInstanceIds.ToArray().Select(x=>(int)x).ToArray()}).ToArray(),
++            orders=w.SchemeSlots.Select((s,i)=>(s,i)).Where(e=>e.s.Kind==8&&e.s.TargetTownId is 50 or 53)
++                .Select(e=>new{slot=e.i,e.s.Kind,e.s.ForceA,e.s.ForceB,actor=e.s.LeaderOfForceA,e.s.TargetTownId,e.s.ExpireTick}).ToArray(),
++            freePlayerSchemeSlot=t.Rules.Schemes.FreePlayerSlot()};
++        return state;
++    }
++
++    private static int Owner(TapeSession t,int id)
++        => id==t.World.ProtagonistId?t.World.PlayerPerson.ForceId:id<235&&id<t.World.Persons.Length?t.World.Persons[id].ForceId:26;
++    private static CalendarInfo[] Crossed(uint start,uint end)
++    {
++        var rows=new List<CalendarInfo>();
++        for(uint a=start+1;a<=end;a++)
++        {
++            var c=Calendar.At(a);
++            if(c.IsMidnight || c.DateState==DateState.MonthEnd) rows.Add(c);
++        }
++        return rows.ToArray();
++    }
++    private static string TypeLabel(this TrialOp op)=>op.Action?.GetType().Name??op.Kind.ToString();
++    private static void Emit(string tag, object evidence)
++        => Console.WriteLine("[R70] "+JsonSerializer.Serialize(new{tag,evidence}));
++}
