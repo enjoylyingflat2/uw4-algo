@@ -1,0 +1,65 @@
+[
+  {
+    "variant": "jpre99",
+    "core": "f65a9713691fa784f2ab7332ec59044dd190a08a",
+    "sprint": "1418fa6b842810bcf05d77ae959f0a05cdea835c",
+    "build_shared_sec": 4.462,
+    "start": "2026-12-17T09:51:46.295428+00:00",
+    "run_wall_sec": 104.511,
+    "exit": 2,
+    "finished": false,
+    "finish": null,
+    "result": {
+      "seed": 503003,
+      "ok": false,
+      "day": 880,
+      "remTick": 17,
+      "tick": 42257,
+      "ops": 13913979,
+      "gold": 15804857,
+      "sec": 104.21,
+      "rs": "",
+      "err": "航行中離開海上畫面：GameOverView / e1|pGameOver/GameOverView|tGameOverView/GameOverView|dq0|aw1|r85|h85|sa42|ev92|bp0 @ at Gem01Runner.SailingEngine.SailToPort(Int32 targetTownId, SailMode mode, Int32 maxDays, String label, Boolean acceptDock, Boolean useDirectBurstTurnSail, Int32 maxRetreats) in SailingEngine.cs:line 596",
+      "splits": {
+        "seg1a_malacca": 73,
+        "seg1b_149": 192,
+        "seg2a_cayenne": 275,
+        "seg2b1_f19": 379,
+        "seg2b2_154": 536,
+        "seg3_148": 708
+      },
+      "flags": {
+        "v4": true,
+        "skipLon": true,
+        "dualNow": true,
+        "f64NoRem": false,
+        "sell86": true,
+        "singleIndia": true,
+        "f16Factor": 0.88,
+        "f16Cap": 440000
+      }
+    },
+    "checkpoints": [
+      "[1B] D192+4 (t=9220 n=12916793) ★★★第一證 #149 入手！(舊線 D321+28 金 185,843，耗207刻)★★★ | T22 金=44,284,934 MED=1694(次/首=1640) 續航=26日",
+      "[2B2] D536+42 (t=25770 n=13243362) ★★★第二證 #154 水晶頭蓋骨入手！(2/7，舊線 D886+42，耗1198刻，剩續航=6日)★★★ | T69 金=35,529,557 續航=6日 船數=2",
+      "[Seg3] D568+32 (t=27296 n=13246928) [R5X] after E258 holds=6 T8 free=45 | T0 金=35,529,791 NS=795(F5=935) F4(cap=0,rel=0) [T0:0/100 T1:0/100]",
+      "[Seg3] D598+18 (t=28722 n=13248416) ★E261 還藥完成！倫敦我股=1% | T0 金=35,549,428 NS=845(F5=954) F4(cap=0,rel=0) [T0:1/99 T1:0/100]",
+      "[Seg3] D671+35 (t=32243 n=13249805) ★★★克利福德軍 F4 正式解散！！★★★ | T1 金=35,246,697 NS=2000(F5=988) F4(cap=98,rel=4) [T0:100/0 T1:99/0]",
+      "[Seg3] D699+9 (t=33561 n=13251603) [R5X] before #148, full=True, #93=5 | T8 金=35,145,634 NS=2078(F5=1016) F4(cap=98,rel=4) [T0:100/0 T1:99/0]",
+      "[Seg3] D708+27 (t=34011 n=13252302) ★★★第三證 #148 狩獵神烏爾的弓箭入手！(3/7，舊線 D1071+31，耗450刻)★★★ | T8 金=35,145,506 NS=2123(F5=1022) F4(cap=98,rel=4) [T0:100/0 T1:99/0]",
+      "[Seg3] D708+27 (t=34011 n=13252302) [R5X] Sea #148 → T32, endurance=36 | T8 金=35,145,506 NS=2123(F5=1022) F4(cap=98,rel=4) [T0:100/0 T1:99/0]",
+      "[Seg4] D743+16 (t=35680 n=13255726) 抵聖喬治 T29(耗350刻，T29我=23%/F11=77%，F11非洲=497) | T29 金=35,107,511 AF=134 IN=30 F12(cap=34,rel=2) 船=4 軍貨=5/5/2",
+      "[Seg4] D743+16 (t=35680 n=13453334) 聖喬治軍貨交付完 E290=True E291=True E292=True E293=True | T29 金=30,516,967 AF=1002 IN=30 F12(cap=34,rel=2) 船=4 軍貨=0/0/0",
+      "[Seg4] D766+37 (t=36805 n=13455277) [R5X] T35 jpre99 F3=0 F12=66 tavern=True | T35 金=30,533,636 AF=1052 IN=30 F12(cap=34,rel=2) 船=2 軍貨=0/0/0",
+      "[Seg4] D771+37 (t=37045 n=13455308) [R5X] T35 after F3=99 F12=1 | T35 金=30,494,456 AF=1160 IN=30 F12(cap=34,rel=2) 船=2 軍貨=0/0/0",
+      "[Seg4] D796+44 (t=38252 n=13456542) [R5X] T34→T35 1% K8 *0 | T34 金=30,348,364 AF=1549 IN=30 F12(cap=34,rel=2) 船=2 軍貨=0/0/0",
+      "[Seg4] D796+44 (t=38252 n=13456556) [R5X] T34→T35 1% K8 *0 | T34 金=30,348,364 AF=1549 IN=30 F12(cap=34,rel=2) 船=2 軍貨=0/0/0",
+      "[Seg4] D810+39 (t=38919 n=13457221) [R5X] T36→T35 1% K8 *1 | T36 金=30,243,410 AF=1819 IN=30 F12(cap=34,rel=2) 船=2 軍貨=0/0/0",
+      "[Seg4] D822+43 (t=39499 n=13457845) [R5X] T75 T34 guard 2% tavern=True | T75 金=30,196,360 AF=2217 IN=30 F12(cap=34,rel=2) 船=2 軍貨=0/0/0",
+      "[Seg4] D823+43 (t=39547 n=13457873) [R5X] T75→T34 2% K8 *1 | T75 金=30,195,360 AF=2217 IN=30 F12(cap=34,rel=2) 船=2 軍貨=0/0/0",
+      "[Seg4] D834+38 (t=40070 n=13458282) ★★★埃斯皮諾沙商會 F12 正式解散！！★★★ | T37 金=30,111,508 AF=2442 IN=30 F12(cap=98,rel=4) 船=2 軍貨=0/0/0",
+      "[Seg4] D853+31 (t=40975 n=13459978) ★★★第四證 #150 阿克斯姆王的金印入手！(4/7，耗478刻)★★★ | T34 金=30,113,142 AF=2696 IN=30 F12(cap=98,rel=4) 船=2 軍貨=0/0/0"
+    ],
+    "log_sha256": "27ca66b17dd2bdddedce90dc9a2df88b9b89898ddf90a823fd77cf45a941aa61"
+  }
+]
