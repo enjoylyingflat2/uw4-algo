@@ -76,6 +76,16 @@ grep -E '^[[]FINISH[]]|[[]W1[2345678][]]|F4\(cap=61|ERROR' "$base/$route/run.log
 - W16／17：hold-london 留敵4%避免 T1 單港跨海；bristol-pincer 進 T1 測能否提前發信，條件未開。前兩證沿用 W11 同參數；兩局皆在 D648+20 再出 T3、T4 股，同為 59,859 刻、90f24d6edd3f5e4a，均不採。參見 [對照表](../../../worklog/bot02/reset/r3/west-reports.json)。
 - W18：spice-cover 在 T52 實際寄到 T83 一封 K8。預期 D1005+14 才清 F16，D1160+32 完，55,712 刻、4ad053f80f514853。只對照不取代 W11。[原始日誌](../../../worklog/bot02/reset/r3/spice-cover.log) 的 SHA256 為 1961560a818fa7a593338ef729bcc8e6bce0f8336700bd83e84029ff784369f7。
 
+### W21 現有最快：首次倫敦借藥後才換長航風時路網
+用 [a06d127](https://github.com/enjoylyingflat2/uw4-algo/tree/a06d12732a4760fd79b26e8d4b57f9ebee24b923/worklog/bot02/reset) 所有 reset 的程式。不能從舊局讀檔；從標題跑，保留 503003。設定 `R3WIND_START=loan` 才是採用的 W21；不設會變成從第一趟就可能啟用16方向的 W19（較慢對照）。
+```bash
+DOTNET_GCHeapHardLimit=68000000 DOTNET_GCConserveMemory=6 \
+  R3WIND_START=loan R3WEST_INN=0 R3WEST_CROSS=1 R3WEST_CARGO=1 R3WEST_E29=3 BASRA_REST=1 \
+  python3 "$lab/r3/wind-after-loan.py" "$GameRoot" "$base/w21" 56000000 --source "$src"
+grep '^\[FINISH\]' "$base/w21/run.log"
+```
+期望第一次倫敦借藥 t12339、n13145896，之後出現 35 筆寬路網規劃；片尾 **D1121+09、53817刻、rs=e721a34a1a4fe406**，七證、E54、E56、首次回標題全為真。原始日誌 SHA256 `4097342d77381690f57d7f45f47cfbf1ac563d46f9611207e19f37955832fb38`。實測102.782秒（建置另4.608秒），14,190,191操作。[W11/W19/W21 對照](../../../worklog/bot02/reset/r3/wind-reports.json)。**無帶全局，未官驗。**
+
 ### W11 基準：一次完整重跑，D1158+22
 直接取 [af5091d1669fcaeb746bb74108f1bfa7a3b91fa2](https://github.com/enjoylyingflat2/uw4-algo/tree/af5091d1669fcaeb746bb74108f1bfa7a3b91fa2/worklog/bot02/reset) 的 reset 下所有程式。來源和環境沿用本頁上節，無須先跑 W9。不要以跨局續帶或修改遊戲狀態取代重跑。
 ```bash
