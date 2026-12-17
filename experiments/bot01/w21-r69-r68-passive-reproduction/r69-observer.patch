@@ -1,0 +1,195 @@
+--- a/TapeSession.cs
++++ b/TapeSession.cs
+@@ -120,7 +120,9 @@
+         R65Bruges.Before(this,op);
+         uint r65Before=Tick;
+         var r68Marker=R68West.Before(this,op);
++        var r69 = R69Observer.Read(this);
+         var r = Driver.Execute(op);
++        R69Observer.Emit(this, r69, op, r);
+         R65Bruges.After(this,r65Before,op,r);
+         R68West.After(this,r65Before,op,r.Ok,r68Marker);
+         if (op.Kind is TrialOpKind.Submit or TrialOpKind.YesNo && r.Ok == false)
+--- /dev/null
++++ b/R69Observer.cs
+@@ -0,0 +1,180 @@
++using System.Text.Json;
++using Uw4.Bot.Video;
++using Uw4.Core.Flow;
++using Uw4.Core.Sailing;
++using Uw4.Core.Time;
++
++namespace Gem01Runner;
++
++// Passive trace of already accepted R68 inputs. No policy reads this type.
++internal static class R69Observer
++{
++    internal sealed record Prep(uint T, string Key, object Detail);
++    internal sealed record East(uint T, int X, int Y, bool Sea, bool Held153, int FlagWater, int FlagFood,
++        string Screen, object Wind, object Detail);
++    internal sealed record Shot(int Index, int Firer, int Flight, int Total, int TargetX, int TargetY, int Power);
++    internal sealed record Vessel(int Mobile, int Ship, int HP, int Crew, int X, int Y, int H,
++        long? Fire, long? HitSeq, int? HitLoss, long? HitFx, bool? RamHit);
++    internal sealed record FiringMark(int Mobile,int Ship,long? Seq);
++    internal sealed record Sea(uint T, int SharkSlot, int? HP, long? Sunk, long? LastHit, int? LastLoss,
++        Vessel[] Vessels, FiringMark[] Firings, Shot[] Shots, int Aggro, int Target, int? Nearest, bool Live, string UI);
++    internal sealed record State(Prep? A, Sea? B, East? C);
++    private static int observedShark = -1;
++    private static bool sharkEnded;
++    private static readonly System.Collections.Generic.Dictionary<int,int> KnownFiringSlots=new();
++
++    internal static State? Read(TapeSession t)
++    {
++        uint tick = t.Tick;
++        if (tick is >= 44946 and <= 45666) return new State(ReadPrep(t),null,null);
++        if (tick is >= 46264 and <= 46838) return new State(null,ReadSea(t),null);
++        if (tick is >= 52298 and <= 53062) return new State(null,null,ReadEast(t));
++        return null;
++    }
++
++    private static object[] Hulled(TapeSession t)
++    {
++        var w=t.World;
++        return w.Fleets[w.PlayerFleetId].ShipInstanceIds.Select((id,i)=>(id,i))
++            .Where(x=>x.id<w.Ships.Length && x.id!=208)
++            .Select(x=>{
++                var s=w.Ships[x.id]; return (object)new { slot=x.i,id=x.id,s.ShipTypeId,s.CannonId,s.EquipmentFlags,
++                    s.SpecialFlags,rooms=s.RoomTypes.ToArray(),s.CaptainPersonId,s.SailorCount,need=t.Rules.Ships.RequiredCrew(s),
++                    cap=t.Rules.Ships.MaxCrewCapacity(s),s.Durability,s.MaxDurability,s.Water,s.Food };
++            }).ToArray();
++    }
++
++    private static Prep ReadPrep(TapeSession t)
++    {
++        var w=t.World; var p=t.Session.Pending; var scr=t.Session.Screen;
++        var dialogs=scr.Dialogs.Select(d=>new {d.Line.Seq,d.Line.MsgId,text=d.Line.ShownText}).ToArray();
++        var remodel=scr.Remodel is { } rm ? new {rm.Cost,rm.CannonId,rm.Hull,rooms=rm.Rooms.ToArray()} : null;
++        var recruits=scr.CrewAlloc is { } ca ? new {ca.Target,ca.Rows} : null;
++        var ships=Hulled(t);
++        var escort=w.Ships[8];
++        var stage=new { town=t.CurrentTown,ui=p.Screen.ToString(),kind=p.Kind.ToString(),p.MsgId,p.Text,dialogs,
++            gold=t.Gold,fatigue=w.Fleets[w.PlayerFleetId].Fatigue,ships,
++            escort8=new {escort.DockedTownId,escort.SpecialFlags,escort.SailorCount},
++            e263=t.Session.EventRecordState(263).Completed,
++            p3=new {w.PlayerPerson.State,w.PlayerPerson.CurrentHp}, cabins=w.FlagshipCabinPersonIds.ToArray(),
++            remodel,recruits };
++        return new Prep(t.Tick,JsonSerializer.Serialize(stage),stage);
++    }
++
++    private static Sea? ReadSea(TapeSession t)
++    {
++        if (sharkEnded) return null;
++        var w=t.World; var p=t.Session.Pending; var nb=t.Rules.NavalBattle;
++        int part=Array.FindIndex(w.BattleParticipantSlots,s=>s.FleetId==62);
++        bool live=part>=0 && w.MobileShips[part*5].ShipSlot==204;
++        if (live && p.Screen==ScreenId.NavalBattleView) observedShark=part*5;
++        if (observedShark<0) return null;
++        if (live && part*5!=observedShark) return null;
++        var slots=w.MobileShips.Select((m,i)=>(m,i)).Where(x=>x.i<20 && x.m.ShipSlot!=208
++            && x.i/5<w.BattleParticipantSlots.Length && w.BattleParticipantSlots[x.i/5].FleetId<w.Fleets.Length);
++        var vessels=slots.Select(x=>{
++            var m=x.m; var hit=nb.HitNumbersOf(x.i); var fx=nb.HitFxOf(x.i);
++            return new Vessel(x.i,m.ShipSlot,m.Durability,m.SailorCount,m.FinePosX,m.FinePosY,m.Heading,
++                nb.FireFxOf(x.i)?.Seq,hit?.Seq,hit?.Durability,fx?.Seq,fx?.IsRam);
++        }).ToArray();
++        foreach(var v in vessels) KnownFiringSlots[v.Mobile]=v.Ship;
++        var firings=KnownFiringSlots.OrderBy(x=>x.Key)
++            .Select(x=>new FiringMark(x.Key,x.Value,nb.FireFxOf(x.Key)?.Seq)).ToArray();
++        var shots=w.BattleShells.Select((s,i)=>(s,i)).Where(x=>x.s.TotalFlightTicks!=0)
++            .Select(x=>new Shot(x.i,x.s.FirerSlot,x.s.FlightTick,x.s.TotalFlightTicks,x.s.TargetX,x.s.TargetY,x.s.Power)).ToArray();
++        var h=nb.HitNumbersOf(observedShark);
++        int? hp=live ? w.MobileShips[observedShark].Durability : null;
++        long? sunk=nb.SunkFxOf(observedShark)?.Seq;
++        var shark=vessels.FirstOrDefault(v=>v.Mobile==observedShark);
++        // This is the nearest hull at the sampled endpoint, NOT the hidden target chosen during movement.
++        int? nearest=null;
++        if (shark is not null)
++        {
++            long gap(Vessel v) {
++                long dx=v.X-shark.X, dy=v.Y-shark.Y;
++                const long world=40000L*128L;
++                if(dx>world/2)dx-=world; else if(dx < -world/2)dx+=world;
++                dx/=128; dy/=128; return dx*dx+dy*dy;
++            }
++            nearest=vessels.Where(v=>v.Mobile<5 && v.HP>0).OrderBy(gap).ThenBy(v=>v.Mobile).FirstOrDefault()?.Mobile;
++        }
++        int aggro=live?w.BattleParticipantSlots[part].NpcBattleAggroMode:-1;
++        int target=live?w.BattleParticipantSlots[part].NpcBattleTargetMode:-1;
++        var sea=new Sea(t.Tick,observedShark,hp,sunk,h?.Seq,h?.Durability,vessels,firings,shots,aggro,target,nearest,live,p.Screen.ToString());
++        return sea;
++    }
++
++    private static object Wind(TapeSession t, int x, int y)
++    {
++        var w=t.World; var sail=t.Rules.Sailing;
++        int layer=Calendar.At(t.Tick).MonthIndex<=5?0:1;
++        int gx=Math.Clamp(x/800,0,49),gy=Math.Clamp(y/800,0,24);
++        ushort climate=sail.Tables.Climate(layer,gx,gy);
++        return new {x,y,gx,gy,layer,climate,rawAngle=(climate&15)<<4,rawWind=(climate>>4)&15,
++            w.WindAngleOffset,w.WindGustFlag,actual=sail.ConditionsAt(x,y)};
++    }
++
++    private static East ReadEast(TapeSession t)
++    {
++        var w=t.World; var p=t.Session.Pending; var f=w.Fleets[w.PlayerFleetId];
++        bool sea=(f.NavigationFlags&8)!=0;
++        var wind=Wind(t,f.PosX,f.PosY);
++        var details=new { town=t.CurrentTown,ui=p.Screen.ToString(),kind=p.Kind.ToString(),p.MsgId,p.Text,
++            dialog=t.Session.Screen.Dialogs.Select(x=>new {x.Line.Seq,x.Line.MsgId,text=x.Line.ShownText}).ToArray(),
++            phase=t.Session.BattleFramePhase, sea, worldStatus=w.PlayerFleetStatus,
++            f.PosX,f.PosY,f.Fatigue,ships=Hulled(t),wind,p3State=w.PlayerPerson.State,p3Hp=w.PlayerPerson.CurrentHp,
++            item153=w.Items[153].Flags, e109=t.Session.EventRecordState(109).Completed };
++        var flag=w.Ships[f.ShipInstanceIds[0]];
++        return new East(t.Tick,f.PosX,f.PosY,sea,(w.Items[153].Flags&4)!=0,flag.Water,flag.Food,p.Screen.ToString(),wind,details);
++    }
++
++    internal static void Emit(TapeSession t, State? before, TrialOp op, TapeRecord result)
++    {
++        if (!result.Ok || (before is null && (t.Tick is <44946 or >52710))) return;
++        var after=Read(t);
++        if (after is null) return;
++        var a=after.A; var x=before?.A;
++        if (a is not null && (x is null || x.T!=a.T || x.Key!=a.Key))
++            Log("T47-prep",op,result,x?.T,a.T,new {before=x?.Detail,after=a.Detail});
++        var e=after.C; var u=before?.C;
++        if(e is not null)
++        {
++            bool NewYear=u is not null && u.T<52560 && e.T>=52560;
++            bool exhausted=u is not null && ((u.FlagWater>0&&e.FlagWater==0)||(u.FlagFood>0&&e.FlagFood==0));
++            bool end=e.T==53062 && (u is null || u.T!=e.T || (u.Screen!=e.Screen && e.Screen=="TitleView"));
++            if(u is null || u.Sea!=e.Sea || NewYear || (!e.Sea && u.T!=e.T && e.T<=52710)
++                || u.Held153!=e.Held153 || exhausted || end)
++                Log("T54-153",op,result,u?.T,e.T,new {before=u?.Detail,after=e.Detail,NewYear,exhausted,
++                    sameCellBefore=NewYear?u!.Wind:null, sameCellAfter=NewYear?Wind(t,u!.X,u.Y):null});
++        }
++        var q=before?.B; var b=after.B;
++        if (b is null) return;
++        if (q is null)
++        {
++            Log("shark-enter",op,result,null,b.T,b);
++            return;
++        }
++        int frames=op.Action switch {SailStep s=>s.BattleFrames??Math.Max(1,s.Ticks*3),
++            AdjustSailAngle sa=>sa.BattleFrames??Math.Max(1,sa.Ticks*3),_=>3};
++        bool unsafeBlock=frames>3;
++        var fired=b.Firings.Where(v=>v.Seq.HasValue&&v.Seq!=q.Firings.FirstOrDefault(w=>w.Mobile==v.Mobile)?.Seq).ToArray();
++        bool hitChanged=b.LastHit.HasValue&&b.LastHit!=q.LastHit;
++        int? observedLoss=q.HP.HasValue&&b.HP.HasValue?Math.Max(0,q.HP.Value-b.HP.Value):
++            q.HP.HasValue&&hitChanged&&b.LastLoss==q.HP?b.LastLoss:null;
++        var due=q.Shots.Where(s=>s.Flight<s.Total && s.Total-s.Flight<=frames)
++            .Where(s=>!b.Shots.Any(z=>z.Index==s.Index&&z.Firer==s.Firer&&z.TargetX==s.TargetX&&z.TargetY==s.TargetY&&z.Flight<s.Total))
++            .ToArray();
++        var shooters=due.Select(s=>s.Firer).Distinct().ToArray();
++        // Unique candidate is an attribution bound, never a re-simulation of collision.
++        int? uniquelyBound=observedLoss>0&&hitChanged&&!unsafeBlock&&shooters.Length==1?shooters[0]:null;
++        bool hullHit=b.Vessels.Any(v=>v.HitSeq.HasValue&&v.HitSeq!=q.Vessels.FirstOrDefault(w=>w.Mobile==v.Mobile)?.HitSeq);
++        if(fired.Length>0 || hitChanged || observedLoss>0 || hullHit || b.Nearest!=q.Nearest || b.Live!=q.Live || unsafeBlock)
++            Log("shark-step",op,result,q.T,b.T,new {before=q,after=b,frames,unsafeBlock,
++                fired,observedLoss,due,uniquelyBound});
++        if(q.Live&&!b.Live) sharkEnded=true;
++    }
++
++    private static void Log(string tag, TrialOp op, TapeRecord r, uint? before, uint after, object detail)
++        => Console.WriteLine("[R69] "+JsonSerializer.Serialize(new {tag,r.N,before,after,
++            opKind=op.Kind.ToString(),action=op.Action?.GetType().Name,op.Doing,op.Yes,detail}));
++}
