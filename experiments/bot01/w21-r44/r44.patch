@@ -1,0 +1,50 @@
+--- a/CampaignSeaEastEnd.cs
++++ b/CampaignSeaEastEnd.cs
+@@ -948,7 +948,7 @@
+                 ts.RestAtInn($"麻六甲等月結湊獵鯊砲艦費({ts.Gold:N0}/{sharkMinGold:N0})");
+             Dock27EscortAtMalacca();
+             InstallFlagshipArmorAtMalacca();
+-            HuntSharkAtMalaccaAndAceh(ts, sail, mode, opt, huntPortId: 80);
++            HuntSharkAtMalaccaAndAceh(ts, sail, mode, opt, huntPortId: 84, buyFin: TryBuySharkFinAtSurabaya);
+             Retrieve27EscortAtMalacca();
+             LogM($"★★★和平獵鯊擊沉並即刻領回大鷲像 #114！#4 幼魚持有={Held(ts, 4)}，赴泗水(我100%持股)換魚翅！★★★");
+ 
+@@ -1171,7 +1171,7 @@
+         return all7 && e56 && atTitle;
+     }
+ 
+-    private static void HuntSharkAtMalaccaAndAceh(TapeSession ts, SailingEngine sail, SailMode mode, R2Options opt, int huntPortId = 80)
++    private static void HuntSharkAtMalaccaAndAceh(TapeSession ts, SailingEngine sail, SailMode mode, R2Options opt, int huntPortId = 80, Func<bool>? buyFin = null)
+     {
+         if (Held(ts, 4)) return;
+         var std = ts.Rules.Shipyard.StandardShipChoices(ts.CurrentTown).ToList();
+@@ -1397,6 +1397,8 @@
+                 ts.RestAtInn("等F16停戰落地再出港獵鯊");
+         }
+         int targetHuntPort = (ts.World.Towns[huntPortId].TownFlags & 2) != 0 ? huntPortId : 80;
++        Console.WriteLine($"[R44] depart T47 t={ts.Tick} target={targetHuntPort}");
++        if (buyFin != null && targetHuntPort != 84) throw new InvalidOperationException("R44 T84 not discovered");
+         ts.DepartManual(true, $"離麻六甲赴T{targetHuntPort}觸發鯊魚E105");
+         sail.SailToPort(targetHuntPort, mode, 15, $"麻六甲→T{targetHuntPort}");
+ 
+@@ -1519,6 +1521,20 @@
+         if (!Held(ts, 4))
+             throw new InvalidOperationException($"嘗試 {tries} 次出港仍未取得 #4 幼魚！");
+ 
++        Console.WriteLine($"[R44] won t={ts.Tick} tries={tries} #4={Held(ts,4)}");
++        if (buyFin != null)
++        {
++            if (ts.Session.Pending.Screen == ScreenId.OceanSceneView)
++                sail.SailToPort(targetHuntPort, mode, 12, "R44 靠泗水");
++            Console.WriteLine($"[R44] dock T{ts.CurrentTown} t={ts.Tick} #4={Held(ts,4)} eco={ts.World.Towns[84].EconomyDev}");
++            if (ts.CurrentTown != 84 || !buyFin() || CampaignNorthProof.CountCargo(ts,21)<1)
++                throw new InvalidOperationException("R44 unable to buy fin at T84");
++            Console.WriteLine($"[R44] fin t={ts.Tick} #4={Held(ts,4)} cargo={CampaignNorthProof.CountCargo(ts,21)}");
++            ts.DepartManual(true, "R44 載魚翅返麻六甲");
++            sail.SailToPort(47, mode, 15, "R44 泗水→麻六甲");
++            Console.WriteLine($"[R44] returned t={ts.Tick} cargo={CampaignNorthProof.CountCargo(ts,21)}");
++        }
++        else
+         if (ts.Session.Pending.Screen == ScreenId.OceanSceneView)
+         {
+             // 若激戰消耗過多糧水（續航 < 24 日），先靠最近的獵鯊港 T{targetHuntPort} 滿補再返麻六甲，徹底杜絕 CrewGoneMenu！
