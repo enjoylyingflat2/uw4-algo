@@ -7,10 +7,10 @@
 | 材料 | 真資料 | 能證／不能證 |
 |---|---|---|
 | e63 6,651 CLI 既存試帶 | 6,653實體行（頭/尾＋6651 op）、1,731,566 B；原報 matched=6651、end_ok=True、first_diff=none、rs=3e0a7437d3d61698；本地歷史 CLI 19.3s，另一席同樣本46.6s；未量峰值 | 頭/操作/末雙簽鏈可被工具接受。實末停海面 t434/D9，**不是七證**。舊報告與現工作樹是不同證物。 |
-| [BOT02 e63 340,734 前綴](https://github.com/enjoylyingflat2/uw4-algo/blob/5cad1bec/worklog/bot02/503003-b-opening/headless_replay.txt) | 340,734/340,734、end_ok=True、first_diff=none、rs=b05eef641f0dd9c1、CLI自報4331.6秒；gzip兩段合2,432,549 B、無RSS | 真正中量成功重播，但僅 t446／0證／街道，未量全局、亦非 f65。 |
+| [BOT02 e63 340,734 前綴](https://github.com/enjoylyingflat2/uw4-algo/blob/5cad1bec/worklog/bot02/503003-b-opening/headless_replay.txt) | 340,734/340,734、end_ok=True、first_diff=none、rs=b05eef641f0dd9c1、CLI自報4331.6秒；正帶340,736行、111,998,402 B，兩個原網分段 gzip 合2,432,549 B、無RSS | 真正中量成功重播，但僅 t446／0證／街道，未量全局、亦非 f65。 |
 | [BOT02 319,879／506,546 行的資源量尺](https://github.com/enjoylyingflat2/uw4-algo/blob/5cad1bec/worklog/bot02/reset/r3/replay-budget.md) | 原文約115.35/186.05 MB、gzip約5.40/8.59 MB；只量檔，不是340k之驗收 | 線性估 R71 原文約5.11–5.20 GB、gzip約239–240 MB，非真量。用6651量尺會約3.69 GB，足見簽章/敘述/動作類型會改每筆量。 |
  
-真正的兩個技術關：`TapeFile.Load` 以 `File.ReadLines` 讀但**把反序列化每筆留在 List**，不是有界記憶體重播；`HeadlessVideo.Replay` 的 `TrialDriver` 預設每步重新算 RuleSig（全世界JSON＋事件）及 FlowSig，連合法推骰段帶內簽章略去中間，CLI 仍逐步計算。舊19.3秒樣本線性外推約11.4h、340k按原僅總時間約50h；不同版、硬體、內容差，皆非預測亦非資源承諾。現存本輪 f65 CLI 源是驗收準則；對照 [f65 Program](https://github.com/enjoylyingflat2/uw4-game/blob/f65a9713691fa784f2ab7332ec59044dd190a08a/src/Uw4.Bot/Program.cs)、[TapeFile](https://github.com/enjoylyingflat2/uw4-game/blob/f65a9713691fa784f2ab7332ec59044dd190a08a/src/Uw4.Bot/Video/VideoTape.cs) 和 [TrialDriver](https://github.com/enjoylyingflat2/uw4-game/blob/f65a9713691fa784f2ab7332ec59044dd190a08a/src/Uw4.Bot/Video/TrialDriver.cs)。
+真正的兩個技術關：`TapeFile.Load` 以 `File.ReadLines` 讀但**把反序列化每筆留在 List**，不是有界記憶體重播；`HeadlessVideo.Replay` 的 `TrialDriver` 預設每步重新算 RuleSig（全世界JSON＋事件）及 FlowSig，連合法推骰段帶內簽章略去中間，CLI 仍逐步計算。舊19.3秒樣本線性外推約11.4h、340k按原僅總時間約50h；不同版、硬體、內容差，皆非預測亦非資源承諾。CLI 秒數從資料載入後、Load已解壓文字檔前開始，包含讀入/反序列化＋逐步重播，不含 gzip解壓、程序啟動或編譯；本樣本外部 wall 另量。現存本輪 f65 CLI 源是驗收準則；對照 [f65 Program](https://github.com/enjoylyingflat2/uw4-game/blob/f65a9713691fa784f2ab7332ec59044dd190a08a/src/Uw4.Bot/Program.cs)、[TapeFile](https://github.com/enjoylyingflat2/uw4-game/blob/f65a9713691fa784f2ab7332ec59044dd190a08a/src/Uw4.Bot/Video/VideoTape.cs) 和 [TrialDriver](https://github.com/enjoylyingflat2/uw4-game/blob/f65a9713691fa784f2ab7332ec59044dd190a08a/src/Uw4.Bot/Video/TrialDriver.cs)。
  
 ## 授權後的唯一測試：正常 f65 503003 開局到一個已安定的推骰邊界
  
