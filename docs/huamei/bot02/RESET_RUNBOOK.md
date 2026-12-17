@@ -58,7 +58,23 @@ grep -E '^\[(FINISH|VISIBLE-STEER-SUMMARY)\]' "$base/v1232/joint99.log"
 ```
 期望 59,158 刻、177a7341a1d49df3、四旗標 True；14,201,221 操作，操舵按分類加總 17,594。此數是新跑，並非原輸出覆寫。單機同時只開負擔得起的局數，每席最多一局。人工把堆積上限壓在約 1.15 GiB 的長局曾到巴斯拉掉出 OutOfMemoryException，不能當作遊戲敗局。
 
-### 最新採用：W11 一次完整重跑，D1158+22
+### 最快核過輸出：W11 + R4 末航 D1158+12
+- [可重現指令、末段補丁、資料包 SHA](https://github.com/enjoylyingflat2/uw4-algo/blob/9bb0d62c9b65722d65eb5d1fbf36d6e75e508793/worklog/bot02/reset/r4/eastasia-return.md)。如下方 W11 原入口產生乾淨程式後，對照兩份 C# 檔雜湊，依該文用 `geometry3.py` 建**獨立**輸出。只在第七證拿到後那一航切換幾何成本；不是將舊帶截尾。
+- #153 時 55,259 刻、14,138,012 步應與 W11 一致；片尾 55,596 刻、14,138,809 步、8cb49786e4440289、七證/E54/E56/Title 真。原始 stdout SHA256 `e7f52263e0717aa317369af19241d1f777f963e303d967afa594850d53496e94`。未官驗。不要採同資料包內較早的錯誤 float 版本。
+  
+### 大改序對照 W12–15
+用 [243a9e9](https://github.com/enjoylyingflat2/uw4-algo/tree/243a9e93612dbd604f925a00457b5b2d2e29c69d/worklog/bot02/reset) 各自從標題開。W14 保留負例，**不要作為漫無上限的續跑目標**。每次選一個腳本，輸出使用新資料夾，未完賽先看第一個卡點。
+```bash
+route=nw-first  # 或 nw-med-loan、north-first、north-open
+DOTNET_GCHeapHardLimit=68000000 DOTNET_GCConserveMemory=6 \
+  R3WEST_INN=0 R3WEST_CROSS=1 R3WEST_CARGO=1 R3WEST_E29=3 BASRA_REST=1 \
+  python3 "$lab/r3/$route.py" "$GameRoot" "$base/$route" 56000000 --source "$src"
+grep -E '^[[]FINISH[]]|[[]W1[2345][]]|F4\(cap=61|ERROR' "$base/$route/run.log"
+```
+- W12、W13：新大陸第一，兩局 #154 都在 D461+08，第二證 #149 分別 D569+33 和 D545+23，片尾 56,799 / a12702b648f21885、57,199 / fdda4f92f1eb4a0c。W13 實測先滅 F4 再返倫敦還藥。
+- W14：地中海後先在北海開戰。T61 哈瓦那變成 F4 本據，未揭圖時船與信的候選都會錯過它，原演算法空轉。W15 在倫敦前先揭 T3，若出現北海外部股就及早終止，非改動遊戲。這是實驗停損，不是新規則。
+
+### W11 基準：一次完整重跑，D1158+22
 直接取 [af5091d1669fcaeb746bb74108f1bfa7a3b91fa2](https://github.com/enjoylyingflat2/uw4-algo/tree/af5091d1669fcaeb746bb74108f1bfa7a3b91fa2/worklog/bot02/reset) 的 reset 下所有程式。來源和環境沿用本頁上節，無須先跑 W9。不要以跨局續帶或修改遊戲狀態取代重跑。
 ```bash
 DOTNET_GCHeapHardLimit=68000000 DOTNET_GCConserveMemory=6 \
