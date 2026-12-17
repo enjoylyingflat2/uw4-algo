@@ -1,0 +1,42 @@
+--- a/CampaignCaribbean.cs
++++ b/CampaignCaribbean.cs
+@@ -366,6 +366,7 @@
+             if (ts.World.Forces[19].CapitalTownId == 98) break;
+ 
+             // 華梅(#111)坐鎮參謀室，在當前港（已 100/0！）對所有剩餘敵港（首都與零星反買港）集中射壞話直至 F19 徹底解散！
++            bool y37Done=false;
+             WithHuameiAsStaff(ts, () =>
+             {
+                 for (int d = 0; d < 28 && ts.World.Forces[19].CapitalTownId != 98; d++)
+@@ -398,6 +399,20 @@
+                         }
+                     }
+                     if (sent) continue;
++                    if (!y37Done && ts.CurrentTown==65 && ts.Bot.PlayerShips.Count()==2 && ts.Gold>500000
++                        && ts.Rules.Town.IsFacilityOpen(65,2)
++                        && !ts.Bot.PlayerShips.First().RoomTypes.All(r=>r!=8)
++                        && ts.Bot.PlayerShips.First().CannonId!=1
++                        && ts.World.SchemeSlots.Any(x=>x.Kind==8 && x.ForceA==3 && x.ForceB==19))
++                    {
++                        y37Done=true;
++                        var before=ts.Tick;
++                        var beforeGold=ts.Gold;
++                        // Existing ordinary refit reads the currently visible cannon list and quote.
++                        bool paid=CampaignCaribbeanPart2.TryEquipCulverinAtHavana(ts,1);
++                        LogM($"[R37] T65 flagship: normal culverin={paid}, cannon={ts.Bot.PlayerShips.First().CannonId}, ticks={ts.Tick-before}, cost={beforeGold-ts.Gold}");
++                        if (ts.Tick>before) continue;
++                    }
+                     ts.RestAtInn($"原地守港迎壞話絕殺F19(cap=T{curCap}:{Pct(ts.World, curCap, 19)}%)");
+                 }
+             });
+--- a/CampaignCaribbeanPart2.cs
++++ b/CampaignCaribbeanPart2.cs
+@@ -275,7 +275,7 @@
+         }
+     }
+ 
+-    private static bool TryEquipCulverinAtHavana(TapeSession ts, int curFleetCnt)
++    public static bool TryEquipCulverinAtHavana(TapeSession ts, int curFleetCnt)
+     {
+         if (ts.Gold < 28000) return false;
+         ts.Submit(new EnterFacility(2), "幽靈船檢視曲射砲：進造船廠");
