@@ -13,7 +13,7 @@ function schedule(s,start) {
 }
 export function offer(s,prior=null) {
  const stage=prior===null?1:2, start=prior?.start??s.tick, qty=stage===1?4:3;
- if(!integer(s.tick)||s.tick!==start+(stage-1)*48||!phaseOK(s)||s.screen!=="InvestmentPadView"||s.prompt!=="Amount"||!integer(s.quoteStep)||s.quoteStep<=0||!integer(s.trueMax)||!integer(s.gold)||!integer(s.legalBags)||!integer(s.enemyShare)||!integer(s.oursShare)||s.enemyShare+s.oursShare!==100) return no("native military quote or original day");
+ if(!integer(s.tick)||s.tick!==start+(stage-1)*48||!phaseOK(s)||s.screen!=="InvestmentPadView"||s.prompt!=="Amount"||!integer(s.quoteStep)||s.quoteStep<=0||!integer(s.trueMax)||s.realMin!==s.quoteStep||s.trueMax<20*s.quoteStep||!integer(s.gold)||!integer(s.legalBags)||!integer(s.enemyShare)||!integer(s.oursShare)||s.enemyShare+s.oursShare!==100) return no("native military quote or original day");
  if(s.actionWouldSqueezeThirdParty!==false||s.canRetainExistingOriginalVisit!==true)return no("native legal amount or route");
  if((stage===1?s.originalBags!==20:s.originalBags<3)||s.legalBags<qty||s.quoteStep*qty>s.trueMax||s.gold<s.quoteStep*qty)return no("original payment not available");
  const token=schedule(s,start);
@@ -29,7 +29,7 @@ export function receipt(plan,immediate,street) {
  if(!phaseOK(street)||street.screen!=="TownSceneView"||street.tick!==plan.start+plan.stage*48||street.enemyShare!==plan.expectedFoe||street.oursShare!==plan.expectedOwn||!same(schedule(street,plan.start)??[],plan.token))return {status:"CHANGED_THEN_ORIGINAL_SAFE",changed:true};
  return {...plan,accepted:true,status:plan.stage===2?"USE_ORIGINAL_DEPARTURE":"CONTINUE_ORIGINAL_SECOND_AMOUNT"};
 }
-const start={town:50,cap:50,player:3,enemy:16,relation:2,realMilitaryVenue:true,knownActive:true,tick:40572,screen:"InvestmentPadView",prompt:"Amount",quoteStep:1750,trueMax:35000,gold:14614119,rng:3711660568,
+const start={town:50,cap:50,player:3,enemy:16,relation:2,realMilitaryVenue:true,knownActive:true,tick:40572,screen:"InvestmentPadView",prompt:"Amount",quoteStep:1750,realMin:1750,trueMax:35000,gold:14614119,rng:3711660568,
  legalBags:20,enemyShare:20,oursShare:80,actionWouldSqueezeThirdParty:false,canRetainExistingOriginalVisit:true,originalBags:20,
  orders:[{id:4,kind:8,from:3,to:16,actor:3,town:50,expire:40716,inFlight:true},{id:5,kind:8,from:3,to:16,actor:3,town:50,expire:40860,inFlight:true}]};
 export function fixtures(){
@@ -38,7 +38,7 @@ export function fixtures(){
  const p=offer(start), both=step(start,p), r=receipt(p,...both);
  const next={...start,tick:40620,enemyShare:16,oursShare:84,gold:14607119,rng:93875104,originalBags:3};
  const q=offer(next,r), nextBoth=step(next,q);
- const shifted={...start,tick:40000,quoteStep:1770,enemyShare:22,oursShare:78,orders:start.orders.map(o=>({...o,id:o.id+4,expire:o.expire-572}))};
+ const shifted={...start,tick:40000,quoteStep:1770,realMin:1770,trueMax:35400,enemyShare:22,oursShare:78,orders:start.orders.map(o=>({...o,id:o.id+4,expire:o.expire-572}))};
  const a=[
   ["old first 4",p.bags===4],["old second 3",q.bags===3],["old final original clock and shares",receipt(q,...nextBoth).status==="USE_ORIGINAL_DEPARTURE"&&q.expectedFoe===13],
   ["same rule at other date/quotes and other shares",offer(shifted).expectedFoe===18],
@@ -46,6 +46,8 @@ export function fixtures(){
   ["minimum 12 plus 1",offer({...start,enemyShare:19,oursShare:81}).bags===null],
   ["same true capital",offer({...start,cap:53}).bags===null],
   ["native amount quote",offer({...start,screen:"PalaceMenu"}).bags===null],
+  ["short amount pad could repeat the old loop",offer({...start,trueMax:7000}).bags===null],
+  ["wrong native amount step",offer({...start,realMin:1}).bags===null],
   ["no opening new plan",offer({...start,orders:start.orders.slice(0,1)}).bags===null],
   ["both native letters after original departure",offer({...start,orders:start.orders.map((o,i)=>i===0?{...o,expire:40600}:o)}).bags===null],
   ["no substitute other target",offer({...start,orders:start.orders.map((o,i)=>i===0?{...o,town:53}:o)}).bags===null],
