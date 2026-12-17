@@ -1,0 +1,14 @@
+--- a/R59Opening.cs
++++ b/R59Opening.cs
+@@ -128,6 +128,11 @@
+         Need(t,t.Session.Pending.MenuOptions?.Any(x=>x.Index==0&&x.Enabled)==true,"manual departure not visibly enabled");
+         t.Submit(new SelectPierMenu(0),"R59 ordinary manual departure");
+         ClearOnlyTalk(t);
++        Need(t,t.Session.Pending.Screen==ScreenId.DepartMenu && t.Session.Pending.Kind==PendingKind.Menu
++            && t.Session.Pending.MenuOptions?.Any(x=>x.Index==0&&x.Enabled&&x.Text=="出海")==true,
++            "native DepartMenu lacks enabled index 0 出海");
++        t.Submit(new SelectDepartMenu(0),"R59 native 出海 (manual)");
++        ClearOnlyTalk(t);
+         LocalSeaGate(t);
+         Snap(t,"T57 departure");
+         sail.R59Navigate(33992,6008,false,mode,localEnd);
