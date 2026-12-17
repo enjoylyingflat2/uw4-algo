@@ -1,0 +1,260 @@
+--- a/CampaignAfricaIndia.cs
++++ b/CampaignAfricaIndia.cs
+@@ -76,12 +76,16 @@
+         }
+         LogM($"已出售臨時運輸船，回復輕快雙艦編組 (副官=P{ts.Rules.Crew.FindFlagshipRolePerson(1)})");
+ 
++        void Detail14(string tag){
++            LogM($"[R14] {tag} ports={string.Join(',',new[]{34,36,75}.Select(a=>$"T{a}={(ts.World.Towns[a].TownFlags&2)!=0}/{Pct(ts.World,a,12)}%"))} days={ts.Rules.Pier.SailableDays()} free={ts.Rules.Schemes.FreePlayerSlot()} pending={ts.World.SchemeSlots.Count(x=>x.ForceA==3&&x.ForceB==12&&x.Kind==8)}");
++        }
+         // 若停戰仍未落地且索法拉 100% 滿股：先靠開普敦 T35 (<100%，絕不撞攻城戰！) 搶下 T35 並發壞話開索法拉缺口再進 T34！
+         if (ts.World.Forces[12].CapitalTownId != 98 && SchemeRules.State(ts.World, 3, 12) == 2 && Pct(ts.World, 35, 12) < 100)
+         {
+             ts.DepartManual(true, "F12仍交戰且T34滿股→先靠開普敦T35開缺");
+             sail.SailToPort(35, mode, 35, "盧安達→開普敦(T35)");
+             CampaignCaribbean.EnsureEmptyAndBuyOut(ts, 35, 12, reserveGold: 55000);
++            Detail14("Cape");
+             CampaignCaribbean.WithHuameiAsStaff(ts, () =>
+             {
+                 for (int d = 0; d < 14 && Pct(ts.World, 34, 12) >= 100 && ts.World.Forces[12].CapitalTownId != 98; d++)
+@@ -98,7 +102,36 @@
+             CampaignCaribbean.SeatBestSpareInStaffRoom(ts);
+         }
+         ts.DepartManual(true, "直航索法拉(T34)");
+-        sail.SailToPort(34, mode, 45, "→索法拉(T34)");
++        Detail14("sailing to T34");
++        var head14=sail.SailToPort(34,mode,45,"→索法拉(T34)",maxRetreats:2);
++        if(head14.AbortedByBlockade){
++            Detail14("blocked T34");
++            bool made14=false;
++            if(Pct(ts.World,36,12)<100&&ts.Rules.Pier.SailableDays()>=10){
++                var alt14=sail.SailToPort(36,mode,25,"[R14] alternate T36",maxRetreats:2);
++                if(!alt14.AbortedByBlockade){
++                    made14=true;
++                    Detail14("dock T36");
++                    CampaignCaribbean.EnsureEmptyAndBuyOut(ts,36,12,reserveGold:32000);
++                }
++            }
++            if(!made14){
++                var back14=sail.SailToPort(35,mode,25,"[R14] return T35",maxRetreats:2);
++                if(back14.AbortedByBlockade)throw new InvalidOperationException("R14 Cape return blocked");
++                Detail14("return T35");
++            }
++            if(Pct(ts.World,34,12)>=100 && SchemeRules.State(ts.World,3,12)==2){
++                if((ts.World.Towns[34].TownFlags&2)!=0&&CampaignCaribbean.CanPlanToday(ts,ts.CurrentTown)&&ts.Rules.Schemes.FreePlayerSlot()>=0){
++                    CampaignCaribbean.WithHuameiAsStaff(ts,()=>ts.SendTavernBadmouth(12,34,1,"R14 open T34"));
++                    CampaignCaribbean.SeatBestSpareInStaffRoom(ts);
++                    for(int dd=0;dd<14&&Pct(ts.World,34,12)>=100&&ts.World.SchemeSlots.Any(x=>x.ForceA==3&&x.ForceB==12&&x.Kind==8&&x.TargetTownId==34);dd++)ts.RestAtInn("R14 K8");
++                }
++                Detail14("K8 T34");
++                if(Pct(ts.World,34,12)>=100)throw new InvalidOperationException("R14 T34 monopoly persisted");
++            }
++            ts.DepartManual(true,"R14 return Sofala");
++            if(sail.SailToPort(34,mode,45,"R14 T34 return",maxRetreats:2).AbortedByBlockade)throw new InvalidOperationException("R14 T34 second approach blocked");
++        }
+         if (EmptyPct(ts.World, 34) > 0) CampaignMed.BuyAllEmptySharesCheapest(ts, 34, reserveGold: 80000);
+         LogM($"抵索法拉 T34！F12=[{string.Join(',', AllAfricaSafePorts.Where(p => Pct(ts.World, p, 12) > 0).Select(p => $"T{p}:{Pct(ts.World, p, 12)}%"))}]");
+ 
+@@ -905,7 +938,9 @@
+         }
+ 
+         // ★Wave 8e + Wave 12：零封鎖、零折返和平掃空股登頂（若領先幅度 <120 且順路 T77 喀拉蚩有 ≥20% 空股，必先停 T77 補厚安全墊，杜絕抵 T42 時翻回第二名倒飛 25 天！）
+-        if (!SafeIndiaFirst())
++        bool sameTown17=ts.CurrentTown==42 && ts.IsInTownIdle() && Held(ts,184) && IsAreaFirst(ts,3);
++        LogM($"[R17] T42 me={ts.World.Forces[3].SeaAreaInfluence[3]} rival={MaxRivalInfluence(ts,3)} first={IsAreaFirst(ts,3)} safe={SafeIndiaFirst()} here={sameTown17}");
++        if (!SafeIndiaFirst() && !sameTown17)
+         {
+             foreach (int pId in new[] { 77, 43, 44, 78, 79, 45, 46 })
+             {
+@@ -1043,7 +1078,9 @@
+         }
+         if (!Held(ts, 177))
+             throw new InvalidOperationException($"卡利亥特未取得 #177！(E116={ts.Session.EventRecordState(116).Completed}, IN={ts.World.Forces[3].SeaAreaInfluence[3]}, MaxRival={MaxRivalInfluence(ts, 3)})");
++        LogM($"[R17] #177={Held(ts,177)} me={ts.World.Forces[3].SeaAreaInfluence[3]} rival={MaxRivalInfluence(ts,3)} first={IsAreaFirst(ts,3)}");
+         ts.VisitFacilityForEvent(8, "卡利亥特旅館 E117 (#158)");
++        LogM($"[R17] #158={Held(ts,158)} E117={ts.Session.EventRecordState(117).Completed}");
+         if (!Held(ts, 158))
+             throw new InvalidOperationException($"卡利亥特旅館未合出 #158！(E117={ts.Session.EventRecordState(117).Completed})");
+         LogM("★卡利亥特 E116/E117 完成！取得 #158 印度洋地圖！");
+--- a/CampaignCaribbeanPart2.cs
++++ b/CampaignCaribbeanPart2.cs
+@@ -62,6 +62,7 @@
+         LogM($"{curFleetCnt - 1} 艘 3 型船買妥 ids={string.Join(',', combatIds)}");
+ 
+         RemodelShipsRooms(ts, Enumerable.Range(0, curFleetCnt).ToArray(), new[] { (10, 8), (17, 8) }, $"{curFleetCnt}船改雙砲室打幽靈船");
++        LogM($"[R13] Havana slot11={ts.Bot.PlayerShips.First().RoomTypes[11]} cannonRooms={ts.Bot.PlayerShips.First().RoomTypes.Count(r=>r==8)}");
+         // ★Wave 8：若哈瓦那造船廠有售曲射砲 #1 (射程 98!) 且資金寬裕，給 5 艦換裝曲射砲，拉 64px 遠距無傷砲沉幽靈船，4 艘 3 型船 100% 存活！
+         bool ghostCulverin = TryEquipCulverinAtHavana(ts, curFleetCnt);
+         LogM($"{curFleetCnt}船改雙砲室完成 (曲射砲#1={ghostCulverin})");
+@@ -467,7 +468,7 @@
+             ts.ClearDialogs();
+             if (ts.Session.Pending.Screen != ScreenId.DeckRemodelView) continue;
+             bool changed = false;
+-            foreach (var (pos, targetRoom) in edits)
++            foreach (var (pos, targetRoom) in (k==0 && edits.Any(e=>e.CabinPos==10&&e.TargetRoom==8) ? edits.Append((11,8)).ToArray():edits))
+             {
+                 if (ts.Session.Screen.Remodel!.Rooms[pos] == targetRoom) continue;
+                 changed = true;
+--- a/CampaignRound2.cs
++++ b/CampaignRound2.cs
+@@ -34,6 +34,7 @@
+         void Mark(string name)
+         {
+             splits[name] = ts.Day;
++            Console.WriteLine($"[Timing] {name} t={ts.Tick} sea={ts.Sea11} inn={ts.Inn11} battle={ts.Battle11}");
+             Console.WriteLine($"  [SPLIT] {name,-14} D{ts.Day,4}+{ts.RemTick:D2} | 金={ts.Gold,10:N0} | T{ts.CurrentTown} | n={ts.Ops} | elapsed={sw.Elapsed.TotalSeconds:F1}s");
+         }
+ 
+@@ -77,6 +78,7 @@
+         }
+         catch (Exception ex)
+         {
++            Console.WriteLine($"[Timing] fail t={ts.Tick} sea={ts.Sea11} inn={ts.Inn11} battle={ts.Battle11}");
+             string topFrame = (ex.StackTrace ?? "").Split('\n').FirstOrDefault(l => l.Contains("Gem01Runner"))?.Trim() ?? "";
+             Console.WriteLine(ex);err = string.IsNullOrEmpty(topFrame) ? ex.Message : $"{ex.Message} @ {topFrame}";
+             finalDay = ts.Day;
+--- a/CampaignSeaEastEnd.cs
++++ b/CampaignSeaEastEnd.cs
+@@ -563,6 +563,7 @@
+             //   立刻對 F16 寄停戰信切回 rel16=0（凍結 SectionAttackSoutheastAsia，F16 絕對無法反買我方 100% 港！），
+             //   和平蓄款 2 個月兼每日免費壞話削弱首都 T50，滿血第二波 20 天直接收光解散！！
+             int f16Rounds = 0;
++            bool tried16=false;
+             int truceWavesUsed = 0;
+             var skipUntil = new Dictionary<int, int>();
+             while (ts.World.Forces[16].CapitalTownId != 98 && f16Rounds < 25)
+@@ -670,6 +671,35 @@
+                     && ts.World.SeaAreaPrices[ts.World.TownStatics[p].SeaAreaId].RegionIndex == curRegion;
+                 bool allReachable = allEnemy.All(CanBadmouthFromHere);
+                 int totalF16Pct = allEnemy.Sum(p => Pct(ts.World, p, 16));
++                if(!tried16 && ts.CurrentTown==84 && Pct(ts.World,84,16)==0 && allReachable && allEnemy.Count>0 && allEnemy.All(p=>p==50||Pct(ts.World,p,16)<=10) && cap16==50 && ts.Rules.Town.IsFacilityOpen(50,5) && Pct(ts.World,50,3)>0 && Pct(ts.World,50,16)>5 && Pct(ts.World,50,16)<=12 && SchemeRules.State(ts.World,3,16)==2){
++                    tried16=true;
++                    var outer16=allEnemy.Where(p=>p!=50).OrderByDescending(p=>p==83||p==84).ThenByDescending(p=>Pct(ts.World,p,16)).ToList();
++                    int sent16=0;
++                    LogM($"[R16] ports={string.Join(',',allEnemy.Select(p=>$"T{p}({ts.World.TownStatics[p].Name}):{Pct(ts.World,p,16)}"))} slot={ts.Rules.Schemes.FreePlayerSlot()}");
++                    if(CampaignCaribbean.CanPlanToday(ts,84)&&ts.Rules.Schemes.FreePlayerSlot()>=0)
++                    {
++                        CampaignCaribbean.WithHuameiAsStaff(ts,()=>{
++                            for(int wave=1;wave<=1;wave++)
++                            foreach(var t16 in outer16){
++                                if(wave==2&&Pct(ts.World,t16,16)<=5)continue;
++                                if(!CampaignCaribbean.CanPlanToday(ts,84)||ts.Rules.Schemes.FreePlayerSlot()<0)return;
++                                int pending=ts.World.SchemeSlots.Count(x=>x.ForceA==3&&x.ForceB==16&&x.Kind==8&&x.TargetTownId==t16);
++                                if(pending>=wave)continue;
++                                int wrote=ts.SendTavernBadmouth(16,t16,1,$"R16 T84→T{t16}");
++                                sent16+=wrote;
++                                LogM($"[R16] T{t16} in={pending} new={wrote}");
++                            }
++                        });
++                        CampaignCaribbean.SeatBestSpareInStaffRoom(ts);
++                    }
++                    if(sent16>0){
++                        LogM($"[R16] depart T84 to capital sent={sent16}");
++                        if(TrySailAndClearPort(50))continue;
++                        if(ts.Session.Pending.Screen==ScreenId.OceanSceneView)sail.SailToPort(47,mode,45,"R16 blocked return T47");
++                        continue;
++                    }
++                    LogM("[R16] no letter; fallback");
++                }
+                 bool richBlitz = ts.Gold >= 90000;
+                 int sailThreshOur = richBlitz ? 12 : 26;
+                 int sailThreshZero = megaRich ? 25 : 38;
+@@ -1126,7 +1156,7 @@
+         bool atTitle = ts.Session.Pending.Screen == ScreenId.TitleView;
+         Console.WriteLine($"\n==========================================================");
+         Console.WriteLine($"  ★★★ gem01 李華梅 A 版 全程標題完賽總結 ★★★");
+-        Console.WriteLine($"  完賽判定: all7={all7} E56={e56} AtTitle={atTitle}");
++        Console.WriteLine($"  完賽判定: all7={all7} E54={ts.Session.EventRecordState(54).Completed} E56={e56} AtTitle={atTitle}");
+         Console.WriteLine($"  最終成績: D{ts.Day}+{ts.RemTick} (tick={ts.Tick}, n={ts.Ops})");
+         Console.WriteLine($"  終點現金: {ts.Gold:N0}｜E42={ts.Session.EventRecordState(42).Completed} E44={ts.Session.EventRecordState(44).Completed}");
+         Console.WriteLine($"==========================================================");
+--- a/MainCampaign.cs
++++ b/MainCampaign.cs
+@@ -39,7 +39,13 @@
+ for(int i=0;i<4&&(t.Session.Screen.Remodel!.Hull&1)==0;i++)Act(new RemodelAction(96));
+ for(int i=0;i<3&&(t.Session.Screen.Remodel!.Hull&2)==0;i++)Act(new RemodelAction(97));
+ Console.WriteLine($"Hull after {t.Session.Screen.Remodel!.Hull}");
+-foreach(int slot in Enumerable.Range(0,32).Where(i=>i<t.Bot.PlayerShips.Last().RoomTypes.Length && t.Bot.PlayerShips.Last().RoomTypes[i]==10).Take(3)) {for(int k=0;k<3;k++)Act(new RemodelAction(slot));} Act(new ConfirmRemodel());Yes();Act(new SelectShipSlot(-1));
++foreach(int slot in Enumerable.Range(0,32).Where(i=>i<t.Bot.PlayerShips.Last().RoomTypes.Length && t.Bot.PlayerShips.Last().RoomTypes[i]==10).Take(3)) {for(int k=0;k<3;k++)Act(new RemodelAction(slot));}
++Log($"[R13] pre slot11={t.Session.Screen.Remodel!.Rooms[11]}");
++if(t.Session.Screen.Remodel!.Rooms[11]!=8) throw new InvalidOperationException("slot11 not cannon");
++for(int k=0;k<8 && t.Session.Screen.Remodel!.Rooms[11]!=9;k++)Act(new RemodelAction(11));
++if(t.Session.Screen.Remodel!.Rooms[11]!=9) throw new InvalidOperationException("slot11 not supply");
++Log($"[R13] fit slot11={t.Session.Screen.Remodel!.Rooms[11]}");
++Act(new ConfirmRemodel());Yes();Act(new SelectShipSlot(-1));
+ Act(new SelectShipyardMenu(4));Act(new SelectDockMenu(2));Act(new DockReorderOp("fleet_to_reserve",0));Act(new DockReorderOp("reserve_to_fleet",2));Act(new DockReorderOp("reserve_to_fleet",0));Act(new DockReorderOp("reserve_to_fleet",1));Act(new ConfirmDockReorder());if(t.Session.Pending.Kind==PendingKind.YesNo)Yes();
+ Act(new SelectDockMenu(6));Act(new SelectShipyardMenu(1));for(int j=0;j<2;j++){Act(new SelectShipSlot(0));Yes();}if(t.Session.Pending.Screen==ScreenId.ShipSelectView)Act(new SelectShipSlot(-1));Act(new SelectShipyardMenu(4));Act(new SelectDockMenu(0));Act(new OpenDockCrewAlloc());Act(new AdjustCrewAlloc(0,70));Act(new ConfirmCrewAlloc());if(t.Session.Pending.Kind==PendingKind.YesNo)Yes();
+ Act(new ConfirmDockShipSwap());Act(new SelectDockMenu(6));Act(new SelectShipyardMenu(5));
+@@ -49,6 +55,7 @@
+         ts.SendDiplomacyLetter(3,17,1,"來島停戰");
+ 
+         ts.DepartManual(true, "離杭州→京城");
++        LogM($"[R13] 杭州離港 crew={ts.Bot.PlayerShips.First().SailorCount} req={ts.Rules.Ships.RequiredCrew(ts.Bot.PlayerShips.First())} supplyCapacity={ts.Rules.Pier.SupplyCapacity()} days={ts.Rules.Pier.SailableDays()}");
+         var legSeoul = sail.SailToPort(57, mode, 30, "杭州→京城");
+         ts.BuyGuildItem(142, "青瓷碗");
+         if (opt.Round2 && opt.UseV4Opening)
+--- a/SailingEngine.cs
++++ b/SailingEngine.cs
+@@ -551,8 +551,14 @@
+                     }
+                     continue;
+                 }
++                var view14=_ts.Session.Screen.NavalBattle;
++                var enemy14=view14?.Ships.FirstOrDefault(x=>x.Side==2&&x.Durability>0);
++                var commander14=enemy14!=null&&enemy14.FleetId<W.Fleets.Length?(int)W.Fleets[enemy14.FleetId].CommanderPersonId:236;
++                int enemyForce14=commander14<236?W.GetPerson(commander14).ForceId:-1;
++                Console.WriteLine($"[R14Battle] D{_ts.Day}+{_ts.RemTick} target={targetTownId} siege={view14?.Siege!=null} F={enemyForce14} fleet={enemy14?.FleetId}");
+                 RetreatFromNavalBattle(allowDeadzone);
+                 retreatCount++;
++                Console.WriteLine($"[R14Return] pos={_ts.Bot.PlayerFleet.PosX},{_ts.Bot.PlayerFleet.PosY} supply={_ts.Rules.Pier.SailableDays()} crew={string.Join(',',_ts.Bot.PlayerShips.Select(v=>v.SailorCount))}");
+                 // 撤退回海面後位置已大變，立即重算 A* 航點！
+                 if (_ts.Session.Pending.Screen == ScreenId.OceanSceneView)
+                 {
+--- a/TapeSession.cs
++++ b/TapeSession.cs
+@@ -103,6 +103,7 @@
+         }
+     }
+ 
++    public long Sea11, Inn11, Battle11;
+     public TapeRecord Exec(TrialOp op, bool? signOverride = null)
+     {
+         if (op.Action is SelectAutoSailTarget)
+@@ -110,7 +111,13 @@
+         if (op.Action is SailStep ss && ss.FramePhase != null)
+             throw new InvalidOperationException("禁止指定 SailStep.FramePhase（違反 A 版規則）");
+ 
++        var screen11=Session.Pending.Screen;
++        bool battle11=screen11 is ScreenId.NavalBattleView or ScreenId.BoardingView or ScreenId.DuelView;
++        bool sea11=screen11==ScreenId.OceanSceneView;
++        uint before11=(battle11||sea11)?Tick:0;
+         var r = Driver.Execute(op);
++        if(battle11)Battle11+=(long)Tick-before11;
++        else if(sea11)Sea11+=(long)Tick-before11;
+         ResearchInit();
+         if (op.Kind is TrialOpKind.Submit or TrialOpKind.YesNo && r.Ok == false)
+             throw new InvalidOperationException($"操作被拒 n={r.N} {op.Kind} {op.Action}: {r.Reason} | screen={VideoTape.FlowSig(Session)}");
+@@ -676,6 +683,7 @@
+             Submit(new SelectDepartMenu(0), $"{doing}：選「手動航行」");
+             ClearDialogs();
+         }
++        Console.WriteLine($"[R13Ship] D{Day}+{RemTick} T{CurrentTown} cap={Rules.Pier.SupplyCapacity()} days={Rules.Pier.SailableDays()} ships(type:crew/req:water/food)={string.Join(',',Bot.PlayerShips.Select(v=>$"{v.ShipTypeId}:{v.SailorCount}/{Rules.Ships.RequiredCrew(v)}:{v.Water}/{v.Food}"))}");
+     }
+ 
+     /// <summary>進碼頭純補給後退回街道。</summary>
+@@ -744,6 +752,7 @@
+     public void RestAtInn(string doing = "住宿")
+     {
+ 
++        uint t11=Tick;
+         Submit(new EnterFacility(8), $"{doing}：進旅館");
+         ClearDialogs();
+         if (Session.Pending.Screen == ScreenId.InnMenu)
+@@ -766,6 +775,7 @@
+                 ClearDialogs();
+             }
+         }
++        Inn11+=(long)Tick-t11;
+     }
+ 
+     /// <summary>進入任一設施觸發事件並自動退回街道。</summary>
