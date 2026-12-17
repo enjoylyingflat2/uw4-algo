@@ -1,0 +1,677 @@
+--- a/CampaignMed.cs
++++ b/CampaignMed.cs
+@@ -30,7 +30,7 @@
+             {
+                 ts.DepartManual(true, "續航不足40日→先靠索法拉(T34)中繼補給");
+                 sail.SailToPort(34, mode, 45, "卡利亥特→索法拉中繼補給");
+-                R53Probe.Start(ts);
++                R54Probe.Start(ts);
+             }
+         }
+         ts.DepartManual(true, "離卡利亥特→開普敦");
+@@ -51,7 +51,7 @@
+         LogM($"[R3WEST] AF={ts.World.Forces[3].SeaAreaInfluence[2]} #51={ts.World.Items[51].Flags}");
+         var legSG = sail.SailToPort(29, mode, 45, "卡里比布V9→聖喬治");
+         LogM($"抵聖喬治(耗{legSG.Ticks}刻)");
+-        if(ts.Probe53 is not { } probe) throw new R53Stop("T34 preflight never reached");
++        if(ts.Probe54 is not { } probe) throw new R54Stop("T34 preflight never reached");
+         probe.VerifyFirstT29AndContinue();
+ 
+         // 碼頭 E140 收 P26 曼努埃爾（若有選項印出並選招募）
+@@ -73,9 +73,9 @@
+                 if(visit==0)for(int i=0;i<int.Parse(Environment.GetEnvironmentVariable("R3WEST_INN")??"0");i++){
+                     Act(new EnterFacility(8));if(!ts.IsInTownIdle()) Act(new LeaveFacility());
+                 }
+-                if(visit==2) limePlan=R53Lime.BeforeThird(ts,cancelled,begin);
++                if(visit==2) limePlan=R54Lime.BeforeThird(ts,cancelled,begin);
+                 Act(new EnterFacility(5));
+-                if(limePlan)R53Lime.RequireLiveThird(ts);
++                if(limePlan)R54Lime.RequireLiveThird(ts);
+                 if(ts.IsInTownIdle()){visit++;continue;}
+                 if(ts.Session.Pending.Screen!=ScreenId.GuildMenu)throw new Exception("Expected T29 guild");
+                 var list=req.TownList(29).ToList();
+@@ -87,21 +87,21 @@
+                     if(idx<0 && list.Any(i=>req.Slots[i].Kind==9)){stop=true;break;}
+                     if(idx<0)idx=0;
+                     Act(new SelectGuildMenu(3));
+-                    if(limePlan)R53Lime.RequireVisibleList(ts,idx);
++                    if(limePlan)R54Lime.RequireVisibleList(ts,idx);
+                     Act(new ChooseMenuItem(idx));
+-                    if(limePlan)R53Lime.RequireVisibleInfo(ts,list[idx]);
++                    if(limePlan)R54Lime.RequireVisibleInfo(ts,list[idx]);
+                     Act(new ChooseMenuItem(0));
+-                    if(limePlan)R53Lime.RequireNativeConfirm(ts,2865);
++                    if(limePlan)R54Lime.RequireNativeConfirm(ts,2865);
+                     if(ts.Session.Pending.Kind==PendingKind.YesNo){ts.Answer(true,"接受公會委託");ts.ClearDialogs();}
+                     if(!req.HasActive)throw new Exception("Expected accepted request");
+                     bool isLime=req.Active.Kind==9 && req.Active.ItemId==21;
+-                    if(limePlan)R53Lime.RequireAccepted(ts,isLime);
++                    if(limePlan)R54Lime.RequireAccepted(ts,isLime);
+                     Act(new SelectGuildMenu(4));
+-                    if(limePlan)R53Lime.RequireNativeConfirm(ts,2854);
++                    if(limePlan)R54Lime.RequireNativeConfirm(ts,2854);
+                     if(ts.Session.Pending.Kind==PendingKind.YesNo){ts.Answer(true,"付違約金並取消");ts.ClearDialogs();}
+                     if(req.HasActive||ts.Tick!=begin)throw new Exception("Cancel failed or time advanced");
+                     cancelled++;
+-                    if(isLime){near=(ts.World.Items[21].Flags&1)!=0;if(limePlan)R53Lime.ConfirmAfterCancel(ts,near,probe);stop=true;break;}
++                    if(isLime){near=(ts.World.Items[21].Flags&1)!=0;if(limePlan)R54Lime.ConfirmAfterCancel(ts,near,probe);stop=true;break;}
+                     list=req.TownList(29).ToList();
+                 }
+                 Act(new SelectGuildMenu(5));
+@@ -109,7 +109,7 @@
+             }
+             LogM($"[R3WEST] shortcut={near} visits={visit} cancels={cancelled} delta_t={ts.Tick-begin} paid={funds-ts.Gold} flags21={ts.World.Items[21].Flags}");
+ 
+-        if(!near)LogM("R3: no lime, fallback to London");
++        if(!near||!limePlan)throw new R54Stop("R54 validated one-shop third-guild route did not complete");
+         ts.BuyGuildItem(165, "非洲地圖#165");
+         LogM($"聖喬治完成 E140={ts.Session.EventRecordState(140).Completed} P26={ts.Rules.Deck.CompanionPool().Contains(26)} #165={Held(ts, 165)}");
+ 
+@@ -120,7 +120,7 @@
+         var w21=sail.SailToSearchItem(21,mode,25,"R3首趟海搜萊姆");
+         LogM($"[R3WEST] #21={Held(ts,21)}");
+         if(!Held(ts,21))throw new Exception("missing #21");
+-        if(limePlan)R53Lime.HeldAtSea(ts);
++        if(limePlan)R54Lime.HeldAtSea(ts);
+         }
+         var legCV = sail.SailToPort(32, mode, 30, "聖喬治→綠角");
+         LogM($"抵綠角補給(耗{legCV.Ticks}刻)");
+--- a/CampaignRound2.cs
++++ b/CampaignRound2.cs
+@@ -34,7 +34,7 @@
+         void Mark(string name)
+         {
+             splits[name] = ts.Day;
+-            R53Probe.Snapshot(ts,"split "+name);
++            R54Probe.Snapshot(ts,"split "+name);
+             Console.WriteLine($"  [SPLIT] {name,-14} D{ts.Day,4}+{ts.RemTick:D2} | 金={ts.Gold,10:N0} | T{ts.CurrentTown} | n={ts.Ops} | elapsed={sw.Elapsed.TotalSeconds:F1}s");
+         }
+ 
+@@ -76,16 +76,16 @@
+                 endRs = rs;
+             }
+         }
+-        catch (R53Stop ex)
++        catch (R54Stop ex)
+         {
+-            R53Probe.Snapshot(ts,"prefix hard gate");
+-            Console.WriteLine($"[R53-STOP] t={ts.Tick} n={ts.Ops} T{ts.CurrentTown} {ex.Message}");
++            R54Probe.Snapshot(ts,"prefix hard gate");
++            Console.WriteLine($"[R54-STOP] t={ts.Tick} n={ts.Ops} T{ts.CurrentTown} {ex.Message}");
+             return 2;
+         }
+         catch (Exception ex)
+         {
+             string topFrame = (ex.StackTrace ?? "").Split('\n').FirstOrDefault(l => l.Contains("Gem01Runner"))?.Trim() ?? "";
+-            R53Probe.Snapshot(ts,"original R44 error");Console.WriteLine(ex);err = string.IsNullOrEmpty(topFrame) ? ex.Message : $"{ex.Message} @ {topFrame}";
++            R54Probe.Snapshot(ts,"original R44 error");Console.WriteLine(ex);err = string.IsNullOrEmpty(topFrame) ? ex.Message : $"{ex.Message} @ {topFrame}";
+             finalDay = ts.Day;
+             finalRem = ts.RemTick;
+             finalTick = ts.Tick;
+--- a/CampaignCaribbean.cs
++++ b/CampaignCaribbean.cs
+@@ -28,7 +28,7 @@
+         ts.Goal = "目標：海搜 #54、委拉克路斯對 F19 宣戰並以最小傷亡清港解散 F19";
+         ts.DepartManual(true, "直取牙買加");
+         sail.SailToPort(61,mode,40,"哈瓦那先發宣戰");
+-        R53Probe.FirstF19(ts);
++        R54Probe.FirstF19(ts);
+         ts.DrinkInTavern("哈瓦那認識對手");
+         LogM("哈瓦那先行");
+         if(SchemeRules.State(ts.World,3,19)!=2) {
+--- a/CampaignCaribbeanPart2.cs
++++ b/CampaignCaribbeanPart2.cs
+@@ -71,7 +71,7 @@
+         ts.SupplyAtPier("幽靈船戰前滿補");
+ 
+         // 4. 派艦長給 1..N 號僚艦（先確保在甲板上有艙位，再進船塢任命艦長！）
+-        R53Probe.Snapshot(ts,"Havana before natural ghost captain selection");
++        R54Probe.Snapshot(ts,"Havana before natural ghost captain selection");
+         int needCaps = Math.Max(0, curFleetCnt - 1);
+         var capCandidates = new[] { 24, 23, 14, 26, 21, 16, 20, 7, 17, 25, 18 };
+ 
+@@ -114,7 +114,7 @@
+ 
+         AppointEscortCaptains(ts, appointed.ToArray(), $"任命幽靈船戰{needCaps}艦長");
+         LogM($"幽靈船 {curFleetCnt} 艦編組完成（艦長={string.Join(',', appointed)}，總員={ts.Bot.PlayerShips.Sum(s => s.SailorCount)}）");
+-        R53Probe.Snapshot(ts,"Havana actual ghost captain assignments");
++        R54Probe.Snapshot(ts,"Havana actual ghost captain assignments");
+ 
+         // 5. 哈瓦那出港→離港半徑外→返靠哈瓦那觸發 E34（每次約 10% 機率）→ 砲沉幽靈船過 E29！
+ 
+@@ -142,7 +142,7 @@
+             if (fought && ts.Session.PlayedEvents.Contains(29))
+             {
+                 LogM($"★★★幽靈船擊沉！E29 完成！(第{dockTries}次靠港觸發)★★★");
+-                R53Probe.Snapshot(ts,"Havana ghost outcome");
++                R54Probe.Snapshot(ts,"Havana ghost outcome");
+                 // 回到哈瓦那靠港進城
+                 if (ts.Session.Pending.Screen == ScreenId.OceanSceneView)
+                     sail.SailToPort(61, mode, 15, "擊沉幽靈船後返哈瓦那");
+@@ -206,7 +206,7 @@
+         ts.ClearDialogs();
+         ts.Submit(new SelectPierMenu(3), "離開碼頭");
+         ts.ClearDialogs();
+-        R53Probe.Snapshot(ts,"Havana natural post-ghost fleet split");
++        R54Probe.Snapshot(ts,"Havana natural post-ghost fleet split");
+ 
+         // 8. 南美繞航取 #187 → 伯南布哥合 #161 → 海搜第二證 #154！
+         ts.Phase = "南美與第二證#154";
+--- a/CampaignNorthLime.cs
++++ b/CampaignNorthLime.cs
+@@ -109,7 +109,9 @@
+             MainCampaign.GiftItemInTavern(ts, 128, "禮物#128");
+         }
+         ts.VisitFacilityForEvent(3, "倫敦碼頭 E256");
++        bool heldBeforeFirstLoan=Held(ts,21);
+         ts.VisitFacilityForEvent(5, "倫敦公會 E257 開萊姆 #21 情報");
++        R54Lime.FirstLondonLoan(ts,heldBeforeFirstLoan);
+         LogM($"倫敦 E256={ts.Session.EventRecordState(256).Completed} E257={ts.Session.EventRecordState(257).Completed} #21flags={ts.World.Items[21].Flags} pos=({ts.World.Items[21].PosX},{ts.World.Items[21].PosY})(耗{legLon3.Ticks}刻)");
+ 
+ 
+--- a/CampaignNorthProof.cs
++++ b/CampaignNorthProof.cs
+@@ -71,7 +71,7 @@
+             throw new InvalidOperationException($"倫敦公會未觸發 E258！(E257={ts.Session.EventRecordState(257).Completed}, #21Held={Held(ts, 21)})");
+         e258Day = ts.Day;
+         LogM($"★E258 借藥完成！(借藥日 D{e258Day}，D{e258Day + 30} 起可還藥)");
+-        R53Lime.LondonLoan(ts);
++        R54Lime.LondonLoan(ts);
+ 
+         // 3. 30 天等待期：路過發現布利斯特(T1) → 哥本哈根(T9) E214 → 發現奧斯陸(T8) → 海搜 #69 & #74 → 漢堡(T5) E61 → 布魯日(T3) E70 → 返倫敦
+         ts.DepartManual(true, "離倫敦赴哥本哈根與搜寶");
+--- a/TapeSession.cs
++++ b/TapeSession.cs
+@@ -105,12 +105,12 @@
+         }
+     }
+ 
+-    internal R53Probe? Probe53 { get; set; }
++    internal R54Probe? Probe54 { get; set; }
+ 
+     public TapeRecord Exec(TrialOp op, bool? signOverride = null)
+     {
+-        uint observeTick = Probe53!=null?Tick:0;
+-        Probe53?.BeforeAction(op);
++        uint observeTick = Probe54!=null?Tick:0;
++        Probe54?.BeforeAction(op);
+         if (op.Action is SelectAutoSailTarget)
+             throw new InvalidOperationException("禁止使用 SelectAutoSailTarget（違反 A 版規則）");
+         if (op.Action is SailStep ss && ss.FramePhase != null)
+@@ -126,7 +126,7 @@
+         bool sign = signOverride ?? _signEveryStep;
+         if (sign) r.RuleSig = Driver.SignNow();
+         _writer?.Write(r);
+-        Probe53?.Observe(Tick!=observeTick);
++        Probe54?.Observe(Tick!=observeTick);
+ 
+         return r;
+     }
+diff --git a/R53Probe.cs b/R54Probe.cs
+rename from R53Probe.cs
+rename to R54Probe.cs
+--- a/R53Probe.cs
++++ b/R54Probe.cs
+@@ -7,12 +7,12 @@
+ 
+ namespace Gem01Runner;
+ 
+-internal sealed class R53Stop : Exception
++internal sealed class R54Stop : Exception
+ {
+-    public R53Stop(string why) : base(why) {}
++    public R54Stop(string why) : base(why) {}
+ }
+ 
+-internal sealed class R53Probe
++internal sealed class R54Probe
+ {
+     const int Town=34, Enemy=12, NoneShip=208;
+     const long Cap=500000; const uint TicksCap=240;
+@@ -99,10 +99,10 @@
+             prevExpense=l.PrevExpense,prevRevenue=l.PrevRevenue,prevInvested=l.PrevCarryoverLoss};
+     }
+ 
+-    static void Log(TapeSession t,string tag,object value)=>Console.WriteLine($"[R53] t={t.Tick} n={t.Ops} {tag} {JsonSerializer.Serialize(value)}");
+-    static void Gate(bool ok,string why){if(!ok)throw new R53Stop(why);}
+-    R53Probe(TapeSession t,int id,int pid){ts=t;fid=id;person=pid;}
+-    public static R53Probe Start(TapeSession t)
++    static void Log(TapeSession t,string tag,object value)=>Console.WriteLine($"[R54] t={t.Tick} n={t.Ops} {tag} {JsonSerializer.Serialize(value)}");
++    static void Gate(bool ok,string why){if(!ok)throw new R54Stop(why);}
++    R54Probe(TapeSession t,int id,int pid){ts=t;fid=id;person=pid;}
++    public static R54Probe Start(TapeSession t)
+     {
+         var w=t.World;uint tick=t.Tick;long gold=t.Gold;
+         int own=Share(t,3), empty=Math.Max(0,100-w.Towns[Town].ForceShares.Where(z=>z.ForceId<26).Sum(z=>(int)z.SharePercent));
+@@ -131,17 +131,17 @@
+             guardRefusal=t.Rules.Proxy.OrderTownRefusal(4,Town),
+             candidates=team.Select(p=>new {p,L=t.Rules.Proxy.Leadership(p),gun=Gun(p),guardGun=GuardGun(p),rawLuck=w.GetPerson(p).Stats[5],eligible=allowed.Contains(p),
+                 refuse=t.Rules.Shipyard.CaptainRefusalLine(p), protectedMember=Protected(p),slot=Array.IndexOf(w.FlagshipCabinPersonIds,(byte)p)}).ToArray(), chosen=cid,main=Fleet(t,w.PlayerFleetId),gateE49=Gate49(t,true)});
+-        Gate(t.CurrentTown==Town&&t.IsInTownIdle(),"R53-T34 未正常靠港");
+-        Gate(t.Rules.Town.IsFacilityOpen(Town,2)&&t.Rules.Town.IsFacilityOpen(Town,3)&&(w.Towns[Town].TownFlags&4)==0,"R53-T34 碼頭或造船廠不可用");
+-        Gate((w.Towns[Town].TownFlags&2)!=0,"R53-T34 沒有正常航線圖選城");
++        Gate(t.CurrentTown==Town&&t.IsInTownIdle(),"R54-T34 未正常靠港");
++        Gate(t.Rules.Town.IsFacilityOpen(Town,2)&&t.Rules.Town.IsFacilityOpen(Town,3)&&(w.Towns[Town].TownFlags&4)==0,"R54-T34 碼頭或造船廠不可用");
++        Gate((w.Towns[Town].TownFlags&2)!=0,"R54-T34 沒有正常航線圖選城");
+         Gate(own>0 || (empty>0&&(t.Rules.Town.IsFacilityOpen(Town,6)||t.Rules.Town.IsFacilityOpen(Town,7))&&t.Rules.Palace.ContractAvailable(Town)),
+-            "R53-T34 無已有股權或正常空股契約，不購船");
+-        Gate(cid==14&&fid>=0&&t.Rules.Proxy.CanAffordDeposit&&old.Length==2,"R53-T34 缺 P14（統率150/司令艙砲術301）、押金、艦槽或原二艘");
++            "R54-T34 無已有股權或正常空股契約，不購船");
++        Gate(cid==14&&fid>=0&&t.Rules.Proxy.CanAffordDeposit&&old.Length==2,"R54-T34 缺 P14（統率150/司令艙砲術301）、押金、艦槽或原二艘");
+         Gate(t.Rules.Shipyard.FreeShipSlot()>=0&&w.Ships.Skip(8).Take(92).Count(s=>s.MaxDurability==0)>=5
+-            &&t.Rules.Shipyard.DockedShips(Town).Count==0,"R53-T34 不足五個新船位，或船塢並非空");
++            &&t.Rules.Shipyard.DockedShips(Town).Count==0,"R54-T34 不足五個新船位，或船塢並非空");
+         var offer3=menu.FirstOrDefault(s=>s.ShipTypeId==3);
+         var offer4=menu.FirstOrDefault(s=>s.ShipTypeId==4);
+-        Gate(offer3!=null&&offer4!=null&&spec3?.BaseCannonId==1&&spec4?.BaseCannonId==1,"R53-T34 選單無原裝c1三、四型");
++        Gate(offer3!=null&&offer4!=null&&spec3?.BaseCannonId==1&&spec4?.BaseCannonId==1,"R54-T34 選單無原裝c1三、四型");
+         int[] edits={9,10,11,17};
+         byte[] rooms=spec3!.DefaultCabins.Select(x=>(byte)(x==23?24:x)).ToArray();
+         byte[] rig=spec3.DefaultRigging.Select(x=>(byte)x).ToArray();
+@@ -149,14 +149,14 @@
+         byte[] rig4=spec4.DefaultRigging.Select(x=>(byte)x).ToArray();
+         byte[] plan=rooms.Select((x,i)=>edits.Contains(i)?(byte)8:x).ToArray();
+         Gate(rooms.Count(x=>x==8)==0&&stock4.Count(x=>x==8)==1&&plan.Count(x=>x==8)==4
+-            &&rooms[16]==9&&plan[16]==9&&edits.All(i=>i<18&&rooms[i] is 9 or 10),"R53-T34 不符合法四砲位與原裝");
++            &&rooms[16]==9&&plan[16]==9&&edits.All(i=>i<18&&rooms[i] is 9 or 10),"R54-T34 不符合法四砲位與原裝");
+         long refitEstimate=t.Rules.Shipyard.AdjustShipPriceByMarket(Town,t.Rules.Shipyard.CannonValue(1,plan)-t.Rules.Shipyard.CannonValue(1,rooms));
+         long contractEstimate=own>0?0:Math.Max(1,t.Rules.Palace.MinContractFee(Town));
+         long costEstimate=2*offer3!.Price+3*offer4!.Price+contractEstimate+ProxyFleetRules.Deposit+2*refitEstimate;
+         long spent()=>gold-t.Gold;
+         int days=(own>0?0:1)+2*ShipyardRules.PrepDays(rig,spec3.BaseHullFlags,rooms,1,rig,spec3.BaseHullFlags,plan,1);
+         Log(t,"plan purchase cap",new {days,costEstimate,price3=offer3.Price,price4=offer4.Price,refitEstimate,contractEstimate,editRooms=edits,chosen=cid});
+-        Gate(days<=5&&costEstimate<=Cap&&gold>=costEstimate,"R53-T34 超出時間或費用，不購船");
++        Gate(days<=5&&costEstimate<=Cap&&gold>=costEstimate,"R54-T34 超出時間或費用，不購船");
+         bool MainIntact()=>Ships(t,w.PlayerFleetId).SequenceEqual(old)&&old.Select(i=>w.Ships[i].SailorCount).SequenceEqual(oldCrew)
+            &&w.FlagshipCabinPersonIds.Contains((byte)24)&&w.FlagshipCabinPersonIds.Contains((byte)13)
+            &&w.FlagshipCabinPersonIds.Contains((byte)15)&&w.FlagshipCabinPersonIds.Contains((byte)22);
+@@ -165,15 +165,15 @@
+         void Act(PlayerAction a)
+         {
+             Log(t,"UI before",new { action=a.ToString(), pending=Pending() });
+-            t.Submit(a,"R53 標準玩家介面");t.ClearDialogs();
++            t.Submit(a,"R54 標準玩家介面");t.ClearDialogs();
+             Log(t,"UI after",Pending());
+         }
+         void Yes(int? msg,string? wording=null)
+         {
+             Gate(t.Session.Pending.Kind==PendingKind.YesNo && (msg is not int id||t.Session.Pending.MsgId==id)
+-                && (wording==null || t.Session.Screen.YesNo?.Text.Contains(wording)==true),"R53 預期確認未顯示");
++                && (wording==null || t.Session.Screen.YesNo?.Text.Contains(wording)==true),"R54 預期確認未顯示");
+             Log(t,"UI yes",Pending());
+-            t.Answer(true,"R53 標準同意");t.ClearDialogs();
++            t.Answer(true,"R54 標準同意");t.ClearDialogs();
+             Log(t,"UI yes returned",Pending());
+         }
+         void Yard()
+@@ -181,66 +181,66 @@
+             Act(new EnterFacility(2));
+             if(t.Session.Pending.Kind==PendingKind.YesNo)
+             {
+-                Gate(t.Session.Pending.MsgId==947,"R53 船廠非預期問句");
++                Gate(t.Session.Pending.MsgId==947,"R54 船廠非預期問句");
+                 Log(t,"decline optional repair",Pending());
+-                t.Answer(false,"R53 不另修主力");t.ClearDialogs();
+-            }
+-            Gate(t.Session.Pending.Screen==ScreenId.ShipyardMenu,"R53 造船廠未到選單");
++                t.Answer(false,"R54 不另修主力");t.ClearDialogs();
++            }
++            Gate(t.Session.Pending.Screen==ScreenId.ShipyardMenu,"R54 造船廠未到選單");
+         }
+         void Dock()
+         {
+             Yard();
+             Gate(t.Session.Pending.Screen==ScreenId.ShipyardMenu && t.Session.Pending.MenuOptions?.Any(e=>e.Index==4&&e.Enabled)==true,
+-                "R53 船廠無可見的4船塢");
++                "R54 船廠無可見的4船塢");
+             Act(new SelectShipyardMenu(4));
+-            Gate(t.Session.Pending.Screen==ScreenId.DockMenu,"R53 船廠4未進 DockMenu");
++            Gate(t.Session.Pending.Screen==ScreenId.DockMenu,"R54 船廠4未進 DockMenu");
+         }
+         void Back()
+         {
+-            Gate(t.Session.Pending.Screen==ScreenId.DockMenu,"R53 船塢操作未回 DockMenu");
++            Gate(t.Session.Pending.Screen==ScreenId.DockMenu,"R54 船塢操作未回 DockMenu");
+             Act(new SelectDockMenu(6));
+-            Gate(t.Session.Pending.Screen==ScreenId.ShipyardMenu,"R53 船塢6未回 ShipyardMenu");
++            Gate(t.Session.Pending.Screen==ScreenId.ShipyardMenu,"R54 船塢6未回 ShipyardMenu");
+             Act(new SelectShipyardMenu(5));
+-            Gate(t.IsInTownIdle(),"R53 船廠5未回街");
+-        }
+-        if(own==0)t.SignContract(1,"R53 索法拉正常簽1%警戒");
++            Gate(t.IsInTownIdle(),"R54 船廠5未回街");
++        }
++        if(own==0)t.SignContract(1,"R54 索法拉正常簽1%警戒");
+         Gate(Share(t,3)>0&&t.Rules.Proxy.OrderTownRefusal(4,Town)==null&&spent()==contractEstimate
+-          &&t.Tick-tick==(own>0?0U:48U),"R53-T34 真股權或費用/工期不符，不購船");
++          &&t.Tick-tick==(own>0?0U:48U),"R54-T34 真股權或費用/工期不符，不購船");
+         int[] BuyAndStore(int type,int count,long future)
+         {
+-            Gate(MainIntact()&&old.Length+count<=5,"R53 主隊前提或原生船位失敗");
++            Gate(MainIntact()&&old.Length+count<=5,"R54 主隊前提或原生船位失敗");
+             var ids=new List<int>();Yard();Act(new SelectShipyardMenu(0));
+             for(int i=0;i<count;i++)
+             {
+                 var offers=t.Rules.Shipyard.StandardShipChoices(Town).ToList();
+                 int row=offers.FindIndex(z=>z.ShipTypeId==type);
+                 Gate(row>=0&&offers[row].Price>0&&spent()+offers[row].Price*(count-i)+future<=Cap,
+-                    "R53 可見新船報價超上限，不確認");
++                    "R54 可見新船報價超上限，不確認");
+                 Act(new SelectShipyardBuyMenu(0));Act(new SelectShipSlot(row));
+                 long before=t.Gold;Yes(257);
+-                Gate(before-t.Gold==offers[row].Price,"R53 實扣不符可見報價");
++                Gate(before-t.Gold==offers[row].Price,"R54 實扣不符可見報價");
+                 Act(new ConfirmShipName());Yes(310);
+                 int[] got=Ships(t,w.PlayerFleetId).Where(id=>!old.Contains(id)&&!ids.Contains(id)).ToArray();
+                 Gate(got.Length==1&&w.Ships[got[0]].ShipTypeId==type&&w.Ships[got[0]].CannonId==1&&w.Ships[got[0]].SailorCount==0,
+-                    "R53 未取得真原裝空船");
++                    "R54 未取得真原裝空船");
+                 var ship=w.Ships[got[0]];
+                 Gate(ship.RoomTypes.SequenceEqual(type==3?rooms:stock4)&&ship.SailConfig.SequenceEqual(type==3?rig:rig4)
+                     &&ship.EquipmentFlags==(type==3?spec3.BaseHullFlags:spec4.BaseHullFlags)
+-                    &&(type!=4||ship.MaxDurability==60),"R53 購得船與原裝不同");
++                    &&(type!=4||ship.MaxDurability==60),"R54 購得船與原裝不同");
+                 ids.Add(got[0]);
+                 Log(t,"purchase actual quote",new {type, amount=before-t.Gold, total=spent(), ship=Ship(t,got[0])});
+             }
+             Act(new SelectShipyardBuyMenu(2));Act(new SelectShipyardMenu(5));
+             Dock();Act(new SelectDockMenu(0));
+-            Gate(t.Session.Pending.Screen==ScreenId.DockShipSwapView,"R53 船塢0未進交換介面");
++            Gate(t.Session.Pending.Screen==ScreenId.DockShipSwapView,"R54 船塢0未進交換介面");
+             foreach(int id in ids.AsEnumerable().Reverse())
+             {
+                 var row=t.Session.Screen.DockShipSwap?.FleetSlots.SingleOrDefault(x=>x?.ShipId==id);
+-                Gate(row!=null,"R53 新船不在可移船欄");
++                Gate(row!=null,"R54 新船不在可移船欄");
+                 Act(new DockShipSwapOp("fleet_to_dock",row!.Slot));
+             }
+             Act(new ConfirmDockShipSwap());Back();
+-            Gate(MainIntact()&&ids.All(id=>t.Rules.Shipyard.DockedShips(Town).Contains(id)),"R53 主隊艦或水手或關鍵職被改變，停止");
++            Gate(MainIntact()&&ids.All(id=>t.Rules.Shipyard.DockedShips(Town).Contains(id)),"R54 主隊艦或水手或關鍵職被改變，停止");
+             return ids.ToArray();
+         }
+         var mids=BuyAndStore(3,2,3*offer4.Price+2*refitEstimate+ProxyFleetRules.Deposit);
+@@ -250,59 +250,59 @@
+         for(int k=0;k<2;k++)
+         {
+             int idx=t.Rules.Shipyard.RemodelableShips(Town).ToList().FindIndex(x=>x.ShipId==mids[k]);
+-            Gate(idx>=0,"R53 新船未列裝修清單");Act(new SelectShipSlot(idx));
++            Gate(idx>=0,"R54 新船未列裝修清單");Act(new SelectShipSlot(idx));
+             foreach(int p in edits)
+             {
+                 for(int n=0;n<4&&t.Session.Screen.Remodel?.Rooms[p]!=8;n++)Act(new RemodelAction(p));
+-                Gate(t.Session.Screen.Remodel?.Rooms[p]==8,"R53 船廠未接受四砲室規格");
++                Gate(t.Session.Screen.Remodel?.Rooms[p]==8,"R54 船廠未接受四砲室規格");
+             }
+             var draft=t.Session.Screen.Remodel!;
+             Gate(draft.ShipId==mids[k]&&draft.CannonId==1&&draft.Rooms.SequenceEqual(plan.Select(x=>(int)x))&&draft.Days==2&&draft.Cost>0
+               &&spent()+draft.Cost+(1-k)*refitEstimate+ProxyFleetRules.Deposit<=Cap
+-              &&t.Tick-tick+48*(draft.Days+(1-k)*2)<=TicksCap,"R53 造船廠實報超預算/工期");
++              &&t.Tick-tick+48*(draft.Days+(1-k)*2)<=TicksCap,"R54 造船廠實報超預算/工期");
+             long before=t.Gold;uint beforeTick=t.Tick;
+             Log(t,"draft actual quote",new {draft.ShipId,draft.Days,draft.Cost,draft.CannonId,rooms=draft.Rooms,spendWithDeposit=spent()+draft.Cost+ProxyFleetRules.Deposit});
+             Act(new ConfirmRemodel());Yes(1467,FullWidthDigits.Format(draft.Cost));
+             Gate(t.Session.Pending.Screen==ScreenId.ShipSelectView&&before-t.Gold==draft.Cost&&t.Tick-beforeTick==48*draft.Days,
+-                "R53 答覆1467後實扣/工期不符或未回改造選船");
++                "R54 答覆1467後實扣/工期不符或未回改造選船");
+             var mod=w.Ships[mids[k]];
+             Gate(mod.RoomTypes.SequenceEqual(plan)&&mod.CannonId==1&&mod.SailConfig.SequenceEqual(rig)&&mod.EquipmentFlags==spec3.BaseHullFlags,
+-                "R53 四砲未實裝或帆/裝變動");
++                "R54 四砲未實裝或帆/裝變動");
+         }
+         Act(new SelectShipSlot(-1));Act(new SelectShipyardMenu(5));
+         Gate(t.Rules.Proxy.CanForm(Town)&&t.Rules.Proxy.CandidateCommanders().Contains(cid)&&t.Rules.Proxy.FreeFleetSlot()==fid&&t.Rules.Proxy.OrderTownRefusal(4,Town)==null,
+-            "R53 成軍前提已變");
++            "R54 成軍前提已變");
+         Dock();
+-        Gate(t.Session.Pending.MenuOptions?.Any(x=>x.Index==3&&x.Enabled)==true,"R53 組成地方艦隊畫面未開");
++        Gate(t.Session.Pending.MenuOptions?.Any(x=>x.Index==3&&x.Enabled)==true,"R54 組成地方艦隊畫面未開");
+         Act(new SelectDockMenu(3));
+-        Gate(t.Session.Pending.PersonChoices?.Contains(cid)==true,"R53 真候選人未出現在選單");
++        Gate(t.Session.Pending.PersonChoices?.Contains(cid)==true,"R54 真候選人未出現在選單");
+         Act(new SelectPerson(cid));Yes(272);
+-        Gate(t.Session.Pending.Screen==ScreenId.DockShipSwapView,"R53 認可提督後未進地方隊選船");
++        Gate(t.Session.Pending.Screen==ScreenId.DockShipSwapView,"R54 認可提督後未進地方隊選船");
+         foreach(int id in added)
+         {
+             var card=t.Session.Screen.DockShipSwap?.DockSlots.FirstOrDefault(x=>x.ShipId==id);
+-            Gate(card!=null,"R53 選船視窗沒有目標新船");
++            Gate(card!=null,"R54 選船視窗沒有目標新船");
+             Act(new DockShipSwapOp("dock_to_fleet",card!.Slot));
+         }
+-        Gate(spent()+ProxyFleetRules.Deposit<=Cap&&t.Tick-tick<=TicksCap&&MainIntact(),"R53 押金/前提不符，不確認");
++        Gate(spent()+ProxyFleetRules.Deposit<=Cap&&t.Tick-tick<=TicksCap&&MainIntact(),"R54 押金/前提不符，不確認");
+         Act(new ConfirmDockShipSwap());Yes(null,"這樣可以嗎");
+-        Gate(t.Session.Pending.Screen==ScreenId.ProxyOrderMenu&&t.Session.Pending.MenuOptions?.Any(x=>x.Index==1&&x.Enabled)==true,"R53 無可用警戒");
++        Gate(t.Session.Pending.Screen==ScreenId.ProxyOrderMenu&&t.Session.Pending.MenuOptions?.Any(x=>x.Index==1&&x.Enabled)==true,"R54 無可用警戒");
+         Act(new ChooseMenuItem(1));
+-        Gate(t.Session.Pending.Screen==ScreenId.ProxyTownSelect&&t.Session.Pending.PortChoices?.Contains(Town)==true&&Share(t,3)>0,"R53 地圖不能選索法拉");
++        Gate(t.Session.Pending.Screen==ScreenId.ProxyTownSelect&&t.Session.Pending.PortChoices?.Contains(Town)==true&&Share(t,3)>0,"R54 地圖不能選索法拉");
+         Act(new SelectProxyTown(Town));Back();
+         var proxy=w.Fleets[fid];
+         Gate(proxy.CommanderPersonId==cid&&proxy.ActionOrderMode==4&&proxy.ActionTargetTownId==Town&&Ships(t,fid).SequenceEqual(added)
+              &&MainIntact()&&t.Tick==4388&&t.Tick-tick==TicksCap&&spent()==493850,
+-             "R53 實際編組/費用/時間不符");
++             "R54 實際編組/費用/時間不符");
+         Log(t,"guard accepted",new {elapsed=t.Tick-tick,paid=spent(),ledger=Ledger(t,fid),gateE49=Gate49(t,true),hold=Share(t,3),F12rel=F12Rel(t),F12gold=w.Forces[12].TreasuryGold,proxy=Fleet(t,fid),main=Fleet(t,w.PlayerFleetId)});
+-        var mon=new R53Probe(t,fid,cid);t.Probe53=mon;mon.Observe(true);return mon;
++        var mon=new R54Probe(t,fid,cid);t.Probe54=mon;mon.Observe(true);return mon;
+     }
+     public void Observe(bool step)
+     {
+         if(full){ObserveFull(step);return;}
+         var w=ts.World;var f=w.Fleets[fid];bool sea=(f.NavigationFlags&8)!=0,active=(f.NavigationFlags&1)==0;
+         if(ts.Session.Pending.Screen is ScreenId.NavalBattleView or ScreenId.DuelView or ScreenId.BoardingView)
+-        {Log(ts,"main battle blocked",new {screen=ts.Session.Pending.Screen.ToString(),town=ts.CurrentTown});throw new R53Stop("主艦隊出現海戰，未送任何海戰動作");}
++        {Log(ts,"main battle blocked",new {screen=ts.Session.Pending.Screen.ToString(),town=ts.CurrentTown});throw new R54Stop("主艦隊出現海戰，未送任何海戰動作");}
+         if(!step&&ts.Session.Screen.Dialogs.Count==0)return;
+         var enemy=F12(ts);
+         var ledger=w.ProxyFleetRecords[fid-63];
+@@ -388,7 +388,7 @@
+             bool second=p47Battles==2&&ts.Tick==6865&&ts.Ops==12635048&&preGold==72636&&w.Forces[Enemy].TreasuryGold==72636
+               &&preLeader.SequenceEqual(new[]{136,104})&&Ships(ts,LeaderFleet).SequenceEqual(new[]{136,104})
+               &&battleDetails.Any(x=>x.StartsWith("2570/"))&&VideoTape.RuleSig(ts.Session)=="59e46167aa68da4b";
+-            Gate(preDonors.Length==0&&(first||second),"R53 rejected: exact R51 P47 battle divergence");
++            Gate(preDonors.Length==0&&(first||second),"R54 rejected: exact R51 P47 battle divergence");
+             Log(ts,"P47 battle attribution",new {p47Battles, beforeTick=preTick,beforeGold=preGold,afterGold=w.Forces[Enemy].TreasuryGold,
+                 goldDelta=(long)w.Forces[Enemy].TreasuryGold-preGold,beforeIds=preLeader,afterIds=Ships(ts,LeaderFleet),
+                 beforeDonors=preDonors, afterDonors=F12(ts).Where(i=>i!=LeaderFleet).ToArray(),details=battleDetails.ToArray(),
+@@ -401,11 +401,11 @@
+             Snapshot(ts,"R51 exact second P47 match; ordinary R44 resumes");
+             return;
+         }
+-        if(extended&&ts.Tick>=6865) End("R53 rejected: second R51 battle absent by exact t6865");
++        if(extended&&ts.Tick>=6865) End("R54 rejected: second R51 battle absent by exact t6865");
+         if(firstSea!=null&&(!active||Ships(ts,fid).Length==0))
+         {
+             Log(ts,"guard lost",new {proxy=Fleet(ts,fid),F12=enemy.Select(x=>Fleet(ts,x)).ToArray(),ledger=Ledger(ts,fid),gateE49=Gate49(ts,true)});
+-            throw new R53Stop("主窗口前地方隊已解散，未續試");
++            throw new R54Stop("主窗口前地方隊已解散，未續試");
+         }
+     }
+     internal void BeforeAction(TrialOp op)
+@@ -466,7 +466,7 @@
+             &&e.PosX==24263&&e.PosY==12316&&Ships(ts,LeaderFleet).SequenceEqual(new[]{136,134,104})
+             &&(w.Fleets[OtherFleet].NavigationFlags&1)!=0&&Ships(ts,OtherFleet).Length==0&&w.Forces[Enemy].TreasuryGold==72841
+             &&Ships(ts,fid).SequenceEqual(new[]{12,10,11,13,14})&&VideoTape.RuleSig(ts.Session)=="be8bd3c77a2a37fe",
+-            "R53 rejected: R50 first T29 invariant mismatch; did not extend");
++            "R54 rejected: R50 first T29 invariant mismatch; did not extend");
+         Log(ts,"R50 checkpoint verified",new {baseline=OriginalArrival29,vsR44=(long)ts.Tick-OriginalArrival29,firstSea,firstContact,closest,
+           proximityCount,engage,outcome,F12=Fleet(ts,LeaderFleet),absent27=true,assetGate=Gate49(ts,true),quote=Quote(72841),totals=Totals(),
+           rules=VideoTape.RuleSig(ts.Session), flow=VideoTape.FlowSig(ts.Session)});
+@@ -499,9 +499,9 @@
+     private void End(string why)
+     {
+         var w=ts.World;
+-        Log(ts,"R53 bounded endpoint",new {why,town=ts.CurrentTown,p47Battles,F12gold=w.Forces[Enemy].TreasuryGold,leader=Fleet(ts,LeaderFleet),
++        Log(ts,"R54 bounded endpoint",new {why,town=ts.CurrentTown,p47Battles,F12gold=w.Forces[Enemy].TreasuryGold,leader=Fleet(ts,LeaderFleet),
+             proxy=Fleet(ts,fid),F12=F12(ts).Select(i=>Fleet(ts,i)).ToArray(),assetGate=Gate49(ts,true),totals=Totals(),
+             rules=VideoTape.RuleSig(ts.Session),flow=VideoTape.FlowSig(ts.Session)});
+-        throw new R53Stop(why+"; bounded test, not campaign");
++        throw new R54Stop(why+"; bounded test, not campaign");
+     }
+ }
+diff --git a/R53Lime.cs b/R54Lime.cs
+rename from R53Lime.cs
+rename to R54Lime.cs
+--- a/R53Lime.cs
++++ b/R54Lime.cs
+@@ -5,13 +5,13 @@
+ namespace Gem01Runner;
+ 
+ /// <summary>Offline original RNG locally previewed, normal T29 storefront input only. No game state assigned by this class.</summary>
+-internal static class R53Lime
++internal static class R54Lime
+ {
+-    const int Town=29, Lime=21, Map=191, PoolCount=69, NoCommodity=106, ClickCap=64;
++    const int Town=29, Lime=21, Map=191, PoolCount=69, NoCommodity=106;
+     const uint AnchorTick=6542;
+     public sealed record Prediction(uint Input,int[] Rolls,int Chosen,int? Index);
+-    static void Log(TapeSession t,string msg,object o)=>Console.WriteLine($"[R53-LIME] t={t.Tick} n={t.Ops} {msg} {JsonSerializer.Serialize(o)}");
+-    static void Require(bool ok,string why){if(!ok)throw new R53Stop("R53 T29 lime: "+why);}
++    static void Log(TapeSession t,string msg,object o)=>Console.WriteLine($"[R54-LIME] t={t.Tick} n={t.Ops} {msg} {JsonSerializer.Serialize(o)}");
++    static void Require(bool ok,string why){if(!ok)throw new R54Stop("R54 T29 lime: "+why);}
+     static uint Advance(uint state)=>unchecked(state*214013u+2531011u);
+     static int Next(ref uint state,int max){state=Advance(state);return (int)((state>>16)&32767u)%max;}
+     static int Af(TapeSession t)=>t.World.Forces[t.World.PlayerForceId].SeaAreaInfluence[2];
+@@ -63,68 +63,62 @@
+         Log(t,"third preflight",new {gate,cancelled,free,town=t.CurrentTown, inTown=t.IsInTownIdle(), area=TownQueries.RegionOf(w,Town),
+           af=influence,total=all,villages,dormant=Dormant(t),flags21=w.Items[Lime].Flags,flags191=w.Items[Map].Flags,rows=RequestList(t),active=req.HasActive,
+           pool=pool.Select(i=>new {id=i,price=Price(t,i),rumor=(w.Items[i].Flags&1)!=0}).ToArray(), forecast=Preview(w.RngState,pool)});
+-        if(!gate)return false;
+-        if(Preview(w.RngState,pool).Chosen==Lime)
+-        {
+-            Log(t,"forecast ready directly",new {clicks=0,state=w.RngState});
+-            return true;
+-        }
++        const uint Before=3077430065u,Entered=2577994032u,Clicked=3478432042u,Exited=177589061u;
++        Require(gate&&w.RngState==Before&&t.Ops==12634227&&pool.SequenceEqual(new[]{9,21})&&Preview(Before,pool).Chosen==9,
++            "精確第三輪前置不符；未動廣場或公會");
+         var plaza=new PlazaRules(t.Rules);
+         var initial=plaza.Shops(Town);
+-        if(!t.Rules.Town.IsFacilityOpen(Town,0)||plaza.ShouldAkobAppear(Town)||initial.Count==0)
++        var first=initial.SingleOrDefault();
++        Require(t.Rules.Town.IsFacilityOpen(Town,0)&&!plaza.ShouldAkobAppear(Town)
++           &&first is {Index:0,CommodityId:19,Name:"珍品店"}&&!Trend(t,19)
++           &&Advance(Before)==Entered&&Advance(Advance(Entered))==Clicked&&Advance(Clicked)==Exited&&Preview(Exited,pool).Chosen==Lime,
++           "普通唯一珍品店或源碼預覽前置不符；未動廣場");
++        long gold=t.Gold;
++        var eventIds=t.Session.PlayedEvents.ToArray();
++        var itemState=w.Items.Select(i=>(i.Flags,i.HomeTownId)).ToArray();
++        void Check(string phase,uint expectedRng,ScreenId expectedScreen)
+         {
+-            Log(t,"unchanged fallback: ordinary safe shop unavailable",new { open=t.Rules.Town.IsFacilityOpen(Town,0),akob=plaza.ShouldAkobAppear(Town),shops=initial });
+-            return false;
++            uint state=w.RngState;
++            var changedItems=w.Items.Select((i,id)=>(i,id)).Where(z=>z.i.Flags!=itemState[z.id].Flags||z.i.HomeTownId!=itemState[z.id].HomeTownId)
++               .Select(z=>new {z.id, priorFlags=itemState[z.id].Flags,afterFlags=z.i.Flags,priorHome=itemState[z.id].HomeTownId,afterHome=z.i.HomeTownId}).ToArray();
++            var newEvents=t.Session.PlayedEvents.Except(eventIds).ToArray();
++            string screen=t.Session.Pending.Screen.ToString();
++            bool sameClock=t.Tick==AnchorTick, sameGold=t.Gold==gold, sameEvents=t.Session.PlayedEvents.Count==eventIds.Length&&newEvents.Length==0;
++            bool sameItems=changedItems.Length==0, sameArea=Af(t)==influence&&Total(t)==all;
++            bool cleanGuild=!req.HasActive&&req.TownList(Town).Count==0&&Dormant(t);
++            bool screenOK=t.Session.Pending.Screen==expectedScreen&&(expectedScreen!=ScreenId.TownSceneView||t.IsInTownIdle());
++            Log(t,"phase "+phase,new {state,expectedRng,screen,expectedScreen=expectedScreen.ToString(),screenOK,sameClock,
++              gold=t.Gold,expectedGold=gold,sameGold,sameItems,changedItems,eventCount=t.Session.PlayedEvents.Count,expectedEventCount=eventIds.Length,
++              sameEvents,newEvents,sameArea,cleanGuild,forecast=Preview(state,pool)});
++            if(!sameClock)throw new R54Stop($"R54 {phase}: 時計偏移");
++            if(!sameGold)throw new R54Stop($"R54 {phase}: 國庫偏移");
++            if(!sameItems)throw new R54Stop($"R54 {phase}: 持物偏移");
++            if(!sameEvents)throw new R54Stop($"R54 {phase}: 出現新事件");
++            if(!screenOK)throw new R54Stop($"R54 {phase}: 原生畫面偏移");
++            if(!sameArea||!cleanGuild)throw new R54Stop($"R54 {phase}: 海域勢力或公會前置偏移");
++            if(state!=expectedRng)throw new R54Stop($"R54 {phase}: 實 RNG {state} != {expectedRng}");
+         }
+-        // OnPlazaEnter always draws once under the verified no-active-request / no-Akob gate.
+-        uint before=w.RngState, simulated=Advance(before);
+-        bool trend=initial.Any(x=>Trend(t,x.CommodityId));
+-        int draw=trend?1:2;
+-        int steps=0;
+-        while(Preview(simulated,pool).Chosen!=Lime&&steps<ClickCap)
+-        {
+-            if(draw==2&&!CanClickOther(simulated))break;
+-            for(int i=0;i<draw;i++)simulated=Advance(simulated);
+-            steps++;
+-        }
+-        bool reachable=Preview(simulated,pool).Chosen==Lime;
+-        Log(t,"shops source preflight",new {shops=initial,trend,draw,steps, reachable, entry=Advance(before), goal=Preview(simulated,pool)});
+-        if(!reachable)
+-        {
+-            Log(t,"unchanged fallback: no permitted #21 preview within 64",new {steps,draw,state=w.RngState});
+-            return false;
+-        }
+-        long gold=t.Gold;int played=t.Session.PlayedEvents.Count;string flags=VisibleFlags(t);
+-        bool Stable()=>t.Tick==AnchorTick&&t.Gold==gold&&t.Session.PlayedEvents.Count==played&&VisibleFlags(t)==flags
+-          &&Total(t)==all&&Af(t)==influence&&!req.HasActive&&req.TownList(Town).Count==0&&Dormant(t);
+-        Act(t,new EnterFacility(0),"R53 正常進聖喬治廣場");
+-        Require(t.Session.Pending.Screen==ScreenId.PlazaMenu&&t.Session.Screen.Plaza is not null&&Stable()&&w.RngState==Advance(before),
+-            "廣場入口時鐘/事件/持物/讀骰或畫面不是釘版正常入口");
+-        int clicks=0;
+-        while(Preview(w.RngState,pool).Chosen!=Lime)
+-        {
+-            Require(clicks<ClickCap,"64 次正常店主閒談仍未預到 #21");
+-            var actual=t.Session.Screen.Plaza!.Shops.Where(s=>s.Index is >=0 and <=4
+-                &&t.Session.Pending.MenuOptions?.Any(v=>v.Index==s.Index&&v.Enabled)==true).ToArray();
+-            var shop=actual.FirstOrDefault(s=>Trend(t,s.CommodityId))??actual.FirstOrDefault();
+-            Require(shop!=null,"廣場實景無可點零售店");
+-            var selected=shop!;
+-            before=w.RngState;
+-            bool same=Trend(t,selected.CommodityId);
+-            Require(same||CanClickOther(before),"異類店萬分之一贈品分支：不按");
+-            uint after=Advance(before);
+-            if(!same)after=Advance(after);
+-            t.Submit(new ChooseMenuItem(selected.Index),"R53 普通廣場零售店主閒談");
+-            int[] dialog=t.Session.Screen.Dialogs.Where(d=>d.Line.MsgId.HasValue).Select(d=>d.Line.MsgId!.Value).ToArray();
+-            t.ClearDialogs();clicks++;
+-            Require(Stable()&&t.Session.Pending.Screen==ScreenId.PlazaMenu&&w.RngState==after,"店主實況不符合零刻／原生骰差");
+-            Log(t,"storekeeper click",new {clicks,selected.Index,selected.Name,selected.CommodityId,same,draws=same?1:2,before,after,dialog,next=Preview(after,pool)});
+-        }
+-        Require(clicks==steps&&w.RngState==simulated,"可見店列的合法路徑與本地預覽不同");
+-        uint approved=w.RngState;
+-        Act(t,new ChooseMenuItem(PlazaView.LeaveIndex),"R53 正常離開廣場回街");
+-        Require(t.IsInTownIdle()&&Stable()&&w.RngState==approved&&Preview(w.RngState,pool).Chosen==Lime,"離廣場後實景非同刻 #21 可預簽");
+-        Log(t,"forecast ready after plaza",new {clicks,state=w.RngState,forecast=Preview(w.RngState,pool)});
++        Act(t,new EnterFacility(0),"R54 正常進聖喬治廣場");
++        Check("ordinary Plaza enter",Entered,ScreenId.PlazaMenu);
++        var shop=t.Session.Screen.Plaza?.Shops.SingleOrDefault();
++        uint simulate=w.RngState;
++        int gift=Next(ref simulate,10000), chatter=Next(ref simulate,4);
++        Require(shop is {Index:0,CommodityId:19,Name:"珍品店"}&&t.Session.Pending.MenuOptions?.Any(x=>x.Index==0&&x.Enabled)==true
++          &&!Trend(t,shop.CommodityId)&&gift==300&&simulate==Clicked,
++          "真畫面不是已核唯一異類珍品店／有贈物風險；未點店");
++        t.Submit(new ChooseMenuItem(0),"R54 唯一一次普通廣場珍品店主閒談");
++        int[] dialog=t.Session.Screen.Dialogs.Where(d=>d.Line.MsgId.HasValue).Select(d=>d.Line.MsgId!.Value).ToArray();
++        t.ClearDialogs();
++        Log(t,"one actual shop click",new {id=shop!.Index,shop.Name,shop.CommodityId,gift,chatter,dialog});
++        Check("one ordinary storekeeper click",Clicked,ScreenId.PlazaMenu);
++        simulate=w.RngState;
++        int street=Next(ref simulate,1000);
++        Require(street==709&&simulate==Exited,"退出前 E65 無事件預覽不符");
++        Act(t,new ChooseMenuItem(PlazaView.LeaveIndex),"R54 正常離開廣場回街");
++        Check("ordinary Plaza exit after E65 scan",Exited,ScreenId.TownSceneView);
++        var after=Preview(w.RngState,pool);
++        Require(after.Chosen==Lime,"退出後未精確預到 #21");
++        Log(t,"forecast ready after verified E65 street scan",new {clicks=1,street,forecast=after});
+         return true;
+     }
+     internal static void RequireLiveThird(TapeSession t)
+@@ -161,13 +155,17 @@
+             "真委託未拿地圖／萊姆情報");
+         Log(t,"native 9:21 accepted",new {mapFlags=t.World.Items[Map].Flags,lime=t.World.Items[Lime].Flags,gold=t.Gold});
+     }
+-    internal static void ConfirmAfterCancel(TapeSession t,bool near,R53Probe p)
++    internal static void ConfirmAfterCancel(TapeSession t,bool near,R54Probe p)
+     {
+         Require(near&&!t.Rules.Requests.HasActive&&t.Tick==AnchorTick,"原路正常取消後情報沒有保留");
+         Log(t,"native #21 rumor retained after ordinary cancellation",new {lime=t.World.Items[Lime].Flags,gold=t.Gold});
+         p.AllowLimeFork();
+     }
+     internal static void HeldAtSea(TapeSession t)=>Log(t,"#21 actually held at sea",new {held=(t.World.Items[Lime].Flags&DeckRules.PlayerHeldFlag)!=0,gold=t.Gold});
++    internal static void FirstLondonLoan(TapeSession t,bool heldBefore)=>Log(t,"first London original E257 check",new
++      {town=t.CurrentTown,heldBefore,heldAfter=(t.World.Items[Lime].Flags&DeckRules.PlayerHeldFlag)!=0,
++       E257=t.Session.EventRecordState(257).Completed,E258=t.Session.EventRecordState(258).Completed,
++       loanDayVar0=t.Session.ExportEventProgress().Vars[0],item21Flags=t.World.Items[Lime].Flags,gold=t.Gold});
+     internal static void LondonLoan(TapeSession t)=>Log(t,"E258 first natural London loan",new
+-      {town=t.CurrentTown,E258=t.Session.EventRecordState(258).Completed,item21Flags=t.World.Items[Lime].Flags,gold=t.Gold});
++      {town=t.CurrentTown,E258=t.Session.EventRecordState(258).Completed,item21Flags=t.World.Items[Lime].Flags,loanDayVar0=t.Session.ExportEventProgress().Vars[0],gold=t.Gold});
+ }
