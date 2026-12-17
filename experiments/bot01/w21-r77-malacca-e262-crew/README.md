@@ -1,0 +1,17 @@
+# R77 — Malacca E262 crew-retention gate did not activate
+
+**Strict gate refused; exact clean R71 replay, not a measured optimization.** One ordinary-player isolated execution from original Title, pinned f65a9713691fa784f2ab7332ec59044dd190a08a, data `8f495a4803c97ec0fa1136b9`, seed 503003, ten canonical flags, normal #94/#105 fundraising, `--notape`. No save import, Core/main/Windows changes, activation bypass or second attempt. Source baseline [R71](https://github.com/enjoylyingflat2/uw4-algo/tree/5e760150ad633be788d35331327f2718a0d1b5b2/experiments/bot01/w21-r71-t50-capital-buff), exact R77 scenario [ledger](https://github.com/enjoylyingflat2/uw4-algo/blob/e2ad4549fa7d2b502c9e0aacd6a6b8ad420d4611/experiments/bot01/w21-r76-st-george-crew/r71-native-port-process-ledger.md).
+
+## Actual gate result, not a simulated effect
+
+- At true late T47 **t46853/n13976431/RuleSig 618dcc6635bac9c2**, first original CrewAlloc had 377 and the three exact rows #9 (169, max244/need134), #18 (104, max104/need79), #19 (104, max104/need79). Original #8/27-type with #114 was safely in this port's dock. Real pre-plot cargo included one fish fin, F16 elimination and E112/E263 true, E262/E264/E266/#178 not yet done, and P3 State0/HP400 of400. E113 had already legitimately played earlier (R71 raw L902–903), and the later original facility visit remained.
+- **Fleet fatigue was 7, not the required 0. It was the sole failed first-window predicate.** No action set 167 or 156/11. Original first dock commit was 150/0/0 at the original t46853/n13976437, and subsequent gameplay stayed canonical. No claim that the variant changed the original E262 loss, crew assignment, fatigue, expenses, or departure.
+- Original path still needed the normal recruitment after E262; R77 observers did not instrument additional live screens once refused. Canonical crew128/9 and original deadlines, t47045 original Guam departure and subsequent true144/10 with filled two hulls were reproduced in the ordinary log. The proposed 192-tick local budget remains **unmeasured for an activated candidate**, and there is no recommendation to relax fatigue or replay.
+
+## Full proof and audit
+
+**D1101+4 / t52852 / n14164033 / 059b3fe65db87269 / $8,421,504**, process exit 0; seven certificate ownership flags + E54 + E56 + first Title. Against R71 **0 ticks**. After removing exactly two additive `[R77]` read-only rows and normalizing elapsed wall and `RESULT_JSON.sec`, all **1,076** raw lines are identical to canonical R71. The end signature is taken from matching actual FINISH and native first Title lines, not the legacy blank JSON signature.
+
+Patch quarantined to original crew parameters and a hard stop only if an actually selected different second allocation later misses native safety/readback. All original player-action call lines remained byte-exact (*values* in the two original reallocations differ only after activation, which never happened). Pure C# 29/29, all ten missing-flag checks independently refused, data/source/clean game and empty game slot verified. Offline build 5.252s zero errors. Only PID72, 2026-12-17 UTC 18:18:18.499527904 → 18:20:08.227296446, **109.727768542 seconds wall**, runner 109.21s. Actual one command `dotnet bin/Release/net10.0/Sprint.dll r2 "$game" "$PWD" --notape`.
+
+Original full raw frozen separately: 1,078 lines / 887,223 bytes / SHA-256 `4d43ea5d4eff50a9e8d9739d500d55e36c96f4903b775ab6f04927aa99bc4165`. Repository JSONL files retain exact selected original line numbers/text, not an action tape.

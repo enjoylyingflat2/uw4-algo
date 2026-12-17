@@ -1,0 +1,44 @@
+using Gem01Runner;
+using Row=Gem01Runner.R77Guard.Row;
+var a=new R77Guard.First(46853,13976413,47,true,0,377,true,true);
+var b=new R77Guard.Second(46853,47,true,0,167,true,true,true);
+Row[] r1={new(0,9,169,169,244,134),new(1,18,104,104,104,79),new(2,19,104,104,104,79)};
+Row[] r2={new(0,9,167,167,244,134),new(1,8,0,0,21,6)};
+Row[] Edit(Row[] x,int i,Row v)=>x.Select((y,j)=>i==j?v:y).ToArray();
+int pass=0;
+void T(string label,bool x)
+{
+ if(!x)throw new InvalidOperationException(label);
+ pass++;
+ Console.WriteLine("PASS "+label);
+}
+T("stage1 exact",R77Guard.MayRetain(a,r1));
+T("stage1 early",!R77Guard.MayRetain(a with{T=46852},r1));
+T("stage1 late",!R77Guard.MayRetain(a with{T=46854},r1));
+T("stage1 wrong n",!R77Guard.MayRetain(a with{N=13976479},r1));
+T("stage1 wrong town",!R77Guard.MayRetain(a with{Town=84},r1));
+T("stage1 wrong screen",!R77Guard.MayRetain(a with{Native=false},r1));
+T("stage1 fatigue",!R77Guard.MayRetain(a with{Fatigue=1},r1));
+T("stage1 target",!R77Guard.MayRetain(a with{Target=376},r1));
+T("stage1 event/cargo mismatch",!R77Guard.MayRetain(a with{Scenario=false},r1));
+T("stage1 docked original eagle missing",!R77Guard.MayRetain(a with{ShipShape=false},r1));
+T("stage1 wrong ship ID",!R77Guard.MayRetain(a,Edit(r1,1,r1[1] with{Id=8})));
+T("stage1 wrong capacity",!R77Guard.MayRetain(a,Edit(r1,2,r1[2] with{Capacity=105})));
+T("stage2 exact",R77Guard.MayDistribute(b,r2));
+T("stage2 time moved",!R77Guard.MayDistribute(b with{T=46854},r2));
+T("stage2 fatigue",!R77Guard.MayDistribute(b with{Fatigue=1},r2));
+T("stage2 target",!R77Guard.MayDistribute(b with{Target=150},r2));
+T("stage2 role mismatch",!R77Guard.MayDistribute(b with{Roles=false},r2));
+T("stage2 missing cargo",!R77Guard.MayDistribute(b with{Scenario=false},r2));
+T("stage2 native view",!R77Guard.MayDistribute(b with{Native=false},r2));
+T("stage2 capacities",!R77Guard.MayDistribute(b,Edit(r2,0,r2[0] with{Capacity=245})));
+T("stage2 need",!R77Guard.MayDistribute(b,Edit(r2,1,r2[1] with{Need=7})));
+T("stage2 escort",!R77Guard.MayDistribute(b,Edit(r2,1,r2[1] with{Id=18})));
+T("stage2 count",!R77Guard.MayDistribute(b,Edit(r2,0,r2[0] with{Current=166})));
+T("effect matches existing useful crew",R77Guard.AfterE262(156,244)==144&&R77Guard.AfterE262(11,21)==10);
+T("original native deduction",R77Guard.AfterE262(140,244)==128&&R77Guard.AfterE262(10,21)==9);
+T("original auto recruit predicate cleared",144>=134&&10>=6&&144+10>=134+6+4);
+T("untouched or true native fallback can follow original departure",R77Guard.MayDepart(false,false));
+T("second decision with verified native outcome can depart",R77Guard.MayDepart(true,true));
+T("changed 156/11 plus any unsafe native readback hard stops",!R77Guard.MayDepart(true,false));
+Console.WriteLine($"R77 C# PURE PASS {pass}");

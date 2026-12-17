@@ -1,0 +1,30 @@
+PASS stage1 exact
+PASS stage1 early
+PASS stage1 late
+PASS stage1 wrong n
+PASS stage1 wrong town
+PASS stage1 wrong screen
+PASS stage1 fatigue
+PASS stage1 target
+PASS stage1 event/cargo mismatch
+PASS stage1 docked original eagle missing
+PASS stage1 wrong ship ID
+PASS stage1 wrong capacity
+PASS stage2 exact
+PASS stage2 time moved
+PASS stage2 fatigue
+PASS stage2 target
+PASS stage2 role mismatch
+PASS stage2 missing cargo
+PASS stage2 native view
+PASS stage2 capacities
+PASS stage2 need
+PASS stage2 escort
+PASS stage2 count
+PASS effect matches existing useful crew
+PASS original native deduction
+PASS original auto recruit predicate cleared
+PASS untouched or true native fallback can follow original departure
+PASS second decision with verified native outcome can depart
+PASS changed 156/11 plus any unsafe native readback hard stops
+R77 C# PURE PASS 29
