@@ -1,0 +1,333 @@
+--- a/CampaignMed.cs
++++ b/CampaignMed.cs
+@@ -146,97 +146,212 @@
+         LogM($"抵熱那亞(耗{legGen.Ticks}刻)");
+         ts.BuyGuildItem(136, "天鵝絨披肩#136");
+         LogM($"熱那亞買 #136={Held(ts, 136)}");
+-        // 若 #136 在此種子被運送委託佔用（沒有扣錢）無法贈送給內莉，順手買任何架上禮物備用！
+-        int backupMedGift = -1;
+-        if ((ts.World.Items[136].Flags & 0x20) != 0 || !Held(ts, 136))
+-            backupMedGift = TryBuyAnyCounterGift(ts, "熱那亞備買架上禮物");
+-
+-        ts.DepartManual(true,"熱那亞直抵雅典");
+-        sail.SailToPort(19,mode,40,"雅典");
+-        ts.BuyGuildItem(164,"神殿地圖");
+-        ts.DepartManual(true,"雅典直抵亞力山卓");
+-        sail.SailToPort(25,mode,30,"亞力山卓");
+-        BuyAllEmptySharesCheapest(ts,25,0);
+-        ts.Reach(1,Math.Max(1000,Enumerable.Range(0,24).Where(f=>f!=3&&ts.World.Forces[f].CapitalTownId!=98).Max(f=>(int)ts.World.Forces[f].SeaAreaInfluence[1])+1));
+-        // 碼頭 E137 收 P16 鐵禮列
+-        ts.VisitFacilityForEvent(3, "亞力山卓碼頭 E137 收鐵禮列(P16)");
+-        // 酒館喝一次認識內莉，送 #136，再進酒館 E221 開遺跡 9
+-        ts.DrinkInTavern("亞力山卓認識內莉");
+-        MainCampaign.GiftItemInTavern(ts, 136, "天鵝絨披肩#136");
+-        ts.VisitFacilityForEvent(4, "亞力山卓酒館 E221 開金字塔");
+-        if (!ts.Rules.Town.IsFacilityOpen(25, 9))
+-        {
+-            // 若 #136 被運送委託佔用而無法贈送，用熱那亞備買或亞力山卓公會架上禮物（127..147）補送給內莉開 E221！
+-            int boughtGift = (backupMedGift > 0 && Held(ts, backupMedGift)) ? backupMedGift : TryBuyAnyCounterGift(ts, "亞力山卓補買禮物開E221");
+-            if (boughtGift > 0)
+-            {
+-                MainCampaign.GiftItemInTavern(ts, boughtGift, $"補買禮物#{boughtGift}");
+-                ts.VisitFacilityForEvent(4, "亞力山卓酒館補觸發 E221");
+-            }
+-            if (!ts.Rules.Town.IsFacilityOpen(25, 9))
+-            {
+-                ts.TreatTavern("亞力山卓請全場補好感");
+-                ts.VisitFacilityForEvent(4, "亞力山卓酒館再試 E221");
+-            }
+-        }
+-        if (ts.Rules.Town.IsFacilityOpen(25, 9))
+-            ts.VisitFacilityForEvent(9, "探索金字塔遺跡");
+-        // 街上 E89 取 #27 轉賣
+-        ts.ClearDialogs();
+-        if (Held(ts, 27)) ts.SellGuildItem(27, "#27");
+-        LogM($"亞力山卓變現完 P16={ts.Rules.Deck.CompanionPool().Contains(16)} E221={ts.Session.EventRecordState(221).Completed} T25股={Pct(ts.World, 25, 3)}%");
+-
+-        if(!Held(ts,175))ts.VisitFacilityForEvent(9,"E120");
+-        ts.VisitFacilityForEvent(5, "亞力山卓公會 E121");
+-        LogM($"亞力山卓 E120={ts.Session.EventRecordState(120).Completed} E121={ts.Session.EventRecordState(121).Completed} #175={Held(ts, 175)}");
+-
+-        // 8. 伊斯坦堡(T22)：碼頭 E130 收安傑洛(P18) → 公會 E269 → 出港 E106 → 休達(T12) E92 → 30 天內返伊斯坦堡 E93！
+-        ts.DepartManual(true, "離亞力山卓→伊斯坦堡");
+-        var legIst1 = sail.SailToPort(22, mode, 25, "亞力山卓→伊斯坦堡");
+-        ts.VisitFacilityForEvent(3, "伊斯坦堡碼頭 E130 收安傑洛(P18)");
+-        if (!ts.Session.EventRecordState(268).Completed) ts.VisitFacilityForEvent(4, "伊斯坦堡酒館 E268");
+-        ts.VisitFacilityForEvent(5, "伊斯坦堡公會 E195/E269");
+-        if (!ts.Session.EventRecordState(269).Completed) ts.VisitFacilityForEvent(5, "伊斯坦堡公會再進 E269");
+-        LogM($"伊斯坦堡 E269={ts.Session.EventRecordState(269).Completed} P18={ts.Rules.Deck.CompanionPool().Contains(18)}(耗{legIst1.Ticks}刻)");
+-
+-        uint departIstTick = ts.Tick;
+-        ts.DepartManual(true, "伊斯坦堡出港觸發 E106 赴休達");
+-        var legCeuta = sail.SailToPort(12, mode, 25, "伊斯坦堡→休達(限時去程)");
+-        LogM($"抵休達 E92={ts.Session.EventRecordState(92).Completed}(去程耗{legCeuta.Ticks}刻＝{legCeuta.Ticks / 48.0:F2}天)");
+-
+-        ts.DepartManual(true, "休達補給立返伊斯坦堡");
+-        var legIst2 = sail.SailToPort(22, mode, 30, "休達→伊斯坦堡(限時回程)");
+-        uint roundTicks = ts.Tick - departIstTick;
+-        LogM($"返抵伊斯坦堡 E93={ts.Session.EventRecordState(93).Completed} 往返總耗={roundTicks}刻({roundTicks / 48.0:F2}天，舊線1359刻＝28.31天！)");
+-
+-        // 若因連續海盜攔截超過 30 天時限導致城門(11)未開，自動重試一次休達限時往返！
+-        if (!ts.Rules.Town.IsFacilityOpen(22, 11))
+-        {
+-            LogM($"[警告] 休達往返超時({roundTicks / 48.0:F2}天)，伊斯坦堡城門(11)未開，嘗試重跑休達限時任務！");
+-            ts.VisitFacilityForEvent(5, "伊斯坦堡公會重接 E269");
+-            ts.DepartManual(true, "重試伊斯坦堡→休達");
+-            sail.SailToPort(12, mode, 25, "重試伊斯坦堡→休達");
+-            ts.DepartManual(true, "重試休達→伊斯坦堡");
+-            sail.SailToPort(22, mode, 30, "重試休達→伊斯坦堡");
+-        }
+-        if (!ts.Rules.Town.IsFacilityOpen(22, 11))
+-            throw new InvalidOperationException($"伊斯坦堡城門(11)仍未開放！(E93={ts.Session.EventRecordState(93).Completed}, 往返={roundTicks / 48.0:F2}天)");
+-
+-        // 9. 伊斯坦堡城門(11) E267 選「調查」→ 遺跡(9) → 街上 E91 得 #182 → 碼頭 E122 合 #156 → 海搜第一證 #149！
+-        ts.VisitFacilityForEvent(11, "伊斯坦堡城門 E267", opts =>
+-        {
+-            Console.WriteLine("  [E267選項] " + string.Join(" | ", opts.Select(o => $"{o.Index}:{o.Text}")));
+-            var inv = opts.FirstOrDefault(o => o.Text.Contains("調") || o.Text.Contains("查"));
+-            return inv?.Index ?? opts[0].Index;
+-        });
+-        if (ts.Rules.Town.IsFacilityOpen(22, 9)) ts.VisitFacilityForEvent(9, "伊斯坦堡遺跡 8");
+-        ts.ClearDialogs();
+-        ts.VisitFacilityForEvent(3, "伊斯坦堡碼頭 E122 合圖 #156");
+-        LogM($"伊斯坦堡 #182={Held(ts, 182)} E122={ts.Session.EventRecordState(122).Completed} #156={Held(ts, 156)}");
+-
+-        ts.DepartManual(true, "離伊斯坦堡海搜 #149");
+-        var leg149 = sail.SailToSearchItem(149, mode, 25, "海搜第一證 #149");
+-        LogM($"★★★第一證 #149 入手！(舊線 D321+28 金 185,843，耗{leg149.Ticks}刻)★★★");
++        void NeedMed(bool ok, string why)
++        {
++            if (!ok) throw new InvalidOperationException($"[MED STOP] t={ts.Tick} n={ts.Ops} T{ts.CurrentTown} {why}");
++        }
++        int Timer2() => ts.Session.ExportEventProgress()?.Vars is { Length: >2 } v ? v[2] : -1;
++        bool Flag(int i) => (ts.World.EventFlags[i/32] & (1u << (i%32))) != 0;
++        int Played(int e) => ts.Session.PlayedEvents.Count(i=>i==e);
++        bool Complete(int e) => ts.Session.EventRecordState(e).Completed;
++        bool HasParty(params int[] ids) => ids.All(ts.Rules.Deck.CompanionPool().Contains);
++        bool NativeStreets(int town) => ts.CurrentTown == town && ts.IsInTownIdle();
++        var ids = ts.Bot.PlayerFleet.ShipInstanceIds.Take(2).Select(i=>(int)i).ToArray();
++        bool OriginalPair() => ids.SequenceEqual(new[]{9,8}) &&
++            ts.Bot.PlayerShips.Select(s=>(int)s.ShipTypeId).SequenceEqual(new[]{29,27}) &&
++            ts.Bot.PlayerFleet.ShipInstanceIds.Take(2).Select(i=>(int)i).SequenceEqual(ids) &&
++            ShipyardRules.FigureheadOf(ts.World.Ships[8]) == 114;
++        bool Ocean() => ts.Session.Pending.Screen == ScreenId.OceanSceneView &&
++            ts.Session.Pending.Kind == PendingKind.Action && ts.Session.Screen.Ocean is { } &&
++            ts.Session.Screen.Event is null && ts.Session.Screen.Dialogs.Count == 0;
++        bool FleetReady()
++        {
++            if (!OriginalPair() || ids.Sum(i=>(int)ts.World.Ships[i].Water)<=0 || ids.Sum(i=>(int)ts.World.Ships[i].Food)<=0) return false;
++            for(int i=0;i<ids.Length;i++)
++            {
++                var s=ts.World.Ships[ids[i]];
++                if (s.Durability == 0 || s.SailorCount == 0) return false;
++                if (Ocean())
++                {
++                    int mi=ts.Bot.PlayerFleet.MobileShipIds[i];
++                    if (mi >= ts.World.MobileShips.Length || ts.World.MobileShips[mi].SailorCount==0 ||
++                        ts.World.MobileShips[mi].Durability==0) return false;
++                }
++            }
++            return true;
++        }
++        void StateMed(string where)
++        {
++            string Ships() => string.Join("|", ids.Where(i=>i>=0 && i<ts.World.Ships.Length).Select(i=>
++            {
++                var s=ts.World.Ships[i];
++                int m=Array.IndexOf(ids,i);
++                int mi=ts.Bot.PlayerFleet.MobileShipIds[m];
++                var atSea = Ocean() && mi < ts.World.MobileShips.Length ? ts.World.MobileShips[mi] : null;
++                return $"id{i}/type{s.ShipTypeId}/crew{atSea?.SailorCount??s.SailorCount}/{ts.Rules.Ships.RequiredCrew(s)}/hp{atSea?.Durability??s.Durability}/{s.MaxDurability}/W{s.Water}/F{s.Food}/figure{ShipyardRules.FigureheadOf(s)}";
++            }));
++            string Ports() => string.Join("|",new[]{15,25,19,22,12}.Select(i=>
++                $"T{i}:open={string.Join(',',new[]{1,2,3,4,5,6,7,9,11}.Where(f=>ts.Rules.Town.IsFacilityOpen(i,f)))}:own={Pct(ts.World,i,3)}/empty={EmptyPct(ts.World,i)}:rows={string.Join(',',ts.World.Towns[i].ForceShares.Select(z=>$"{z.ForceId}/{z.SharePercent}"))}:C{ts.World.Towns[i].EconomyDev}/M{ts.World.Towns[i].MilitaryDev}"));
++            Console.WriteLine($"[MED STATE] {where} t={ts.Tick} n={ts.Ops} T{ts.CurrentTown} g={ts.Gold} screen={ts.Session.Pending.Screen}/{ts.Session.Pending.Kind}/q{ts.Session.Pending.MsgId} days={ts.Rules.Pier.SailableDays()} OceanHUD={ts.Session.Screen.Ocean?.Water}/{ts.Session.Screen.Ocean?.Food} fleet={Ships()} {Ports()}");
++        }
++        (int dlg,int trace,uint tick,int ops,long gold) MarkMed()
++            => (ts.Session.DialogLog.Count,ts.Session.Trace.Entries.Count,ts.Tick,ts.Ops,ts.Gold);
++        void ObserveMed(string label,(int dlg,int trace,uint tick,int ops,long gold) before, bool requireFleet=true)
++        {
++            bool bad=false;
++            int naval=0, docked=0, departed=0, paid=0;
++            var dialogs=ts.Session.DialogLog;
++            var trace=ts.Session.Trace.Entries;
++            for (int i=before.dlg;i<dialogs.Count;i++)
++            {
++                var d=dialogs[i];
++                bool obs = d.MsgId is 29 or 30 or 54 or 92 or 93 or 365 or 560 or 889 or 947 or 951 or 957 or 958 or 959 or 961 or 962
++                    or 1066 or 1214 or 1260 or 1261 or 1271 or 1274 or 1284 or 1355 or 1387 or 1390 or 1523
++                    or >=1050 and <=1056 or >=685 and <=700;
++                if (obs) Console.WriteLine($"[MED NATIVE] {label} seq={d.Seq} q{d.MsgId} {d.Kind} ans={d.Answer} {d.ShownText.Replace('\n',' ')}");
++                if (AbnormalMedDialog(d.MsgId,d.Answer)) bad=true;
++                if (d.MsgId==93) departed++;
++                if (d.MsgId is 54 or 947 or 1260 or 1274 && d.Answer==true) paid++;
++            }
++            for (int i=before.trace;i<trace.Count;i++)
++            {
++                var p=trace[i];
++                if (p.Kind!=TraceKind.Scene) continue;
++                if (p.Label=="NavalBattleView") naval++;
++                if (p.Label=="TownSceneView") docked++;
++                if (AbnormalMedScreen(p.Label)) bad=true;
++            }
++            StateMed(label);
++            Console.WriteLine($"[MED WINDOW] {label} t{before.tick}->{ts.Tick} n{before.ops}->{ts.Ops} treasury{before.gold}->{ts.Gold} net={before.gold-ts.Gold} recognizedPaid={paid} nativeDepartures={departed} townFrames={docked} navalFrames={naval} abnormal={bad}");
++            NeedMed(!bad,$"{label}: native zero crew, refill refusal/recovery, paid recruit/rest or abnormal combat; no further action after observation");
++            if(requireFleet) NeedMed(FleetReady(),$"{label}: pair, eagle, positive water/food/crew/hull not proved");
++            if (label.StartsWith("depart ") || label.StartsWith("sail "))
++                NeedMed(departed<2,$"{label}: multiple native q93 departures");
++        }
++        void DepartMed(string label)
++        {
++            var mark=MarkMed();
++            NeedMed(ts.IsInTownIdle() && OriginalPair(),$"before {label}: not the ordinary same-fleet port scene");
++            // This is the untouched baseline helper. Its previously legal in-call responses may have run before the next observation.
++            ts.DepartManual(true,label);
++            ObserveMed("depart "+label,mark);
++            var full=ts.Rules.Pier.FullSupplyLoad(ts.World.SupplyWaterRatio);
++            int w=ids.Sum(i=>(int)ts.World.Ships[i].Water), f=ids.Sum(i=>(int)ts.World.Ships[i].Food);
++            int releases=ts.Session.DialogLog.Skip(mark.dlg).Count(d=>d.MsgId==93);
++            NeedMed(Ocean() && releases==1 && w>=full.Water && f>=full.Food,
++                $"{label}: no unique normal manual ocean release / original full stores W{w}/{full.Water} F{f}/{full.Food}");
++        }
++        LegStats SailMed(int to,int cap,string name)
++        {
++            var mark=MarkMed();
++            NeedMed(Ocean(),$"before {name}: no normal ocean state");
++            var leg=sail.SailToPort(to,mode,cap,name);
++            ObserveMed("sail "+name,mark);
++            NeedMed(!leg.AbortedByBlockade && NativeStreets(to),$"{name}: refused, diverted or no actual dock at T{to}");
++            return leg;
++        }
++        void ObserveCall(string name,Action act)
++        {
++            var mark=MarkMed();act();ObserveMed(name,mark);
++        }
++
++        StateMed("T15 original scope entry");
++        NeedMed(ts.Tick==7990 && ts.Ops==12649689 && ts.Gold==53477479 && NativeStreets(15)
++            && FleetReady() && new[]{136,21,165,124,125}.All(i=>Held(ts,i)) && (ts.World.Items[136].Flags&0x20)==0
++            && HasParty(7,17,26), "wrong T15 original natural anchor; do not use a substitute gift or resume");
++        DepartMed("熱那亞直抵亞力山卓");
++        SailMed(25,30,"亞力山卓");
++        ObserveCall("T25 original empty-share receipts",()=>BuyAllEmptySharesCheapest(ts,25,0));
++        ObserveCall("T25 original Reach unchanged",()=>ts.Reach(1,Math.Max(1000,Enumerable.Range(0,24).Where(f=>f!=3&&ts.World.Forces[f].CapitalTownId!=98).Max(f=>(int)ts.World.Forces[f].SeaAreaInfluence[1])+1)));
++        ObserveCall("T25 original E137 pier",()=>ts.VisitFacilityForEvent(3, "亞力山卓碼頭 E137 收鐵禮列(P16)"));
++        ObserveCall("T25 original Nelly tavern",()=>ts.DrinkInTavern("亞力山卓認識內莉"));
++        ObserveCall("T25 gift original #136",()=>MainCampaign.GiftItemInTavern(ts,136,"天鵝絨披肩#136"));
++        ObserveCall("T25 original E221",()=>ts.VisitFacilityForEvent(4,"亞力山卓酒館 E221 開金字塔"));
++        NeedMed(HasParty(16) && Complete(137) && !Held(ts,136) && Complete(221) && ts.Rules.Town.IsFacilityOpen(25,9),
++            "T25 original gift/P16/E221 no longer sufficient; no substitute gift or extra round");
++        ObserveCall("T25 original ruins E89",()=>ts.VisitFacilityForEvent(9,"探索金字塔遺跡"));
++        ObserveCall("T25 original street dialogs",()=>ts.ClearDialogs());
++        if (Held(ts,27)) ObserveCall("T25 original sell #27",()=>ts.SellGuildItem(27,"#27"));
++        LogM($"亞力山卓變現完 P16={HasParty(16)} E221={Complete(221)} E89={Complete(89)} T25股={Pct(ts.World,25,3)}%");
++        if(!Held(ts,175)) ObserveCall("T25 original E120",()=>ts.VisitFacilityForEvent(9,"E120"));
++        ObserveCall("T25 original E121",()=>ts.VisitFacilityForEvent(5,"亞力山卓公會 E121"));
++        NeedMed(NativeStreets(25) && Complete(120) && Complete(121) && Held(ts,175) && !Held(ts,164),
++            "native #175/E120/E121 before the moved T19 block not proved");
++
++        DepartMed("離亞力山卓→雅典");
++        SailMed(19,40,"雅典");
++        NeedMed(ts.Rules.Town.IsFacilityOpen(19,5) && !Held(ts,164),"native T19 guild closed or #164 already owned");
++        var oldBuy=MarkMed();
++        bool counterBought=ts.BuyGuildItem(164,"神殿地圖",allowRequest:false);
++        ObserveMed("T19 original guild counter #164",oldBuy);
++        int quotes = ts.Session.DialogLog.Skip(oldBuy.dlg).Count(d=>d.MsgId==1260 && d.Answer==true);
++        int finalized = ts.Session.DialogLog.Skip(oldBuy.dlg).Count(d=>d.MsgId is 1261 or 1271);
++        NeedMed(counterBought && quotes==1 && finalized==1 && Held(ts,164) && ts.Tick==oldBuy.tick &&
++            oldBuy.gold>ts.Gold && NativeStreets(19),"T19 real accepted counter purchase not proved; no request or alternate stock");
++
++        DepartMed("離雅典→伊斯坦堡");
++        SailMed(22,25,"雅典→伊斯坦堡");
++        ObserveCall("T22 original E130",()=>ts.VisitFacilityForEvent(3,"伊斯坦堡碼頭 E130 收安傑洛(P18)"));
++        if (!Complete(268)) ObserveCall("T22 original E268",()=>ts.VisitFacilityForEvent(4,"伊斯坦堡酒館 E268"));
++        ObserveCall("T22 original E269",()=>ts.VisitFacilityForEvent(5,"伊斯坦堡公會 E195/E269"));
++        if (!Complete(269)) ObserveCall("T22 original E269 original second check",()=>ts.VisitFacilityForEvent(5,"伊斯坦堡公會再進 E269"));
++        bool materialState=NativeStreets(22) && FleetReady() && new[]{164,175,21,165}.All(i=>Held(ts,i)) &&
++            HasParty(16,18) && new[]{137,130,120,121,268,269}.All(Complete);
++        bool timerClean=Timer2()==65535 && Played(106)==0 && !Flag(17) && !Flag(33);
++        Console.WriteLine($"[MED E269] t={ts.Tick} n={ts.Ops} native={materialState} pre106={timerClean} stamp={Timer2()} goal=9072 original=9264");
++        NeedMed(MedE269Gate(ts.Tick,materialState,timerClean),"early equivalent E269 gate missing, too late or E106 already started");
++
++        int before106=Played(106), before92=Played(92), before93=Played(93);
++        DepartMed("伊斯坦堡出港觸發 E106 赴休達");
++        int stamp=Timer2();
++        NeedMed(MedTimerStart(stamp,ts.Tick,Played(106)-before106),"E106 did not natively stamp first departure exactly once");
++        Console.WriteLine($"[MED E106] t={ts.Tick} n={ts.Ops} Vars2={stamp}");
++        SailMed(12,25,"伊斯坦堡→休達(限時去程)");
++        NeedMed(Played(92)>before92 && Flag(17) && !Flag(33) && Timer2()==stamp,
++            "the first real E92 did not set flag17 for the same E106 timer");
++        Console.WriteLine($"[MED E92] t={ts.Tick} n={ts.Ops} stamp={Timer2()} flag17={Flag(17)}");
++        DepartMed("休達補給立返伊斯坦堡");
++        SailMed(22,30,"休達→伊斯坦堡(限時回程)");
++        bool gate11=ts.Rules.Town.IsFacilityOpen(22,11);
++        Console.WriteLine($"[MED E93] t={ts.Tick} n={ts.Ops} stamp={Timer2()} elapsedDays={(long)(ts.Tick/48)-stamp} played={Played(93)-before93} flag17={Flag(17)} flag33={Flag(33)} gate11={gate11}");
++        NeedMed(MedReturn(stamp,Timer2(),ts.Tick,Played(93)>before93,Flag(33),gate11),
++            "first native E93 unsuccessful/expired; no retry or re-entry");
++
++        bool firstInvestigate=false;
++        int before267=Played(267), before91=Played(91), beforeGate11Dialogs=ts.Session.DialogLog.Count;
++        bool e91AtEntry=Complete(91), had182=Held(ts,182), ruinAtEntry=ts.Rules.Ruins.IsDiscovered(22);
++        ObserveCall("T22 original E267 investigate",()=>ts.VisitFacilityForEvent(11,"伊斯坦堡城門 E267",opts=>
++        {
++            var allowed=opts.Where(o=>o.Enabled && o.Text.Trim()=="調查").ToArray();
++            NeedMed(allowed.Length==1 && !firstInvestigate,"no unique native 調查 or repeated/unexpected E267 prompt");
++            firstInvestigate=true;
++            Console.WriteLine($"[MED E267] n={ts.Ops} t={ts.Tick} native 調查 option={allowed[0].Index}");
++            return allowed[0].Index;
++        }));
++        int new267=Played(267)-before267, new91=Played(91)-before91;
++        int sign=RuinFacilityRules.FacilityOf(22), ruin=RuinFacilityRules.RuinOf(22);
++        bool backStreet=NativeStreets(22), gateNow=ts.Rules.Town.IsFacilityOpen(22,11);
++        bool discovered=ts.Rules.Ruins.IsDiscovered(22), done91=Complete(91);
++        foreach(var line in ts.Session.DialogLog.Skip(beforeGate11Dialogs).Where(d=>d.MsgId is 297 or 298 or 302))
++            Console.WriteLine($"[MED GATE11 NATIVE] t-now={ts.Tick} n-now={ts.Ops} seq={line.Seq} q{line.MsgId} {line.ShownText.Replace('\n',' ')}");
++        Console.WriteLine($"[MED GATE11] t={ts.Tick} n={ts.Ops} native-street={backStreet} gate11={gateNow} sign={sign} ruin={ruin} investigation={firstInvestigate} new267={new267} discovered={ruinAtEntry}->{discovered} E91={e91AtEntry}->{done91} new91={new91} #182={had182}->{Held(ts,182)} #175={Held(ts,175)}");
++        NeedMed(MedGate11Receipt(firstInvestigate,new267,backStreet,gateNow,sign,ruin,discovered,e91AtEntry,done91,new91,had182,Held(ts,182),Held(ts,175)),
++            "first actual gate11 did not prove native return through E267/ruin8/new E91/#182; no second input");
++        NeedMed(Complete(91) && Held(ts,182) && Held(ts,175) && Held(ts,164) && !Held(ts,156),
++            "both original native half-maps/#164 or real E91 missing before E122");
++        Console.WriteLine($"[MED E91] t={ts.Tick} n={ts.Ops} #182={Held(ts,182)} #175={Held(ts,175)}");
++        ObserveCall("T22 original E122 combine",()=>ts.VisitFacilityForEvent(3,"伊斯坦堡碼頭 E122 合圖 #156"));
++        NeedMed(Complete(122) && Held(ts,156) && !Held(ts,175) && !Held(ts,182) && !Held(ts,149),
++            "native E122 did not consume both halves for #156 or #149 already held");
++        DepartMed("離伊斯坦堡海搜 #149");
++        NeedMed(Played(106)==before106+1 && Timer2()==stamp,"post-success departure unexpectedly restarted E106; no new trip");
++        var before149=MarkMed();
++        sail.SailToSearchItem(149,mode,25,"海搜第一證 #149");
++        ObserveMed("sea #149 terminal",before149);
++        bool positive=MedFirstProof(ts.Tick,Held(ts,149),OriginalPair() && Ocean());
++        Console.WriteLine($"[MED TERMINAL] positive={positive} #149={Held(ts,149)} t={ts.Tick} n={ts.Ops} goal=10524 base=10716");
++        throw new InvalidOperationException(positive ? "[MED COMPLETE SHORT] #149 native gate passed; intentional short stop" :
++            "[MED STOP] first #149 native gate absent or beyond threshold; intentional short stop");
+     }
+ 
+     public static void BuyAllEmptySharesCheapest(TapeSession ts, int townId, long reserveGold)
+@@ -313,6 +428,26 @@
+         return pick;
+     }
+ 
++    // MED-PURE-BEGIN
++    private static bool AbnormalMedDialog(int? msg, bool? answer)
++        => msg is 29 or 365 or 560 or 1066 || (msg is >=1050 and <=1056 or 1387 or 1390 && answer==true);
++    private static bool AbnormalMedScreen(string label)
++        => label is "DuelView" or "BoardingView" or "Menu(鎮壓)" or "Menu(編組水手)" or "None(無畫面)" or "TitleView";
++    private static bool MedE269Gate(uint tick,bool materialsAndNative,bool timerClean)
++        => tick<=9072 && materialsAndNative && timerClean;
++    private static bool MedTimerStart(int stamp,uint actualDepartureTick,int native106)
++        => stamp>=0 && stamp<65535 && stamp==(int)(actualDepartureTick/48) && native106==1;
++    private static bool MedReturn(int firstStamp,int nowStamp,uint tick,bool native93,bool flag33,bool gate11)
++        => firstStamp>=0 && firstStamp<65535 && firstStamp==nowStamp && native93 && flag33 && gate11
++           && (long)(tick/48)-firstStamp is >=0 and <31;
++    private static bool MedFirstProof(uint tick,bool held149,bool originalPair)
++        => tick<=10524 && held149 && originalPair;
++    private static bool MedGate11Receipt(bool investigated,int new267,bool nativeStreet,bool gate11,int sign,int ruin,
++        bool discovered,bool before91,bool after91,int new91,bool before182,bool after182,bool held175)
++        => investigated && new267==1 && nativeStreet && gate11 && sign==11 && ruin==8 && discovered
++           && !before91 && after91 && new91==1 && !before182 && after182 && held175;
++    // MED-PURE-END
++
+     private static int Pct(World w, int town, int f) => w.Towns[town].ForceShares.Where(z => z.ForceId == f).Sum(z => (int)z.SharePercent);
+     private static int EmptyPct(World w, int town) => Math.Max(0, 100 - w.Towns[town].ForceShares.Where(z => z.ForceId < 26).Sum(z => (int)z.SharePercent));
+     private static bool Held(TapeSession ts, int id) => (ts.World.Items[id].Flags & DeckRules.PlayerHeldFlag) != 0;
