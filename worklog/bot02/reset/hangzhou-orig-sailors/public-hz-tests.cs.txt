@@ -1,0 +1,33 @@
+    public static int Main()
+    {
+        int good = 0;
+        void Expect(string tag, bool ok) { if (!ok) throw new Exception(tag); ++good; Console.WriteLine("PASS " + tag); }
+        bool Gate(bool prefix=true,bool native=true,int rows=1,int id=9,int slot=0,int req=74,int cap=114,
+            int init=114,int count=114,int total=114,int target=114,int free=0,int actual=114)
+            => KeepOriginalCrew(prefix,native,rows,id,slot,req,cap,init,count,total,target,free,actual);
+        Expect("native single #9, required74, exact untouched original pool, cap boundary",Gate());
+        Expect("native single #9, larger cap remains legal",Gate(cap:244));
+        Expect("wrong Title or cash-clock prefix -> no change",!Gate(prefix:false));
+        Expect("native q77-q82/YesNo, not CrewAlloc -> no change",!Gate(native:false));
+        Expect("two active slots -> no change",!Gate(rows:2));
+        Expect("wrong hull identity -> no change",!Gate(id:8));
+        Expect("wrong slot -> no change",!Gate(slot:1));
+        Expect("different required crew -> no change",!Gate(req:73));
+        Expect("capacity113 -> no change",!Gate(cap:113));
+        Expect("not native initial114 -> no change",!Gate(init:113));
+        Expect("already adjusted current count -> no change",!Gate(count:70,total:70,free:44));
+        Expect("inconsistent total -> no change",!Gate(total:115));
+        Expect("larger or contaminated pool -> no change",!Gate(target:115,free:1));
+        Expect("nonzero unassigned despite 114 -> no change",!Gate(free:1));
+        Expect("nonmatching actual onboard count -> no change",!Gate(actual:113));
+        Expect("after Confirm direct native DockSwap, 114, same ledger",NativeNoDismissal(true,true,true,114,0,0,0));
+        Expect("after Confirm native q77-q82, or any other YesNo -> stop before answering",!NativeNoDismissal(false,true,true,114,0,0,0));
+        Expect("after Confirm hidden q76 receipt already ignored or extra narration -> stop",!NativeNoDismissal(true,true,true,114,0,0,1));
+        Expect("after Confirm wrong hull -> stop",!NativeNoDismissal(true,false,true,114,0,0,0));
+        Expect("after Confirm changed rooms/cannon/stores/hull -> stop",!NativeNoDismissal(true,true,false,114,0,0,0));
+        Expect("after Confirm no actual retention -> stop",!NativeNoDismissal(true,true,true,70,0,0,0));
+        Expect("after Confirm consumes clock -> stop",!NativeNoDismissal(true,true,true,114,1,0,0));
+        Expect("after Confirm changes money -> stop",!NativeNoDismissal(true,true,true,114,0,1,0));
+        Console.WriteLine($"PASS {good}/23 pure public panel/approval shapes; no game, no native runtime");
+        return good == 23 ? 0 : 1;
+    }
