@@ -5,6 +5,10 @@
 
 [W29 完整結果與重現](https://github.com/enjoylyingflat2/uw4-algo/blob/c9f2f19470e1c3e5c6a1cd1edbd458061cf17d1f/worklog/bot02/reset/w29/RESULT.md)｜**53,721刻，末簽 `4e29a44e3b4189e8`**，李華梅503003、同釘 f65／資料指紋。正常標題開始，七證、E54、E56、回第一Title 皆真，**96.302秒**（20:46:58.330–20:48:34.633 台灣）；**無帶實測，未官驗**。頭364列正規化牆鐘後與 W26 同，僅在科爾夫返杭州 t52560 真看見同格(47,5)風向/風力 253/9→109/10（潮流144/2不變，原氣候碼63→54）在同一刻重排一次，重排本身0刻/操作/金。剩餘33→28航點；杭州/E109 t53082 早193，第七證 t53280 早190，尾段比對返慢105，不判因果；整體比 W26 **快85刻＝1日37刻**。嚴格 <1000 尚差 **5722刻＝119日10刻**。不重跑本方案。
 
+## 北海採買與裝船｜W29 唯讀結案
+
+[原生市場、當月配額、F4停戰與同端點移動的分帳](https://github.com/enjoylyingflat2/uw4-algo/blob/5f2193c6caef90ecd36cbcd086e17809ac2f1c6d/worklog/bot02/reset/r3/w29-north-sea-cargo.md)。W29在倫敦**t28210→28786** 才是實測576刻編四艘14貨格＋購5槍2砲，已被F4停戰/K8在途蓋住，同在八月；T0/T1/T2各仍有必辦。T9只產大砲，本線已完全跳過；北海只有T8可真買5甲冑，t31226已有，#148 t31627，地圖→取證且滿載705刻。R5 early雖真走T2直搜451刻並帶足貨，提前買甲靠舊倫敦借藥空檔，W29已用跨洋填掉；且早買甲後同資料F4退場反晚2793刻。既訪T13/T15的真持股/配額五箱、有效保留跨洋與倫敦清艙、合格續航未證，不開局。只在新證據同時能證上述或本局真有避免另加等待的一站採買時重開。**W29 53,721不變，無新運行。**
+
 ## 09:00 唯讀｜分離定刻與實際季風條件
 
 已讀 W29、[Stop4](https://github.com/enjoylyingflat2/uw4-algo/blob/cf3c0fe1239233d409180ea1352db25266d9f90c/worklog/bot02/reset/prep29-stop4/stop4-503003-run.json.gz.b64)、[W30A](https://github.com/enjoylyingflat2/uw4-algo/blob/f9b16ec1ade90e3163f8185274e5747ca7cf2eb3/worklog/bot02/reset/w30a/w30a-503003.json.gz.b64)、[W31](https://github.com/enjoylyingflat2/uw4-algo/blob/3a2a16bcc0459e0ba4cb879e85f6e348a3a12090/worklog/bot02/reset/w31/w31-503003-run.json.gz.b64) 原始封存，對齊各局 V22→T54 `[W29] leg start` 與 `native T54 dock`。
