@@ -1,0 +1,162 @@
+--- a/Program.cs
++++ b/Program.cs
+@@ -49,7 +49,7 @@
+ string Fleet()=>string.Join(";",bs.PlayerShips.Select(sh=>$"type{sh.ShipTypeId}:crew{sh.SailorCount}:hp{sh.Durability}:water{sh.Water}:food{sh.Food}"));
+ void Status(string stage) => Log($"{stage} n{driver.Ops} t{W().WorldTick} D{W().WorldTick/48}+{W().WorldTick%48} rs{VideoTape.RuleSig(s)} fs{VideoTape.FlowSig(s)} town{town()} atSea={bs.AtSea} xy={bs.PlayerFleet.PosX},{bs.PlayerFleet.PosY} gold={bs.Gold} ships={Fleet()} minSupply={Days()} fatigue={bs.PlayerFleet.Fatigue} E36={Done(36)} E110={Done(110)} E141={Done(141)} flag4={Flag4()} P231={W().GetPerson(231).TalkMark} E278={Done(278)}");
+ var scripts=JsonDocument.Parse(File.ReadAllText(Path.Combine(d.DataDir,"event_all_scripts_3.json")));
+-var safeEvents=new HashSet<int>{142};
++var safeEvents=new HashSet<int>{142,144,145,294,64};
+ var allowedOps=new Dictionary<(int,int),(string,int?)>();
+ foreach(var e in scripts.RootElement.GetProperty("segments").EnumerateArray()){
+     int id=e.GetProperty("event_number").GetInt32(); if(!safeEvents.Contains(id))continue;
+@@ -172,7 +172,7 @@
+ }
+ void Guard(bool before=false){
+     CrewCheck(!before);
+-    const int limit=5760;
++    const int limit=6450; // distinct Flag19 two-leg probe horizon; source tape is immutable
+     Need(W().WorldTick<limit,$"time cap {limit} without target");
+     Need(Days()>=7&&bs.Gold>=70000,"supply or treasury hard guard");
+     Need(s.Screen.InNavalBattle!=true && s.Screen.NavalBattle==null && s.Screen.Boarding==null,"no authorization for combat");
+@@ -853,38 +853,110 @@
+     if((W().Items[142].Flags&4)!=0)SaveAnchor("T57-Bowl-True");
+ }
+ bool E141Ready()=>Flag4()&&Done(141)&&(W().Items[171].Flags&4)!=0&&W().GetPerson(25).ForceId==3;
+-string stop="unexpected";
+-try{
+-    Need(args.Length==3,"requires exact Hangzhou stopped coast n15913, not another departure");
+-    const string expectedSha="995714d6aed77890f2efb625d46c86ec9a6b100a16cad4e9a68d9dab5ee0e47d";
+-    Need(Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(args[2]))).ToLowerInvariant()==expectedSha,"parent bytes differ");
+-    var tape=TapeFile.Load(args[2]);
+-    Need(tape.Head.Hero==hero&&tape.Head.Seed==seed&&tape.Head.Commit==f65&&tape.Head.DataFingerprint==fp&&tape.Head.StartRuleSig==head.StartRuleSig&&
+-         tape.Head.StartFlowSig==head.StartFlowSig&&tape.Ops.Count==15913&&tape.End?.RuleSig=="796db170fcb411df","different title or exact Hangzhou north-pocket continuation");
+-    Log($"LIVE eastbound passage seed={seed} hero={hero} f65={f65} fingerprint={fp} parent_sha={expectedSha}");
+-    foreach(var src in tape.Ops){
+-        var op=driver.Replay(src);
+-        bs.ObserveExternal(op.Act??op.K,op.Ok,op.Reason);
+-        Need(src.N==op.N&&src.K==op.K&&src.Ok==op.Ok&&src.Tick==op.Tick&&src.Gold==op.Gold&&src.RuleSig==op.RuleSig&&src.FlowSig==op.FlowSig,$"first replay difference at {src.N}");
+-        Line(src);
+-    }
+-    flag7Ready=true;supply28Ready=true;CrewCheck(true);
+-    Need(E141Ready()&&Done(134)&&!Done(278)&&!Done(100)&&(W().Items[142].Flags&4)==0&&
+-        bs.PlayerFleet.ShipInstanceIds[0]==9&&bs.PlayerFleet.ShipInstanceIds[1]==8&&
+-        Q().Crew.FindFlagshipRolePerson(6)==15&&W().GetPerson(14).ForceId==3&&bs.PlayerShips.First().RoomTypes[12]==19,
+-        "opening prerequisites or existing Hangzhou staff-room provenance failed");
+-    HangzhouNorth16();
+-    continueSeoul=true;
+-    Leg(57,(33608,6600),(33960,6104),(34052,6008));
+-    BuyBowl57();
+-    MarkPort("T57-Safe-End-No-Osaka");
+-    stop=$"Seoul safe street; actual #142={(W().Items[142].Flags&4)!=0}, E142={Done(142)}, P28 player={W().GetPerson(28).ForceId==3}; no scheme or Osaka attempted";
+-
++bool HasFlag()=> (W().EventFlags[0]&(1u<<19))!=0;
++bool Held(int item)=>(W().Items[item].Flags&4)!=0&&W().Items[item].HomeTownId==98;
++int Share(int id)=>Q().Town.GetPlayerShare(id);
++bool Menu(ScreenId id,int opt)=>s.Pending is {Kind:PendingKind.Menu} p&&p.Screen==id&&p.MenuOptions?.Any(o=>o.Index==opt&&o.Enabled)==true;
++void PublicStep(params int[] messages){
++ for(int i=0;i<28;i++){
++   var line=s.Screen.DialogQueue.FirstOrDefault();
++   if(line is null||line.Kind==DialogKind.YesNo)return;
++   Need(line.Kind==DialogKind.Say&&line.MsgId is int id&&messages.Contains(id),$"unrecognized ordinary receipt {line}");
++   Dismiss(line.ShownText);
++ }
++ throw new InvalidOperationException("receipt safety cap");
++}
++void Story(params int[] expected){
++ for(int n=0;n<120;n++){
++  var p=s.Pending;var sc=s.Screen;var line=sc.DialogQueue.FirstOrDefault();
++  if(p.Kind==PendingKind.EventDialog||p.Screen==ScreenId.EventChoiceMenu) {
++   var active=s.PendingCues.LastOrDefault(c=>c.Kind is CueKind.Dialog or CueKind.KeyWait or CueKind.Popup or CueKind.Choice);
++   Need(active!=null&&expected.Contains(active.Event),$"unexpected story prompt {active?.Event} {p.Screen}");
++   if(p.Screen==ScreenId.EventChoiceMenu){
++     string label=active!.Index==15?"暫且前進":active.Index==21?"繼續前進":"";
++     var choice=p.MenuOptions?.SingleOrDefault(o=>o.Enabled&&o.Text.Contains(label)&&label.Length>0);
++     Need(active.Event==294&&choice is not null,$"no exact no-wait E294 choice: {p}");
++     A(new ChooseMenuItem(choice!.Index),label);continue;
++   }
++   Need(allowedOps.TryGetValue((active!.Event,active.Index),out var op)&&
++     (active.Kind==CueKind.KeyWait&&op.Item1=="1.0"&&line==null ||
++       active.Kind==CueKind.Dialog&&op.Item1=="2.0"&&line!=null&&active.DialogSeq==line.Seq&&
++       (op.Item2==line.SpeakerPersonId||op.Item2 is 254 or 255&&line.SpeakerPersonId==null)),$"unverified story cue E{active.Event}/{active.Index}: {line}");
++   A(new AdvanceDialog(),$"正常推進 E{active.Event}/{active.Index}");continue;
++  }
++  if(line==null)return;
++  Need(line.Kind==DialogKind.Say&&line.MsgId is 297 or 298 or 302,$"unexpected town dialog {line}");
++  if(s.Screen.AwaitsAdvance)A(new AdvanceDialog(),line.ShownText);else Dismiss(line.ShownText);
++ }
++ throw new InvalidOperationException("story safety cap");
++}
++void TavernStory(int ev){
++ Need(Street(),"not idle before tavern");
++ A(new EnterFacility(4),$"正常酒館 E{ev}");
++ Story(ev);
++ if(Menu(ScreenId.TavernMenu,4)){A(new SelectTavernMenu(4),"離開酒館");Story(ev);}
++ Need(Street()&&Done(ev),$"E{ev} did not complete n{driver.Ops}/t{W().WorldTick}");
++ Log($"NATIVE E{ev} complete T{town()} n{driver.Ops} t{W().WorldTick}");
++}
++void BuyMap170(){
++ if(Held(170))return;
++ uint t=W().WorldTick,g=bs.Gold;
++ A(new EnterFacility(5),"杭州公會");
++ PublicStep(67,1257,1258,1261,1271);
++ Need(Menu(ScreenId.GuildMenu,0),"guild sell menu absent");
++ A(new SelectGuildMenu(0),"選購買寶物");PublicStep(67,1257,1258,1261,1271);
++ Need(s.Pending.Kind==PendingKind.Item&&s.Screen.ItemSelect?.Items.Any(x=>x.ItemId==170)==true,"#170 not on actual item list");
++ A(new SelectItemSlot(170),"選王陵地圖 #170");
++ Need(s.Pending.InfoItemId==170&&s.Screen.ItemSelect?.Info?.ItemId==170,"wrong item info");
++ A(new ConfirmItemInfo(),"確認原生報價");
++ Need(s.Pending is {Kind:PendingKind.YesNo,MsgId:1260}&&Price(s.Pending.Text??"")==2500&&bs.Gold>=72500,"unexpected #170 native quote");
++ Y(true,"正常購買 #170，2500 金"); PublicStep(67,1257,1258,1261,1271);
++ Need(Held(170)&&bs.Gold==g-2500&&W().WorldTick==t,"#170 did not settle");
++ if(s.Pending.Kind==PendingKind.Item){A(new CancelItemSelect(),"關閉商品");PublicStep(67,1257,1258,1261,1271);}
++ Need(Menu(ScreenId.GuildMenu,5),"cannot leave guild");
++ A(new SelectGuildMenu(5),"離開杭州公會");PublicStep(67,1257,1258,1261,1271);
++ Need(Street(),"no Hangzhou street after map purchase");
++ Log($"MAP170 actual cash -2500 t{t}");
+ }
+-catch(Exception e){
+-    stop="SAFE STOP: "+e.Message;Log(stop);Log(e.StackTrace??"");
+-    if(W().Fleets.Length>37)ReadOsakaBoard();
++string stop="unexpected";bool pass=false;
++try{
++ Need(args.Length==3,"normal Seoul archive argument missing");
++ const string sha="f5eef266ddd9bf3318dc9f7866b67b5daaab43fda8789cbcdb30db42cbe89e66";
++ Need(Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(args[2]))).ToLowerInvariant()==sha,"Seoul archive sha mismatch");
++ var tape=TapeFile.Load(args[2]);
++ Need(tape.Head.Hero==hero&&tape.Head.Seed==seed&&tape.Head.Commit==f65&&tape.Head.DataFingerprint==fp&&tape.Head.StartRuleSig==head.StartRuleSig&&
++     tape.Head.StartFlowSig==head.StartFlowSig&&tape.Ops.Count==16426&&tape.End?.RuleSig=="735382fcc81c1809","Seoul title/lineage mismatch");
++ foreach(var src in tape.Ops){
++  var op=driver.Replay(src);bs.ObserveExternal(op.Act??op.K,op.Ok,op.Reason);
++  Need(src.N==op.N&&src.K==op.K&&src.Ok==op.Ok&&src.Tick==op.Tick&&src.Gold==op.Gold&&src.RuleSig==op.RuleSig&&src.FlowSig==op.FlowSig,$"replay mismatch n{src.N}");
++ }
++ Need(tape.End?.FlowSig==VideoTape.FlowSig(s)&&tape.End.RuleSig==VideoTape.RuleSig(s)&&Street()&&town()==57&&W().WorldTick==5212&&Held(142)&&!HasFlag()&&!Done(144)&&!Done(145)&&!Done(64),"not native Seoul starting state");
++ flag7Ready=true;supply28Ready=true;CrewCheck(false);
++ Log("PASS prefix 16426/16426; new short trial only, never a full game tape");Status("START");
++ uint begin=W().WorldTick,g=bs.Gold;
++ Need(Share(57)==0&&Q().Town.IsFacilityOpen(57,6)&&W().Towns[57].ForceShares.Any(x=>x.ForceId==26&&x.SharePercent==0)&&
++    W().Towns[57].ForceShares.Sum(x=>x.SharePercent)==0&&!Q().Town.IsFacilityOpen(57,11),"Seoul contract/site preflight false");
++ A(new EnterFacility(6),"京城王宮");Need(Menu(ScreenId.PalaceMenu,0),"native contract unavailable");
++ A(new ChooseMenuItem(0),"合約");
++ PublicStep(1351,1352);
++ var pad=s.Pending;int fee=Q().Palace.MinContractFee(57);
++ Need(pad is {Kind:PendingKind.Amount,Screen:ScreenId.InvestmentPadView}&&pad.MinAmount==fee&&pad.Step==fee&&fee is >0 and <=3000&&g>=73000+fee,"wrong contract pad");
++ A(new CommercialInvest(fee),"只付實際一袋契約金");PublicStep(1354,1358);
++ Need(Share(57)==1&&bs.Gold==g-fee&&W().WorldTick==begin+48,"contract did not establish one share");
++ Need(Menu(ScreenId.PalaceMenu,7),"palace leave absent");
++ A(new ChooseMenuItem(7),"離開王宮");PublicStep(1354,1358);
++ Need(Street(),"Seoul street missing after contract");
++ Log($"CONTRACT T57 share=1 fee={fee} ticks={W().WorldTick-begin}");
++ Refill();Leg(54,(33960,6104),(33608,6600));BuyMap170();TavernStory(144);
++ Refill();Leg(57,(33608,6600),(33960,6104),(34052,6008));TavernStory(145);
++ Need(Q().Town.IsFacilityOpen(57,11)&&Held(170)&&!HasFlag()&&(W().RuinStates[17]&1)==0,"opened Seoul ruin precondition false");
++ A(new EnterFacility(11),"進已開的京城城門"); Story(294,64);
++ Need(Street()&&(W().RuinStates[17]&1)!=0&&Done(64)&&HasFlag(),"ruin17/E64/flag19 receipt missing");
++ pass=true;
++ stop=$"FLAG19 native PASS t{W().WorldTick}, added {W().WorldTick-begin}t; stop at T57, NOT E127/full";
+ }
+-if(W().Fleets.Length>0)Status("END");
++catch(Exception e){stop="SAFE STOP: "+e.Message;Log(e.StackTrace??"");}
++Log(stop);
+ Line(new TapeEnd{Stop=stop,Ops=driver.Ops,Days=bs.ElapsedDays,RuleSig=VideoTape.RuleSig(s),FlowSig=VideoTape.FlowSig(s)});
+ File.WriteAllText(Path.Combine(output,"stop.txt"),stop+Environment.NewLine);
++return pass?0:2;
