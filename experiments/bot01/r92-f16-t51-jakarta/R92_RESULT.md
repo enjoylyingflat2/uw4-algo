@@ -1,0 +1,7 @@
+# R92: guarded branch not admitted; no time gain
+
+Independent R91 baseline was reproduced and free before this sole test. Only CampaignSeaEastEnd changed, with R92_T51_END=1 in addition to exact merged R91 pins; f65a9713691fa784f2ab7332ec59044dd190a08a/fingerprint 8f495a4803c97ec0fa1136b9/seed503003 true Title. Offline build 0 errors, three existing warnings. Patch 751ec827a17aea743195db40fbf324643a46cf54.
+
+Reached R91's exact T51 t42293 candidate; actual reserve 22d. The native no-spend precheck (town/plan today, same-area known F16, K8 and T83 membership, free slot) returned false before entering a paid dispatch; no `[R92] K8` receipt exists, no diversion to T50. The run did not instrument which conjunct failed, so this is NOT proof that T51 can never have the menu or that the route fails if admitted. Returned to legacy safe continuation, exit 0. Finish t51748, 1,078d+4, 8,504,051 gold, 14,152,663 operations (+14 native staff rotation/reversion), fedec32923784a26, all seven/E54/E56/Title true, 120.77s host. Exact score and rule signature as R91. Do not retry this trajectory merely to improve logging; R91 remains canonical.
+
+Next independent audit: verify exact V18 optional layover on R91 after E96, distinguishing supply/refill from real lodging/repair and reviewing exposed fatigue/hull/crew. Late V22→Hangzhou direct #179→E109 itself is mandatory and 1386t, only +3t versus R90.
