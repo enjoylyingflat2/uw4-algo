@@ -1,0 +1,15 @@
+normal stdout through 302: same, sha256=af044b218b65e666fe7e7999c990035aa07d05d4ec415689b06cca83cd76f0ac
+normal stdout through 305: same, sha256=b323a32c407aa07b89e11c3824882d4f660d064b42900cb55b7e5c5da2da93c9
+normal stdout through 308: same, sha256=bdc3b1b5c197015582b24583eb0ccec2f77bbf26365789812c8ad08750490265
+[T83 OBS ANCHOR] n=13988418 t=42763 port=50 view=TownSceneView/Action native=Submit/AdvanceDialog exact=True
+[T83 OBS ANCHOR] n=13989068 t=43490 port=84 view=TownSceneView/Action native=Submit/LeaveFacility exact=True
+[T83 OBS ANCHOR] n=13989461 t=43886 port=83 view=TownSceneView/Action native=Submit/LeaveFacility exact=True
+[T83 OBS START] n=13989461 t=43886 c=T83(馬加撒) F16=庫恩商會 chartRows=3:100 MD=842
+[T83 OBS STEP] n=13989928 t=44094 class=Submit/CommercialInvest ok=True view=InvestmentPadView/EventDialog port=53 dialogs=1 scanned=1 full=True
+[T83 OBS STEP] n=13989929 t=44142 class=Submit/AdvanceDialog ok=True view=PalaceMenu/Menu port=53 dialogs=2 scanned=2 full=True
+[T83 OBS NATIVE] n=13989929 t=44142 seq=7190473 q=100 馬加撒城正在砲擊庫恩商會艦隊。
+[T83 OBS NATIVE] n=13989929 t=44142 seq=7190474 q=98 馬加撒城投降了……。
+[T83 OBS SHARES] n=13989929 t=44142 c=T83 3:100→3:88|16:10
+[T83 OBS MD] n=13989929 t=44142 c=T83 842→741
+[T83 OBS DELTA] n=13989929 t=44142 F16=0→10 player=100→88 cause=native-siege-same-op noFleetModeInference=True
+[T83 OBS TERMINAL] status=first-at-least-10 cause=native-siege-same-op n=13989929 t=44142 port=53 F16=10 first=13989929/44142/10/native-siege-same-op diagnosticOnly=True finish=False
