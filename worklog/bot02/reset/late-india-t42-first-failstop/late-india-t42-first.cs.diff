@@ -1,0 +1,228 @@
+--- a/CampaignAfricaIndia.cs
++++ b/CampaignAfricaIndia.cs
+@@ -604,8 +604,11 @@
+             }
+         }
+         LogM($"抵摩加迪休 T37 補滿 | #71已收={redSea71Collected} #71情報={(ts.World.Items[71].Flags & 1) != 0} F13={ts.World.Forces[13].SeaAreaInfluence[3]} F14={ts.World.Forces[14].SeaAreaInfluence[3]} MaxRival={MaxRivalInfluence(ts, 3)}");
+ 
++        if (opt.Round2 && opt.SinglePassIndia && !opt.WriteTape)
++            ProbeLateIndiaT42First(ts, sail, mode, opt, redSea71Collected);
++
+         // 若 #71 紅海大寶已開情報且尚未撈取（僅 5 天路程、賣 180,400 金＋印度洋勢力 +130！），順路撈取後直赴亞丁/卡利亥特變現！
+         if (!redSea71Collected && !Held(ts, 71) && (ts.World.Items[71].Flags & 2) == 0 && (ts.World.Items[71].Flags & 1) != 0)
+         {
+             ts.DepartManual(true, "北赴紅海撈取大寶 #71 (+18萬金)");
+@@ -1111,8 +1114,213 @@
+         var legMal = sail.SailToPort(47, mode, 55, "#151→麻六甲(T47)");
+         LogM($"★★★分段 4 完成！抵麻六甲 T47(耗{legMal.Ticks}刻)，5/7 證 #149/#154/#148/#150/#151 在手！E42={ts.Session.EventRecordState(42).Completed}★★★");
+     }
+ 
++    private static void ProbeLateIndiaT42First(TapeSession ts, SailingEngine sail, SailMode mode, R2Options opt, bool redSea71Collected)
++    {
++        int[] four = { 149,154,148,150 };
++        int[] late = { 177,184,158,151 };
++        int[] ids = { 9,8 };
++        string Gear() => string.Join("|",ids.Select(i=>
++        {
++            var s=ts.World.Ships[i];
++            return $"id{i}/type{s.ShipTypeId}/capt{s.CaptainPersonId}/h{s.MaxDurability}/r[{string.Join(',',s.RoomTypes)}]/s[{string.Join(',',s.SailConfig)}]/a{s.EquipmentFlags}/fig{ShipyardRules.FigureheadOf(s)}/sf{s.SpecialFlags}/c{s.CannonId}";
++        }));
++        bool Street(int town) => ts.CurrentTown==town && ts.IsInTownIdle() && ts.Session.Screen.TownInfo?.TownId==town;
++        bool Ocean() => ts.Session.Pending.Screen==ScreenId.OceanSceneView && ts.Session.Pending.Kind==PendingKind.Action &&
++            ts.Session.Screen.TopScreen==ScreenId.OceanSceneView && ts.Session.Screen.Ocean is not null &&
++            ts.Session.Screen.Event is null && ts.Session.Screen.Dialogs.Count==0;
++        bool Pair() => ts.Bot.PlayerFleet.ShipInstanceIds.Where(i=>i!=Uw4Constants.NO_SHIP).Select(i=>(int)i).SequenceEqual(ids)
++            && ts.World.Ships[9].ShipTypeId==29 && ts.World.Ships[8].ShipTypeId==27
++            && ShipyardRules.FigureheadOf(ts.World.Ships[8])==114;
++        bool Party() => new[]{3,13,14,15,24,21}.All(i=>ts.Rules.Deck.CompanionPool().Contains(i))
++            && new[]{7,16,26}.Any(i=>ts.Rules.Deck.CompanionPool().Contains(i));
++        bool Complete(int ev) => ts.Session.EventRecordState(ev).Completed;
++        int Played(int ev) => ts.Session.PlayedEvents.Count(e=>e==ev);
++        bool Item(int i) => Held(ts,i);
++        bool Info151() => (ts.World.Items[151].Flags & 1)!=0;
++        bool Flag30() => (ts.World.EventFlags[0] & (1u<<30))!=0;
++        int Influence() => ts.World.Forces[3].SeaAreaInfluence[3];
++        void Need(bool ok,string what)
++        {
++            if (!ok) throw new InvalidOperationException($"[LATE INDIA STOP] t={ts.Tick} n={ts.Ops} T{ts.CurrentTown} q={ts.Session.Pending.MsgId}: {what}");
++        }
++
++        Need(LateIndiaAnchor(ts.Tick,ts.Ops,opt.Seed,Street(37),four.All(Item),!late.Any(Item))
++            && ts.World.ProtagonistId==3 && ts.Gold==28829512 && ts.World.Forces[12].CapitalTownId==98 && !redSea71Collected && !Item(71) && (ts.World.Items[71].Flags & 1)==0
++            && !Info151() && !Complete(116) && !Complete(117) && !Complete(274) && !Complete(276) && !Flag30()
++            && Pair() && Party() && Environment.GetEnvironmentVariable("BASRA_REST")=="1",
++            "not the true T37 original four-proof pre-variant anchor / party / uncopied map / fixed one-night policy");
++
++        var originalGear=Gear();
++        var originalCrew=ids.Select(i=>(int)ts.World.Ships[i].SailorCount).ToArray();
++        var originalCabins=ts.World.FlagshipCabinPersonIds.ToArray();
++        var expectedCabins=originalCabins;
++        int LiveCrew(int slot)
++        {
++            if (!Ocean()) return ts.World.Ships[ids[slot]].SailorCount;
++            int i=ts.Bot.PlayerFleet.MobileShipIds[slot];
++            return i<ts.World.MobileShips.Length ? ts.World.MobileShips[i].SailorCount : -1;
++        }
++        int LiveDurability(int slot)
++        {
++            if (!Ocean()) return ts.World.Ships[ids[slot]].Durability;
++            int i=ts.Bot.PlayerFleet.MobileShipIds[slot];
++            return i<ts.World.MobileShips.Length ? ts.World.MobileShips[i].Durability : -1;
++        }
++        int Water() => ids.Sum(i=>(int)ts.World.Ships[i].Water);
++        int Food() => ids.Sum(i=>(int)ts.World.Ships[i].Food);
++        string Roster() => string.Join("|",Enumerable.Range(0,ids.Length).Select(j=>
++        {
++            var s=ts.World.Ships[ids[j]];
++            return $"id{ids[j]}/type{s.ShipTypeId}/crew{LiveCrew(j)}/{ts.Rules.Ships.RequiredCrew(s)}/hp{LiveDurability(j)}/{s.MaxDurability}/W{s.Water}/F{s.Food}/figure{ShipyardRules.FigureheadOf(s)}";
++        }));
++        bool SameShipMaterial() => Pair() && Party() && Gear()==originalGear &&
++            Enumerable.Range(0,2).All(i=>originalCrew[i]>0 && LiveCrew(i)==originalCrew[i] && LiveDurability(i)>0);
++        bool SameFleet() => SameShipMaterial() && ts.World.FlagshipCabinPersonIds.SequenceEqual(expectedCabins);
++        void State(string tag) => Console.WriteLine($"[LATE INDIA STATE] {tag} t={ts.Tick} n={ts.Ops} T{ts.CurrentTown} g={ts.Gold} screen={ts.Session.Pending.Screen}/{ts.Session.Pending.Kind} days={ts.Rules.Pier.SailableDays()} load={Water()}/{Food()} seaHUD={ts.Session.Screen.Ocean?.Water}/{ts.Session.Screen.Ocean?.Food} IN={Influence()} rival={MaxRivalInfluence(ts,3)} rel13/14={SchemeRules.State(ts.World,3,13)}/{SchemeRules.State(ts.World,3,14)} F12cap={ts.World.Forces[12].CapitalTownId} fleet={Roster()} cabins={string.Join(',',ts.World.FlagshipCabinPersonIds)}");
++        State("T37 before original resupply/depart, title prefix exact");
++
++        (int dialogs,int trace,uint tick,int ops,long gold) Mark() =>
++            (ts.Session.DialogLog.Count,ts.Session.Trace.Entries.Count,ts.Tick,ts.Ops,ts.Gold);
++        (int q92,int q93,int q1387,int q1388,int naval,int streets) Window(string label,
++            (int dialogs,int trace,uint tick,int ops,long gold) b,bool allowRest=false,bool allowCabinChange=false)
++        {
++            int q92=0,q93=0,q1387=0,q1388=0,naval=0,streets=0,bad=0;
++            var dialogs=ts.Session.DialogLog;
++            var trace=ts.Session.Trace.Entries;
++            for(int j=b.dialogs;j<dialogs.Count;j++)
++            {
++                var q=dialogs[j];
++                if(q.MsgId is 92) q92++;
++                if(q.MsgId is 93) q93++;
++                if(q.MsgId is 1387 && q.Answer==true) q1387++;
++                if(q.MsgId is 1388) q1388++;
++                if(LateIndiaUnexpectedDialog(q.MsgId,q.Answer,allowRest)) bad++;
++                if(q.MsgId is 29 or 30 or 54 or 92 or 93 or 365 or 560 or 947 or 951 or 957 or 958 or 959 or 961 or 962
++                    or 1066 or 1214 or 1387 or 1388 or 1390 or >=1522 and <=1529 or >=1050 and <=1056)
++                    Console.WriteLine($"[LATE INDIA NATIVE] {label} seq={q.Seq} q{q.MsgId} {q.Kind} ans={q.Answer} {q.ShownText.Replace('\n',' ')}");
++            }
++            for(int j=b.trace;j<trace.Count;j++)
++            {
++                var scene=trace[j];
++                if(scene.Kind!=TraceKind.Scene) continue;
++                if(scene.Label=="NavalBattleView") naval++;
++                if(scene.Label=="TownSceneView") streets++;
++                if(scene.Label is "DuelView" or "BoardingView" or "Menu(鎮壓)" or "Menu(編組水手)" or "None(無畫面)" or "TitleView") bad++;
++            }
++            State(label);
++            Console.WriteLine($"[LATE INDIA WINDOW] {label} t{b.tick}->{ts.Tick} n{b.ops}->{ts.Ops} g{b.gold}->{ts.Gold} q92={q92} q93={q93} nativeNavalScreens={naval} streetFrames={streets} unexpected={bad}");
++            Need(bad==0 && (allowCabinChange?SameShipMaterial():SameFleet()),$"{label}: native abnormal/refill refusal/additional crew/repair/help, changed hull/gear/crew/cabins, or invalid state");
++            return (q92,q93,q1387,q1388,naval,streets);
++        }
++        int RejectUnplannedChoice(IReadOnlyList<MenuChoice> _)
++            => throw new InvalidOperationException($"[LATE INDIA STOP] unplanned facility event choice t={ts.Tick} n={ts.Ops} T{ts.CurrentTown}");
++        void Facility(int town,int fac,string label,int ev,int expectedTicks)
++        {
++            Need(Street(town) && SameFleet() && ts.Rules.Town.IsFacilityOpen(town,fac),$"{label}: no native facility before entry");
++            var m=Mark(); int seen=Played(ev);
++            ts.VisitFacilityForEvent(fac,label,RejectUnplannedChoice);
++            var q=Window(label,m);
++            Need(Street(town) && Complete(ev) && Played(ev)==seen+1 && ts.Tick-m.tick==expectedTicks
++                && q.q93==0 && q.naval==0,$"{label}: new event/same street/expected elapsed not verified");
++        }
++        void Depart(int town,string label)
++        {
++            Need(Street(town) && SameFleet(),$"{label}: no original fleet normal departure");
++            var m=Mark();
++            ts.DepartManual(true,label);
++            var q=Window(label,m);
++            var cap=ts.Rules.Pier.FullSupplyLoad(ts.World.SupplyWaterRatio);
++            Need(LateIndiaDepartureGate(ts.Tick==m.tick,Ocean(),q.q92,q.q93,q.naval,Water(),Food(),cap.Water,cap.Food)
++                && ts.Rules.Pier.SailableDays()>0,$"{label}: unique normal q92/q93 with full supply not proved");
++        }
++        void SailPort(int port,int maxDays,string label,uint latest)
++        {
++            Need(Ocean() && SameFleet() && ts.Tick<=latest,$"{label}: time or native ocean before next input");
++            var m=Mark();
++            var leg=sail.SailToPort(port,mode,maxDays,label);
++            var q=Window(label,m);
++            Console.WriteLine($"[LATE INDIA LEG] {label} start={leg.StartTick} end={leg.EndTick} ticks={leg.Ticks} startXY={leg.StartX},{leg.StartY} endXY={leg.EndX},{leg.EndY} blocked={leg.AbortedByBlockade} navalScreens={q.naval}");
++            Need(!leg.AbortedByBlockade && Street(port) && ts.Tick<=latest && q.q93==0 && q.streets==1,
++                $"{label}: diverted, missed cutoff or no single true target street");
++        }
++
++        Depart(37,"late India T37 normal supply before T42");
++        SailPort(42,35,"late India T37→T42",40425-96);
++        Need(Street(42) && SameFleet() && ts.World.GetPerson(226).TalkMark==2
++            && ts.Rules.Town.IsFacilityOpen(42,4) && !Item(177),"T42 native barmaid or item scope mismatch");
++        var reach=Mark();
++        int target=Math.Max(1000,MaxRivalInfluence(ts,3)+70);
++        bool canSkip=Influence()>=1000 && IsAreaFirst(ts,3);
++        if(!canSkip) ts.Reach(3,target);
++        var reachQ=Window("T42 moved single original zero-tick influence block",reach);
++        Console.WriteLine($"[LATE INDIA IN] invoked={!canSkip} t={ts.Tick} n={ts.Ops} target={target} beforeGold={reach.gold} afterGold={ts.Gold} actual={Influence()} rival={MaxRivalInfluence(ts,3)} first={IsAreaFirst(ts,3)}");
++        Need(Street(42) && ts.Tick==reach.tick && reachQ.q93==0 && reachQ.naval==0
++            && Influence()>=1000 && IsAreaFirst(ts,3) && (canSkip || Influence()>=target)
++            && ts.World.GetPerson(226).TalkMark==2 && !Item(177), "no extra raise/stock/elapsed allowed, native E116 door not proved");
++        Facility(42,4,"T42 E116",116,0);
++        Need(Item(177) && !Item(184) && !Item(158),"E116 did not produce native uncombined #177");
++        Depart(42,"late India T42 normal departure to T38");
++        SailPort(38,35,"late India T42→T38",40425-96);
++        Need(Influence()>=1000 && IsAreaFirst(ts,3) && Item(177) && !Item(184) && !Flag30(),
++            "T38 lost native influence or #177; no second raise");
++        var staff=Mark();
++        CampaignSeaEastEnd.EnsureOfficerOnFlagship(ts,21,"查理P21上旗艦過巴斯拉E274");
++        int helper=new[]{26,16,7}.First(p=>ts.Rules.Deck.CompanionPool().Contains(p));
++        CampaignSeaEastEnd.EnsureOfficerOnFlagship(ts,helper,$"P{helper}上旗艦過巴斯拉E274");
++        var staffQ=Window("only original T38 officer assignment",staff,allowCabinChange:true);
++        expectedCabins=ts.World.FlagshipCabinPersonIds.ToArray();
++        Need(Street(38) && ts.Tick==staff.tick && staffQ.q93==0 && staffQ.naval==0
++            && expectedCabins.Contains((byte)21) && expectedCabins.Contains((byte)helper)
++            && originalCabins.Where(x=>x!=Uw4Constants.NO_PERSON && x!=21 && x!=helper).All(expectedCabins.Contains)
++            && SameFleet(), "original T38 officer assignment not proved or displaced existing cabin personnel");
++
++        Facility(38,2,"T38 E274",274,48);
++        Need(Flag30() && Item(177) && !Item(184),"E274 did not set its original flag30 before native guild");
++        Facility(38,5,"T38 E276",276,0);
++        Need(Flag30() && Item(177) && Item(184) && !Item(158) && !Info151(),"E276 #184 / uncombined map conditions not proved");
++        Facility(38,8,"T38 E117 map in its original Indian-ocean facility",117,0);
++        Need(!Item(177) && !Item(184) && Item(158) && Info151() && !Item(151),"E117 failed to consume both items and actually open #151");
++        var inn=Mark();
++        ts.RestAtInn("避開灣口海戰");
++        var innQ=Window("T38 original BASRA_REST once",inn,allowRest:true);
++        Need(LateIndiaNight(ts.Tick-inn.tick,innQ.q1387,innQ.q1388,innQ.q93,innQ.naval)
++            && Street(38) && Item(158) && Info151(),"no second night; original normal one-day native receipt not proved");
++        Depart(38,"late India T38 normal departure to proof #151");
++
++        var seek=Mark();
++        Need(Ocean() && Item(158) && Info151() && ts.Tick<=40425,"#151 native search switched/late before start");
++        var leg=sail.SailToSearchItem(151,mode,45,"海搜印度洋第五證 #151");
++        var sq=Window("T38→#151 native search",seek);
++        Console.WriteLine($"[LATE INDIA LEG] T38→#151 start={leg.StartTick} end={leg.EndTick} ticks={leg.Ticks} startXY={leg.StartX},{leg.StartY} endXY={leg.EndX},{leg.EndY} blocked={leg.AbortedByBlockade} navalScreens={sq.naval}");
++        bool five=four.All(Item)&&Item(151);
++        Need(LateIndiaProofGate(ts.Tick,five,Ocean(),!leg.AbortedByBlockade && sq.q93==0 && sq.streets==0), "no comparable #151 by 40425; no further voyage");
++        Console.WriteLine($"[LATE INDIA #151] t={ts.Tick} n={ts.Ops} held={Item(151)} five={five} goal=40425 baseline=40617");
++        SailPort(47,55,"#151→麻六甲(T47)",41040);
++        bool beforeSea=!Complete(112) && !Complete(263) && four.All(Item) && Item(151);
++        bool good=LateIndiaTerminalGate(ts.Tick,Street(47),SameFleet(),beforeSea);
++        Console.WriteLine($"[LATE INDIA TERMINAL] positive={good} t={ts.Tick} n={ts.Ops} beforeSEA={beforeSea} five={four.All(Item) && Item(151)} goal=41040 baseline=41232");
++        Need(good,"no verified comparable T47 before any Southeast Asia operation");
++        throw new InvalidOperationException("[LATE INDIA STOP] designated positive short endpoint; not a full finish");
++    }
++
++    // LATE-INDIA-PURE-BEGIN
++    private static bool LateIndiaAnchor(uint tick,int ops,uint seed,bool street37,bool four,bool fresh)
++        => tick==38813 && ops==13507588 && seed==503003 && street37 && four && fresh;
++    private static bool LateIndiaUnexpectedDialog(int? msg,bool? answer,bool allowedNight)
++        => msg is 29 or 30 or 365 or 560 or 1066 or 1214 or >=1522 and <=1529 ||
++            answer==true && (msg is >=1050 and <=1056 or 947 or 1390 || !allowedNight && msg is 1387);
++    private static bool LateIndiaDepartureGate(bool zeroTick,bool ocean,int q92,int q93,int naval,int water,int food,int fullW,int fullF)
++        => zeroTick && ocean && q92==1 && q93==1 && naval==0 && fullW>0 && fullF>0 && water>=fullW && food>=fullF;
++    private static bool LateIndiaNight(uint elapsed,int yes,int say,int departed,int naval)
++        => elapsed==48 && yes==1 && say==1 && departed==0 && naval==0;
++    private static bool LateIndiaProofGate(uint tick,bool five,bool ocean,bool direct)
++        => tick<=40425 && five && ocean && direct;
++    private static bool LateIndiaTerminalGate(uint tick,bool street47,bool stable,bool beforeSea)
++        => tick<=41040 && street47 && stable && beforeSea;
++    // LATE-INDIA-PURE-END
++
+     private static void SellExtraCargoShipsKeepFlagAndEagle(TapeSession ts)
+     {
+         if (ts.Bot.PlayerShips.Count() <= 2) return;
+         // 先把水手調回 40/10，其餘船 0 人，再在造船廠賣掉非旗艦且未掛大鷲像的船

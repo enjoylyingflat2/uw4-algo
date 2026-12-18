@@ -1,0 +1,35 @@
+--- a/CampaignAfricaIndia.cs
++++ b/CampaignAfricaIndia.cs
+@@ -1196,9 +1196,9 @@
+                 if(q.MsgId is 1387 && q.Answer==true) q1387++;
+                 if(q.MsgId is 1388) q1388++;
+                 if(LateIndiaUnexpectedDialog(q.MsgId,q.Answer,allowRest)) bad++;
+                 if(q.MsgId is 29 or 30 or 54 or 92 or 93 or 365 or 560 or 947 or 951 or 957 or 958 or 959 or 961 or 962
+-                    or 1066 or 1214 or 1387 or 1388 or 1390 or 1522 or 1523 or >=1050 and <=1056)
++                    or 1066 or 1214 or 1387 or 1388 or 1390 or >=1522 and <=1529 or >=1050 and <=1056)
+                     Console.WriteLine($"[LATE INDIA NATIVE] {label} seq={q.Seq} q{q.MsgId} {q.Kind} ans={q.Answer} {q.ShownText.Replace('\n',' ')}");
+             }
+             for(int j=b.trace;j<trace.Count;j++)
+             {
+@@ -1245,9 +1245,9 @@
+                 $"{label}: diverted, missed cutoff or no single true target street");
+         }
+ 
+         Depart(37,"late India T37 normal supply before T42");
+-        SailPort(42,35,"late India T37→T42",40425);
++        SailPort(42,35,"late India T37→T42",40425-96);
+         Need(Street(42) && SameFleet() && ts.World.GetPerson(226).TalkMark==2
+             && ts.Rules.Town.IsFacilityOpen(42,4) && !Item(177),"T42 native barmaid or item scope mismatch");
+         var reach=Mark();
+         int target=Math.Max(1000,MaxRivalInfluence(ts,3)+70);
+@@ -1307,9 +1307,9 @@
+     // LATE-INDIA-PURE-BEGIN
+     private static bool LateIndiaAnchor(uint tick,int ops,uint seed,bool street37,bool four,bool fresh)
+         => tick==38813 && ops==13507588 && seed==503003 && street37 && four && fresh;
+     private static bool LateIndiaUnexpectedDialog(int? msg,bool? answer,bool allowedNight)
+-        => msg is 29 or 30 or 365 or 560 or 1066 or 1214 or 1522 or 1523 ||
++        => msg is 29 or 30 or 365 or 560 or 1066 or 1214 or >=1522 and <=1529 ||
+             answer==true && (msg is >=1050 and <=1056 or 947 or 1390 || !allowedNight && msg is 1387);
+     private static bool LateIndiaDepartureGate(bool zeroTick,bool ocean,int q92,int q93,int naval,int water,int food,int fullW,int fullF)
+         => zeroTick && ocean && q92==1 && q93==1 && naval==0 && fullW>0 && fullF>0 && water>=fullW && food>=fullF;
+     private static bool LateIndiaNight(uint elapsed,int yes,int say,int departed,int naval)
