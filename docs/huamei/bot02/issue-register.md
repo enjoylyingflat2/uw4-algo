@@ -445,3 +445,14 @@ E51 在相關小海域19街道掃描，單純海上發現 T64 不算進港。E51
 ### B02-072｜和平先拿布利斯特 1%，不是回程保底
 
 [W22 正常整局](https://github.com/enjoylyingflat2/uw4-algo/blob/0517c6adddb80d6ee00d47b330cf30147094141d/worklog/bot02/reset/r3/bristol-stake.log) 首訪和平 K8 真開2%再簽1%，跨洋後及 D597+07 剛宣戰都仍保有；D603+07 倫敦先買到96%時，布利斯特已變敵100／我0。這是早防封鎖的一個反例：正股只保證不是敵 100% 港砲，不保證無艦隊、不保證出海後不反買。前置成本785刻；全局 D1213+39，比 W21 慢4446刻，不採。建議回主線只記這些已量條件；不將失股具體歸因給某艘敵艦。見 [findings.md](findings.md) B02-072。
+
+### B02-073｜他隊筆記的零基事件索引誤讀（非 Core 缺陷）
+
+**已核釘版原始表及解讀函式；不是遊戲錯誤、沒有新跑局。** [Bot01 借藥／路序筆記](https://github.com/enjoylyingflat2/uw4-algo/blob/552b9a7ec85e22c5a3585b0f9ff64340040dae7e/docs/bot01/b-london-loan-and-route-order.md) 將 `required_events`／`forbidden_events` 的原始索引直接當作人讀的 E 番號。[f65 華梅觸發記錄](https://github.com/enjoylyingflat2/uw4-game/blob/f65a9713691fa784f2ab7332ec59044dd190a08a/data/event_all_triggers_3.json) 中 `event_number` 是一基番號，但 [`CompletedRecord(sequence)`](https://github.com/enjoylyingflat2/uw4-game/blob/f65a9713691fa784f2ab7332ec59044dd190a08a/src/Uw4.Core/Events/EventEngine.Trigger.cs#L203-L205) 查的是零基 `_states[sequence]`。本表按各索引實際指向的記錄讀：
+
+|觸發|原始序號欄|實際事件門|受影響的策略結論|
+|---|---|---|---|
+| E257 倫敦公會借藥 | `required_events: [255]` | **E256 必須完成**，不是 E255。E256 是 T0 碼頭前置；真借藥持物條件、實際借出及 E261 原生30日另驗。 | 不能把 E255 當成早借入口，亦不能由錯序號推算倫敦此段可刪。已量借還時間與既有完賽報表不變。 |
+| E34 幽靈船 | `required_events: [297]`／`forbidden_events: [28]` | **E298 必須完成、E29 不得已完成**，不是 E297／E28。E298 是 T61 公會的新大陸勢力門；正常靠港及其餘原生判斷仍要過。 | 不能用 E297 女侍／酒館單獨替代 E298，也不能以 E28 斷定鬼船是否可出現。E127 是另一道門；此更正既不增加 E127 前置，也不證明提早打鬼船能省時。 |
+
+處置：共享 KB 若引用，務必寫成「零基索引／一基事件號」兩欄；**只更正筆記解讀，勿改 Core、main 或他隊分支，不因本條重開宏路序**。[Bot02 全局缺口與已核決策](https://github.com/enjoylyingflat2/uw4-algo/blob/b22198ab7777dc04fdf95fb7f07abe0c0ee798af/docs/huamei/bot02/brain_handoff.md#5722刻缺口策略審加勒比-k6-牽制不開局)。
