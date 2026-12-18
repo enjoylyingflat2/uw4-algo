@@ -1,0 +1,92 @@
+--- a/CampaignNorthLime.cs
++++ b/CampaignNorthLime.cs
+@@ -112,6 +112,7 @@
+         bool heldBeforeFirstLoan=Held(ts,21);
+         ts.VisitFacilityForEvent(5, "倫敦公會 E257 開萊姆 #21 情報");
+         R54Lime.FirstLondonLoan(ts,heldBeforeFirstLoan);
++        EarlyLondonTerminal.ObserveAndStop(ts);
+         LogM($"倫敦 E256={ts.Session.EventRecordState(256).Completed} E257={ts.Session.EventRecordState(257).Completed} #21flags={ts.World.Items[21].Flags} pos=({ts.World.Items[21].PosX},{ts.World.Items[21].PosY})(耗{legLon3.Ticks}刻)");
+ 
+ 
+--- /dev/null
++++ b/EarlyLondonTerminal.cs
+@@ -0,0 +1,79 @@
++using System.Text.Json;
++using Uw4.Bot.Video;
++using Uw4.Core.Flow;
++using Uw4.Core.Rules;
++namespace Gem01Runner;
++internal static class EarlyLondonTerminal
++{
++    const int Town=0, Player=3, Enemy=4;
++    static int Pct(TapeSession t,int force) => t.World.Towns[Town].ForceShares.Where(x=>x.ForceId==force).Sum(x=>(int)x.SharePercent);
++    static void Log(TapeSession t,string tag,object extra)
++    {
++        Console.WriteLine($"[EARLY-LONDON] t={t.Tick} n={t.Ops} {tag} "+JsonSerializer.Serialize(new {
++            town=t.CurrentTown,screen=t.Session.Pending.Screen.ToString(),g=t.Gold, own=Pct(t,Player),enemy=Pct(t,Enemy),
++            vacant=100-t.World.Towns[Town].ForceShares.Where(x=>x.ForceId<26).Sum(x=>(int)x.SharePercent),
++            shares=t.World.Towns[Town].ForceShares.Select(x=>$"{x.ForceId}:{x.SharePercent}").ToArray(),
++            relation=SchemeRules.State(t.World,Player,Enemy),cap=t.World.Forces[Enemy].CapitalTownId,
++            supply=t.Rules.Pier.SailableDays(),crew=t.Bot.PlayerShips.Select(s=>s.SailorCount).ToArray(),
++            E257=t.Session.EventRecordState(257).Completed,E261=t.Session.EventRecordState(261).Completed,
++            E255=t.Session.EventRecordState(255).Completed,loanDay=t.Session.ExportEventProgress().Vars[0],
++            rule=VideoTape.RuleSig(t.Session), extra}));
++    }
++    static void Contract(TapeSession t)
++    {
++        int fac=t.Rules.Town.IsFacilityOpen(Town,6)?6:7;
++        if(!t.IsInTownIdle() || !t.Rules.Town.IsFacilityOpen(Town,fac)) return;
++        t.Submit(new EnterFacility(fac),"Early London inspect normal palace");
++        t.ClearDialogs();
++        bool offer=t.Session.Pending.Screen==ScreenId.PalaceMenu && t.Session.Pending.MenuOptions?.Any(x=>x.Enabled&&x.Index==0)==true;
++        Log(t,"palace menu",new {fac,offer});
++        if(offer)
++        {
++            t.Submit(new ChooseMenuItem(0),"Early London normal contract option");
++            int[] texts=t.Session.Screen.Dialogs.Where(d=>d.Line.MsgId.HasValue).Select(d=>d.Line.MsgId!.Value).ToArray();
++            t.ClearDialogs();
++            int step=t.Session.Pending.Step, max=t.Session.Pending.MaxAmount;
++            bool amount=t.Session.Pending.Kind==PendingKind.Amount && step>0 && max>=step;
++            Log(t,"native contract offer or refusal",new {amount,step,max,texts});
++            if(amount)
++            {
++                long gold=t.Gold;
++                t.Submit(new CommercialInvest(step),"Early London buy exactly one native contract unit");
++                t.ClearDialogs();
++                Log(t,"normal contract completion",new {expected=step,paid=gold-t.Gold,own=Pct(t,Player)});
++            }
++        }
++        if(t.Session.Pending.Screen==ScreenId.PalaceMenu)
++        {t.Submit(new LeaveFacility(),"Early London leave palace");t.ClearDialogs();}
++    }
++    internal static void ObserveAndStop(TapeSession t)
++    {
++        if(t.Tick!=12550 || t.Ops!=13156372 || t.CurrentTown!=Town || !t.IsInTownIdle() || !t.Session.EventRecordState(257).Completed
++           || t.Session.EventRecordState(261).Completed || t.Session.ExportEventProgress().Vars[0]!=261 || t.Rules.Pier.SailableDays()<30)
++            throw new R54Stop("EARLY-LONDON: exact safe anchor did not match; no terminal action");
++        Log(t,"anchored pre-E261 street",new{});
++        if(Pct(t,Player)==0) Contract(t);
++        if(Pct(t,Player)==0 && t.IsInTownIdle() && t.Rules.Town.IsFacilityOpen(Town,4))
++        {
++            int sent=0;
++            CampaignCaribbean.WithHuameiAsStaff(t,()=>sent=t.SendTavernBadmouth(Enemy,Town,1,"Early London one native K8 only"));
++            var slot=t.World.SchemeSlots.FirstOrDefault(s=>s.Kind==8&&s.ForceA==Player&&s.ForceB==Enemy&&s.TargetTownId==Town);
++            uint due=slot?.ExpireTick??0;
++            Log(t,"one K8 submission",new{sent,due});
++            if(sent==1 && due>t.Tick && due-t.Tick<=13*48 && due+48<13968 && t.IsInTownIdle() && t.Rules.Town.IsFacilityOpen(Town,8))
++            {
++                for(int day=0;day<13&&t.Tick<due&&t.IsInTownIdle();day++)
++                {
++                    uint before=t.Tick;
++                    t.RestAtInn("Early London await only observed K8 due date");
++                    if(t.Tick!=before+48)break;
++                }
++                bool resolved=!t.World.SchemeSlots.Any(s=>s.Kind==8&&s.ForceA==Player&&s.ForceB==Enemy&&s.TargetTownId==Town);
++                Log(t,"single K8 due readback",new{due,resolved});
++                if(resolved && Pct(t,Player)==0 && Pct(t,Enemy)<100) Contract(t);
++            }
++        }
++        Log(t,"bounded terminal finished",new {admitted=Pct(t,Player)>0, remainingToE261=Math.Max(0,13968-(int)t.Tick),notFullGame=true});
++        throw new R54Stop("EARLY-LONDON terminal complete; no Atlantic departure");
++    }
++}
