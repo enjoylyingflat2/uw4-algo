@@ -1,0 +1,37 @@
+--- 5951eeb/CampaignMed.cs
++++ compilefix/CampaignMed.cs
+@@ -578,7 +578,7 @@
+         finally{PayReceipt("refit",q,g,mark,1467);}
+         Need(_ts.Tick==t+96&&S.DialogLog.Skip(mark).Any(m=>m.MsgId==1467&&m.Answer==true)
+             &&S.DialogLog.Skip(mark).Any(m=>m.MsgId==1490)&&W.Ships[id].RoomTypes.Count(x=>x==8)==4
+-            &&W.Ships[id].CannonId==old.CannonId&&Docked().Contains(id),"refit did not settle four native cannon rooms, recorded payment and two days");
++            &&W.Ships[id].CannonId==old!.CannonId&&Docked().Contains(id),"refit did not settle four native cannon rooms, recorded payment and two days");
+         Act(new SelectShipSlot(-1),"leave normal refit screen");
+         Protect(stores,nativeRemodel:true);
+         Console.WriteLine($"[P14] refit id={id} native charge={q} elapsed={_ts.Tick-t} treasury={g}->{_ts.Gold} direct-total={_paid}");
+@@ -685,8 +685,15 @@
+         _lastF12Share=W.Towns.Sum(t=>t.ForceShares.Where(s=>s.ForceId==F12).Sum(s=>s.SharePercent));
+         PrintLedger("dispatch");
+     }
++    // Core f65 FleetQueries.FleetForceId: read commander ownership, not Fleet.ForceId.
++    private static int NativeFleetForceId(World world,Fleet fleet)
++    {
++        int c=fleet.CommanderPersonId;
++        return c==Uw4Constants.NO_PERSON?Uw4Constants.NO_FORCE:
++            c==(int)world.ProtagonistId?world.PlayerPerson.ForceId:world.Persons[c].ForceId;
++    }
+     private int[] Enemy(int f,int p,bool includeEmpty=false)=>
+-        W.Fleets[f].CommanderPersonId==p&&FleetQueries.FleetForceId(W,W.Fleets[f])==F12
++        W.Fleets[f].CommanderPersonId==p&&NativeFleetForceId(W,W.Fleets[f])==F12
+             &&(includeEmpty||(W.Fleets[f].NavigationFlags&1)==0)
+         ?W.Fleets[f].ShipInstanceIds.Where(x=>x!=NoShip).Select(x=>(int)x).ToArray():Array.Empty<int>();
+     // NavalBattleRules.GetShipData: owned name uses ShipDisplayName, scenario position
+@@ -858,7 +865,7 @@
+     {
+         PrintLedger("short-pilot end");
+         int share=W.Towns.Sum(t=>t.ForceShares.Where(s=>s.ForceId==F12).Sum(s=>s.SharePercent));
+-        int fleetCount=W.Fleets.Count(f=>(f.NavigationFlags&1)==0&&FleetQueries.FleetForceId(W,f)==F12);
++        int fleetCount=W.Fleets.Count(f=>(f.NavigationFlags&1)==0&&NativeFleetForceId(W,f)==F12);
+         bool gone=W.Forces[F12].CapitalTownId==98&&share==0&&fleetCount==0, lead=CampaignAfricaIndia.IsAreaFirst(_ts,2);
+         bool p26=_ts.Rules.Deck.CompanionPool().Contains(26), ships=MainIds().SequenceEqual(new[]{9,8})&&ShipyardRules.FigureheadOf(W.Ships[8])==114;
+         bool end=_ts.CurrentTown==32&&_ts.IsInTownIdle()&&_ts.Tick<=StopAt;
