@@ -1,0 +1,41 @@
+[gem01] commit=f65a9713691fa784f2ab7332ec59044dd190a08a data_fp=8f495a4803c97ec0fa1136b9
+[R63-CASH] #94 sold=3 clicks=62525 gold=160000 tick=0 n=125140
+[HZ] original cash prefix=True T54 t=0 n=125140 g=160000
+[1A] D0+0 (t=0 n=125140) 27,28,29,30,31,32 | T54 金=160,000 關係17=2 續航=0日
+Hull 0
+Hull after 3
+[HZ] allocation pre native=True original=True T54 t=288 n=125196 g=88600 pending=CrewAllocView/CrewAlloc/q rows=1 id=9/9 slot=0 init=114 cur=114 req=74 cap=304 total=114 target=114 unassigned=0 hull=80 gear=type=29;maxHull=80;captain=3;rooms=0,0,0,1,2,2,2,3,4,7,7,8,12,13,5,6,9,7,9,20,14,15,9,9,21,10,10,9,16,17,22;sails=13,13,13;armor=3;special=13;figure=;cannon=3
+[HZ] same Adjust+Confirm t=288 n=125198 crew=114 hull=80 stores=0/0 dismissal=absent
+[HZ] APPLIED at original dock confirmation t=288 n=125199 g=88600 crew=114 deltaVs70=44
+[1A] D6+0 (t=288 n=125201) fleet 29/114 | T54 金=88,600 關係17=2 續航=0日
+[HZ NATIVE] through=T54 sail seq=62604 q54 YesNo answer=True 用５００枚金幣來補充嗎？
+[HZ NATIVE] through=T54 sail seq=62605 q92 Say answer= 大約能夠航行２１天。
+[HZ NATIVE] through=T54 sail seq=62606 q93 Say answer= １月　７日
+天氣‧陰
+離開杭州。
+[HZ] T54 sail t=288 n=125229 T54 g=88100 screen=OceanSceneView/Action crew=114/74 stores=250/250 hull=80/80 fatigue=0 same=True E142+P28+#142=False trained=14/11,14/12,8/10,9/12,10/10 recruitAsksYes=0 native1066=0 deniedCrew=False
+[R62-TRAIN] tick=304 n=245333 x=33569 y=6580 fat=100 levels=200,200,200,200,200 stores=250/250
+[VISIBLE-STEER-FIRST-DELTA] n=245480 t=393 request=5 genuine=6 mode=sea-pixel
+[1A] D9+24 (t=456 n=245772) 京城買 #142 完成(耗168刻，乙鳳=True) | T57 金=81,100 關係17=2 續航=27日
+[HZ] T57 street after original E142/#142 t=456 n=245772 T57 g=81100 screen=TownSceneView/Action crew=81/74 stores=219/220 hull=80/80 fatigue=80 same=True E142+P28+#142=True trained=100/100,100/100,100/100,100/100,100/100 recruitAsksYes=0 native1066=0 deniedCrew=False
+[HZ NATIVE] through=T57 sail seq=152649 q54 YesNo answer=True 用６０枚金幣來補充嗎？
+[HZ NATIVE] through=T57 sail seq=152650 q959 Say answer= 水手們好像很疲勞，不讓他們休息一下嗎？
+[HZ NATIVE] through=T57 sail seq=152651 q92 Say answer= 大約能夠航行３０天。
+[HZ NATIVE] through=T57 sail seq=152652 q93 Say answer= １月　１０日
+天氣‧陰
+離開京城。
+[HZ] T57 sail t=456 n=245779 T57 g=81040 screen=OceanSceneView/Action crew=81/74 stores=250/250 hull=80/80 fatigue=80 same=True E142+P28+#142=True trained=100/100,100/100,100/100,100/100,100/100 recruitAsksYes=0 native1066=0 deniedCrew=False
+[W19] widen t=456 (34055,6023)→(31946,8837)
+[1A] D17+11 (t=827 n=246321) 抵吉阿丁補給(耗371刻) | T81 金=81,040 關係17=2 續航=22日
+[HZ] T81 street before original refill t=827 n=246321 T81 g=81040 screen=TownSceneView/Action crew=81/74 stores=185/183 hull=80/80 fatigue=67 same=True E142+P28+#142=True trained=100/100,100/100,100/100,100/100,100/100 recruitAsksYes=0 native1066=0 deniedCrew=False
+[HZ NATIVE] through=T81 sail after original refill seq=152664 q54 YesNo answer=True 用１３４枚金幣來補充嗎？
+[HZ NATIVE] through=T81 sail after original refill seq=152665 q959 Say answer= 水手們好像很疲勞，不讓他們休息一下嗎？
+[HZ NATIVE] through=T81 sail after original refill seq=152666 q92 Say answer= 大約能夠航行３０天。
+[HZ NATIVE] through=T81 sail after original refill seq=152667 q93 Say answer= １月　１８日
+天氣‧晴
+離開吉阿丁。
+[HZ] T81 sail after original refill t=827 n=246328 T81 g=80906 screen=OceanSceneView/Action crew=81/74 stores=250/250 hull=80/80 fatigue=67 same=True E142+P28+#142=True trained=100/100,100/100,100/100,100/100,100/100 recruitAsksYes=0 native1066=0 deniedCrew=False
+[VISIBLE-STEER-FIRST-DELTA] n=246599 t=932 request=122 genuine=120 mode=sea-pixel
+[1A] D21+24 (t=1032 n=246924) 抵麻六甲(耗205刻) | T47 金=80,906 關係17=2 續航=26日
+[HZ] T47 first ordinary street t=1032 n=246924 T47 g=80906 screen=TownSceneView/Action crew=81/74 stores=216/217 hull=80/80 fatigue=53 same=True E142+P28+#142=True trained=100/100,100/100,100/100,100/100,100/100 recruitAsksYes=0 native1066=0 deniedCrew=False
+[HZ STOP] first ordinary T47 before E132/#105 reached=True applied=True criterion=True t=1032 n=246924 delta=-424 baselineUnchanged=True
