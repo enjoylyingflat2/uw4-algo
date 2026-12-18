@@ -1,0 +1,49 @@
+--- a/SailingEngine.cs
++++ b/SailingEngine.cs
+@@ -462,7 +462,18 @@
+ 
+         // 最後逼近港區：使用港口的真實海上入口 SeaEntry（已保證在可進港的港灣側），避免切到陸地背面！
+         var (goalX, goalY) = PickBestApproachPoint(startX, startY, cx, cy, dockR, st.SeaEntryX, st.SeaEntryY);
++        bool westLisbon=targetTownId==11&&_ts.LimePathActive&&_ts.LimePathPhase==6
++            &&Environment.GetEnvironmentVariable("FLAG19_LISBON_WEST")=="1";
+         var path = FindWindOptimalPath(startX, startY, goalX, goalY, useLookahead);
++        if(westLisbon){
++            List<(int X,int Y)> fixedPath=[(startX,startY),(18180,6400),(17980,6400),(17900,5750),(18500,5660),(18850,5760),(goalX,goalY)];
++            for(int i=1;i<fixedPath.Count;i++){
++                var a=fixedPath[i-1];var b=fixedPath[i];
++                if(!LineClearStrict(a.X,a.Y,b.X,b.Y))throw new R54Stop($"FLAG19 Lisbon explicit west segment not entirely water: {a} -> {b}");
++            }
++            path=fixedPath;
++            Console.WriteLine($"[FLAG19-LISBON-WEST] verified actual origin {startX},{startY} and centerline {string.Join("→",path)}");
++        }
+         int wpIdx = path.Count > 1 ? 1 : 0;
+ 
+         // 開局船預設可能是半帆，先關閉
+@@ -643,6 +654,7 @@
+             else noProgTicks++;
+             if (stuckTicks >= 6 || noProgTicks >= 32)
+             {
++                if(westLisbon)throw new R54Stop($"FLAG19 Lisbon explicit west route missed its waypoint {path[wpIdx]} from ({fxNow},{fyNow}); no blind replan");
+                 path = FindWindOptimalPath(fxNow, fyNow, goalX, goalY, useLookahead);
+                 wpIdx = path.Count > 1 ? 1 : 0;
+                 stuckTicks = 0;
+@@ -656,7 +668,7 @@
+                 double dWp = PassMap.PixelDistance(fxNow, fyNow, path[wpIdx].X, path[wpIdx].Y);
+                 bool narrowWp = Map.LevelAtPixel(path[wpIdx].X, path[wpIdx].Y) < 2;
+                 double thresh = narrowWp ? 14 : 34;
+-                if (dWp < thresh || (!narrowWp && dWp < 80 && LineClearOpenWater(fxNow, fyNow, path[wpIdx + 1].X, path[wpIdx + 1].Y)))
++                if (westLisbon?dWp<17&&LineClearStrict(fxNow,fyNow,path[wpIdx+1].X,path[wpIdx+1].Y):dWp < thresh || (!narrowWp && dWp < 80 && LineClearOpenWater(fxNow, fyNow, path[wpIdx + 1].X, path[wpIdx + 1].Y)))
+                 {
+                     wpIdx++;
+                     bestWpDist = double.MaxValue;
+@@ -807,7 +819,9 @@
+                           return min;
+                        }
+                        double ordinary=Guess(cmdH,wantHalf);
+-                       if(avoidSide!=0||ordinary<414){
++                       if(westLisbon&&ordinary<384)
++                          throw new R54Stop($"FLAG19 Lisbon west lane anticipated patrol/coast conflict t={_ts.Tick}, nearest={near}, forecast={ordinary}");
++                       if(!westLisbon&&(avoidSide!=0||ordinary<414)){
+                           var candidate=new List<(int H,int Side,double Safety,int Offset)>();
+                           foreach(int off in new[]{-80,-64,-48,-32,-16,16,32,48,64,80}){
+                              int side=Math.Sign(off);if(avoidSide!=0&&avoidSide!=side)continue;
