@@ -1,0 +1,79 @@
+--- a/SailingEngine.cs
++++ b/SailingEngine.cs
+@@ -482,6 +482,11 @@
+         int escapeLockTicks = 0;
+         int escapeLockH = 0;
+         int escapeRetry = 0;
++        var localContacts = new Dictionary<int,(uint Tick,int X,int Y)>();
++        int avoidSide=0,avoidTicks=0,improving=0;
++        double priorBuffer=0;
++        bool earlyLisbon=targetTownId==11&&_ts.LimePathActive&&_ts.LimePathPhase==6
++          &&Environment.GetEnvironmentVariable("FLAG19_LISBON_EARLY_AVOID")=="1";
+         // 新版 Core 無帆角死區，逆風航段略慢，自動放寬 1.8 倍（最低 55 天）避免假超時
+         maxDays = Math.Max(maxDays, Math.Max(55, (int)Math.Ceiling(maxDays * 1.8)));
+         uint deadlineTick = _ts.Tick + (uint)(maxDays * 48);
+@@ -764,6 +769,64 @@
+                         ship, power, sea, fleet.Fatigue, hasEagle, hasDevil, allowDeadzone, allowThreatAvoid: false);
+                 }
+ 
++                if(earlyLisbon){
++                    var threats=new List<(int Id,int X,int Y,int Vx,int Vy,bool Known,int D)>();
++                    for(int i=0;i<W.Fleets.Length;i++){
++                       var e=W.Fleets[i];
++                       if(i==W.PlayerFleetId||(e.NavigationFlags&1)!=0||e.CommanderPersonId>=236||e.ShipInstanceIds[0]==208||
++                          _ts.Rules.NavalBattle.ClassifyEncounter(e)==NavalBattleRules.EncounterKind.None)continue;
++                       int distance=Math.Max(Math.Abs(PassMap.WrapDx(e.PosX-fxNow)),Math.Abs(e.PosY-fyNow));
++                       if(distance>820)continue;
++                       bool known=localContacts.TryGetValue(i,out var prior)&&prior.Tick+1==_ts.Tick;
++                       int vx=known?PassMap.WrapDx(e.PosX-prior.X):0,vy=known?e.PosY-prior.Y:0;
++                       threats.Add((i,e.PosX,e.PosY,vx,vy,known,distance));
++                       localContacts[i]=(_ts.Tick,e.PosX,e.PosY);
++                    }
++                    int near=threats.Count==0?9999:threats.Min(z=>z.D);
++                    if(avoidSide!=0){
++                       improving=near>520&&near>priorBuffer?improving+1:0;
++                       if(improving>=3||threats.Count==0){avoidSide=0;avoidTicks=0;improving=0;}
++                    }
++                    if(near<=600||avoidSide!=0){
++                       if(threats.Count==0||threats.Where(z=>z.D<=600).Any(z=>!z.Known||Math.Abs(z.Vx)>12||Math.Abs(z.Vy)>12))
++                          throw new R54Stop("FLAG19 Lisbon coastal avoidance lacks consistent live motion samples");
++                       int horizon=12,maxTurn=Sail.MaxTurn();
++                       double Guess(int heading,bool half){
++                          int x=flag.FinePosX,y=flag.FinePosY,h=curH;double min=10000;
++                          for(int k=1;k<=horizon;k++){
++                              var (_,speed)=FindBestSailAngle(ship,power,h,sea,fleet.Fatigue,hasEagle,hasDevil,allowDeadzone,0);
++                              if(half)speed=Math.Max(48,speed/2);
++                              (x,y)=SimStep(x,y,h,speed);
++                              if(Sail.IsBlocked(x,y))return double.NegativeInfinity;
++                              foreach(var e in threats){
++                                 double d=Math.Max(Math.Abs(PassMap.WrapDx(x/FineScale-e.X-e.Vx*k)),Math.Abs(y/FineScale-e.Y-e.Vy*k));
++                                 min=Math.Min(min,d-(5+3*k));
++                              }
++                              h=(h+Math.Clamp(SignedAngle(heading-h),-maxTurn,maxTurn))&255;
++                          }
++                          return min;
++                       }
++                       double ordinary=Guess(cmdH,wantHalf);
++                       if(avoidSide!=0||ordinary<414){
++                          var candidate=new List<(int H,int Side,double Safety,int Offset)>();
++                          foreach(int off in new[]{-80,-64,-48,-32,-16,16,32,48,64,80}){
++                             int side=Math.Sign(off);if(avoidSide!=0&&avoidSide!=side)continue;
++                             int h=(desiredH+off)&255;
++                             double clear=Guess(h,false);if(clear>=384)candidate.Add((h,side,clear,Math.Abs(off)));
++                          }
++                          if(candidate.Count==0||avoidTicks>=24)
++                              throw new R54Stop($"FLAG19 Lisbon t={_ts.Tick}: no admissible bounded turn, nearest={near}, original forecast={ordinary}");
++                          var chosen=candidate.OrderByDescending(z=>z.Safety-z.Offset/3.0).First();
++                          if(avoidTicks==0||avoidTicks%6==0){
++                             var e=threats.OrderBy(z=>z.D).First();
++                             var real=W.Fleets[e.Id];
++                             Console.WriteLine($"[FLAG19-AVOID] t={_ts.Tick} contact={e.Id} commander={real.CommanderPersonId} force={real.ForceId} contactXY={e.X},{e.Y} delta={e.Vx},{e.Vy} mode={real.ActionOrderMode} target={real.ActionTargetTownId} d={e.D} side={chosen.Side} h={chosen.H} forecast={chosen.Safety} ordinary={ordinary}");
++                          }
++                          avoidSide=chosen.Side;avoidTicks++;cmdH=chosen.H;wantHalf=false;
++                       }
++                    }
++                    priorBuffer=near;
++                }
+                 if (Sail.IsHalfSail != wantHalf)
+                     _ts.Submit(new ToggleHalfSail(wantHalf), wantHalf ? "避岸／精準切半帆" : "全速開帆", sea: true);
+ 
