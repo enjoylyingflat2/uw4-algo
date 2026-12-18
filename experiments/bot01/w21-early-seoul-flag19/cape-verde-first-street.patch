@@ -1,0 +1,117 @@
+--- a/Flag19Karibib.cs
++++ b/Flag19Karibib.cs
+@@ -65,6 +65,7 @@
+             Need(t.KaribibActualPrompt&&ls.Ticks>0&&t.Rules.Villages.IsDiscovered(9)&&t.Tick<=t.KaribibDeadline,
+                 "no real Karibib landing and supply");
+             Console.WriteLine($"[V9] NATIVE PASS after village t={t.Tick} n={t.Ops}, voyage={ls.Ticks}, E47={t.Session.EventRecordState(47).Completed}, F12rel={SchemeRules.State(t.World,3,12)} #9 W/F={t.World.Ships[9].Water}/{t.World.Ships[9].Food} #8 W/F={t.World.Ships[8].Water}/{t.World.Ships[8].Food}");
++            if(Flag19Atlantic.Enabled){t.KaribibObservationActive=false; Flag19Atlantic.Run(t,sail);}
+             throw new R54Stop("FLAG19 V9-only deliberate terminal; no African street or Lime");
+         }
+         finally{t.KaribibObservationActive=false;}
+--- a/TapeSession.cs
++++ b/TapeSession.cs
+@@ -109,10 +109,14 @@
+     internal bool KaribibObservationActive { get; set; }
+     internal uint KaribibDeadline { get; set; }
+     internal bool KaribibActualPrompt { get; set; }
++    internal bool AtlanticObservationActive { get; set; }
++    internal bool AtlanticNativeDock { get; set; }
++    internal uint AtlanticDeadline { get; set; }
+ 
+     public TapeRecord Exec(TrialOp op, bool? signOverride = null)
+     {
+         if(KaribibObservationActive)Flag19Karibib.Before(this,op);
++        if(AtlanticObservationActive)Flag19Atlantic.Before(this,op);
+         uint observeTick = Probe54!=null?Tick:0;
+         Probe54?.BeforeAction(op);
+         if (op.Action is SelectAutoSailTarget)
+@@ -126,6 +130,7 @@
+         var r68Marker=R68West.Before(this,op);
+         var r = Driver.Execute(op);
+         if(KaribibObservationActive)Flag19Karibib.Safe(this);
++        if(AtlanticObservationActive)Flag19Atlantic.Guard(this);
+         R65Bruges.After(this,r65Before,op,r);
+         R68West.After(this,r65Before,op,r.Ok,r68Marker);
+         if (op.Kind is TrialOpKind.Submit or TrialOpKind.YesNo && r.Ok == false)
+--- /dev/null
++++ b/Flag19Atlantic.cs
+@@ -0,0 +1,79 @@
++using Uw4.Bot.Nav;
++using Uw4.Bot.Video;
++using Uw4.Core.Flow;
++using Uw4.Core.Rules;
++
++namespace Gem01Runner;
++internal static class Flag19Atlantic
++{
++    public static bool Enabled=>Flag19Karibib.Enabled&&Environment.GetEnvironmentVariable("FLAG19_T32_ONLY")=="1";
++    private static void Need(bool ok,string why){if(!ok)throw new R54Stop("FLAG19 T32 "+why);}
++    private static void Log(TapeSession t,string stage)
++    {
++        var fs=t.World.Forces[12];var own=t.Bot.PlayerFleet;
++        var targets=t.World.Fleets.Select((f,i)=>(f,i)).Where(x=>x.f.ForceId==12&&x.f.CommanderPersonId<236&&(x.f.NavigationFlags&1)==0)
++            .Select(x=>$"#{x.i}/p{x.f.CommanderPersonId} ({x.f.PosX},{x.f.PosY}) m{x.f.ActionOrderMode} to{x.f.ActionTargetTownId}");
++        Console.WriteLine($"[T32] {stage} t={t.Tick} n={t.Ops} x/y={own.PosX}/{own.PosY} rel12={SchemeRules.State(t.World,3,12)} F12post={string.Join(",",fs.StrategicPosture)} rel11={SchemeRules.State(t.World,3,11)} E47={t.Session.EventRecordState(47).Completed} F12gold={fs.TreasuryGold} holdingsT32={string.Join(",",t.World.Towns[32].ForceShares.Select(x=>$"{x.ForceId}:{x.SharePercent}"))} active={string.Join(";",targets)}");
++    }
++    public static void Guard(TapeSession t)
++    {
++        var w=t.World;var s=t.Session.Screen;int rel=SchemeRules.State(w,3,12);
++        Need(s.InNavalBattle!=true&&s.NavalBattle==null&&s.Boarding==null&&
++             t.Session.Pending.Screen is not (ScreenId.NavalBattleView or ScreenId.BoardingView or ScreenId.DuelView or ScreenId.MutinyMenu or ScreenId.CrewGoneMenu),
++             "unsafe encounter/screen; no combat or retreat");
++        if(!t.AtlanticNativeDock){
++            Need(rel!=2&&!(rel==0&&w.Forces[12].StrategicPosture[0]==2&&w.Forces[12].StrategicPosture[1]==3)&&
++             !t.Session.EventRecordState(47).Completed&&!t.Session.PendingCues.Any(c=>c.Event==47),
++             "war before accepted destination");
++            if(!t.Bot.AtSea)throw new R54Stop("FLAG19 T32 entered nonsea without native dock");
++        } else {
++            Need(t.CurrentTown==32||t.Bot.AtSea,"unexpected destination after approved harbor");
++            if(rel==2)Need(t.CurrentTown==32,"unexpected war offshore after dock approval");
++        }
++        var a=w.Ships[9];var b=w.Ships[8];
++        Need(t.Bot.PlayerFleet.ShipInstanceIds.Where(x=>x<208).SequenceEqual(new byte[]{9,8})&&
++             a.SailorCount==84&&b.SailorCount==10&&a.Durability==80&&b.Durability==30&&
++             ShipyardRules.FigureheadOf(b)==114&&a.Water>=63&&a.Food>=63&&b.Water>=7&&b.Food>=7&&
++             t.Tick<=t.AtlanticDeadline,"two hull/crew/eagle/reserve/deadline bound");
++    }
++    public static void Before(TapeSession t,TrialOp op)
++    {
++        Guard(t);
++        var action=op.Action?.GetType().Name??"";
++        Need(!action.Contains("Retreat",StringComparison.OrdinalIgnoreCase)&&!action.Contains("Battle",StringComparison.OrdinalIgnoreCase),
++             "combat/withdrawal action rejected");
++        if(op.Kind!=TrialOpKind.YesNo||!op.Yes)return;
++        var w=t.World;var p=t.Session.Pending;
++        var st=w.TownStatics[32];int n=st.IsMajorPort?24:16;
++        var own=t.Bot.PlayerFleet;int nav=t.Rules.Crew.ResolveRoleSpeaker(1);
++        int expected=t.Data.Texts.SailingLines.DockQuestion(w.GetPerson(nav).PersonalityId);
++        Need(!t.AtlanticNativeDock&&t.Bot.AtSea&&p.Screen==ScreenId.YesNoDialog&&t.Session.Screen.BaseScreen==ScreenId.OceanSceneView&&
++             p.MsgId==expected&&p.Speaker?.PersonId==nav&&p.Text?.Contains(st.Name,StringComparison.Ordinal)==true&&
++             PassMap.PixelDistance(own.PosX,own.PosY,st.MapX+n,st.MapY+n)<=n+16,
++             "only actual Cape Verde arrival may be affirmed");
++        foreach(var r in w.Towns[32].ForceShares)
++            Need(!(r.ForceId!=3&&r.SharePercent==100&&SchemeRules.State(w,3,r.ForceId)==2),"hostile monopoly");
++        Log(t,"native pre-dock");
++        t.AtlanticNativeDock=true;
++    }
++    public static void Run(TapeSession t,SailingEngine sail)
++    {
++        Need(Enabled&&t.Bot.AtSea&&t.KaribibActualPrompt&&!t.Session.EventRecordState(47).Completed&&SchemeRules.State(t.World,3,12)==0,
++             "verified same-title V9 terminal required");
++        uint begin=t.Tick;t.AtlanticDeadline=t.Tick+(uint)(48-t.Tick%48+30*48);
++        t.AtlanticNativeDock=false;t.AtlanticObservationActive=true;
++        try{
++            Guard(t);Log(t,"V9 departure");
++            t.Phase="補給村到綠角";t.Goal="只驗綠角靠港與 E47；不戰鬥或撤退";
++            var ls=sail.SailToPort(32,SailMode.LookaheadSides,31,"卡里比布→綠角",maxRetreats:1);
++            Guard(t);
++            Need(t.AtlanticNativeDock&&t.IsInTownIdle()&&t.CurrentTown==32&&t.Session.EventRecordState(47).Completed&&
++                 SchemeRules.State(t.World,3,12)==2,"native T32 E47 street not proven");
++            Log(t,"native first T32 street after E47");
++            Console.WriteLine($"[T32] NATIVE PASS voyage={ls.Ticks} observed={t.Tick-begin} reserves={t.Rules.Pier.SailableDays()} Q49={t.Rules.Town.IsFacilityOpen(32,4)}");
++            R54Probe.Snapshot(t,"FLAG19 T32 native E47 terminal; no T29");
++            throw new R54Stop("FLAG19 T32-only conditional terminal, no T29/Lime attempted");
++        }
++        finally{t.AtlanticObservationActive=false;}
++    }
++}
