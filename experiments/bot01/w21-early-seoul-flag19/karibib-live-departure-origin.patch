@@ -1,0 +1,28 @@
+--- a/Flag19Stores.cs
++++ b/Flag19Stores.cs
+@@ -105,8 +105,12 @@
+     private static void RangeScreen(TapeSession t,SailingEngine engine)
+     {
+         var sr=t.Rules.Sailing;var w=t.World;
+-        var from=w.TownStatics[42];
+-        var start=(X:(int)from.SeaEntryX,Y:(int)from.SeaEntryY);
++        // The observed normal berth and subsequent actual manual spawn are the same on this title.
++        // The published town SeaEntry is a docking-path hint 30px away, NOT this departure point.
++        var live=t.Bot.PlayerFleet;
++        var start=(X:(int)live.PosX,Y:(int)live.PosY);
++        Console.WriteLine($"[STORES-VMG] dock-origin screen ({start.X},{start.Y}); still require actual spawn to match");
++
+         var target=(X:21592,Y:12568);
+         var path=PassMap.Shared(sr).FindPath(start.X,start.Y,target.X,target.Y);
+         if(path is not {Count:>1}){Console.WriteLine("[STORES-VMG] no path screen; no go");return;}
+--- a/SailingEngine.cs
++++ b/SailingEngine.cs
+@@ -816,7 +816,7 @@
+         if(certifiedCenterline is { Count:>2 })
+         {
+             (goalX,goalY)=certifiedCenterline[^1];
+-            if(PassMap.PixelDistance(startX,startY,certifiedCenterline[0].X,certifiedCenterline[0].Y)>24||
++            if((startX,startY)!=certifiedCenterline[0]||
+                !LineClearStrict(startX,startY,certifiedCenterline[0].X,certifiedCenterline[0].Y))
+                 throw new R54Stop("FLAG19 V9 actual sea entry disconnected from tested centerline");
+         }
