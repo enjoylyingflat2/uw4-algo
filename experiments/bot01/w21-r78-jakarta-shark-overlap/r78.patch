@@ -1,0 +1,159 @@
+--- a/CampaignSeaEastEnd.cs
++++ b/CampaignSeaEastEnd.cs
+@@ -31,6 +31,7 @@
+             .ToList();
+ 
+         int dockedEscortShipId = -1;
++        var r78Prepared=new List<int>();
+         void Dock27EscortAtMalacca()
+         {
+             var ships = ts.Bot.PlayerShips.ToList();
+@@ -52,7 +53,7 @@
+             int total = ships.Sum(s => s.SailorCount);
+             int maxFlag = ts.Rules.Ships.MaxCrewCapacity(ships[0]);
+             ts.Submit(new AdjustCrewAlloc(1, 0), "27型水手清0");
+-            ts.Submit(new AdjustCrewAlloc(0, Math.Min(maxFlag, total)), "全歸旗艦");
++            ts.Submit(new AdjustCrewAlloc(0, Math.Min(maxFlag, total-ships.Skip(2).Sum(s=>s.SailorCount))), "保僚艦員額後歸旗艦");
+             ts.Submit(new ConfirmCrewAlloc(), "確認水手");
+             ts.ClearDialogs();
+             if (ts.Session.Pending.Kind == PendingKind.YesNo) { ts.Answer(true, "確認"); ts.ClearDialogs(); }
+@@ -869,7 +870,8 @@
+                             }
+                             if (!sentOne) break;
+                         }
+-                        ts.RestAtInn("原地迎壞話徹底解散F16");
++                        if (d<=11 && R78Fit(ts,r78Prepared)) d+=2;
++                        else ts.RestAtInn("原地迎壞話徹底解散F16");
+                         if (opt.Round2 && R68West.TrySail(ts,sail,mode)) break;
+                     }
+                 }, R68West.RestoreCabin);
+@@ -934,6 +936,7 @@
+         }
+         if (ts.CurrentTown != 47)
+         {
++            if(r78Prepared.Count>0) { if(r78Prepared.Count!=2 || ts.CurrentTown!=50)throw new InvalidOperationException("R78 not both matched rendezvous"); R78PrepareSailing(ts); }
+             ts.DepartManual(true, "返麻六甲領大鷲像過E113");
+             sail.SailToPort(47, mode, 45, "→麻六甲(T47)");
+         }
+@@ -961,7 +964,7 @@
+                 ts.RestAtInn($"麻六甲等月結湊獵鯊砲艦費({ts.Gold:N0}/{sharkMinGold:N0})");
+             Dock27EscortAtMalacca();
+             InstallFlagshipArmorAtMalacca();
+-            HuntSharkAtMalaccaAndAceh(ts, sail, mode, opt, huntPortId: 84, buyFin: TryBuySharkFinAtSurabaya);
++            HuntSharkAtMalaccaAndAceh(ts, sail, mode, opt, huntPortId: 84, buyFin: TryBuySharkFinAtSurabaya, prepared: r78Prepared);
+             Retrieve27EscortAtMalacca();
+             LogM($"★★★和平獵鯊擊沉並即刻領回大鷲像 #114！#4 幼魚持有={Held(ts, 4)}，赴泗水(我100%持股)換魚翅！★★★");
+ 
+@@ -1184,7 +1187,82 @@
+         return all7 && e56 && atTitle;
+     }
+ 
+-    private static void HuntSharkAtMalaccaAndAceh(TapeSession ts, SailingEngine sail, SailMode mode, R2Options opt, int huntPortId = 80, Func<bool>? buyFin = null)
++    private static bool R78Fit(TapeSession ts, List<int> prepared)
++    {
++        bool first=ts.Tick==44115 && prepared.Count==0 && ts.World.Forces[16].CapitalTownId==83;
++        bool second=ts.Tick==44403 && prepared.Count==1 && ts.World.Forces[16].CapitalTownId==84;
++        if ((!first&&!second) || ts.CurrentTown!=50 || SchemeRules.State(ts.World,3,16)!=0) return false;
++        var fleet=ts.Bot.PlayerFleet.ShipInstanceIds;
++        if (ts.Bot.PlayerShips.Count()!=2+prepared.Count || fleet[0]!=9 || fleet[1]!=8) return false;
++        if (ts.Bot.PlayerShips.Take(2).Any(s=>s.Durability!=s.MaxDurability) || ts.Gold<5000000) return false;
++        if (ts.Session.Pending.Screen==ScreenId.TavernMenu) { ts.Submit(new LeaveFacility(),"R78 退酒館");ts.ClearDialogs(); }
++        if (!ts.IsInTownIdle() || !ts.Rules.Town.IsFacilityOpen(50,2)) return false;
++        var listing=ts.Rules.Shipyard.StandardShipChoices(50).FirstOrDefault(x=>x.ShipTypeId==3 && x.Enabled);
++        if (listing is null) return false;
++        uint before=ts.Tick;long gold=ts.Gold;
++        CampaignCaribbeanPart2.BuyShipsAtCurrentPort(ts,3,1,"R78 雅加達在途窗買一艘3型");
++        int slot=2+prepared.Count;
++        if(ts.Tick!=before || ts.Bot.PlayerShips.Count()!=slot+1 || !ts.IsInTownIdle() || ts.Gold>=gold)
++            throw new InvalidOperationException("R78 true purchase mismatch; no more spends");
++        int id=fleet[slot];
++        ts.Submit(new EnterFacility(2),"R78 進雅加達船廠");
++        ts.ClearDialogs();
++        if(ts.Session.Pending.Screen!=ScreenId.ShipyardMenu)throw new InvalidOperationException("R78 yard not ordinary menu");
++        ts.Submit(new SelectShipyardMenu(3),"R78 進改造");
++        ts.ClearDialogs();
++        ts.Submit(new SelectShipSlot(slot),"R78 只選新3型");
++        ts.ClearDialogs();
++        var p=ts.Session.Screen.Remodel;
++        if(p==null || p.ShipId!=id || p.CannonId!=1)throw new InvalidOperationException("R78 true hull did not match");
++        foreach(int pos in new[]{10,17,11,16,12,18,9,13}.Where(pos=>p.Rooms[pos] is 9 or 10).Take(3).ToArray())
++        {
++            for(int k=0;k<8&&ts.Session.Screen.Remodel!.Rooms[pos]!=8;k++)
++                ts.Submit(new RemodelAction(pos),"R78 循原碼頭選單改炮室");
++            if(ts.Session.Screen.Remodel!.Rooms[pos]!=8)throw new InvalidOperationException("R78 remodel room refused");
++        }
++        ts.Submit(new RemodelAction(98),"R78 同原備戰裝裝甲板");
++        p=ts.Session.Screen.Remodel;
++        if(p==null || p.Days!=3 || p.CannonId!=1 || p.Cost<=0 || p.Rooms.Count(x=>x==8)!=3 || (p.Hull&4)==0)
++            throw new InvalidOperationException("R78 no actual 144t fit to replace this window");
++        long remGold=ts.Gold;
++        Console.WriteLine($"[R78] quote t={ts.Tick} id={id} cost={p.Cost} days={p.Days} before fit");
++        ts.Submit(new ConfirmRemodel(),"R78 正常確認三天改造");
++        ts.ClearDialogs();
++        if(ts.Session.Pending.Kind==PendingKind.YesNo){ts.Answer(true,"R78 真付款");ts.ClearDialogs();}
++        if(ts.Tick!=before+144 || ts.Gold>=remGold || ts.Bot.PlayerShips.ElementAt(slot).RoomTypes.Count(x=>x==8)!=3)
++            throw new InvalidOperationException("R78 actual work did not match; stop");
++        ts.Submit(new SelectShipSlot(-1),"R78 退船位");ts.ClearDialogs();
++        ts.Submit(new SelectShipyardMenu(5),"R78 退船廠");ts.ClearDialogs();
++        if(!ts.IsInTownIdle())throw new InvalidOperationException("R78 unexpected facility state");
++        prepared.Add(id);
++        Console.WriteLine($"[R78] asset t={ts.Tick} id={id} paidTotal={gold-ts.Gold} real144=true");
++        return true;
++    }
++
++    private static void R78PrepareSailing(TapeSession ts)
++    {
++        ts.Submit(new EnterFacility(3),"R78 雅加達保留大鷲配員");
++        ts.ClearDialogs();
++        while(ts.Session.Pending.Kind==PendingKind.YesNo && ts.Session.Pending.MsgId is 54 or 958 or 951 or 957 or 961 or 962)
++        {ts.Answer(ts.Session.Pending.MsgId is not (961 or 962),"R78 原碼頭補給");ts.ClearDialogs();}
++        ts.Submit(new SelectPierMenu(1),"R78 進船塢");ts.ClearDialogs();
++        ts.Submit(new SelectDockMenu(0),"R78 開交換配員");ts.ClearDialogs();
++        ts.Submit(new OpenDockCrewAlloc(),"R78 真員額");ts.ClearDialogs();
++        var crew=ts.Session.Screen.CrewAlloc;
++        if(crew==null || crew.Target!=94 || ts.Bot.PlayerShips.Count()!=4)throw new InvalidOperationException("R78 crew gate failed");
++        for(int i=0;i<4;i++)ts.Submit(new AdjustCrewAlloc(i,0),"R78 清暫配");
++        int[] values={74,8,6,6};
++        for(int i=0;i<4;i++)ts.Submit(new AdjustCrewAlloc(i,values[i]),"R78 四艦各達最低");
++        ts.Submit(new ConfirmCrewAlloc(),"R78 確認員額");ts.ClearDialogs();
++        if(ts.Session.Pending.Kind==PendingKind.YesNo){ts.Answer(true,"R78 確認配員");ts.ClearDialogs();}
++        if(!ts.Bot.PlayerShips.Select(s=>(int)s.SailorCount).SequenceEqual(values)
++          ||ts.Bot.PlayerShips.Any(s=>s.SailorCount<ts.Rules.Ships.RequiredCrew(s)))
++            throw new InvalidOperationException("R78 actual crew/requirements mismatch");
++        ts.Submit(new SelectDockMenu(6),"R78 退船塢");ts.ClearDialogs();
++        ts.Submit(new SelectPierMenu(3),"R78 離碼頭");ts.ClearDialogs();
++    }
++
++    private static void HuntSharkAtMalaccaAndAceh(TapeSession ts, SailingEngine sail, SailMode mode, R2Options opt, int huntPortId = 80, Func<bool>? buyFin = null, IReadOnlyList<int>? prepared=null)
+     {
+         if (Held(ts, 4)) return;
+         var std = ts.Rules.Shipyard.StandardShipChoices(ts.CurrentTown).ToList();
+@@ -1193,8 +1271,9 @@
+             : std.Any(c => c.ShipTypeId == 7) ? 7
+             : std.Any(c => c.ShipTypeId == 3) ? 3
+             : std.OrderByDescending(c => c.Price).First().ShipTypeId;
+-        int buyCount = Math.Min(2, 5 - ts.Bot.PlayerShips.Count());
+-        CampaignCaribbeanPart2.BuyShipsAtCurrentPort(ts, sType, buyCount, $"麻六甲購{buyCount}艘{sType}型打鯊魚");
++        int buyCount = Math.Min(2-(prepared?.Count??0), 5 - ts.Bot.PlayerShips.Count());
++        if(buyCount>0) CampaignCaribbeanPart2.BuyShipsAtCurrentPort(ts, sType, buyCount, $"麻六甲購{buyCount}艘{sType}型打鯊魚");
++        if(prepared is {Count:>0} && (sType!=3 || !prepared.All(id=>ts.Bot.PlayerFleet.ShipInstanceIds.Contains((byte)id)))) throw new InvalidOperationException("R78 arrived with wrong actual wings");
+ 
+         ts.Submit(new EnterFacility(2), "獵鯊艦隊改砲室裝甲：進造船廠");
+         ts.ClearDialogs();
+@@ -1205,6 +1284,7 @@
+         int chosenCannonId = 1;
+         for (int k = 0; k < ts.Bot.PlayerShips.Count(); k++)
+         {
++            if(prepared?.Contains(ts.Bot.PlayerFleet.ShipInstanceIds[k])==true) continue;
+             ts.Submit(new SelectShipSlot(k), $"選船槽{k}改砲室");
+             ts.ClearDialogs();
+             var rooms = ts.Session.Screen.Remodel!.Rooms;
+@@ -1293,7 +1373,7 @@
+             .Where(p => p != 3 && p != 15 && p != 22 && p != 25 && p != 20 && p != 18 && p != 24)
+             .Where(p => ts.Rules.Shipyard.CaptainRefusalLine(p) == null)
+             .OrderByDescending(p => ts.Rules.Ability.GetPersonStat(p, 6, 0, 0))
+-            .Take(buyCount + 2).ToList();
++            .Take(buyCount + (prepared?.Count??0) + 2).ToList();
+         foreach (int p in prefCaps) EnsureOfficerOnFlagship(ts, p, $"派P{p}上甲板備選獵鯊艦長");
+         var caps = new List<int>();
+         ts.Submit(new EnterFacility(3), "派獵鯊艦長：進碼頭");
