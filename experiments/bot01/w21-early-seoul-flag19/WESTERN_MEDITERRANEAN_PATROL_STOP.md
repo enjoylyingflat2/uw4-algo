@@ -1,0 +1,5 @@
+# Same first certificate, stopped safely before Seville — unfinished
+True Title 503003/f65. Start actual first native #149 t10686/n12174691. #149/#21/#165 preserved. The test uses public port navigation only, no state mutation or Core change.
+- Direct original-player #149→T13 Seville approach stopped t10987/n12175202, in normal OceanSceneView at (20270,5832), under unchanged hard range guard: actual hostile fleet index54 Chebyshev382 <384. Both original ships healthy, crew84/10, #9 W/F265/267; #8 40/40. Rule signature d48b8c488f045b69.
+- No combat/retreat, no Seville, Nantes, Amsterdam or London recognized. No assumption that the index has the same effective commander, position or orders as the prior Portugal track.
+- Next requires a genuinely different safe lane candidate around the actual low-latitude convergence; record nearby live contact positions and timestamped tracks, do not lower guard or repeat unmodified path. Amsterdam #128 and true London E257 remain unproven. R94 full 1075d32 and no full official tape.
