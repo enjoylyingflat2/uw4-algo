@@ -1,0 +1,34 @@
+    public static int Main()
+    {
+        int n=0;
+        void Test(string name,bool pass){if(!pass)throw new Exception(name);n++;Console.WriteLine("PASS "+name);}
+        Test("native E269 exact boundary",MedE269Gate(9072,true,true));
+        Test("native E269 one tick late",!MedE269Gate(9073,true,true));
+        Test("missing audited materials / wrong port",!MedE269Gate(9000,false,true));
+        Test("timer already stamped",!MedE269Gate(9000,true,false));
+        Test("native E106 same departure day",MedTimerStart(188,188u*48+47,1));
+        Test("native E106 wrong day",!MedTimerStart(187,188u*48+47,1));
+        Test("E106 unset",!MedTimerStart(65535,188u*48+47,1));
+        Test("E106 not played",!MedTimerStart(188,188u*48,0));
+        Test("E106 mixed or duplicate",!MedTimerStart(188,188u*48,2));
+        Test("valid E93 elapsed day 30 including late tick",MedReturn(188,188,218u*48+47,true,true,true));
+        Test("E93 expires at day 31",!MedReturn(188,188,219u*48,true,true,true));
+        Test("E93 predicate cannot accept rewritten stamp",!MedReturn(188,189,218u*48,true,true,true));
+        Test("E93 played but unsuccessful flag33 missing",!MedReturn(188,188,218u*48,true,false,true));
+        Test("E93 played but native gate closed",!MedReturn(188,188,218u*48,true,true,false));
+        Test("E93 state flag cannot replace observed played",!MedReturn(188,188,218u*48,false,true,true));
+        Test("E93 rejects negative elapsed time",!MedReturn(188,188,187u*48,true,true,true));
+        Test("native first proof exact boundary",MedFirstProof(10524,true,true));
+        Test("native first proof one tick late",!MedFirstProof(10525,true,true));
+        Test("actual #149 held is required",!MedFirstProof(10500,false,true));
+        Test("no replacement/vanished escort fleet",!MedFirstProof(10500,true,false));
+        Test("original full resupply remains legal",!AbnormalMedDialog(54,true));
+        Test("old native midnight report remains legal",!AbnormalMedDialog(99,true));
+        Test("normal battle frame account not by itself rescue",!AbnormalMedScreen("NavalBattleView"));
+        Test("mutiny / crew-gone are abnormal",AbnormalMedScreen("Menu(鎮壓)") && AbnormalMedScreen("Menu(編組水手)"));
+        Test("defeat title and end screen are abnormal",AbnormalMedScreen("TitleView") && AbnormalMedScreen("None(無畫面)"));
+        Test("zero-crew and native paid recruit are abnormal",AbnormalMedDialog(29,null) && AbnormalMedDialog(1066,null) && AbnormalMedDialog(1053,true));
+        Test("unwanted rest is abnormal and declined recruit is not",AbnormalMedDialog(1387,true) && !AbnormalMedDialog(1053,false));
+        Console.WriteLine($"PASS {n}/27 pure public state and receipt polarity checks; not game execution");
+        return n==27 ? 0 : 1;
+    }
