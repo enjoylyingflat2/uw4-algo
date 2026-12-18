@@ -20,16 +20,18 @@ scout=r"""
 internal sealed class P14SofalaScout
 {
     private const int T34=34, P14=14, F12=12, NoShip=Uw4Constants.NO_SHIP;
-    private const uint StopAt=7600, SafeLimit=7552;
+    private const uint StopAt=7600, CloseWindow=7200;
     private readonly TapeSession _ts;
     private readonly uint _start;
     private readonly int _proxy, _firstEvent;
     private readonly string _mainAtStart, _stats;
     private readonly string _f12Name;
     private bool _match;
+    private readonly List<(int F,int Captain,int Id,int Remaining,uint At)> _unconfirmed=new();
     private int[] _p16=Array.Empty<int>(), _p27=Array.Empty<int>();
     private string[] _n16=Array.Empty<string>(), _n27=Array.Empty<string>();
     private int _seqMark;
+    private bool _warBefore;
     private int _lastCap, _lastF12Share, _lastLedgerExpense=-1, _lastLedgerRevenue=-1;
     private long _paid;
     private int _stock3, _stock4;
@@ -139,15 +141,29 @@ internal sealed class P14SofalaScout
         Need(On(ScreenId.InvestmentPadView)&&S.Pending.Kind==PendingKind.Amount&&one>0&&S.Pending.MaxAmount>=one,
             "1% availability and payment not shown on native investment pad");
         Budget(one,48,reserves);
-        var t=_ts.Tick;long gold=_ts.Gold;
-        Act(new CommercialInvest(one),"pay exactly one native percent");
-        _paid+=one;
+        var t=_ts.Tick;long gold=_ts.Gold;int receiptStart=S.DialogLog.Count;
+        Need(S.DialogLog.Reverse().Take(8).Any(x=>x.MsgId==1351&&Price(x.ShownText)==one),
+            "real 1351 one-bag quote does not match visible native step");
+        try{Act(new CommercialInvest(one),"pay exactly one native percent");}
+        finally{PayReceipt("contract",one,gold,receiptStart,1354);}
         Need(Share(T34,W.PlayerForceId)==1&&_ts.Rules.Proxy.OrderTownRefusal(4,T34)==null&&_ts.Tick==t+48,
-            "normal contract did not yield exactly one selectable T34 percent or one day");
+            "normal paid contract did not yield exactly one selectable T34 percent or one day");
         Need(On(ScreenId.PalaceMenu),"contract did not return to regular palace menu");
         Act(new LeaveFacility(),"leave contract office");
         Need(_ts.IsInTownIdle(),"contract exit not normal T34 street");
         Console.WriteLine($"[P14] native 1% tick={t}->{_ts.Tick} amount={one} treasury={gold}->{_ts.Gold} direct-total={_paid}");
+    }
+    // Log raw cash motion separately from the only modeled direct receipt. Do not net a
+    // normal month credit/debit against the cap. If exact gross cannot be shown, stop.
+    private void PayReceipt(string label,long quote,long before,int firstSeqIndex,int msg)
+    {
+        var lines=S.DialogLog.Skip(firstSeqIndex).ToArray();
+        var rc=lines.Where(x=>x.MsgId==msg&&(msg!=1467||x.Answer==true)).ToArray();
+        long moved=before-_ts.Gold;
+        if(rc.Length==1)_paid+=quote;
+        Console.WriteLine($"[P14 PAY] {label} q{msg} seq={string.Join(',',rc.Select(x=>x.Seq))} direct={(rc.Length==1?quote:0)} rawNet={moved} t={_ts.Tick} n={_ts.Ops} direct-total={_paid}");
+        Need(rc.Length==1&&moved==quote&&_paid<=500000,
+            "native acknowledged payment and gross treasury movement did not agree; no further spending");
     }
     private int Buy(int type,long reserves)
     {
@@ -226,8 +242,8 @@ internal sealed class P14SofalaScout
         Budget(q,96,remaining*ProjectRefit()+ProxyFleetRules.Deposit);
         Act(new ConfirmRemodel(),"request native final remodel quote");
         Need(Q(1467)&&_ts.Tick==t&&_ts.Gold==g&&Price(S.Screen.YesNo!.Text)==q,"actual native fee confirmation mismatch");
-        Yes(true,$"accept exact {q}, two native days");
-        _paid+=q;
+        try{Yes(true,$"accept exact {q}, two native days");}
+        finally{PayReceipt("refit",q,g,mark,1467);}
         Need(_ts.Tick==t+96&&S.DialogLog.Skip(mark).Any(m=>m.MsgId==1467&&m.Answer==true)
             &&S.DialogLog.Skip(mark).Any(m=>m.MsgId==1490)&&W.Ships[id].RoomTypes.Count(x=>x==8)==4
             &&W.Ships[id].CannonId==old.CannonId&&Docked().Contains(id),"refit did not settle four native cannon rooms, recorded payment and two days");
@@ -248,20 +264,23 @@ internal sealed class P14SofalaScout
             Need(row!=null,"specifically bought hull not on genuine local allocation board");
             Act(new DockShipSwapOp("dock_to_fleet",row!.Slot),$"assign genuine local hull {id}");
         }
-        Need(_ts.Rules.Proxy.OrderTownRefusal(4,T34)==null&&_ts.Rules.Proxy.FreeFleetSlot()==_proxy
+        Need(EnemyGate()&&_ts.Rules.Proxy.OrderTownRefusal(4,T34)==null&&_ts.Rules.Proxy.FreeFleetSlot()==_proxy
             &&(W.Towns[T34].TownFlags&3)==3&&Share(T34,W.PlayerForceId)==1&&S.Screen.DockShipSwap?.CanConfirm==true,
             "native order authority, actual T34 target/share or five-hull permit absent before Form commit");
         Budget(ProxyFleetRules.Deposit,0,0);
         long before=_ts.Gold;uint t=_ts.Tick;
         Act(new ConfirmDockShipSwap(),"confirm five genuine dock stock hulls");
+        AccountDeposit("after opening final shipboard Yes/No",before,0);
         Need(On(ScreenId.YesNoDialog)&&S.Pending.Kind==PendingKind.YesNo&&S.Pending.MsgId==null
             &&S.Screen.YesNo?.Text=="這樣可以嗎？","native Form final shipboard confirmation absent");
-        Yes(true,"confirm true formation");
-        Menu(ScreenId.ProxyOrderMenu,1,new ChooseMenuItem(1),"native mode 4 patrol");
+        try{Yes(true,"confirm true formation");}
+        finally{AccountDeposit("after native Form Yes, before mandatory order",before,0);}
+        try{Menu(ScreenId.ProxyOrderMenu,1,new ChooseMenuItem(1),"native mode 4 patrol");}
+        finally{AccountDeposit("after native mode choice, before target",before,0);}
         Need(On(ScreenId.ProxyTownSelect)&&S.Pending.Kind==PendingKind.TargetPort&&S.Pending.PortChoices?.Contains(T34)==true,
             "T34 not currently a native map target");
-        Act(new SelectProxyTown(T34),"give the native patrol order to T34");
-        _paid+=ProxyFleetRules.Deposit;
+        try{Act(new SelectProxyTown(T34),"give the native patrol order to T34");}
+        finally{AccountDeposit("after native target returns to original flow",before,ProxyFleetRules.Deposit);}
         var native=W.Fleets[_proxy];
         Need(On(ScreenId.DockMenu)&&_ts.Tick==t&&_ts.Gold==before-ProxyFleetRules.Deposit
             &&native.CommanderPersonId==P14&&native.ActionOrderMode==4&&native.ActionTargetTownId==T34
@@ -271,6 +290,16 @@ internal sealed class P14SofalaScout
             "native formation/deposit exited without exact five boats, P14, and T34 mode4");
         Console.WriteLine($"[P14] formed t={_ts.Tick} n={_ts.Ops} fid={_proxy} p14={native.CommanderPersonId} mode=4 T34 ids={string.Join(',',native.ShipInstanceIds)} direct-total={_paid}");
     }
+    private long _depositRecorded;
+    private void AccountDeposit(string step,long before,long expect)
+    {
+        long debit=before-_ts.Gold;
+        if(debit>_depositRecorded){_paid+=debit-_depositRecorded;_depositRecorded=debit;}
+        Console.WriteLine($"[P14 PAY] {step} native treasury={before}->{_ts.Gold} directDeposit={debit} expected={expect} direct-total={_paid} t={_ts.Tick} n={_ts.Ops}");
+        Need(debit==expect&&_paid<=500000,"observed deposit timing/amount did not match native Form order, or cap exceeded");
+    }
+    private bool EnemyGate()=>SchemeRules.State(W,3,F12)==2&&W.Forces[F12].CapitalTownId<W.Towns.Length
+        &&(Enemy(16,47).Length!=0||Enemy(27,59).Length!=0);
     public static P14SofalaScout Setup(TapeSession ts,R2Options opt)
     {
         var p=new P14SofalaScout(ts);p.RunSetup(opt);return p;
@@ -284,8 +313,8 @@ internal sealed class P14SofalaScout
             &&W.FlagshipCabinPersonIds[19]==22&&W.FlagshipCabinPersonIds[15]==24&&Candidate()
             &&_ts.Rules.Town.IsFacilityOpen(T34,2)&&(W.Towns[T34].TownFlags&3)==3
             &&(W.Towns[T34].TownFlags&RuinFacilityRules.TownFlagAngry)==0&&Docked().Length==0
-            &&Share(T34,W.PlayerForceId)==0&&W.Towns[T34].ForceShares.Sum(x=>x.SharePercent)<100&&_proxy>=63,
-            "first native T34 prerequisite, original officers/ships, unassigned healthy P14 or slot unavailable");
+            &&Share(T34,W.PlayerForceId)==0&&W.Towns[T34].ForceShares.Sum(x=>x.SharePercent)<100&&_proxy>=63&&EnemyGate(),
+            "first native T34 prerequisite, actual war/F12 target, original officers/ships, healthy unassigned P14 or slot unavailable");
         var used=W.Fleets.SelectMany(f=>f.ShipInstanceIds).ToHashSet();
         Need(Enumerable.Range(8,Math.Min(W.Ships.Length,100)-8).Count(i=>!used.Contains((byte)i)&&W.Ships[i].MaxDurability==0)>=5,
             "fewer than five genuinely unused slots; no unrelated ship purchase");
@@ -325,18 +354,50 @@ internal sealed class P14SofalaScout
         PrintLedger("dispatch");
     }
     private int[] Enemy(int f,int p,bool includeEmpty=false)=>
-        W.Fleets[f].CommanderPersonId==p&&(includeEmpty||(W.Fleets[f].NavigationFlags&1)==0)
+        W.Fleets[f].CommanderPersonId==p&&FleetQueries.FleetForceId(W,W.Fleets[f])==F12
+            &&(includeEmpty||(W.Fleets[f].NavigationFlags&1)==0)
         ?W.Fleets[f].ShipInstanceIds.Where(x=>x!=NoShip).Select(x=>(int)x).ToArray():Array.Empty<int>();
-    private string[] HullNames(int[] ids)=>ids.Select(id=>id<100
-        ?_ts.Rules.Context.Texts.ShipDisplayName(W,id)
-        :_ts.Rules.Context.Texts.ShipTypeNames.GetValueOrDefault(id-100,string.Empty)).ToArray();
+    // NavalBattleRules.GetShipData: owned name uses ShipDisplayName, scenario position
+    // indexes Texts.Battle.NpcShips. Its ship-type ID is NOT the scenario position.
+    private string NativeHullName(int id)
+    {
+        var texts=_ts.Rules.Context.Texts;
+        if(id>=0&&id<100)return texts.ShipDisplayName(W,id);
+        int i=id-100;
+        return i>=0&&i<texts.Battle.NpcShips.Count?texts.Battle.NpcShips[i].Name:string.Empty;
+    }
+    private string[] HullNames(int[] ids)=>ids.Select(NativeHullName).ToArray();
     internal void BeforeOp(TrialOp operation)
     {
-        // Unknown native confirm/event costs near the cutoff never start.
-        Need(_ts.Tick<SafeLimit,"short pilot safety curtain before t7600; no extra days");
-        Need(operation.Action is not SailStep {Ticks: not 1},"short pilot accepts ordinary one-tick sea steps only");
+        // Native residual check, before any engine action. In the close window the
+        // only timed action permitted is a verified normal one-tick ocean frame.
+        long queued=48L*W.PendingEvents.Where(e=>e.Type=="AdvanceDays").Sum(e=>Math.Max(1,(int)e.Days));
+        Need(_ts.Tick<StopAt&&_ts.Tick+queued<=StopAt,"pending time or hard limit reached before next native action");
+        Need(operation.Action is not SailStep {Ticks:not 1},"pilot accepts the original unit-tick sea steps only");
+        if(_ts.Tick>=CloseWindow)
+        {
+            bool ocean=On(ScreenId.OceanSceneView)&&S.Pending.Kind==PendingKind.Action
+                &&S.Screen.Ocean is {IsPlaceholderData:false}&&S.Screen.InNavalBattle!=true
+                &&S.Screen.Dialogs.Count==0&&S.Screen.Event==null&&!_ts.Rules.Sailing.IsAutoSailing;
+            bool unit=ocean&&operation.Kind==TrialOpKind.SeaStep
+                &&operation.Action is SailStep {Ticks:1,FramePhase:null,BattleFrames:null};
+            bool control=ocean&&operation.Kind==TrialOpKind.Submit
+                &&operation.Action is (SteerWheel or SteerRudder or TurnSail or HoldControls or ToggleHalfSail or ToggleAnchor);
+            string dockName=W.TownStatics[32].Name;
+            string prompt=S.Screen.YesNo?.Text??string.Empty;
+            bool chooseHarbor=On(ScreenId.YesNoDialog)&&S.Pending.Kind==PendingKind.YesNo&&S.Pending.MsgId is >=70 and <=76
+                &&S.Screen.Ocean is {IsPlaceholderData:false}&&operation.Kind==TrialOpKind.YesNo
+                &&(!operation.Yes||(operation.Doing==$"靠港 {dockName}"&&prompt.Contains(dockName,StringComparison.Ordinal)
+                    &&operation.Goal.Contains("好望角",StringComparison.Ordinal)&&HeldP(21)&&S.EventRecordState(140).Completed));
+            bool harborDialogue=_ts.CurrentTown==32&&HeldP(21)&&On(ScreenId.TownSceneView)
+                &&S.Pending.Kind==PendingKind.Action&&S.Screen.Event==null&&operation.Kind==TrialOpKind.Dismiss;
+            Need(queued==0&&(unit||control||chooseHarbor||harborDialogue)&&_ts.Tick+(unit?1u:0u)<=StopAt,
+                $"uncertain time action in t7200+ window refused before dispatch: {operation.Kind}/{operation.Action?.GetType().Name}");
+        }
+        _warBefore=EnemyGate();
         _seqMark=S.DialogLog.Count;
         _p16=Enemy(16,47);_p27=Enemy(27,59);
+        // Most actions are not engagements; only resolve names from the pre-action roster on advances.
         _n16=HullNames(_p16);_n27=HullNames(_p27);
     }
     internal void AfterOp()
@@ -352,22 +413,39 @@ internal sealed class P14SofalaScout
         var losses=lines.Where(x=>OriginalDialogueTables.ProxyEnemyShipSunk.Contains(x.MsgId!.Value)
             ||OriginalDialogueTables.ProxyEnemyShipCaptured.Contains(x.MsgId!.Value)).ToArray();
         foreach(var line in lines) Console.WriteLine($"[P14] native Seq={line.Seq} t={_ts.Tick} n={_ts.Ops} q{line.MsgId} [{line.ShownText}]");
-        if(starts.Length==1&&!string.IsNullOrWhiteSpace(_f12Name)&&starts[0].ShownText.Contains(_f12Name,StringComparison.Ordinal)&&losses.Length>0)
+        foreach(var pending in _unconfirmed.Where(p=>_ts.Tick>p.At).ToArray())
         {
-            bool Pair(int f,int p,int[] before,string[] names)
+            int count=Enemy(pending.F,pending.Captain).Count(id=>id==pending.Id);
+            bool persistent=count<=pending.Remaining;
+            if(persistent)_match=true;
+            Console.WriteLine($"[P14] attributed loss persistence id={pending.Id} F{pending.F}/P{pending.Captain} initialTick={pending.At} verifyTick={_ts.Tick} count={count} persistent={persistent}");
+            _unconfirmed.Remove(pending);
+        }
+        if(_warBefore&&starts.Length==1&&!string.IsNullOrWhiteSpace(_f12Name)&&starts[0].ShownText.Contains(_f12Name,StringComparison.Ordinal)&&losses.Length>0)
+        {
+            List<(int F,int Captain,int Id,int Remaining,uint At)> Pair(int f,int p,int[] before,string[] names)
             {
                 var after=Enemy(f,p);
-                var lost=before.Select((id,j)=>(id,j)).Where(v=>!after.Contains(v.id)).ToArray();
-                if(lost.Length==0)return false;
-                string? cap=_ts.Rules.Context.Texts.PersonFirstName(W,p);
-                bool won=cap!=null&&cap.Length>0&&lines.Any(x=>OriginalDialogueTables.ProxyWin.Contains(x.MsgId!.Value)
-                    &&x.ShownText.Contains(cap,StringComparison.Ordinal));
-                bool hull=lost.Any(v=>names[v.j].Length>0&&losses.Any(l=>l.ShownText.Contains(names[v.j],StringComparison.Ordinal)));
-                Console.WriteLine($"[P14] scoped F12 #{f}/P{p} t={_ts.Tick} n={_ts.Ops} before={string.Join(',',before)} after={string.Join(',',after)} lost={string.Join(',',lost.Select(x=>x.id))} namedVictory={won} namedHull={hull}");
-                return won&&hull;
+                var counts=after.GroupBy(id=>id).ToDictionary(x=>x.Key,x=>x.Count());
+                var lost=new List<(int Id,string Name)>();
+                for(int j=0;j<before.Length;j++)
+                {
+                    int id=before[j];int count=counts.GetValueOrDefault(id);
+                    if(count==0)lost.Add((id,names[j]));else counts[id]=count-1;
+                }
+                var who=_ts.Rules.Context.Texts.FindPerson(p);
+                string first=who?.FirstName??string.Empty,last=who?.LastName??string.Empty;
+                bool won=first.Length>0&&lines.Any(x=>OriginalDialogueTables.ProxyWin.Contains(x.MsgId!.Value)
+                    &&x.ShownText.Contains(first,StringComparison.Ordinal)
+                    &&(last.Length==0||x.ShownText.Contains(last,StringComparison.Ordinal)));
+                var named=lost.Where(v=>v.Name.Length>0&&lost.Count(x=>x.Name==v.Name)==1
+                    &&losses.Count(l=>l.ShownText.Contains(v.Name,StringComparison.Ordinal))==1).ToArray();
+                Console.WriteLine($"[P14] scoped F12 #{f}/P{p} t={_ts.Tick} n={_ts.Ops} before={string.Join(',',before)} after={string.Join(',',after)} lost={string.Join(',',lost.Select(x=>$"{x.Id}:{(x.Name.Length==0?"unknown":x.Name)}"))} namedVictory={won} uniqueNamedHulls={string.Join(',',named.Select(x=>x.Id))}");
+                return won?named.Select(v=>(f,p,v.Id,after.Count(x=>x==v.Id),_ts.Tick)).ToList():new();
             }
-            bool a=Pair(16,47,_p16,_n16), b=Pair(27,59,_p27,_n27);
-            if(a!=b)_match=true;
+            var a=Pair(16,47,_p16,_n16);var b=Pair(27,59,_p27,_n27);
+            if(a.Count==0||b.Count==0)_unconfirmed.AddRange(a.Concat(b));
+            else Console.WriteLine("[P14] ambiguity: two matching F12 wings in one native operation; not attributed");
         }
         if(_lastCap!=W.Forces[F12].CapitalTownId&&W.Forces[F12].CapitalTownId==98)
         {
@@ -388,20 +466,23 @@ internal sealed class P14SofalaScout
         Need(_ts.CurrentTown==29&&_ts.IsInTownIdle()&&!_ts.Rules.Requests.HasActive&&cancels==6
             &&first=="3:209,4:209,0:209"&&second=="6:209,7:104,1:209"
             &&_ts.Rules.Requests.TownList(29).Count==0,"fixed visible first two native batches not consumed; no shop click");
-        uint t=_ts.Tick;long g=_ts.Gold;int events=S.PlayedEvents.Count;
+        uint t=_ts.Tick;long g=_ts.Gold;int[] events=S.PlayedEvents.ToArray();
+        bool[] held=W.Items.Select(x=>(x.Flags&DeckRules.PlayerHeldFlag)!=0).ToArray();
+        bool Stable()=>_ts.Tick==t&&_ts.Gold==g&&S.PlayedEvents.SequenceEqual(events)
+            &&W.Items.Select(x=>(x.Flags&DeckRules.PlayerHeldFlag)!=0).SequenceEqual(held);
         Act(new EnterFacility(0),"only approved T29 plaza visit");
-        var shop=S.Screen.Plaza?.Shops.Where(x=>x.CommodityId>=0&&x.CommodityId<W.Commodities.Length
-            &&W.Commodities[x.CommodityId].CategoryId==19&&x.Name.Contains("珍品店",StringComparison.Ordinal)
+        var shop=S.Screen.Plaza?.Shops.Where(x=>x.CommodityId==19
+            &&x.Name=="珍品店"
             &&S.Pending.MenuOptions?.Any(m=>m.Index==x.Index&&m.Enabled)==true).ToArray();
-        Need(On(ScreenId.PlazaMenu)&&shop?.Length==1&&_ts.Tick==t&&_ts.Gold==g&&S.PlayedEvents.Count==events,
-            "native eligible single category19 珍品店 missing; no click");
+        Need(On(ScreenId.PlazaMenu)&&shop?.Length==1&&Stable(),
+            "true enabled CommodityId19/珍品店 absent or pre-click cost/event/item changed; no click");
         int from=S.DialogLog.Count;
         Act(new ChooseMenuItem(shop![0].Index),"single ordinary visible 珍品店 conversation, no buy");
         Need(On(ScreenId.PlazaMenu)&&S.DialogLog.Skip(from).Any(x=>x.MsgId==730)
-            &&_ts.Tick==t&&_ts.Gold==g&&S.PlayedEvents.Count==events,"single native conversation was not q730/zero-cost; no other click");
+            &&Stable(),"single native conversation was not q730/zero-cost with unchanged items/events; no other click");
         Act(new LeaveFacility(),"leave plaza after one shop talk");
-        Need(_ts.IsInTownIdle()&&_ts.Tick==t&&_ts.Gold==g&&!_ts.Rules.Requests.HasActive,"normal plaza exit did not preserve clock/cash/request slot");
-        Console.WriteLine($"[P14] approved category19 shop q730 only t={t} n={_ts.Ops} g={g}; next ordinary third board must actually offer 9:21");
+        Need(_ts.IsInTownIdle()&&Stable()&&!_ts.Rules.Requests.HasActive,"normal plaza exit did not preserve clock/cash/items/events/request slot");
+        Console.WriteLine($"[P14] approved CommodityId19 shop q730 only t={t} n={_ts.Ops} g={g}; next ordinary third board must actually offer 9:21");
     }
     internal void Finish(bool gotLime)
     {
@@ -423,6 +504,9 @@ def campaign(s):
     s=once(s,'''        ts.DepartManual(true, "離卡利亥特→開普敦");''',
        '''        var p14=ts.P14SofalaAudit??throw new InvalidOperationException("[P14 STOP] exact W29 first Sofala stop was not reached; no pilot or alternative");
         ts.DepartManual(true, "離卡利亥特→開普敦");''')
+    s=once(s,'''            while(visit<32 &&''','''            while(visit<3 &&''')
+    s=once(s,'''                if(ts.IsInTownIdle()){visit++;continue;}''',
+       '''                if(ts.IsInTownIdle())throw new InvalidOperationException($"[P14 STOP] native guild entry {visit+1} returned to town and did not show its board; no fourth attempt");''')
     s=once(s,'''            int visit=0,cancelled=0;''','''            int visit=0,cancelled=0;
             string firstBatch=string.Empty, secondBatch=string.Empty;''')
     s=once(s,'''                var list=req.TownList(29).ToList();
@@ -436,6 +520,27 @@ r'''                var list=req.TownList(29).ToList();
                     throw new InvalidOperationException($"[P14 STOP] native prior board {visit} differs from the exact allowed preparation; no shop, t={ts.Tick} n={ts.Ops} [{nativeBoard}]");
                 if(visit==3&&!list.Any(i=>req.Slots[i].Kind==9&&req.Slots[i].ItemId==21))
                     throw new InvalidOperationException($"[P14 STOP] ordinary third native board did not offer 9:21 (t={ts.Tick} n={ts.Ops}) [{nativeBoard}]; no reroll");''')
+    s=once(s,'''                    Act(new SelectGuildMenu(3));Act(new ChooseMenuItem(idx));Act(new ChooseMenuItem(0));
+                    if(ts.Session.Pending.Kind==PendingKind.YesNo){ts.Answer(true,"接受公會委託");ts.ClearDialogs();}
+                    if(!req.HasActive)throw new Exception("Expected accepted request");
+                    bool isLime=req.Active.Kind==9 && req.Active.ItemId==21;''',
+r'''                    int pool=list[idx];
+                    string limeName=ts.Rules.Context.Texts.ItemName(21);
+                    Act(new SelectGuildMenu(3));
+                    if(ts.Session.Pending.Screen!=ScreenId.GuildRequestMenu||ts.Session.Pending.MenuOptions?.Any(x=>x.Index==idx&&x.Enabled)!=true)
+                        throw new InvalidOperationException("[P14 STOP] exact actual guild row is not selectable");
+                    Act(new ChooseMenuItem(idx));
+                    if(visit==3&&(ts.Session.Pending.Screen!=ScreenId.RequestInfoView||ts.Session.Screen.Panel is not RequestInfoPanel panel
+                        ||panel.Info.PoolIndex!=pool||panel.Info.Kind!=9||string.IsNullOrWhiteSpace(limeName)||!panel.Info.Description.Contains(limeName,StringComparison.Ordinal)))
+                        throw new InvalidOperationException("[P14 STOP] visible third detail pane is not the exact kind9/item21 description");
+                    Act(new ChooseMenuItem(0));
+                    if(visit==3&&(ts.Session.Pending.Screen!=ScreenId.YesNoDialog||ts.Session.Pending.MsgId!=2865
+                        ||ts.Session.Screen.YesNo is not {MsgId:2865} q||!q.Text.Contains(limeName,StringComparison.Ordinal)))
+                        throw new InvalidOperationException("[P14 STOP] visible third confirmation is not native q2865 for item21");
+                    if(ts.Session.Pending.Kind==PendingKind.YesNo){ts.Answer(true,"接受公會委託");ts.ClearDialogs();}
+                    if(!req.HasActive)throw new Exception("Expected accepted request");
+                    bool isLime=req.Active.Kind==9 && req.Active.ItemId==21;
+                    if(visit==3&&!isLime)throw new InvalidOperationException("[P14 STOP] visible lime did not yield native active kind9/item21");''')
     s=once(s,'''                Act(new SelectGuildMenu(5));
                 if(stop)break;''',
 r'''                Act(new SelectGuildMenu(5));
@@ -463,7 +568,7 @@ def tape(s):
         P14SofalaAudit?.AfterOp();''')
     return s
 edits={'CampaignMed.cs':campaign,'TapeSession.cs':tape}
-want_cs={'CampaignMed.cs': '19a0c437cf780d34ae870bbeafae1e30d6f3044dc835f5be561d7640e013012a', 'TapeSession.cs': '415aa901e1cbf021be90fb0815b1f494f778b691c43ea666a05635bee814287d'}
+want_cs={'CampaignMed.cs': '63bb4e601169bc0e3968ff878a99ca858a4d46c22ec69931be3c5f7f50e7325b', 'TapeSession.cs': '415aa901e1cbf021be90fb0815b1f494f778b691c43ea666a05635bee814287d'}
 def adjust(stage):
     for name,edit in edits.items():
         f=stage/name
@@ -471,7 +576,7 @@ def adjust(stage):
         assert sha(f.read_bytes())==want_cs[name], name
     changed={p.name for p in files if (stage/p.name).read_bytes()!=p.read_bytes()}
     assert changed==set(edits),changed
-p=here.parent/'w27'/'w11-seeds.py'
+p=here.parent/'w11-seeds.py'
 assert sha(p.read_bytes())=='d9a58417886969739ca645112e4c867176c030b38a9c2be7e199d5f69c0ef865'
 s=p.read_text()
 s=once(s,'    s=stage/"R2Options.cs"','    adjust(stage)\n    s=stage/"R2Options.cs"')
