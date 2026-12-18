@@ -1,0 +1,136 @@
+diff --git a/CampaignSeaEastEnd.cs b/CampaignSeaEastEnd.cs
+--- a/CampaignSeaEastEnd.cs
++++ b/CampaignSeaEastEnd.cs
+@@ -1050,5 +1050,5 @@
+         sail.SailToPort(59, mode, 75, "#152→大阪(T59)");
+         LogM($"抵大阪時 F17 關係={SchemeRules.State(ts.World,3, 17)}");
+-        ts.DrinkInTavern("大阪酒館認識櫻子"); ts.Reach(5,CampaignAfricaIndia.MaxRivalInfluence(ts,5)+80);
++        ts.DrinkInTavern("大阪酒館認識櫻子"); R99OsakaTreat.Reach(ts,CampaignAfricaIndia.MaxRivalInfluence(ts,5)+80);
+         ts.VisitFacilityForEvent(4, "大阪酒館 E278");
+         if (!ts.Session.EventRecordState(278).Completed) ts.VisitFacilityForEvent(4, "大阪酒館再進 E278");
+diff --git a/R99OsakaTreat.cs b/R99OsakaTreat.cs
+new file mode 100644
+--- /dev/null
++++ b/R99OsakaTreat.cs
+@@ -0,0 +1,121 @@
++using System.Text.RegularExpressions;
++using Uw4.Core.Flow;
++namespace Gem01Runner;
++
++internal static class R99OsakaTreat
++{
++    private const int Town=59,Area=5,MaxPerReceipt=512,MaxVisits=100000;
++    private static uint Next(uint v)=>unchecked(v*214013u+2531011u);
++    private static bool Wins(uint v)=>((Next(v)>>16)&32767u)%30u==0;
++    private static bool At(TapeSession t,ScreenId id)=>t.Session.Pending.Screen==id&&t.Session.Pending.Kind==PendingKind.Menu;
++    private static void Need(bool ok,string reason)
++    {if(!ok)throw new InvalidOperationException("R99 Osaka native influence: "+reason);}
++    private static int Inf(TapeSession t)=>t.World.Forces[3].SeaAreaInfluence[Area];
++    private static (byte force,byte share)[] Shares(TapeSession t)=>t.World.Towns[Town].ForceShares.Select(r=>((byte)r.ForceId,(byte)r.SharePercent)).ToArray();
++    private static string Fleet(TapeSession t)=>string.Join(",",t.Bot.PlayerFleet.ShipInstanceIds)+"/"+
++        string.Join(";",t.Bot.PlayerShips.Select(s=>$"{s.SailorCount}/{s.Durability}/{s.Water}/{s.Food}"))+"/"+
++        string.Join(",",t.World.FlagshipCabinPersonIds);
++    private static bool Safe(TapeSession t)=>t.CurrentTown==Town&&t.World.PlayerForceId==3&&
++        (t.World.Items[152].Flags&4)!=0&&!t.Session.EventRecordState(180).Completed&&
++        t.Rules.Proxy.IsActive(63)&&t.World.Fleets[63].CommanderPersonId==14&&
++        !t.Rules.Crew.IsPlayerFleetMember(14)&&!t.Rules.Requests.HasActive&&
++        t.Rules.Town.IsFacilityOpen(Town,4)&&t.Rules.Town.IsFacilityOpen(Town,8)&&
++        (t.World.Towns[Town].TownFlags&4)==0;
++    private static void Drain(TapeSession t)
++    {
++        for(int i=0;i<48;i++)
++        {
++            Need(t.Session.Pending.Kind!=PendingKind.EventDialog&&t.Session.Pending.Screen!=ScreenId.EventChoiceMenu,
++                 "unexpected story screen; no story response sent");
++            if(t.Session.Screen.Dialogs.Count==0)return;
++            t.Dismiss("R99 原生非劇情訊息");
++        }
++        throw new InvalidOperationException("R99 native dialog bounded drain exhausted");
++    }
++    private static void Act(TapeSession t,PlayerAction a,string why){t.Submit(a,why);Drain(t);}
++    private static bool QuotePrice(string text,int cost)
++    {
++        string ascii=new(text.Select(c=>c is >= '０' and <= '９'?(char)('0'+c-'０'):c=='，'?',':c).ToArray());
++        return Regex.Matches(ascii,@"[0-9][0-9,]*").Cast<Match>()
++           .Any(m=>int.TryParse(m.Value.Replace(",",""),out int n)&&n==cost);
++    }
++
++    internal static void Reach(TapeSession t,int target)
++    {
++        if(Environment.GetEnvironmentVariable("R99_OSAKA_TREAT")!="1"){t.Reach(Area,target);return;}
++        Need(Wins(16)&&!Wins(0),"read-only archived original-function fixture parity");
++        if(t.Tick!=48068||Inf(t)!=175||target!=908||!Safe(t)||!t.IsInTownIdle())
++        {
++            Console.WriteLine("[R99] initial preflight unavailable, exact native original Reach");
++            t.Reach(Area,target);
++            return;
++        }
++
++        // First input is exactly the first ordinary Reach iteration, including original story handling.
++        t.TreatTavern("區域勢力");
++        if(t.Tick!=48068||Inf(t) is <175 or >176||!t.IsInTownIdle()||!Safe(t)||
++           !t.Session.EventRecordState(278).Completed||t.Session.EventRecordState(282).Completed)
++        {
++            Console.WriteLine("[R99] first original iteration did not admit candidate; continuing original Reach");
++            t.Reach(Area,target);
++            return;
++        }
++        uint tick=t.Tick; int visits=0,paid=0,n=t.Ops,initial=Inf(t); long gold=t.Gold;
++        int cost=t.World.Towns[Town].EconomyDev/25+100;
++        string fleet=Fleet(t);
++        int count=t.Session.PlayedEvents.Count;
++        bool e278=t.Session.EventRecordState(278).Completed;
++        var flags=t.World.EventFlags.ToArray();
++        var shares=Shares(t);
++        void Stable()=>Need(Safe(t)&&t.Tick==tick&&Fleet(t)==fleet&&
++            t.Session.PlayedEvents.Count==count&&t.Session.EventRecordState(278).Completed==e278&&
++            t.World.EventFlags.SequenceEqual(flags)&&Shares(t).SequenceEqual(shares)&&
++            !t.Session.EventRecordState(282).Completed,"story/flags/shares/crew/tick/venue changed");
++        while(Inf(t)<target)
++        {
++            Stable();
++            int beforeInf=Inf(t);
++            for(int step=0;!Wins(t.World.RngState);step++)
++            {
++                Need(step<MaxPerReceipt&&visits<MaxVisits&&t.IsInTownIdle(),"free native attempts exhausted or not at street");
++                uint prior=t.World.RngState;
++                long before=t.Gold;
++                Act(t,new EnterFacility(8),"R99 進旅館不住宿");
++                Need(At(t,ScreenId.InnMenu),"normal Inn menu absent");
++                Act(t,new LeaveFacility(),"R99 直接離開旅館");
++                Stable();
++                uint after=t.World.RngState;
++                uint u=Next(prior);
++                Need(t.IsInTownIdle()&&t.Gold==before&&Inf(t)==beforeInf&&
++                    (after==u||after==Next(u)||after==Next(Next(u))),"free native receipt/observed draws mismatch");
++                visits++;
++            }
++            uint menuRng=t.World.RngState;
++            long beforePay=t.Gold;
++            Act(t,new EnterFacility(4),"R99 進酒館");
++            Stable();
++            Need(At(t,ScreenId.TavernMenu)&&t.World.RngState==menuRng&&
++                t.Gold==beforePay&&Inf(t)==beforeInf,"tavern entry changed receipt context");
++            Act(t,new SelectTavernMenu(1),"R99 選請全場喝酒");
++            Stable();
++            int? msg=t.Session.Pending.MsgId;
++            var q=t.Session.Screen.YesNo;
++            Need(t.Session.Pending.Kind==PendingKind.YesNo&&msg is >=1004 and <=1011&&q is not null&&
++                 QuotePrice(q.Text,cost)&&Wins(t.World.RngState)&&t.World.RngState==menuRng&&
++                 t.Gold==beforePay&&Inf(t)==beforeInf&&beforePay>=cost,"native preview/quote inconsistent; no payment");
++            t.Answer(true,"R99 接受已核對的原生請酒報價");
++            Drain(t);
++            Stable();
++            Need(At(t,ScreenId.TavernMenu)&&t.Gold==beforePay-cost&&Inf(t)==beforeInf+1,"actual native debit or region +1 mismatch");
++            uint receiptRng=t.World.RngState;
++            if(paid<2)Console.WriteLine($"[R99] paid fixture #{paid+1} native q{msg} quote={cost} influence={beforeInf}->{Inf(t)} tick={t.Tick} visited={visits}");
++            paid++;
++            Act(t,new LeaveFacility(),"R99 離開酒館");
++            Stable();
++            Need(t.IsInTownIdle()&&t.World.RngState==receiptRng&&t.Gold==beforePay-cost&&Inf(t)==beforeInf+1,
++                 "native exit changed receipt context");
++        }
++        Need(paid==target-initial&&Inf(t)==target&&gold-t.Gold==(long)cost*paid,"retained rank/treasury ledger mismatch");
++        Console.WriteLine($"[R99] Osaka actual paid={paid} nativeFee={cost} spend={gold-t.Gold} inns={visits} ops={t.Ops-n} ticks={t.Tick-tick}");
++    }
++}
