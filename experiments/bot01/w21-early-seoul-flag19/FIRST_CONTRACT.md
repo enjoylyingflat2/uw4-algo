@@ -1,0 +1,9 @@
+# First Flag19 probe — actual Seoul contract, safe approach stop
+
+Fresh isolated environment restored from user starter SHA `1abf98d0…` plus canonical f65 kit (21 exact source blobs, 167 data hashes). PASS 5 fixtures, fingerprint `8f495a4803c97ec0fa1136b9`, original 6,651/6,651 sample with equal ending. f65 source provenance authenticated even though physical packaged Git HEAD remains e63. No Core change for the strategy.
+
+Reconstructed immutable pilot with SHA `f5eef266ddd9bf3318dc9f7866b67b5daaab43fda8789cbcdb30db42cbe89e66`; true title hero3 seed503004, 16,426/16,426 and exact native Seoul terminal `735382fcc81c1809`. In first probe we paid native 1300, but diagnostic dismissed the blocking receipt without acknowledgement (InvestmentPadView aw1), so stopped before completing contract handling. Fixed the runner's acknowledgement handling only (patch 3997e14).
+
+Actual corrective probe verifies T57 player share **1%**, debit **1,300**, clock **5212→5260 (+48 ticks)**. Ordinary refill cost160 and gave ≥28 days. Departed safely with the two true prior hulls; new east-to-west route planned via (33960,6104) / (33608,6600) / (33498,6650). At t5357/n16983, near (33585,6618), strict centerline/forward-step gate stopped; heading178, target177; end `166b7a3c2e21b4d2`, Ocean. Actual 97 ticks since departure; no Hangzhou berth, no #170/E144/E145/flag19, no game-day improvement claimed. This is a navigation limit in the proposed approach, not evidence that E64 or E127 rejects the route. Do not relax supplies/coast/encounter guards blindly.
+
+New-operation diagnostic suffix SHA `36877235b19d7d77c5d5df14056f421dc974eb6fff5eb00aba975916c0b2791d`, compressed beside this note. It starts at operation 16427 and requires the independently verified intact parent to reproduce; not an official standalone, complete, or splice-authorized result.
