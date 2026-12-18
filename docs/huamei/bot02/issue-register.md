@@ -474,3 +474,9 @@ E51 在相關小海域19街道掃描，單純海上發現 T64 不算進港。E51
 
 - 同 f65／503003，兩隊各自跟自己的基準比：[Bot02](https://github.com/enjoylyingflat2/uw4-algo/blob/46947ce06d1b2469d92e618459258cf6970e9115/worklog/bot02/reset/t47-e113-receipt/RESULT.md) 招到 +27、原生池 164；[Bot01 R94](https://github.com/enjoylyingflat2/uw4-algo/blob/29b28507b21b6950d712a065e1402cae12d3ff57/experiments/bot01/r94-t47-r91-receipt/R94_RESULT.md) 招到 +29、池 166。兩局都保原雙艦 144/10 與正常補給，續問確實是剩床可續募才正常答否。Bot02 船滿耐，沒有修理提示；R94 真修理付 120 金、耗 48 刻，沒有略過。
 - 各自實測局部少 144 刻，片尾淨省分別 109／116 刻。這只是同一決策的兩次驗證，**不能相加**，也不能套成「第一次招募完就一直答否」。看本輪原生收據和真可配員額是否足原目標；不足、看不清或需要修船就照舊。兩筆皆為完整無帶研究，未官驗。只寫 Bot02 問題表，不改主線或他隊。
+
+## B02-077｜他隊筆記：京城旗19不是委拉克路斯 E127 的替代條件
+
+- [Bot01 的旗19預檢](${b}/PREFLIGHT.md) 第二分支的條件字誤讀，**不是 Core 缺陷**。[釘版華梅 E127](${core}/data/event_all_triggers_3.json#L129) 是 T65 總督府（facility 7），沒有受旗19控制的條件欄；唯一 OR 標頭 `0x1200`（十進位 4608）取條件池索引 `[3,117]`，實為 `0xa0130000`（c0，F19 不存在，即本據 98）**或** `0xa2130300`（c1，F19 的直接宗主為玩家 F3）。見[池與原字讀取](${core}/src/Uw4.Core/Events/EventLibrary.cs#L91-L98)、[分組和 OR 解碼](${core}/src/Uw4.Core/Events/EventTriggerSpec.cs#L134-L157)、[任一項成立](${core}/src/Uw4.Core/Events/EventEngine.Trigger.cs#L124-L145)、[勢力條件](${core}/src/Uw4.Core/Events/EventConditions.Fleet.cs#L231-L243)。真正附庸仍可過 E127；旗19與之無關。
+- [E64 腳本](${core}/data/event_all_scripts_3.json#L66) i4 置旗19，其他世界變更只是暫給/收回 #137；E144／E145／E294 沒有讓 F19 消失或附庸的效果。真正的旗條件 `0x10000013` 是條件池 **128**，用於[杭州酒館 E146](${core}/data/event_all_triggers_3.json#L148)，不是 E127。
+- [已公開原生片段](${b}/e294-choice-native-suffix.jsonl) 同 f65、seed503004，到 T57 t5731／n18812 的阻擋提示 q297「發現了武寧王陵！」，不是已完成 E64、E127 或全局的紀錄。[隨後的確認 patch](${b}/acknowledge-native-ruin-discovery.patch) 不是實跑結果。保留京城片段的有效觀測，不把它當成跳過加勒比清區的證據。只更正 Bot02 問題表，無新局，不改主線、他隊分支或 Core。
