@@ -1,0 +1,39 @@
+=== compiler.log ===
+  Determining projects to restore...
+  Restored <cloud-project>/e113-receipt-build/stage/Sprint.csproj (in 87 ms).
+  Sprint -> <cloud-project>/e113-receipt-build/stage/bin/Release/net10.0/Sprint.dll
+
+Build succeeded.
+    0 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:04.77
+=== unit-compiler.log ===
+  Determining projects to restore...
+  Restored <cloud-project>/e113-receipt-build/public-unit-only/PublicReceiptTests.csproj (in 83 ms).
+  PublicReceiptTests -> <cloud-project>/e113-receipt-build/public-unit-only/bin/Release/net10.0/PublicReceiptTests.dll
+
+Build succeeded.
+    0 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:03.69
+=== public-unit.log ===
+PASS public initial recruiting fee / full-width
+PASS reject q947 repair as recruiting
+PASS reject ambiguous numeric formatting
+PASS native published 1066 count
+PASS ASCII rendering
+PASS zero or malformed receipt disallowed
+PASS reject duplicate receipts
+PASS reject missing/foreign/nonsequential dialogue
+PASS reject non-48 clock
+PASS reject extra debit/repair or ambiguous settlement
+PASS normal room and enough for both original targets and need+12
+PASS already no stays original
+PASS q1206 deficit isn't room
+PASS unchosen variant of room remains original
+PASS real remaining room must balance
+PASS need plus 12 must be met
+PASS sum of two original targets must be met
+PASS cannot replace uncertain receipt history
