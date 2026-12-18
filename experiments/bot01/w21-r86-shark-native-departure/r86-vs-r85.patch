@@ -1,0 +1,114 @@
+--- /tmp/uw4-bot01-r85/TapeSession.cs	2026-12-18 13:14:30.851582969 +0800
++++ TapeSession.cs	2026-12-18 13:18:58.377569322 +0800
+@@ -549,7 +549,7 @@
+     }
+ 
+     /// <summary>進碼頭（可選是否自動補給）並手動出港。</summary>
+-    public void DepartManual(bool acceptAutoSupply = true, string doing = "出港")
++    public void DepartManual(bool acceptAutoSupply = true, string doing = "出港", bool sharkRollR86 = false)
+     {
+         if (AutoRepairBeforeDepart && IsInTownIdle() && Rules.Town.IsFacilityOpen(CurrentTown, 2) && Gold > 5000
+             && Bot.PlayerShips.Any(s => s.Durability < s.MaxDurability * 92 / 100))
+@@ -681,8 +681,10 @@
+         }
+         if (Session.Pending.Screen == ScreenId.DepartMenu)
+         {
++            bool hopedR86=sharkRollR86 && R86SharkRoll.Prepare(this);
+             Submit(new SelectDepartMenu(0), $"{doing}：選「手動航行」");
+             ClearDialogs();
++            if(hopedR86)R86SharkRoll.Observed(this);
+         }
+     }
+ 
+--- /tmp/uw4-bot01-r85/CampaignSeaEastEnd.cs	2026-12-18 13:14:30.850953632 +0800
++++ CampaignSeaEastEnd.cs	2026-12-18 13:18:58.379263759 +0800
+@@ -1423,7 +1423,7 @@
+         {
+             tries++;
+             if (ts.IsInTownIdle())
+-                ts.DepartManual(true, $"第{tries}次出T{targetHuntPort}試觸發鯊魚E105");
++                ts.DepartManual(true, $"第{tries}次出T{targetHuntPort}試觸發鯊魚E105", sharkRollR86: tries==1 && targetHuntPort==84);
+             ts.ClearDialogs();
+             if (ts.Session.Pending.Screen == ScreenId.NavalBattleView && ts.Session.Screen.NavalBattle?.Ships.Any(x => x.FleetId == 62) != true)
+             {
+--- /dev/null	2026-12-17 00:13:39.300360365 +0800
++++ R86SharkRoll.cs	2026-12-18 13:18:58.384019192 +0800
+@@ -0,0 +1,78 @@
++using Uw4.Core.Flow;
++using Uw4.Core.Rules;
++using Uw4.Data;
++
++namespace Gem01Runner;
++
++internal static class R86SharkRoll
++{
++    private static bool At(TapeSession t,ScreenId screen)
++        => t.Session.Pending.Screen==screen && t.Session.Pending.Kind==PendingKind.Menu;
++    private static int ReadNextRoll(uint state)
++        => (int)((unchecked(state*214013u+2531011u)>>16)&32767u)%1000;
++    private static bool Held(TapeSession t,int id)=>(t.World.Items[id].Flags&DeckRules.PlayerHeldFlag)!=0;
++    private static bool ClearDepartSlots(TapeSession t)
++    {
++        var w=t.World; var p=t.Bot.PlayerFleet;
++        return !w.Fleets.Select((f,i)=>(f,i)).Any(x=>x.i!=w.PlayerFleetId && x.i!=62
++            && (x.f.NavigationFlags&1)==0 && x.f.ActionOrderMode!=6 && x.f.CommanderPersonId!=236
++            && x.f.ShipInstanceIds[0]!=Uw4Constants.NO_SHIP
++            && t.Rules.NavalBattle.DistClass(p.PosX,p.PosY,x.f.PosX,x.f.PosY)==0);
++    }
++    private static string Fleet(TapeSession t)
++        => string.Join(",",t.Bot.PlayerFleet.ShipInstanceIds)+"/"+string.Join(";",t.Bot.PlayerShips.Select(s=>$"{s.SailorCount}/{s.Durability}/{s.Water}/{s.Food}"));
++    private static bool Draft(TapeSession t)=>t.CurrentTown==84 && At(t,ScreenId.DepartMenu)
++        && t.Rules.Town.IsFacilityOpen(84,8) && !Held(t,4) && !Held(t,152) && !Held(t,178)
++        && t.World.Forces[16].CapitalTownId==98 && t.Session.EventRecordState(263).Completed
++        && !t.Rules.Crew.IsPlayerFleetMember(9)
++        && t.Rules.Crew.IsPlayerFleetMember(20) && t.Rules.Crew.IsPlayerFleetMember(25)
++        && ClearDepartSlots(t);
++    private static void Need(bool ok,string reason)
++    { if(!ok)throw new InvalidOperationException("R86 native predeparture push: "+reason); }
++    private static void Act(TapeSession t,PlayerAction a,string tag)
++    {
++        t.Submit(a,"R86 "+tag);
++        t.ClearDialogs();
++    }
++    internal static bool Prepare(TapeSession t)
++    {
++        if(!Draft(t))
++        {
++            Console.WriteLine($"[R86] ordinary unaltered departure t={t.Tick} town={t.CurrentTown} menu={t.Session.Pending.Screen} inn={t.Rules.Town.IsFacilityOpen(84,8)} npcClear={ClearDepartSlots(t)}");
++            return false;
++        }
++        uint start=t.Tick, original=t.World.RngState;
++        int eventCount=t.Session.PlayedEvents.Count;
++        long gold=t.Gold;
++        string fleet=Fleet(t), phase=t.Phase;
++        try
++        {
++            int repeats=0, roll=ReadNextRoll(original);
++            while(roll>70 && repeats<64)
++            {
++                t.Phase="推骰";
++                Act(t,new SelectDepartMenu(2),"取消出海");
++                Need(At(t,ScreenId.PierMenu),"no real pier menu after cancel");
++                Act(t,new SelectPierMenu(3),"返回街上");
++                Need(t.IsInTownIdle(),"no real T84 street scene");
++                uint prior=t.World.RngState;
++                Act(t,new EnterFacility(8),"進旅館不投宿");
++                Need(At(t,ScreenId.InnMenu),"normal inn menu absent");
++                Act(t,new LeaveFacility(),"不住宿直接退旅館");
++                Need(t.IsInTownIdle() && t.World.RngState!=prior,"no town return or native dice advancement");
++                Act(t,new EnterFacility(3),"回碼頭");
++                Need(At(t,ScreenId.PierMenu),"unexpected supply dialog after unchanged departure check");
++                Act(t,new SelectPierMenu(0),"重新開出航選單");
++                Need(Draft(t)&&t.Tick==start&&t.Gold==gold&&Fleet(t)==fleet&&t.Session.PlayedEvents.Count==eventCount,
++                    "clock, story, material or eligibility changed, no forced movement");
++                repeats++;
++                roll=ReadNextRoll(t.World.RngState);
++            }
++            Console.WriteLine($"[R86] t={t.Tick} initialState={original} initialRoll={ReadNextRoll(original)} state={t.World.RngState} prediction={roll} innVisits={repeats} clockDelta={t.Tick-start} naturalFallback={roll>70}");
++            return roll<=70;
++        }
++        finally {t.Phase=phase;}
++    }
++    internal static void Observed(TapeSession t)
++        => Console.WriteLine($"[R86] after actual selected native movement t={t.Tick} screen={t.Session.Pending.Screen} npc62={t.Session.Screen.NavalBattle?.Ships.Any(s=>s.FleetId==62)==true}");
++}
