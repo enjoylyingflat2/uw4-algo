@@ -1,0 +1,42 @@
+--- a/Program.cs
++++ b/Program.cs
+@@ -894,6 +894,11 @@
+      Need(active.Event==294&&choice is not null,$"no exact no-wait E294 choice: {p}");
+      A(new ChooseMenuItem(choice!.Index),label);continue;
+    }
++   if(active is {Event:64,Index:3,Kind:CueKind.Popup}&&line is {MsgId:366}&&
++      active.DialogSeq==line.Seq&&line.ShownText.Contains("新羅的金冠")&&Held(137)){
++     A(new AdvanceDialog(),"確認原生 E64 金冠提示");
++     continue;
++   }
+    if(active is {Event:294,Index:12 or 14 or 20 or 25 or 49,Kind:CueKind.Dialog}&&line!=null&&
+       active.DialogSeq==line.Seq&&line.SpeakerPersonId==Q().Crew.ResolveRoleSpeaker(1)&&line.MsgId is null){
+      A(new AdvanceDialog(),$"接受原生 E294/{active.Index} 職務對話");
+@@ -941,7 +946,7 @@
+ }
+ string stop="unexpected";bool pass=false;
+ try{
+- Need(args.Length==6,"normal title plus all immutable native suffixes required");
++ Need(args.Length==7,"normal title plus all immutable native suffixes required");
+  const string sha="f5eef266ddd9bf3318dc9f7866b67b5daaab43fda8789cbcdb30db42cbe89e66";
+  Need(Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(args[2]))).ToLowerInvariant()==sha,"Seoul archive sha mismatch");
+  var tape=TapeFile.Load(args[2]);
+@@ -989,6 +994,18 @@
+  Need(role.End?.RuleSig==VideoTape.RuleSig(s)&&role.End.FlowSig==VideoTape.FlowSig(s)&&town()==57&&W().WorldTick==5731&&
+     Done(294)&&W().CurrentFacilityId==11&&!HasFlag()&&s.Screen.DialogQueue.FirstOrDefault()?.MsgId==297,"native discovery receipt not ready");
+  Log($"VERIFIED actual ruin discovery prompt n{driver.Ops} t5731; about to acknowledge");
++ const string awardSha="039435ea54d85f50e8d6b4c5fe66892dcfc0ae520ebacca282c4d4e4c12b0ad9";
++ Need(Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(args[6]))).ToLowerInvariant()==awardSha,"ruin/E64 award prefix bytes mismatch");
++ var award=TapeFile.Load(args[6]);
++ Need(award.Ops.Count==2&&award.Ops[0].N==18813&&award.Ops[^1].N==18814&&award.End?.RuleSig=="6282f70092d2e6b3","wrong native award anchor");
++ foreach(var src in award.Ops){
++    var op=driver.Replay(src);bs.ObserveExternal(op.Act??op.K,op.Ok,op.Reason);
++    Need(src.N==op.N&&src.K==op.K&&src.Ok==op.Ok&&src.Tick==op.Tick&&src.Gold==op.Gold&&src.RuleSig==op.RuleSig&&src.FlowSig==op.FlowSig,$"ruin discovery replay mismatch n{src.N}");
++ }
++ Need(award.End?.RuleSig==VideoTape.RuleSig(s)&&award.End.FlowSig==VideoTape.FlowSig(s)&&town()==57&&W().WorldTick==5731&&Held(170)&&Held(137)&&
++    Done(294)&&(W().RuinStates[17]&1)!=0&&!HasFlag()&&s.Screen.DialogQueue.FirstOrDefault()?.MsgId==366,"native E64 crown receipt not ready");
++ Log($"VERIFIED discovered ruin17 and E64 crown, all native prior inputs n{driver.Ops} t5731");
++
+ 
+  Story(294,64);
+  Need(Street()&&(W().RuinStates[17]&1)!=0&&Done(64)&&HasFlag()&&Held(170)&&W().WorldTick==5731,"ruin17/E64/flag19 receipt missing or clock changed");
