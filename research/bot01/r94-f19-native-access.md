@@ -1,0 +1,6 @@
+# R94 early F19 native access and durable purchase
+
+- True first T61 at t14034: F19 0%, ordinary open capital-neutral foothold; R94 already signs/uses native vacancy (player 29% by next port), sends normal declaration. Funds $37.8M; reserve $20k is not a bottleneck.
+- True T64/t14985 and T68/t15374 reach enemy 0 by normal purchase, no local K8 needed. T68 goes to ours100 / F19=0, but bought-back shares 10% at t15940 and 12% at t16713 disprove lasting clearance from buying a full port.
+- True T67/t15940, T70/t16713, T66/t17205 each leave one F19 point after original `x2` capped investment. A final 1% ordinary quote is only admissible at current non-capital with actual quotes/ownership and hostilities; no legal reason to assume purchase blocks still later enemy buyback. One day of paid investment replaces one day of local K8, not an immediate stage reduction. T67 grew from 1% to 7% by t16965; such rebounds explain remote repeat work.
+- T65/t17887 has F19 capital/four-fleet protection: player96/F19=4. Native capital floor is the active fleet count. Do not substitute ordinary investment for genuine residual schemes. Exact native shipyard/two escorts preflight follows at t17887/n13163283. No new game launched.
