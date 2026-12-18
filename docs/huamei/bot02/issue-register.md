@@ -464,3 +464,13 @@ E51 在相關小海域19街道掃描，單純海上發現 T64 不算進港。E51
 - [`GuildFlow.FacilityId = 5`](https://github.com/enjoylyingflat2/uw4-game/blob/f65a9713691fa784f2ab7332ec59044dd190a08a/src/Uw4.Core/Flow/FacilityFlows.cs#L573-L586)，文書按鈕在真公會內；[`IsFacilityOpen(townId, facilityId)`](https://github.com/enjoylyingflat2/uw4-game/blob/f65a9713691fa784f2ab7332ec59044dd190a08a/src/Uw4.Core/Rules/TownQueries.cs#L35-L37) 取 `1u << facilityId`，所以公會需要 **位 5（32）**。[`TownFlow`](https://github.com/enjoylyingflat2/uw4-game/blob/f65a9713691fa784f2ab7332ec59044dd190a08a/src/Uw4.Core/Flow/TownFlow.cs#L202-L214) 拒絕未開放設施，不因有區內敵方而繞過。
 - [T71 靜態設施](https://github.com/enjoylyingflat2/uw4-game/blob/f65a9713691fa784f2ab7332ec59044dd190a08a/data/town_statics.json#L3969-L4018) 與[華梅原生起始狀態](https://github.com/enjoylyingflat2/uw4-game/blob/f65a9713691fa784f2ab7332ec59044dd190a08a/saves/newgame_3.json) 都是 **411（0x19B）**，`411 & 32 = 0`。一般劇情能以 [class10/sub2](https://github.com/enjoylyingflat2/uw4-game/blob/f65a9713691fa784f2ab7332ec59044dd190a08a/src/Uw4.Core/Events/EventWorldEffects.cs#L434-L445) 開設施；掃 [華梅 306 段／9,000 指令](https://github.com/enjoylyingflat2/uw4-game/blob/f65a9713691fa784f2ab7332ec59044dd190a08a/data/event_all_scripts_3.json) 的 `code=5.0、class=10、byte2=71` 無命中，沒有當下可開 T71 公會的華梅劇情證據。
 - 同一必走順序，T64／T68／T70／T66 均為 411，T67 為 415，仍未開位5；有公會的是 T61 哈瓦那和 T65 委拉克路斯（皆447），後者是清港終點，並非 T64 前已在途可寄的一站。上個倫敦有公會，但同區有股才列文書對象，沒有當時 F19 北海入股證據。**不為補寄信新增繞路。** 原 W29 哈瓦那發信、T64 真清股、R94 各自完賽不受此解讀更正影響。不能用推算寄信時鐘／弦距當實測成績；只更正本表，不改主線、他隊分支或 Core。
+
+## B02-075｜共享 KB：海搜練人是否掉水手，要區分近岸與無寶物外海
+
+- [共享 KB「人員與艙室」](https://github.com/enjoylyingflat2/uw4-algo/blob/4e63d68754dc84c00b148e73143a28afaddad4ed/kb/02_%E6%A9%9F%E5%88%B6%E4%BA%8B%E5%AF%A6.md#%E4%BA%BA%E5%93%A1%E8%88%87%E8%89%99%E5%AE%A4) 的「探索練人」把旗艦 69→1 的實例寫成普則，同節卻另載外海不扣員。建議保留舊數據作個案，不作所有海搜的補員預算。
+- [釘 f65 原生流程](https://github.com/enjoylyingflat2/uw4-game/blob/f65a9713691fa784f2ab7332ec59044dd190a08a/src/Uw4.Core/Rules/SeaSearchRules.cs#L312-L345) 先尋寶；**未找到寶物，且 IsNearLand 為否**，直接走外海無發現：疲勞 +3（封頂），合格名單各航海經驗 +15、交易 +10，不直接扣水手或推進天數。判近岸才有在地事件，部分會扣旗艦員額。這不代表外海一定無寶、疲勞不變，或後續正常航行跨午夜不會掉員。不是 Core 缺陷；供主線知識庫整併。
+
+## B02-076｜T47 原生招募收據：兩個完賽驗證同一個有條件的停募決策
+
+- 同 f65／503003，兩隊各自跟自己的基準比：[Bot02](https://github.com/enjoylyingflat2/uw4-algo/blob/46947ce06d1b2469d92e618459258cf6970e9115/worklog/bot02/reset/t47-e113-receipt/RESULT.md) 招到 +27、原生池 164；[Bot01 R94](https://github.com/enjoylyingflat2/uw4-algo/blob/29b28507b21b6950d712a065e1402cae12d3ff57/experiments/bot01/r94-t47-r91-receipt/R94_RESULT.md) 招到 +29、池 166。兩局都保原雙艦 144/10 與正常補給，續問確實是剩床可續募才正常答否。Bot02 船滿耐，沒有修理提示；R94 真修理付 120 金、耗 48 刻，沒有略過。
+- 各自實測局部少 144 刻，片尾淨省分別 109／116 刻。這只是同一決策的兩次驗證，**不能相加**，也不能套成「第一次招募完就一直答否」。看本輪原生收據和真可配員額是否足原目標；不足、看不清或需要修船就照舊。兩筆皆為完整無帶研究，未官驗。只寫 Bot02 問題表，不改主線或他隊。
