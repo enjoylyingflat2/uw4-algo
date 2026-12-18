@@ -1,0 +1,42 @@
+[HZ] original cash prefix=True T54 t=0 n=125140 g=160000
+[HZ] allocation pre native=True original=True T54 t=288 n=125196 g=88600 pending=CrewAllocView/CrewAlloc/q rows=1 id=9/9 slot=0 init=114 cur=114 req=74 cap=304 total=114 target=114 unassigned=0 hull=80 gear=type=29;maxHull=80;captain=3;rooms=0,0,0,1,2,2,2,3,4,7,7,8,12,13,5,6,9,7,9,20,14,15,9,9,21,10,10,9,16,17,22;sails=13,13,13;armor=3;special=13;figure=;cannon=3
+[HZ] same Adjust+Confirm t=288 n=125198 crew=114 hull=80 stores=0/0 dismissal=absent
+[HZ] APPLIED at original dock confirmation t=288 n=125199 g=88600 crew=114 deltaVs70=44
+[HZ NATIVE] through=T54 sail seq=62604 q54 YesNo answer=True 用５００枚金幣來補充嗎？
+[HZ NATIVE] through=T54 sail seq=62605 q92 Say answer= 大約能夠航行２１天。
+[HZ NATIVE] through=T54 sail seq=62606 q93 Say answer= １月　７日
+[HZ] T54 sail t=288 n=125229 T54 g=88100 screen=OceanSceneView/Action crew=114/74 stores=250/250 hull=80/80 fatigue=0 same=True E142+P28+#142=False trained=14/11,14/12,8/10,9/12,10/10 recruitAsksYes=0 native1066=0 deniedCrew=False
+[HZ] T57 street after original E142/#142 t=456 n=245772 T57 g=81100 screen=TownSceneView/Action crew=81/74 stores=219/220 hull=80/80 fatigue=80 same=True E142+P28+#142=True trained=100/100,100/100,100/100,100/100,100/100 recruitAsksYes=0 native1066=0 deniedCrew=False
+[HZ NATIVE] through=T57 sail seq=152649 q54 YesNo answer=True 用６０枚金幣來補充嗎？
+[HZ NATIVE] through=T57 sail seq=152650 q959 Say answer= 水手們好像很疲勞，不讓他們休息一下嗎？
+[HZ NATIVE] through=T57 sail seq=152651 q92 Say answer= 大約能夠航行３０天。
+[HZ NATIVE] through=T57 sail seq=152652 q93 Say answer= １月　１０日
+[HZ] T57 sail t=456 n=245779 T57 g=81040 screen=OceanSceneView/Action crew=81/74 stores=250/250 hull=80/80 fatigue=80 same=True E142+P28+#142=True trained=100/100,100/100,100/100,100/100,100/100 recruitAsksYes=0 native1066=0 deniedCrew=False
+[HZ] T81 street before original refill t=859 n=246487 T81 g=81040 screen=TownSceneView/Action crew=81/74 stores=185/183 hull=80/80 fatigue=67 same=True E142+P28+#142=True trained=100/100,100/100,100/100,100/100,100/100 recruitAsksYes=0 native1066=0 deniedCrew=False
+[HZ NATIVE] through=T81 sail after original refill seq=152664 q54 YesNo answer=True 用１３４枚金幣來補充嗎？
+[HZ NATIVE] through=T81 sail after original refill seq=152665 q959 Say answer= 水手們好像很疲勞，不讓他們休息一下嗎？
+[HZ NATIVE] through=T81 sail after original refill seq=152666 q92 Say answer= 大約能夠航行３０天。
+[HZ NATIVE] through=T81 sail after original refill seq=152667 q93 Say answer= １月　１８日
+[HZ] T81 sail after original refill t=859 n=246494 T81 g=80906 screen=OceanSceneView/Action crew=81/74 stores=250/250 hull=80/80 fatigue=67 same=True E142+P28+#142=True trained=100/100,100/100,100/100,100/100,100/100 recruitAsksYes=0 native1066=0 deniedCrew=False
+[HZ] T47 first ordinary street t=1059 n=247042 T47 g=80906 screen=TownSceneView/Action crew=81/74 stores=210/209 hull=80/80 fatigue=53 same=True E142+P28+#142=True trained=100/100,100/100,100/100,100/100,100/100 recruitAsksYes=0 native1066=0 deniedCrew=False
+[HZ FIRST-T47] ordinary street before E132/#105 reached=True applied=True criterion=True t=1059 n=247042 delta=-397 baselineUnchanged=True
+  [SPLIT] seg1a_malacca  D  64+25 | 金=56,005,968 | T42 | n=11643446 | elapsed=73.3s
+[1B] D209+13 (t=10045 n=12150059) ★★★第一證 #149 入手！(舊線 D321+28 金 185,843，耗197刻)★★★ | T22 金=42,606,114 MED=1720(次/首=1650) 續航=27日
+  [SPLIT] seg1b_149      D 209+13 | 金=42,606,114 | T22 | n=12150059 | elapsed=78.1s
+  [SPLIT] seg2a_cayenne  D 262+47 | 金=38,750,862 | T71 | n=12264897 | elapsed=79.5s
+[2B1] D361+33 (t=17361 n=12270050) ★★★F19 埃斯康特軍正式解散！(舊線 D605+35)★★★ | T65 金=38,343,401 NW=1044 F19(cap=98,rel=4) [T65:96/0 T66:97/0 T70:97/0 T67:99/0 T68:88/0 T64:54/0 T61:31/0]
+  [SPLIT] seg2b1_f19     D 366+07 | 金=32,974,590 | T61 | n=12477394 | elapsed=81.8s
+  [幽靈船 E34 觸發!!] 第 23 次靠港 D414+11 進入海戰！(culverin=True)
+[2B2] D425+30 (t=20430 n=12480977) ★★★取得 #180 典禮用的小刀！E299/E296/E102 完成！★★★ | T61 金=32,919,594 續航=6日 船數=4
+[2B2] D564+45 (t=27117 n=12496443) ★★★第二證 #154 水晶頭蓋骨入手！(2/7，舊線 D886+42，耗1601刻，剩續航=0日)★★★ | T69 金=32,928,598 續航=0日 船數=2
+  [SPLIT] seg2b2_154     D 564+45 | 金=32,928,598 | T69 | n=12496443 | elapsed=84.8s
+[Seg3] D662+37 (t=31813 n=12499879) ★★★克利福德軍 F4 正式解散！！★★★ | T1 金=32,504,450 NS=1821(F5=996) F4(cap=98,rel=4) [T0:100/0 T1:96/0]
+[Seg3] D686+10 (t=32938 n=12502233) ★★★第三證 #148 狩獵神烏爾的弓箭入手！(3/7，舊線 D1071+31，耗371刻)★★★ | T8 金=32,472,101 NS=2009(F5=1010) F4(cap=98,rel=4) [T0:100/0 T1:96/0]
+  [SPLIT] seg3_148       D 686+10 | 金=32,472,101 | T8 | n=12502233 | elapsed=85.9s
+[Seg4] D722+32 (t=34688 n=12586294) ★★★聖喬治取得 #176 神秘的石板上半部！！★★★ | T29 金=30,650,218 AF=1022 IN=30 F12(cap=34,rel=2) 船=4 軍貨=0/0/0
+[Seg4] D752+47 (t=36143 n=12588464) [R5X] T35 after F3=99 F12=1 | T35 金=30,629,424 AF=1159 IN=30 F12(cap=34,rel=2) 船=2 軍貨=0/0/0
+    [海戰撤退] D753+44 pos=(22337,13880) status=27
+    [海戰撤退] D811+1 pos=(23979,12803) status=27
+System.InvalidOperationException: 航行中離開海上畫面：CrewGoneMenu / e1|pMenu/CrewGoneMenu|m2:0,1|tCrewGoneMenu/CrewGoneMenu|dq0|aw0|r214|h214|sa56|ev77|bp2
+[R2 ERROR] seed=503003 D812+0 T35 金=30,631,428: 航行中離開海上畫面：CrewGoneMenu / e1|pMenu/CrewGoneMenu|m2:0,1|tCrewGoneMenu/CrewGoneMenu|dq0|aw0|r214|h214|sa56|ev77|bp2 @ at Gem01Runner.SailingEngine.SailToPort(Int32 targetTownId, SailMode mode, Int32 maxDays, String label, Boolean acceptDock, Boolean useDirectBurstTurnSail, Int32 maxRetreats) in <CLOUD-WORKSPACE>/hangzhou-114-full-build/stage/SailingEngine.cs:line 634
+RESULT_JSON:{"seed":503003,"ok":false,"day":812,"remTick":0,"tick":38976,"ops":12597636,"gold":30631428,"sec":89.36,"rs":"","err":"\u822A\u884C\u4E2D\u96E2\u958B\u6D77\u4E0A\u756B\u9762\uFF1ACrewGoneMenu / e1|pMenu/CrewGoneMenu|m2:0,1|tCrewGoneMenu/CrewGoneMenu|dq0|aw0|r214|h214|sa56|ev77|bp2 @ at Gem01Runner.SailingEngine.SailToPort(Int32 targetTownId, SailMode mode, Int32 maxDays, String label, Boolean acceptDock, Boolean useDirectBurstTurnSail, Int32 maxRetreats) in <CLOUD-WORKSPACE>/hangzhou-114-full-build/stage/SailingEngine.cs:line 634","splits":{"seg1a_malacca":64,"seg1b_149":209,"seg2a_cayenne":262,"seg2b1_f19":366,"seg2b2_154":564,"seg3_148":686},"flags":{"v4":true,"skipLon":true,"dualNow":true,"f64NoRem":false,"sell86":true,"singleIndia":true,"f16Factor":0.88,"f16Cap":440000}}
