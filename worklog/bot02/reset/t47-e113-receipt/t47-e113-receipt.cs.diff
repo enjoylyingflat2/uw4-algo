@@ -155,7 +155,8 @@
 +                            Console.WriteLine($"[E113-RECEIPT] apply original q{msg} (old Yes -> No) t={before} n={Ops} g={beforeGold} seq>{seq} displayed={shown} actual pool={provedPool} need+12={totalReq+12} targets={string.Join(',',e113Wants)}");
 +                        }
                          Answer(cont, cont ? "續募水手" : "足夠停募");
-                         ClearDialogs();
+-                        ClearDialogs();
++                        if (!applied) ClearDialogs();
 +                        if (scoped)
 +                        {
 +                            var newLines = Session.DialogLog.Skip(mark).ToArray();
