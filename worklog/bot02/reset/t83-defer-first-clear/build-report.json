@@ -1,0 +1,58 @@
+{
+  "mode": "compile and pure helper tests only",
+  "start": "2026-12-18T20:50:16.605239+00:00",
+  "core": "f65a9713691fa784f2ab7332ec59044dd190a08a",
+  "data_fp": "8f495a4803c97ec0fa1136b9",
+  "baseline": "326ff6aa2bd69958c3f7960fa789ea7fc52268d422b3b5ebec4a6cd03ce6e53e",
+  "diff": "36bfa0f5f4882c2c46efc429b45d82f084c918ae7f1ae1bff11913835df94ea4",
+  "native_game_launched": false,
+  "rendered_sha": "739fbcf74c744489089350e57ac46edd37a754ec3e722c6d031e6828ec77665b",
+  "sdk": "10.0.100",
+  "compiler.log": {
+    "cmd": [
+      "dotnet",
+      "build",
+      "Sprint.csproj",
+      "-p:GameRoot=<CLOUD-WORKSPACE>/verified-package/uw4-game",
+      "-c",
+      "Release",
+      "-p:NuGetAudit=false",
+      "-p:UseSharedCompilation=false",
+      "--disable-build-servers"
+    ],
+    "start": "2026-12-18T20:50:16.751016+00:00",
+    "elapsed_s": 5.302241,
+    "exit": 0,
+    "sha256": "a6fac8c0b0062921a7621b826516459b4d64c5a90ebe1b2c84b192c6e7e6d5ae"
+  },
+  "SprintAssembly_sha256": "37705a1cd8c3fa3b27e37f6127d05df5bf84acc7451dbd0dd3e3bdefc3d45741",
+  "unit_source_sha256": "33e13edb9cc1dd199f3506637f7a7bec3550bb4ca5fe79741df27631c6d18841",
+  "unit-compiler.log": {
+    "cmd": [
+      "dotnet",
+      "build",
+      "PublicT83Tests.csproj",
+      "-c",
+      "Release",
+      "-p:NuGetAudit=false",
+      "-p:UseSharedCompilation=false",
+      "--disable-build-servers"
+    ],
+    "start": "2026-12-18T20:50:22.054333+00:00",
+    "elapsed_s": 3.610431,
+    "exit": 0,
+    "sha256": "3965524d8805e0b371d48eea0442e67c98ba5df016c03517b20c6f4b0a878bcf"
+  },
+  "public-unit.log": {
+    "cmd": [
+      "dotnet",
+      "<CLOUD-WORKSPACE>/t83-defer-clear-verified-build/public-unit-only/bin/Release/net10.0/PublicT83Tests.dll"
+    ],
+    "start": "2026-12-18T20:50:25.664928+00:00",
+    "elapsed_s": 0.039421,
+    "exit": 0,
+    "sha256": "5f43f1d3573a718650c067df0d5eb57672cf8b65ff1750f773b2f440ca84b3b1"
+  },
+  "end": "2026-12-18T20:50:25.705274+00:00",
+  "wall_s": 9.100058
+}

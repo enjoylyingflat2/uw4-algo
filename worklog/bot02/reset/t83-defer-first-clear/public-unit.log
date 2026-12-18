@@ -1,0 +1,43 @@
+1 deadline-before True
+2 deadline-inclusive True
+3 deadline-exceeded True
+4 cleared-prefix-one True
+5 cleared-full True
+6 no-fake-empty-history True
+7 observed-rebound True
+8 native-stock-no-cap True
+9 T50 12 exact True
+10 T50 13 True
+11 new positive T83 True
+12 non-T83 live enemy True
+13 bad missing T50 True
+14 positive terminal gate True
+15 late terminal gate True
+16 incomplete clear order True
+17 another town True
+18 native F16 still live True
+19 not SEA first True
+20 purchase receipts True
+21 not interchangeable purchase True
+22 all native aid q1522 True
+23 all native aid q1523 True
+24 all native aid q1524 True
+25 all native aid q1525 True
+26 all native aid q1526 True
+27 all native aid q1527 True
+28 all native aid q1528 True
+29 all native aid q1529 True
+30 undismissed normal q30 True
+31 ordinary q54 supply True
+32 normal q99 True
+33 q29 always blocks True
+34 paid q947 vs decline True
+35 paid q1050 vs decline True
+36 posted hire receipt True
+37 new diplomatic scheme True
+38 normal tail K8 and rest True
+39 no sweep K8 or sleep True
+40 named native siege True
+41 failed siege logged not rescue True
+42 natural retreat native scene permitted True
+43 not normal retreat if ancillary True
