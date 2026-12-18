@@ -1,0 +1,131 @@
+--- a/TapeSession.cs
++++ b/TapeSession.cs
+@@ -948,14 +948,17 @@
+                 if (Session.Pending.Screen == ScreenId.TradeMenu) { Submit(new SelectTradeMenu(3), "離開交易所"); ClearDialogs(); }
+                 break;
+             }
+-            Submit(new CommercialInvest(step * maxBags), $"{doing} {maxBags} 點（單價 {step}）");
++            int nativeBags=R97Makassar.Quote(this,step,maxBags,want,false);
++            Submit(new CommercialInvest(step * nativeBags), $"{doing} {nativeBags} 點（單價 {step}）");
++            R97Makassar.Payment(this,nativeBags);
+             ClearDialogs();
+             if (Session.Pending.Screen == ScreenId.TradeMenu)
+             {
+                 Submit(new SelectTradeMenu(3), $"{doing}：離開交易所");
+                 ClearDialogs();
+             }
+-            done += maxBags;
++            done += nativeBags;
++            if(nativeBags!=maxBags) break;
+         }
+         return done;
+     }
+@@ -980,8 +983,10 @@
+                 break;
+             }
+             int nativeBags=R71Jakarta.Amount(this,r71,maxBags);
++            if(r71==0) nativeBags=R97Makassar.Quote(this,step,nativeBags,want,true);
+             Submit(new CommercialInvest(step * nativeBags), $"{doing} {nativeBags} 點（單價 {step}）");
+             R71Jakarta.ImmediatelyAccepted(this,r71,nativeBags);
++            R97Makassar.Payment(this,nativeBags);
+             ClearDialogs();
+             if (Session.Pending.Screen == ScreenId.PalaceMenu)
+             {
+--- a/CampaignSeaEastEnd.cs
++++ b/CampaignSeaEastEnd.cs
+@@ -435,7 +435,7 @@
+             {
+                 if (ts.World.Forces[16].CapitalTownId == 98) return;
+                 R56Surabaya.EnterFirstBuyout(ts,pId);
+-                if (R56Surabaya.BlockSameVisitBuyout(ts,pId)) return;
++                if (R56Surabaya.BlockSameVisitBuyout(ts,pId)||R97Makassar.Block(ts,pId)) return;
+                 if (Pct(ts.World, pId, 3) == 0 && EmptyPct(ts.World, pId) == 0)
+                 {
+                     CampaignCaribbean.WithHuameiAsStaff(ts, () =>
+@@ -493,8 +493,10 @@
+                             uint before=ts.Tick;
+                             long goldBefore=ts.Gold;
+                             int r71=R71Jakarta.Plan(ts,pId,useMil,ask);
++                            R97Makassar.Arm(ts,pId,ask,ep,emp,floor);
+                             int bought=useMil?ts.InvestMilitary(ask, $"精算買斷F16(軍{(r71==2?3:ask)}袋) T{pId}",r71)
+                                              :ts.InvestCommercial(ask, $"精算買斷F16(商{ask}袋) T{pId}");
++                            if (R97Makassar.Read(ts,pId,bought)) break;
+                             if (R71Jakarta.StopThisBuyout(ts,r71,bought)) break;
+                             if (R56Surabaya.ReadBack(ts,before,goldBefore,bags,ask,bought)) break;
+                             // 僅於「已處首都底限 (≤6% 且無空股)」且投入後敵股毫無下降時才跳出，避免空轉 16 輪也絕不誤判敵艦加股！
+@@ -564,6 +566,7 @@
+                 BuyOutF16Complete(pId, reserveGold: 32000);
+                 LogM($"清港 T{pId}({ts.World.TownStatics[pId].Name}) 完 | F16=[{string.Join(',', AllF16Ports().Select(p => $"T{p}:{Pct(ts.World, p, 16)}%"))}]");
+                 R56Surabaya.PortCleared(ts,pId,AllF16Ports());
++                R97Makassar.Mark(ts,pId);
+                 return true;
+             }
+ 
+--- /dev/null
++++ b/R97Makassar.cs
+@@ -0,0 +1,65 @@
++using Uw4.Core.Flow;
++using Uw4.Core.Rules;
++
++namespace Gem01Runner;
++
++internal static class R97Makassar
++{
++    private const int Port=83, Enemy=16;
++    private static bool Enabled => Environment.GetEnvironmentVariable("R97_MAKASSAR99")=="1";
++    private static bool armed, provisional, held, gone;
++    private static int plan, quote;
++    private static long gold;
++    private static int Share(TapeSession t,int faction) => t.World.Towns[Port].ForceShares.Where(s=>s.ForceId==faction).Sum(s=>(int)s.SharePercent);
++    private static bool OccupiedTwo(TapeSession t) => t.World.Towns[Port].ForceShares.Count(s=>s.ForceId!=26)==2 && Share(t,3)+Share(t,Enemy)==100;
++    private static bool Incoming(TapeSession t) {
++       var f=t.World.Fleets[20];
++       return f.CommanderPersonId==51 && f.ActionOrderMode==1 && f.CurrentTownId==53 && f.ActionTargetTownId==83 && (f.NavigationFlags&9)==8;
++    }
++    internal static void Arm(TapeSession t,int p,int bags,int ep,int emp,int floor)
++    {
++       if(!Enabled || p!=Port || t.Tick!=40587 || t.Ops is <13941181 or >13941185) return;
++       armed=t.CurrentTown==Port && t.IsInTownIdle() && t.World.PlayerForceId==3 && t.World.Forces[Enemy].CapitalTownId==50
++          && SchemeRules.State(t.World,3,Enemy)==2 && bags==ep && ep is >=2 and <=20 && emp==0 && floor==0
++          && OccupiedTwo(t) && Share(t,Enemy)==ep && Incoming(t);
++       plan=bags;
++       Console.WriteLine($"[R97] prequote armed={armed} t={t.Tick} n={t.Ops} us={Share(t,3)} f16={Share(t,Enemy)} original={bags}");
++    }
++    internal static int Quote(TapeSession t,int step,int max,int want,bool military)
++    {
++       if(!armed) return max;
++       armed=false;
++       bool valid=t.Tick==40587 && t.CurrentTown==Port && t.Session.Pending.Screen==ScreenId.InvestmentPadView
++          && OccupiedTwo(t) && Incoming(t) && Share(t,Enemy)==plan && max==plan && want==plan && step>0
++          && t.Gold>=32000L+step*plan && (military ? t.Rules.Palace.MilitaryStep(Port) : t.Rules.Investment.CalcInvestRange(Port,0))==step;
++       Console.WriteLine($"[R97] live ordinary quote admitted={valid} step={step} bags={max} military={military}");
++       if(!valid) return max;
++       provisional=true; quote=step; gold=t.Gold;
++       return max-1;
++    }
++    internal static void Payment(TapeSession t,int n)
++    {
++       if(!provisional) return;
++       if(n!=plan-1 || t.Gold!=gold-quote*n || !OccupiedTwo(t) || Share(t,3)!=99 || Share(t,Enemy)!=1)
++          throw new InvalidOperationException("R97 exact immediate accepted payment/share mismatch; unverified");
++       Console.WriteLine($"[R97] paid {quote*n}; true first 99/1 before overnight; t={t.Tick}");
++    }
++    internal static bool Read(TapeSession t,int p,int n)
++    {
++       if(!provisional || p!=Port) return false;
++       provisional=false;
++       if(t.Tick!=40635 || !t.IsInTownIdle() || t.CurrentTown!=Port || Share(t,3)!=99 || Share(t,Enemy)!=1)
++          throw new InvalidOperationException("R97 native post-day receipt did not leave exact 99/1");
++       held=true;
++       return true;
++    }
++    internal static bool Block(TapeSession t,int p)
++      => held && !gone && p==Port && t.CurrentTown==Port && Share(t,3)==99 && Share(t,Enemy)==1;
++    internal static void Mark(TapeSession t,int p)
++    {
++       if(!held) return;
++       if(p!=Port) gone=true;
++       var f=t.World.Fleets[20];
++       Console.WriteLine($"[R97] after clear T{p}, t={t.Tick} original T83 now {Share(t,3)}/{Share(t,Enemy)}, F20 mode={f.ActionOrderMode} town={f.CurrentTownId} target={f.ActionTargetTownId}");
++    }
++}
