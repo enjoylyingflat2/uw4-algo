@@ -13,9 +13,9 @@
 ## 來源／雜湊／重建
 
 本樹的 [launcher](w31-havana.py)、[C# diff](w31-havana.cs.diff) 一致。實際執行 launcher 唯讀的完整開端並在記憶體生成四檔兩遍，精確替換、源雜湊、帶 .csproj 的 W29 原 manifest 及未變的 `SailingEngine.cs` 雜湊均符合；未呼叫任何 build 或 game。原遊戲乾淨 checkout f65a9713691fa784f2ab7332ec59044dd190a08a、此前此包已實附資料指紋8f495a4803c97ec0fa1136b9、PASS5與範例6651/6651。已推內容 SHA256：
-- launcher `607dac7dd56b256715cb9bacd860d03b3836ce713f0383331bccf7ea43d16f21`
-- diff `fabb95b7dbeb32f075c60c4df5daa0090cc63246bcce1f5aeb22cb1a95e9fdcf`
-- 生成檔 `CampaignCaribbean.cs eeb01c4f37f75665dddadd3b42612c1016a6d52bcfbb5feaa6a042d9704afcf1`、`CampaignCaribbeanPart2.cs 4e956f510160a4e97826f7128efa5cd49037c24a173e071deafd2a7c782315a4`、`CampaignSeaEastEnd.cs 534213a3c59c182e68904c66ec4d90d329937e018e1b97404e63014bd39b0495`、`TapeSession.cs f9be95b6172e9826f4192410aac4e8c697e931bed0796b216e4d123403ae6c2a`。
+- launcher `baeaa43c5a83e4da1fed2e165a93ab5f66988e85b31456070e7734ca596f6bca`
+- diff `aa55ee8c134f6974a04a608591a7fc669a0755948e3b2a0ceaca575572c9fe78`
+- 生成檔 `CampaignCaribbean.cs a286b0edb605d581e9ac179efb2f55f80e7dbc3249947156b92263f0393c3c5e`、`CampaignCaribbeanPart2.cs 4e956f510160a4e97826f7128efa5cd49037c24a173e071deafd2a7c782315a4`、`CampaignSeaEastEnd.cs 534213a3c59c182e68904c66ec4d90d329937e018e1b97404e63014bd39b0495`、`TapeSession.cs f9be95b6172e9826f4192410aac4e8c697e931bed0796b216e4d123403ae6c2a`。
 - W29 源資料夾 `.cs + .csproj` 基準 `f642af2ee8746d3fb45a8ae5d9181e94a2e4fca82238436d5fd26800d455f1db`；輔助 `../w27/w11-seeds.py` 固定 SHA256 `d9a58417886969739ca645112e4c867176c030b38a9c2be7e199d5f69c0ef865`。
 
 核准後，以已有確切 W29 source 和 f65 工作區執行，輸出到未存在的孤立資料夾：
