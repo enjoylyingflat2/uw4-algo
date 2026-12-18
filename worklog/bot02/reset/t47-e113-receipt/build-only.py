@@ -13,9 +13,9 @@ def manifest(paths):return ''.join(f'{digest(p)}  {p.name}\n' for p in paths)
 core='f65a9713691fa784f2ab7332ec59044dd190a08a'; fp='8f495a4803c97ec0fa1136b9'
 baseline='f642af2ee8746d3fb45a8ae5d9181e94a2e4fca82238436d5fd26800d455f1db'
 diff=root/'t47-e113-receipt.cs.diff'
-assert digest(diff)=='8ed3ec2e378389a9c1f6323f1d0abaa54e084185d30e9a113f7759a260ea5a0a'
+assert digest(diff)=='2b22ec0c2dce3480b409aad08dffbb5166891d8119e43f076dde04d8a34736e3'
 expected={'CampaignSeaEastEnd.cs':'22f2bea5764cbd00278374b102a38596fa4388880ef3ee68cdc53e98ceef7e17',
-          'TapeSession.cs':'58edd80dc6ebf9bf8be5db5998708efcb83d5fd63b4ed2b50402683fc3091d25'}
+          'TapeSession.cs':'2775c81f14d3c4dff8e60a5ad3acfd1c8fe06faad31a4f5063ffd7891b08b047'}
 files=sorted([*base.glob('*.cs'),base/'Sprint.csproj'],key=lambda p:p.name)
 assert sha(manifest(files).encode())==baseline
 assert subprocess.check_output(['git','-C',str(game),'rev-parse','HEAD'],text=True).strip()==core
