@@ -7,6 +7,12 @@
 
 [原始輸出](https://github.com/enjoylyingflat2/uw4-algo/blob/46947ce06d1b2469d92e618459258cf6970e9115/worklog/bot02/reset/t47-e113-receipt/probe-stdout.log.gz.b64) 已解出46,611 bytes，並和 W29 解出日誌只正規化牆鐘，**340/340 行相同**直到 T47/E113 t48637/n13999169；[10條公開收據](https://github.com/enjoylyingflat2/uw4-algo/blob/46947ce06d1b2469d92e618459258cf6970e9115/worklog/bot02/reset/t47-e113-receipt/native-crew-receipts.log) 與該局完整輸出逐字相同、[單次起訖](https://github.com/enjoylyingflat2/uw4-algo/blob/46947ce06d1b2469d92e618459258cf6970e9115/worklog/bot02/reset/t47-e113-receipt/probe-launch.log) 已讀回。執行 exact 審查563aedde…，源 manifest326ff6aa…、assembly41fc59b…；只有 E113 後原招募的 q1214 原本是改答**否**，不調配修/船/航/劇情，不回補原測。原旗#9/29＋僚#8/27的 #114 真的裝著，原員128/9、雙艦滿耐久，所以原修理沒有 q947，**沒有略過修理**。首 q1053 照舊答是，扣1332、48刻，q1066 Seq7190996 真＋27 →池164，過原需＋12及144/10目標兩者；q1214 餘101答否為0刻0金，原生 CrewAlloc 真配144/10、滿補各250、16日，正常 t48685 出海。首航規窗−144（W29 t48829，未逐筆查舊收據），全局−109。來源／實測區分，不另跑。
 
+### F17 去大阪航段｜原路無來島求和問句，診斷結案
+
+[永久原生結果與完整檔](https://github.com/enjoylyingflat2/uw4-algo/blob/05a956e3822c3e99ff88a101253e60de87c3da6b/worklog/bot02/reset/f17-incoming-truce-observer/RESULT.md)／[原生收據逐字檔](https://github.com/enjoylyingflat2/uw4-algo/blob/05a956e3822c3e99ff88a101253e60de87c3da6b/worklog/bot02/reset/f17-incoming-truce-observer/run.visible-receipts.log)，exact 05cce7f9、原E113全參數正常 Title503003／f65，單局98.800秒、無帶。T49 t49762/n14001560 到真大阪首街 t50553/n14003355，原兩個可重現 prefix 同。全窗無具名來島 q382，`namedOriginalNo=0`／`uncertain=0`；原答法、航路都未改。T59的原摘要 n14003356 是同一刻、首街後下一操作；本局依原生 q75 到街即停，沒有碰 E278。這是完成所需觀測，不是新全局；沒有可改答「是」的證據，也不做候選幾何、不重跑。
+
+真 #152→T59 **639＝223至T54＋144寄信＋272海航**（去大阪海航內含原撤退24）：T54 t50137 原生 q72；q1304→1315 三付確各1,000金／48刻，t50281 q93 離港仍交戰。t50544/n14003335 原生具名 q373 Seq7191064→q384 Seq7191067 真來島同意，F17 2→0；**不證三封中哪一封或僅一封足夠**。基準 53,612／D1116+44、嚴格缺5,613不變；不上新 F17 局。其它未封的下一候選，需獨立有可信≥192刻窗口才提。
+
 ### 03:07 晚印度換序結案｜E116 真可並入原酒館，航窗不支持再試
 
 [永久短局結果](https://github.com/enjoylyingflat2/uw4-algo/blob/38d900aac8b29e1316cc423c648e0cf256d20090/worklog/bot02/reset/late-india-t42-e116-receipt/RESULT.md)／[raw](https://github.com/enjoylyingflat2/uw4-algo/blob/38d900aac8b29e1316cc423c648e0cf256d20090/worklog/bot02/reset/late-india-t42-e116-receipt/probe-stdout.log.gz.b64)，exact `9eb68a50`、正常 Title503003/f65、91.844秒、exit2；獨立解包 41,902B、gzip CRC `626a0191`，核第287–316行。T42 t39235 原唯一零刻 Reach（IN30→1906、第一）同一局使 **E116 Played 0→1、Completed false→true、#177旗8→12實持**，三句原生 Seq 7171891/93/97，外加進酒館 **0次**。此為可沿用的原生收據規則，不等於改序提速。T42→T38 真816刻（含一次15步撤退）、t40051；E274正常48刻、旗30已過。正常首進公會6指令0刻、同返回街，卻沒驗到新 E276，**t40099/n13970800、4證未完**；未至E117／#151／五證T47。
