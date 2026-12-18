@@ -1,0 +1,102 @@
+--- a/MainCampaign.cs
++++ b/MainCampaign.cs
+@@ -174,7 +174,7 @@
+         }
+ 
+         Flag19Opening.Milestone(ts,"EAGLE");
+-        if(Flag19Stores.Enabled)Flag19Stores.Run(ts);
++        if(Flag19Stores.Enabled)Flag19Stores.Run(ts,sail);
+         LogM($"★分段 1A 完成！(舊線 D98+17 金 92,873)");
+     }
+ 
+--- a/Flag19Stores.cs
++++ b/Flag19Stores.cs
+@@ -2,6 +2,9 @@
+ using Uw4.Core.Flow;
+ using Uw4.Core.Prompts;
+ using Uw4.Core.Rules;
++using Uw4.Core.Sailing;
++using Uw4.Core.Time;
++using Uw4.Bot.Nav;
+ 
+ namespace Gem01Runner;
+ 
+@@ -9,7 +12,7 @@
+ {
+     public static bool Enabled=>Flag19Opening.Enabled&&Environment.GetEnvironmentVariable("FLAG19_STORES_ONLY")=="1";
+     private static void Need(bool x,string why){if(!x)throw new R54Stop("FLAG19 STORES "+why);}
+-    public static void Run(TapeSession t)
++    public static void Run(TapeSession t,SailingEngine sail)
+     {
+         Need(t.CurrentTown==42&&t.IsInTownIdle()&&(t.World.EventFlags[0]&(1u<<19))!=0&&
+              t.Session.EventRecordState(101).Completed&&t.Session.EventRecordState(295).Completed,
+@@ -72,7 +75,7 @@
+              draft.Sail.SequenceEqual(draft.OriginalSail)&&draft.Hull==draft.OriginalHull&&draft.CannonId==draft.OriginalCannonId,
+              $"wrong draft actual quote cost={draft?.Cost} days={draft?.Days}");
+         Console.WriteLine($"[STORES] native draft #9 rooms25+26 supply days={draft!.Days} gold={draft.Cost} t={t.Tick}");
+-        Act(new ConfirmRemodel(),"確認僅兩個物資艙");Drain(1490);
++        Act(new ConfirmRemodel(),"確認僅兩個物資艙");Drain(1490,1489);
+         Need(paidNotice&&s.Pending.Screen==ScreenId.ShipSelectView&&t.Tick==begin+96&&t.Gold==gold&&a.RoomTypes.SequenceEqual(room),
+              $"zero-cost 2-day finish missing: q1490={paidNotice} t={t.Tick} gold={t.Gold} menu={s.Pending.Screen}");
+         Intact();
+@@ -96,6 +99,60 @@
+         Need(t.IsInTownIdle()&&t.CurrentTown==42,"not actual native T42 street");
+         Intact();
+         Console.WriteLine($"[STORES] PASS T42 t={t.Tick} n={t.Ops} #9 W/F={a.Water}/{a.Food} #8 W/F={b.Water}/{b.Food} remodel96t/0 cash refill={cost}");
++        RangeScreen(t,sail);
+         throw new R54Stop("FLAG19 STORES native fit and refill proven; no departure, no E47/old guard");
+     }
++    private static void RangeScreen(TapeSession t,SailingEngine engine)
++    {
++        var sr=t.Rules.Sailing;var w=t.World;
++        var from=w.TownStatics[42];
++        var start=(X:(int)from.SeaEntryX,Y:(int)from.SeaEntryY);
++        var target=(X:21592,Y:12568);
++        var path=PassMap.Shared(sr).FindPath(start.X,start.Y,target.X,target.Y);
++        if(path is not {Count:>1}){Console.WriteLine("[STORES-VMG] no path screen; no go");return;}
++        var ship=w.Ships[9];var power=t.Rules.Ships.SailPower(ship);
++        var sailAngle=(int)w.PlayerFleetSailAngle;
++        bool eagle=t.Bot.PlayerShips.Any(x=>x.SpecialFlags==0), devil=t.Bot.PlayerShips.Any(x=>x.SpecialFlags==7);
++        int fatigue=t.Bot.PlayerFleet.Fatigue;
++        int limit=48-(int)(t.Tick%48)+30*48;
++        var layers=new[]{Calendar.At(t.Tick).MonthIndex<=5?0:1,Calendar.At(t.Tick+(uint)limit).MonthIndex<=5?0:1}.Distinct().ToArray();
++        var cache=new Dictionary<(int X,int Y,int Heading),(double nominal,double worst)>();
++        (double,double) PointV(int x,int y,int h){
++          var key=(Math.Clamp(x/800,0,49),Math.Clamp(y/800,0,24),h);
++          if(cache.TryGetValue(key,out var ready))return ready;
++          var (cx,cy,_)=key;
++          ushort c=sr.Tables.Current(cx,cy);
++          int cd=(c&15)<<4,cs=(c>>4)&15;
++          double Speed(int layer,int off,int gust,int hd){
++             ushort b=sr.Tables.Climate(layer,cx,cy);
++             var sea=new SeaConditions((((b&15)<<4)+off)&255,((b>>4)&15)+6+gust,cd,cs);
++             var p=engine.FindBestReachableSailPlan(ship,power,hd,sea,fatigue,eagle,devil,sailAngle,maxSteps:32);
++             return Math.Max(.01,p.TargetSpd/128.0);
++          }
++          double nom=Speed(layers[0],w.WindAngleOffset,w.WindGustFlag,h),worst=double.PositiveInfinity;
++          foreach(int layer in layers)
++           for(int o=0;o<=20;o++)for(int g=0;g<=1;g++)for(int u=-1;u<=1;u++)
++              worst=Math.Min(worst,Speed(layer,o,g,(h+u)&255)*0.999);
++          var r=(nom,worst);cache[key]=r;return r;
++        }
++        double total=0,normal=0,worstTime=0;
++        bool lines=true;
++        var last=start;
++        foreach(var next in path.Append(target)){
++          int dx=PassMap.WrapDx(next.X-last.X),dy=next.Y-last.Y;
++          double dist=Math.Sqrt((double)dx*dx+(double)dy*dy);
++          if(dist<.01)continue;
++          int n=Math.Max(1,(int)Math.Ceiling(dist/8));int heading=sr.Atan256(dx,dy);
++          int fineChecks=Math.Max(1,(int)Math.Ceiling(dist));
++          for(int j=0;j<=fineChecks;j++) if(sr.IsBlocked((last.X*128)+dx*128*j/fineChecks,(last.Y*128)+dy*128*j/fineChecks))lines=false;
++          for(int j=0;j<n;j++){
++             var (vn,vw)=PointV(last.X+dx*j/n,last.Y+dy*j/n,heading);
++             normal+=dist/n/vn;worstTime+=dist/n/vw;
++          }
++          total+=dist;last=next;
++        }
++        const int maneuverReserve=96;
++        Console.WriteLine($"[STORES-VMG] source-only screening, no sail | hull power={power} angle={sailAngle} helm={sr.MaxTurn()} fatigue={fatigue} cells/headings={cache.Count} layers={string.Join(",",layers)} waterCenterline={lines} routePx={total:F1} nominal={normal:F1} worstSteady={worstTime:F1}+{maneuverReserve} cap={limit} plausible={lines&&worstTime+maneuverReserve<=limit}");
++    }
++
+ }
