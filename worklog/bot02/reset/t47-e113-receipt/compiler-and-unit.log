@@ -1,23 +1,23 @@
 === compiler.log ===
   Determining projects to restore...
-  Restored <cloud-project>/e113-receipt-build/stage/Sprint.csproj (in 87 ms).
-  Sprint -> <cloud-project>/e113-receipt-build/stage/bin/Release/net10.0/Sprint.dll
+  Restored <cloud-project>/e113-receipt-failstop-build/stage/Sprint.csproj (in 92 ms).
+  Sprint -> <cloud-project>/e113-receipt-failstop-build/stage/bin/Release/net10.0/Sprint.dll
 
 Build succeeded.
     0 Warning(s)
     0 Error(s)
 
-Time Elapsed 00:00:04.77
+Time Elapsed 00:00:04.63
 === unit-compiler.log ===
   Determining projects to restore...
-  Restored <cloud-project>/e113-receipt-build/public-unit-only/PublicReceiptTests.csproj (in 83 ms).
-  PublicReceiptTests -> <cloud-project>/e113-receipt-build/public-unit-only/bin/Release/net10.0/PublicReceiptTests.dll
+  Restored <cloud-project>/e113-receipt-failstop-build/public-unit-only/PublicReceiptTests.csproj (in 93 ms).
+  PublicReceiptTests -> <cloud-project>/e113-receipt-failstop-build/public-unit-only/bin/Release/net10.0/PublicReceiptTests.dll
 
 Build succeeded.
     0 Warning(s)
     0 Error(s)
 
-Time Elapsed 00:00:03.69
+Time Elapsed 00:00:03.24
 === public-unit.log ===
 PASS public initial recruiting fee / full-width
 PASS reject q947 repair as recruiting
