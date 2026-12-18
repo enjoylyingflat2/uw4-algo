@@ -1,0 +1,9 @@
+# Native Calicut→Karibib verified while F12 remains neutral
+
+Pinned exact f65 contents, data `8f495a4803c97ec0fa1136b9`, true title Hero3 503003, native flag19. Stored result is a scoped research prefix, not an official tape or full-game benchmark.
+
+- Normal Calicut fit retained #114 and both hulls, 96 ticks, zero for rooms; ordinary refill 382 gold, actual W/F #9 350/350, #8 50/50. Departure t3843 from actual (28438,8826). The first diagnostic aborted before any movement using the inappropriate static SeaEntry hint; this corrective run requires the exact observed native origin and recalculates the route there, no route/crew guard relaxed.
+- Normal guarded ocean voyage traveled around the Cape without accepting any African town prompt or combat/retreat. **Real Karibib V9 prompt t4965/n11640000**, travel **1122 ticks = 23d18**. Before supply actual #9 W/F **157/154** (crew84), #8 **27/27** (crew10), clearly over seven days per hull. After real native village supply same tick n11640005 stores **350/350 and 50/50**. Initial and terminal hull HP 80 and 30, crews84/10. Actual **E47 false, F12 relationship0**, stopping at native ocean position after village. The last city pointer still says T42 because village is not a town; the actual accepted V9 scene/receipts are the evidence.
+- Scope intentionally ends there. Cape Verde's first native street is still expected to trigger E47; no T29, Lime, London, Escante E127 or complete race claim yet. Source says T29 direct does not avoid the silver-helm rumor after first paid African treat. Future continuation must prove T32 newly hostile F12 situation and native T29 access before every proposed quest, no guard bypass.
+
+Log SHA256 `6347f0ce6cb7e7c14267066a94ed518d9ededc3dc1a8e42bbfff93d92887e458`. The 1,075d32 R94 full-run reference is unchanged.
