@@ -1,0 +1,136 @@
+--- a/Flag19FirstCert.cs
++++ b/Flag19FirstCert.cs
+@@ -74,6 +74,7 @@
+             Need(Held(t,149)&&Held(t,21)&&Held(t,165)&&t.LimeSearchStarted&&s.Pending.Screen==ScreenId.OceanSceneView,"first cert possession or known search not proven");
+             Console.WriteLine($"[FLAG19-FIRST] native first certificate #149 t={t.Tick} n={t.Ops} leg={leg.Ticks}");
+             R54Probe.Snapshot(t,"Flag19 true first Mediterranean hegemony certificate held");
++            if(Environment.GetEnvironmentVariable("FLAG19_NATIVE_AMSTERDAM")=="1")Flag19Amsterdam.Run(t,sail);
+             throw new R54Stop("FLAG19 first certificate #149 only; no London or F19");
+         }finally{t.LimePathActive=false;}
+     }
+--- a/Flag19ToLime.cs
++++ b/Flag19ToLime.cs
+@@ -45,6 +45,7 @@
+         if(t.LimePathPhase is 5 or 6) Flag19Lisbon.Before(t,op);
+         if(t.LimePathPhase is 7 or 8 or 9 or 10 or 11) Flag19Genoa.Before(t,op);
+         if(t.LimePathPhase is 12 or 13)Flag19Ceuta.Before(t,op);
++        if(t.LimePathPhase is 15 or 16 or 17)Flag19Amsterdam.Before(t,op);
+         int wanted=t.LimePathPhase switch {3=>21,14=>149,_=>51};
+         if(op.Action is OpenExplore){
+             Need(t.LimePathPhase is 1 or 3 or 14&&t.Rules.SeaSearch.FindTreasure()==wanted&&(w.Items[wanted].Flags&3)==1,
+@@ -60,11 +61,12 @@
+         if(t.LimePathPhase is 7 or 8 or 9 or 10 or 11&&Flag19Genoa.PierYes(t))return;
+         if(t.LimePathPhase is 1 or 3 or 14&&t.LimeSearchStarted&&p.MsgId==t.Rules.SeaSearch.QuestionMsg()&&t.Rules.SeaSearch.FindTreasure()==wanted)return;
+         if(t.LimePathPhase is 12 or 13&&Flag19Ceuta.PierYes(t))return;
+-        int berth=t.LimePathPhase switch {4=>32,5=>30,6=>11,7=>13,8=>15,9=>25,10=>19,11=>22,12=>12,13=>22,_=>29};
++        if(t.LimePathPhase is 15 or 16 or 17&&Flag19Amsterdam.PierYes(t))return;
++        int berth=t.LimePathPhase switch {4=>32,5=>30,6=>11,7=>13,8=>15,9=>25,10=>19,11=>22,12=>12,13=>22,15=>13,16=>4,17=>2,_=>29};
+         int nav=t.Rules.Crew.ResolveRoleSpeaker(1);
+         var st=w.TownStatics[berth];int off=st.IsMajorPort?24:16;
+         int dock=t.Data.Texts.SailingLines.DockQuestion(w.GetPerson(nav).PersonalityId);
+-        Need(t.LimePathPhase is 2 or 4 or 5 or 6 or 7 or 8 or 9 or 10 or 11 or 12 or 13&&t.Bot.AtSea&&p.MsgId==dock&&p.PromptKindMatchesT29()&&
++        Need(t.LimePathPhase is 2 or 4 or 5 or 6 or 7 or 8 or 9 or 10 or 11 or 12 or 13 or 15 or 16 or 17&&t.Bot.AtSea&&p.MsgId==dock&&p.PromptKindMatchesT29()&&
+              p.Text?.Contains(st.Name,StringComparison.Ordinal)==true&&p.Speaker?.PersonId==nav&&
+              PassMap.PixelDistance(t.Bot.PlayerFleet.PosX,t.Bot.PlayerFleet.PosY,st.MapX+off,st.MapY+off)<=off+16,"unexpected positive prompt; only verified native search or selected berth");
+         foreach(var r in w.Towns[berth].ForceShares)
+--- /dev/null
++++ b/Flag19Amsterdam.cs
+@@ -0,0 +1,98 @@
++using Uw4.Bot.Nav;
++using Uw4.Bot.Video;
++using Uw4.Core.Dialogue;
++using Uw4.Core.Flow;
++using Uw4.Core.Rules;
++
++namespace Gem01Runner;
++internal static class Flag19Amsterdam
++{
++    static void Need(bool ok,string why){if(!ok)throw new R54Stop("FLAG19 Amsterdam "+why);}
++    static bool Held(TapeSession t,int i)=>(t.World.Items[i].Flags&4)!=0;
++    static int Price(PendingInput p)=>int.TryParse(new string((p.Text??"").Select(x=>x is >= '０' and <= '９'?(char)('0'+x-'０'):x).Where(char.IsAsciiDigit).ToArray()),out int cost)?cost:-1;
++    public static bool PierYes(TapeSession t)
++    {
++        var p=t.Session.Pending;
++        if(p.MsgId is not (54 or 958 or 951 or 957)||t.Bot.AtSea||t.World.CurrentFacilityId!=3)return false;
++        bool correct=t.LimePathPhase==16&&t.CurrentTown==13||t.LimePathPhase==17&&t.CurrentTown==4;
++        return correct&&(p.MsgId!=54||Price(p) is >0 and <=4000);
++    }
++    public static void Before(TapeSession t,TrialOp op)
++    {
++        var s=t.Session;var p=s.Pending;var w=t.World;
++        if(p.Kind!=PendingKind.EventDialog&&p.Screen!=ScreenId.EventChoiceMenu)return;
++        var line=s.Screen.DialogQueue.FirstOrDefault();
++        if(t.Bot.AtSea&&p.Screen==ScreenId.OceanSceneView&&p.Kind==PendingKind.EventDialog&&op.Action is AdvanceDialog&&line is {Kind:DialogKind.Say}){
++            int who=t.Rules.Crew.ResolveRoleSpeaker(7);
++            int msg=OriginalDialogueTables.Lookup(OriginalDialogueTables.HarborSighted,w.GetPerson(who).PersonalityId);
++            var f=t.Bot.PlayerFleet;
++            bool named=Enumerable.Range(0,Math.Min(w.Towns.Length,w.TownStatics.Length)).Any(j=>(w.Towns[j].TownFlags&2)!=0&&line.ShownText.Contains(w.TownStatics[j].Name,StringComparison.Ordinal)&&
++               PassMap.PixelDistance(f.PosX,f.PosY,w.TownStatics[j].MapX,w.TownStatics[j].MapY)<850);
++            if(line.SpeakerPersonId==who&&(line.MsgId==msg&&msg is >=1515 and <=1521||line.MsgId==312&&named))return;
++        }
++        var cue=s.PendingCues.LastOrDefault(c=>c.Kind is Uw4.Core.Events.CueKind.Dialog or Uw4.Core.Events.CueKind.Popup or Uw4.Core.Events.CueKind.KeyWait or Uw4.Core.Events.CueKind.Choice);
++        throw new R54Stop($"FLAG19 Amsterdam unexpected native cue {cue?.Event}/{cue?.Index}, line={line}, scene={p.Screen}");
++    }
++    public static void Run(TapeSession t,SailingEngine sail)
++    {
++        var s=t.Session;var w=t.World;
++        bool Caps()=>Held(t,21)&&Held(t,149)&&Held(t,165)&&!t.Rules.Requests.HasActive;
++        Need(t.Bot.AtSea&&t.Tick==10686&&t.Ops==12174691&&Caps()&&!Held(t,128)&&!s.EventRecordState(257).Completed,"not actual first certificate baseline");
++        t.Phase="倫敦借萊姆的北海前置";t.Goal="先走到阿姆斯特丹，實買瑪麗禮物 #128";
++        void A(PlayerAction a,string why)=>Need(t.Submit(a,why).Ok&&Caps(),"native action rejected or held objects changed: "+why);
++        bool Row(ScreenId id,int i)=>s.Pending.Screen==id&&s.Pending.MenuOptions?.Any(z=>z.Index==i&&z.Enabled)==true;
++        void Notes(Func<int,bool> allow){
++            for(int i=0;i<15&&s.Screen.DialogQueue.FirstOrDefault() is { } ln;i++){
++                if(ln.Kind==DialogKind.YesNo)return;
++                Need(ln.Kind==DialogKind.Say&&ln.MsgId is int q&&allow(q)&&s.Pending.Kind!=PendingKind.EventDialog,$"unexpected counter note {ln}");
++                if(s.Screen.AwaitsAdvance)A(new AdvanceDialog(),ln.ShownText);
++                else Need(t.Dismiss(ln.ShownText).Ok,"native close failed");
++            }
++        }
++        void Leg(int dest,int phase,int days,string why){
++            t.LimePathActive=true;t.LimePathPhase=phase;t.LimePathDeadline=t.Tick+(uint)(days*48);
++            try{
++                Flag19ToLime.Guard(t);
++                if(!t.Bot.AtSea)t.DepartManual(true,why);
++                var l=sail.SailToPort(dest,SailMode.LookaheadSides,days,why,maxRetreats:1);
++                Flag19ToLime.Guard(t);
++                Need(t.IsInTownIdle()&&t.CurrentTown==dest&&Caps(),"not native requested street");
++                Console.WriteLine($"[FLAG19-AMSTERDAM] actual T{dest} street t={t.Tick} n={t.Ops} leg={l.Ticks} gold={t.Gold}");
++            }finally{t.LimePathActive=false;}
++        }
++        bool Buy(int item,bool essential){
++            int town=t.CurrentTown;
++            Need(t.Rules.Town.IsFacilityOpen(town,5),"native guild not open");
++            long before=t.Gold;uint clock=t.Tick;
++            A(new EnterFacility(5),"正常進公會");Notes(q=>q==67);
++            if(!t.Rules.Guild.StockOf(town).Contains(item)){
++                Need(Row(ScreenId.GuildMenu,5),"not real guild");
++                A(new SelectGuildMenu(5),"實品未出，離開公會");
++                Console.WriteLine($"[FLAG19-AMSTERDAM] T{town} counter item #{item} absent; no quest taken");
++                Need(!essential,"missing essential visible item #"+item);return false;
++            }
++            int price=t.Rules.Guild.BasePrice(item);
++            Need(Row(ScreenId.GuildMenu,0)&&price is >0 and <=100000,"native counter process not available");
++            A(new SelectGuildMenu(0),"看公會寶物架");Notes(q=>q==1258);
++            Need(s.Pending.Screen==ScreenId.ItemSelectView&&s.Screen.ItemSelect?.Items.Any(i=>i.ItemId==item)==true,"actual visible item absent #"+item);
++            A(new SelectItemSlot(item),"選真 #"+item);A(new ConfirmItemInfo(),"確認實際報價 #"+item);
++            Need(s.Pending is {Kind:PendingKind.YesNo,MsgId:1260}&&Price(s.Pending)==price,"actual quote mismatched");
++            Need(t.Answer(true,"付公會實際標價 #"+item).Ok,"native buy failed");Notes(q=>q is 1258 or >=1261 and <=1271);
++            if(s.Pending.Screen==ScreenId.ItemSelectView)A(new CancelItemSelect(),"關寶物貨單");
++            Need(Row(ScreenId.GuildMenu,5),"native guild exit unproved");A(new SelectGuildMenu(5),"正常離開公會");
++            Need(t.IsInTownIdle()&&Held(t,item)&&t.Gold<before&&t.Gold>=before-price&&t.Tick==clock,"real payment/hold unproved");
++            Console.WriteLine($"[FLAG19-AMSTERDAM] T{town} actual purchase #{item} paid={before-t.Gold} t={t.Tick} n={t.Ops}");
++            return true;
++        }
++        Leg(13,15,32,"地中海第一證海面正常返塞爾維亞");
++        if(!Held(t,111))Buy(111,false);
++        Leg(4,16,32,"塞爾維亞正常往南特，先不重做舊戰略投資");
++        Console.WriteLine($"[FLAG19-AMSTERDAM] T4 observed player share={t.Rules.Town.GetPlayerShare(4)}; no share buys/contact/refit in bounded proof");
++        Leg(2,17,25,"南特正常往阿姆斯特丹");
++        Buy(128,true);
++        if(!Held(t,162))Buy(162,false);
++        Need(Caps()&&Held(t,128)&&!s.EventRecordState(257).Completed,"loan preparation not intact");
++        R54Probe.Snapshot(t,"Flag19 Amsterdam actual Mary gift #128 before London");
++        throw new R54Stop("FLAG19 Amsterdam #128 native held, did not start London");
++    }
++}
