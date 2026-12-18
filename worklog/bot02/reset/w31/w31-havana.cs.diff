@@ -74,7 +74,7 @@
 +                    }
 +                }
 +                TapeSession.CommercialReceipt? receipt=null;
-+                ts.InvestCommercial(20,"同步開發哈瓦那",r=>receipt=r);
++                ts.InvestCommercial(20,"同步開發哈瓦那",observed=>receipt=observed);
 +                Rollover(ts.Tick);
 +                if(receipt is { } r)
 +                {
