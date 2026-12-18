@@ -1,0 +1,7 @@
+# E34 is a sea-to-port arrival event, not a departure event
+
+Astra 6.2 cross-check: pinned f65 `reference/rules/event_engine.md` §10.7 and `data/event_all_triggers_3.json`. E34 record is **group4**, evaluated on actual accepted docking while at sea (original dispatch `[4,town]`), before the group5 town scan. Facility entry group7, return to town group5, and embarkation group6 cannot directly trigger E34. Subtype1 checks destination sea-area19, not a hard-coded Havana. Needs E298 complete and E29 incomplete; code `0x00000064` compares native `NextRand(1000)` to 100. Use only strict <100 in any preflight before confirming selector equality behavior.
+
+A port-loop count is not a count of independent E34 random draws. The BOT02 5th→23rd loops documented the eventual fight, not a proof that each sail accepted a valid docking and reached E34's condition. An Inn leave can naturally consume RNG due to other town gates but cannot trigger E34 at the street; T29 E65 evidence doesn't establish the Havana Inn sequence. Do not read the street's next draw as the E34 draw after intervening motion, events and harbor selection.
+
+For any new one-dock hypothesis, prove actual necessary E298/E29 flags, legal crew/fleet/rights and normal accepted docking. If testing a normal in-town action, observe true no-clock/no-resource/no-story mutation except native accepted RNG advance, with exact ocean and pre-dock prompt state plus pre-E34 condition order. Do not change RNG or game state, assume selector ordering, or claim a game-time saving. Source check only, no new game.
