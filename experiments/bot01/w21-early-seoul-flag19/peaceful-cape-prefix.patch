@@ -1,0 +1,115 @@
+--- a/TapeSession.cs
++++ b/TapeSession.cs
+@@ -106,9 +106,11 @@
+     }
+ 
+     internal R54Probe? Probe54 { get; set; }
++    internal bool CapeObservationActive { get; set; }
+ 
+     public TapeRecord Exec(TrialOp op, bool? signOverride = null)
+     {
++        if(CapeObservationActive) Flag19Cape.Before(this,op);
+         uint observeTick = Probe54!=null?Tick:0;
+         Probe54?.BeforeAction(op);
+         if (op.Action is SelectAutoSailTarget)
+@@ -121,6 +123,7 @@
+         uint r65Before=Tick;
+         var r68Marker=R68West.Before(this,op);
+         var r = Driver.Execute(op);
++        if(CapeObservationActive) Flag19Cape.GuardFriendship(this);
+         R65Bruges.After(this,r65Before,op,r);
+         R68West.After(this,r65Before,op,r.Ok,r68Marker);
+         if (op.Kind is TrialOpKind.Submit or TrialOpKind.YesNo && r.Ok == false)
+--- a/CampaignMed.cs
++++ b/CampaignMed.cs
+@@ -30,6 +30,7 @@
+             {
+                 ts.DepartManual(true, "續航不足40日→先靠索法拉(T34)中繼補給");
+                 sail.SailToPort(34, mode, 45, "卡利亥特→索法拉中繼補給");
++                if(Flag19Cape.Enabled) Flag19Cape.Run(ts,sail,mode);
+                 Flag19Opening.Stop(ts,"T34 before historical R54");
+                 R54Probe.Start(ts);
+             }
+--- /dev/null
++++ b/Flag19Cape.cs
+@@ -0,0 +1,80 @@
++using Uw4.Bot.Video;
++using Uw4.Core.Flow;
++using Uw4.Core.Rules;
++
++namespace Gem01Runner;
++
++internal static class Flag19Cape
++{
++    public static bool Enabled => Flag19Opening.Enabled&&Environment.GetEnvironmentVariable("FLAG19_CAPE_ONLY")=="1";
++    private static void Need(bool x,string why){if(!x)throw new R54Stop("FLAG19 CAPE "+why);}
++    public static void GuardFriendship(TapeSession t)
++    {
++        int rel=SchemeRules.State(t.World,3,12);
++        var f=t.World.Forces[12];
++        Need(rel!=2&&!(rel==0&&f.StrategicPosture[0]==2&&f.StrategicPosture[1]==3),
++            $"F12 not safe rel={rel} posture={string.Join(",",f.StrategicPosture)}");
++        var screen=t.Session.Screen;
++        Need(!t.Session.EventRecordState(47).Completed&&!t.Session.PendingCues.Any(c=>c.Event==47),
++            "native E47 did or may declare war");
++        Need(screen.InNavalBattle!=true&&screen.NavalBattle==null&&screen.Boarding==null,
++            $"battle prompt/screen, no retreat or combat sent screen={t.Session.Pending.Screen}");
++    }
++    public static void Before(TapeSession t,TrialOp op)
++    {
++        GuardFriendship(t);
++        var name=op.Action?.GetType().Name??"";
++        Need(!name.Contains("Retreat",StringComparison.OrdinalIgnoreCase)&&!name.Contains("Battle",StringComparison.OrdinalIgnoreCase),
++            $"no combat or retreat action: {name}");
++        if(t.Bot.AtSea){
++            var own=t.Bot.PlayerFleet;
++            for(int i=0;i<t.World.Fleets.Length;i++){
++                var f=t.World.Fleets[i];
++                if(f.ForceId!=12 || f.CommanderPersonId>=236 || (f.NavigationFlags&1)!=0 || f.ShipInstanceIds[0]==208)continue;
++                int dx=Math.Abs(f.PosX-own.PosX);
++                dx=Math.Min(dx,Uw4.Data.Uw4Constants.WORLD_PIXEL_WIDTH-dx);
++                if(Math.Max(dx,Math.Abs(f.PosY-own.PosY))<192)
++                    Need(f.ActionOrderMode==1&&t.Rules.NavalBattle.ClassifyEncounter(f)==NavalBattleRules.EncounterKind.None,
++                         $"near F12 fleet {i} with non-trade or engage mode");
++            }
++        }
++    }
++    public static void Run(TapeSession t,SailingEngine sail,SailMode mode)
++    {
++        Need(t.CurrentTown==34&&t.IsInTownIdle()&&(t.World.EventFlags[0]&(1u<<19))!=0,
++             "not a valid native T34 Flag19 checkpoint");
++        var f=t.World.Forces[12];
++        Console.WriteLine($"[CAPE] T34 t={t.Tick} n={t.Ops} F12cap={f.CapitalTownId} relation={SchemeRules.State(t.World,3,12)} posture={string.Join(",",f.StrategicPosture)} E47={t.Session.EventRecordState(47).Completed} share={t.Rules.Town.GetPlayerShare(34)} supply={t.Rules.Pier.SailableDays()}");
++        GuardFriendship(t);
++        Need(f.CapitalTownId!=98&&t.Rules.Town.IsFacilityOpen(34,3)&&(t.World.Towns[34].TownFlags&4)==0,
++             "not proven native active F12/public pier access");
++        var initial=t.Bot.PlayerShips.Select(x=>(x.SailorCount,x.Durability)).ToArray();
++        Need(initial.Length==2&&initial.All(x=>x.SailorCount>0&&x.Durability>0),"both live hulls/crew required");
++        var live=t.World.Fleets.Where(x=>x.ForceId==12&&x.CommanderPersonId<236&&(x.NavigationFlags&1)==0&&x.ShipInstanceIds[0]!=208).ToArray();
++        Need(live.Length==2&&live.All(x=>x.ActionOrderMode==1&&(x.ActionTargetTownId is 37 or 75)&&x.PosY<=t.Bot.PlayerFleet.PosY-1000&&
++             t.Rules.NavalBattle.ClassifyEncounter(x)==NavalBattleRules.EncounterKind.None),"live F12 fleets no longer visibly trading north");
++        t.CapeObservationActive=true;
++        try{
++            t.Phase="不開戰的索法拉→開普敦";
++            long paid=t.Gold; uint from=t.Tick;
++            t.SupplyAtPier("索法拉真補給（不中途部署或簽約）");
++            GuardFriendship(t);
++            Need(t.IsInTownIdle()&&t.Rules.Pier.SailableDays()>=22&&t.Tick==from&&t.Gold<=paid,"native supply/stock/clock gate");
++            Console.WriteLine($"[CAPE] supplied T34 t={t.Tick} expense={paid-t.Gold} reserve={t.Rules.Pier.SailableDays()}");
++            t.DepartManual(true,"不開戰，大船照原航道往開普敦");
++            GuardFriendship(t);
++            Need(t.Session.Pending.Screen==ScreenId.OceanSceneView&&t.Rules.Pier.SailableDays()>=18,"departure not native with resources");
++            uint departure=t.Tick;
++            sail.SailToPort(35,mode,30,"F12非敵對的索法拉→開普敦",maxRetreats:1);
++            GuardFriendship(t);
++            Need(t.CurrentTown==35&&t.IsInTownIdle()&&t.Rules.Pier.SailableDays()>=7,
++                 "not real T35 street or reserves under floor");
++            var end=t.Bot.PlayerShips.Select(x=>(x.SailorCount,x.Durability)).ToArray();
++            Need(end.SequenceEqual(initial),"crew or hull changed; never count weaker path as valid");
++            Console.WriteLine($"[CAPE] NATIVE PASS T35 t={t.Tick} n={t.Ops} voyage={t.Tick-departure} reserves={t.Rules.Pier.SailableDays()} relation={SchemeRules.State(t.World,3,12)} F12cap={f.CapitalTownId}");
++            R54Probe.Snapshot(t,"FLAG19 native peaceful T35; no retreat or deployment");
++            throw new R54Stop("FLAG19 CAPE checkpoint only, no T29/Lime or ending attempted");
++        }
++        finally{t.CapeObservationActive=false;}
++    }
++}
