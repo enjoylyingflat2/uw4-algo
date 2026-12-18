@@ -12,7 +12,7 @@ diff --git a/R99OsakaTreat.cs b/R99OsakaTreat.cs
 new file mode 100644
 --- /dev/null
 +++ b/R99OsakaTreat.cs
-@@ -0,0 +1,121 @@
+@@ -0,0 +1,127 @@
 +using System.Text.RegularExpressions;
 +using Uw4.Core.Flow;
 +namespace Gem01Runner;
@@ -95,9 +95,15 @@ new file mode 100644
 +                Need(step<MaxPerReceipt&&visits<MaxVisits&&t.IsInTownIdle(),"free native attempts exhausted or not at street");
 +                uint prior=t.World.RngState;
 +                long before=t.Gold;
-+                Act(t,new EnterFacility(8),"R99 進旅館不住宿");
-+                Need(At(t,ScreenId.InnMenu),"normal Inn menu absent");
-+                Act(t,new LeaveFacility(),"R99 直接離開旅館");
++                string originalPhase=t.Phase;
++                try
++                {
++                    t.Phase="推骰";
++                    Act(t,new EnterFacility(8),"R99 進旅館不住宿");
++                    Need(At(t,ScreenId.InnMenu),"normal Inn menu absent");
++                    Act(t,new LeaveFacility(),"R99 直接離開旅館");
++                }
++                finally { t.Phase=originalPhase; }
 +                Stable();
 +                uint after=t.World.RngState;
 +                uint u=Next(prior);
