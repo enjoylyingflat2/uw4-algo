@@ -1,0 +1,99 @@
+--- a/Flag19LimeOffer.cs
++++ b/Flag19LimeOffer.cs
+@@ -54,6 +54,7 @@
+         }
+         Need(t.IsInTownIdle()&&s.EventRecordState(140).Completed&&Member(),"did not return from exact E140");
+         Console.WriteLine($"[FLAG19-LIME] E140 and P26 joined t={t.Tick} n={t.Ops}");
++        if(Environment.GetEnvironmentVariable("FLAG19_LIME_FORECAST")=="1") Flag19LimeForecast.BeforeFirstGuild(t);
+         A(new EnterFacility(5),"聖喬治原生公會");
+         if(s.Screen.DialogQueue.FirstOrDefault() is {Kind:DialogKind.Say,MsgId:67} line)Dismiss(line.ShownText);
+         Need(s.Pending.Screen==ScreenId.GuildMenu&&!req.HasActive,"not native guild");
+--- /dev/null
++++ b/Flag19LimeForecast.cs
+@@ -0,0 +1,86 @@
++using Uw4.Core.Dialogue;
++using Uw4.Core.Flow;
++using Uw4.Core.Rules;
++
++namespace Gem01Runner;
++internal static class Flag19LimeForecast
++{
++    static uint Step(uint r)=>unchecked(r*214013u+2531011u);
++    static int Roll(ref uint r,int n){r=Step(r);return (int)((r>>16)&32767)%n;}
++    static void Need(bool ok,string why){if(!ok)throw new R54Stop("FLAG19 Lime read-only forecast: "+why);}
++    public static void BeforeFirstGuild(TapeSession t)
++    {
++        const int Town=29;
++        const int Lime=21;
++        var w=t.World;var req=t.Rules.Requests;var s=t.Session;
++        uint tick=t.Tick;long cash=t.Gold;int area=w.Forces[3].SeaAreaInfluence[2];
++        int total=w.Forces[3].SeaAreaInfluence.Sum(x=>(int)x);
++        int free=req.Slots.Take(69).Count(x=>x.IsEmpty);
++        bool village=t.Rules.Context.Texts.RouteMapFog.Any(v=>req.VillageRegion(v.BitIndex)==2
++          &&(w.VillageDiscoveredBitmask&(1u<<v.BitIndex))==0&&area>=(req.VillageDifficulty(v.BitIndex)+2)*400);
++        var map=w.Items[191];
++        Need(t.CurrentTown==Town&&t.IsInTownIdle()&&tick==6518&&t.Ops==11777770&&s.EventRecordState(140).Completed&&
++            !req.HasActive&&req.TownList(Town).Count==0&&free>=3&&TownQueries.RegionOf(w,Town)==2&&total<5000&&
++            area is >=500 and <1000&&!village&&map.HomeTownId==98&&(map.Flags&(4|16))==0&&(map.Flags&3)!=1,
++            $"known no-extra-draw prereqs fail: total={total}, AF={area}, village={village}, free={free}");
++        int Price(int i)=>t.Rules.Context.Texts.Facilities.Items.TryGetValue(i,out var x)?x.BasePrice:0;
++        var eligible=Enumerable.Range(0,Math.Min(208,w.Items.Length)).Where(i=>w.Items[i].RegionIndex==2&&(w.Items[i].Flags&10)==0).ToArray();
++        var rumor=eligible.Where(i=>(w.Items[i].Flags&1)!=0).ToArray();
++        var pool=rumor.Length!=0?rumor:eligible.Where(i=>area>=Price(i)/20).ToArray();
++        Need(pool.Contains(Lime),"Lime not currently eligible");
++        var plaza=new PlazaRules(t.Rules);
++        Need(t.Rules.Town.IsFacilityOpen(Town,0)&&!plaza.ShouldAkobAppear(Town)&&plaza.Shops(Town).SingleOrDefault() is {Index:0,CommodityId:19,Name:"珍品店"}&&
++             !w.Towns[Town].TrendSlots.Any(x=>x.CommodityId!=106&&x.CommodityId<w.Commodities.Length&&w.Commodities[x.CommodityId].CategoryId==w.Commodities[19].CategoryId),
++             "ordinary no-trend shop not proved");
++        Console.WriteLine($"[FLAG19-FORECAST] pre-first-menu rng={w.RngState} area={area} total={total} free={free} rumor=[{string.Join(',',rumor)}] pool=[{string.Join(',',pool)}]");
++        int plan=-2;
++        uint final=0;
++        var steps=new List<uint>();
++        for(int clicks=-1;clicks<=35;clicks++){
++           uint rng=w.RngState;
++           var expect=new List<uint>();
++           if(clicks>=0){expect.Add(Step(rng));rng=expect[0];}
++           bool safe=true;
++           for(int i=0;i<clicks;i++){
++               if(Roll(ref rng,10000)==0){safe=false;break;}
++               _=Roll(ref rng,4);expect.Add(rng);
++           }
++           if(!safe){Console.WriteLine($"[FLAG19-FORECAST] clicks={clicks} ex gift branch");continue;}
++           if(clicks>=0){
++               int street=Roll(ref rng,1000);
++               if(street<=100){Console.WriteLine($"[FLAG19-FORECAST] clicks={clicks} excluded possible E65={street}");continue;}
++               expect.Add(rng);
++           }
++           uint guild=rng; var rolls=new[]{Roll(ref rng,10),Roll(ref rng,15),Roll(ref rng,8),Roll(ref rng,7)};
++           int chosen=rolls[3]==0?pool[Roll(ref rng,pool.Length)]:-1;
++           Console.WriteLine($"[FLAG19-FORECAST] clicks={clicks} guild_rng={guild} rolls=[{string.Join(',',rolls)}] predictedTreasure={chosen}");
++           if(chosen==Lime&&plan==-2){plan=clicks;final=guild;steps=expect;}
++        }
++        Need(plan==35&&final==358243989u,"exact observed-anchor 35-click plan not forecast; no plaza or guild actions");
++        var oldItems=w.Items.Select(x=>(x.Flags,x.HomeTownId,x.PosX,x.PosY)).ToArray();
++        var oldEvents=s.PlayedEvents.ToArray();
++        void A(PlayerAction a,string why,ScreenId expect,uint rng){
++            Need(t.Submit(a,why).Ok,"regular action rejected");
++            for(int i=0;i<4&&s.Screen.DialogQueue.FirstOrDefault() is { } line;i++){
++                Need(s.Pending.Screen==ScreenId.PlazaMenu&&line.Kind==DialogKind.Say&&line.MsgId is 142 or 730 or 731 or 732 or >=758 and <=805,
++                    $"unexpected native message; no further input {line}");
++                if(s.Screen.AwaitsAdvance)Need(t.Submit(new AdvanceDialog(),line.ShownText).Ok,"ordinary message advance failed");
++                else Need(t.Dismiss(line.ShownText).Ok,"ordinary message close failed");
++            }
++            Need(s.Screen.DialogQueue.Count==0,"ordinary message cap");
++            Need(s.Pending.Screen==expect&&w.RngState==rng&&t.Tick==tick&&t.Gold==cash&&t.CurrentTown==Town&&
++                w.Items.Select(x=>(x.Flags,x.HomeTownId,x.PosX,x.PosY)).SequenceEqual(oldItems)&&s.PlayedEvents.SequenceEqual(oldEvents)&&
++                w.Forces[3].SeaAreaInfluence[2]==area&&!req.HasActive&&req.TownList(Town).Count==0,
++                $"native phase diverged {why}: rng={w.RngState}/{rng}; screen={s.Pending.Screen}");
++        }
++        if(plan>=0){
++           A(new EnterFacility(0),"普通進廣場",ScreenId.PlazaMenu,steps[0]);
++           Need(s.Screen.Plaza?.Shops.SingleOrDefault() is {Index:0,CommodityId:19,Name:"珍品店"},"displayed shop not verified");
++           for(int i=0;i<plan;i++)
++              A(new ChooseMenuItem(0),"珍品店正常閒談",ScreenId.PlazaMenu,steps[i+1]);
++           A(new ChooseMenuItem(PlazaView.LeaveIndex),"正常離開廣場",ScreenId.TownSceneView,steps[^1]);
++        }
++        Need(t.IsInTownIdle()&&w.RngState==final,"not exact first entry state");
++        Console.WriteLine($"[FLAG19-FORECAST] applying selected actual ordinary first guild from t={t.Tick} n={t.Ops} clicks={plan}");
++    }
++}
