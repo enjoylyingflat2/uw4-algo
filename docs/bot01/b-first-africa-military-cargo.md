@@ -15,3 +15,5 @@
 [原版重錄與反組譯真值 §4.3](https://github.com/enjoylyingflat2/uw4-game/blob/f65a9713691fa784f2ab7332ec59044dd190a08a/reference/screens/w31_guild_tavern_truth.md) 的 play_b4_naval_battle_0001 第8步確實在空載海盜己方俘獲後擲出**類別16、4候選、三箱**；原版 0x4BE230→0x4BE480 支持沒有市場區域限制。這不是已實測 12 箱都拿到。
 
 只撈兩門砲不能讓 R71 早在 T29 交貨：洋槍最早仍在尚未到的歐洲。若保正常序等第二趟，倫敦是 E261/E124 真必靠、原地買砲不是額外航腿；只換砲無法刪奧斯陸。若尋找早備5甲免奧斯陸，既有毛差是阿姆斯特丹→奧斯陸→#148 729 vs 另一歷史直搜451=278，還要證明軍貨跨洋、幽靈船改裝和倫敦清貨時真的留得下。並非可數千刻的現成手法。
+
+獨立交叉核原版[第8步原始考卷](https://github.com/enjoylyingflat2/uw4-game/blob/f65a9713691fa784f2ab7332ec59044dd190a08a/exams/batch5/play/play_b4_naval_battle_0001.json)：水糧兩次 rand(10)=4/0 後，rand(5)=3、rand(2)=1、rand(4)=1、rand(10)=5、rand(3)=2、rand(3)=0；與真值規格合讀可解出類別16，四候選[90,91,92,93]選第1（零基）即 **#91 大砲、五等三箱**。第9步為 player_to_captured，步11解決剩餘戰利，原卷無證明把這三箱留在玩家艦隊。此證明支持產貨，不單獨授權把未打的下一戰計為收益。
