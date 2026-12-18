@@ -1,0 +1,86 @@
+--- a/TapeSession.cs
++++ b/TapeSession.cs
+@@ -741,11 +741,22 @@
+     public void SupplyAtPier(string doing = "碼頭補給")
+     {
+ 
++        bool r91Taken=false;
++        int r91Played=Session.PlayedEvents.Count;
++        uint r91Arrival=Tick;
+         if (AutoRepairBeforeDepart && IsInTownIdle() && Rules.Town.IsFacilityOpen(CurrentTown, 4) && Gold > 2000)
+         {
+             var ships = Bot.PlayerShips.ToList();
+             int totalReq = ships.Sum(s => Rules.Ships.RequiredCrew(s));
+             int totalCur = ships.Sum(s => s.SailorCount);
++            bool r91=Environment.GetEnvironmentVariable("R91_T29_RECEIPT")=="1" && doing=="回復雙艦滿補"
++                && CurrentTown==29 && Tick==33247 && ships.Count==2 && ships.Zip(new[]{9,8}).All(x=>ReferenceEquals(x.First,World.Ships[x.Second]))
++                && ships[0].SailorCount==40 && ships[1].SailorCount==10 && ShipyardRules.FigureheadOf(ships[1])==114
++                && (World.Items[176].Flags&DeckRules.PlayerHeldFlag)!=0 && Session.EventRecordState(99).Completed
++                && Session.EventRecordState(291).Completed && Session.EventRecordState(292).Completed && Session.EventRecordState(293).Completed
++                && Math.Min(Rules.Ships.MaxCrewCapacity(ships[0]),Math.Max(40,Rules.Ships.RequiredCrew(ships[0])+10))==84
++                && Math.Min(Rules.Ships.MaxCrewCapacity(ships[1]),Math.Max(10,Rules.Ships.RequiredCrew(ships[1])))==10;
++            int r91Pool=totalCur;
+             if (totalCur < totalReq + 4 || ships.Any(s => s.SailorCount < Rules.Ships.RequiredCrew(s)))
+             {
+                 Submit(new EnterFacility(4), $"{doing}：補齊最低水手({totalCur}/{totalReq})進酒館");
+@@ -757,6 +768,28 @@
+                     for (int d = 0; d < 6 && Session.Pending.Kind == PendingKind.YesNo; d++)
+                     {
+                         bool cont = d < 4 && (d == 0 || (totalCur + Rules.Tavern.LastRecruited < totalReq + 12));
++                        if(r91 && cont && d<3) {
++                            uint started=Tick; long gold=Gold;
++                            int price=World.Towns[29].EconomyDev/5+500, count=0, receipt=0;
++                            Answer(true,"續募水手");
++                            ClearDialogs(onObservedLine:(id,line)=>{
++                                if(id==1066) { count++; if(R90CrewReceipt.TryRead(line,out int v)) receipt=v; }
++                            });
++                            bool? stop=R91CrewReceipt.Ready(r91Pool,totalReq,count,receipt,(int)(Tick-started),gold-Gold,price,
++                                Session.Pending.Kind==PendingKind.YesNo?Session.Pending.MsgId:null);
++                            Console.WriteLine($"[R91] T29 t={Tick} round={d+1} n={receipt} count={count} oldPool={r91Pool} req={totalReq} debit={gold-Gold}/{price} q={Session.Pending.MsgId} stop={stop}");
++                            if(stop==null) { r91=false; continue; }
++                            r91Pool+=receipt;
++                            if(stop==true) {
++                                Answer(false,"聖喬治：同一正常收據總人數已夠，停募");
++                                ClearDialogs();
++                                if(Session.Pending.Screen!=ScreenId.CrewAllocView || Session.Screen.CrewAlloc?.Target!=r91Pool)
++                                    throw new InvalidOperationException("R91 native allocation pool didn't match receipt; no departure");
++                                r91Taken=true;
++                                break;
++                            }
++                            continue;
++                        }
+                         Answer(cont, cont ? "續募水手" : "足夠停募");
+                         ClearDialogs();
+                         if (!cont) break;
+@@ -797,6 +830,15 @@
+             Submit(new SelectPierMenu(3), $"{doing}：離開碼頭");
+             ClearDialogs();
+         }
++        if(r91Taken) {
++            var v=Bot.PlayerShips.ToArray();
++            int cap=Rules.Pier.SupplyCapacity(), water=World.SupplyWaterRatio*cap/100, food=(100-World.SupplyWaterRatio)*cap/100;
++            bool ok=IsInTownIdle() && v.Length==2 && v[0].SailorCount==84 && v[1].SailorCount==10
++                && v.Sum(s=>s.Water)>=water && v.Sum(s=>s.Food)>=food && Session.PlayedEvents.Count==r91Played
++                && (World.Items[176].Flags&DeckRules.PlayerHeldFlag)!=0 && Tick-r91Arrival<=144;
++            Console.WriteLine($"[R91] T29 sale and full refill t={Tick} pass={ok} stores={v.Sum(s=>s.Water)}/{v.Sum(s=>s.Food)} days={Rules.Pier.SailableDays()} crew={string.Join(',',v.Select(s=>s.SailorCount))}");
++            if(!ok) throw new InvalidOperationException("R91 T29 crew/store/story predeparture check failed");
++        }
+     }
+ 
+     /// <summary>住宿一晚（設施 8＝旅館）。</summary>
+--- /dev/null
++++ b/R91CrewReceipt.cs
+@@ -0,0 +1,13 @@
++namespace Gem01Runner;
++internal static class R91CrewReceipt
++{
++    // null = invalid receipt/history; false = valid, do not stop; true = room and sufficient.
++    internal static bool? Ready(int prior,int req,int count,int n,int elapsed,long debit,int price,int? msg)
++    {
++        if (prior<50 || n is <1 or >104 || count!=1 || elapsed!=48 || price<500 || debit!=price) return null;
++        int total=prior+n;
++        bool shortage=msg is >=1203 and <=1210, room=msg is >=1211 and <=1218;
++        if (!(shortage||room) || shortage!=(total<req)) return null;
++        return room && total>=Math.Max(94,req+12);
++    }
++}
