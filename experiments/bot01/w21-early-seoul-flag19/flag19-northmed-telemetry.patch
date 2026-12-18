@@ -1,0 +1,22 @@
+--- a/SailingEngine.cs
++++ b/SailingEngine.cs
+@@ -474,6 +474,23 @@
+             path=fixedPath;
+             Console.WriteLine($"[FLAG19-LISBON-WEST] verified actual origin {startX},{startY} and centerline {string.Join("→",path)}");
+         }
++        bool northMed=targetTownId==13&&_ts.LimePathActive&&_ts.LimePathPhase==15&&Environment.GetEnvironmentVariable("FLAG19_NORTH_MED_LANE")=="1";
++        int northGate=0;
++        if(northMed){
++            var a=FindWindOptimalPath(startX,startY,20700,5470,useLookahead);
++            var b=FindWindOptimalPath(20700,5470,goalX,goalY,useLookahead);
++            if(a.Count<2||b.Count<2||a[^1]!=(20700,5470))
++                throw new R54Stop("FLAG19 North Med no admissible path to requested endpoints");
++            // FindWindOptimalPath normally returns the center of the initial grid tile.
++            // Re-anchor to real points and verify every modified edge before a single movement.
++            a[0]=(startX,startY);
++            b[0]=(20700,5470);
++            foreach(var q in a.Zip(a.Skip(1)).Concat(b.Zip(b.Skip(1))))
++                if(!LineClearStrict(q.First.X,q.First.Y,q.Second.X,q.Second.Y))
++                    throw new R54Stop($"FLAG19 North Med exact edge not coast screened: {q.First}→{q.Second}; no movement");
++            path=a.Concat(b.Skip(1)).ToList();northGate=a.Count-1;
++            Console.WriteLine($"
