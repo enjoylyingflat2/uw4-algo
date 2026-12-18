@@ -1,0 +1,7 @@
+# Real timed Istanbul–Ceuta return; Istanbul gate open — unfinished
+
+True Title hero3/503003, effective f65, fingerprint 8f495a4803c97ec0fa1136b9. Apply flag19-ceuta-timed.patch on the prior Istanbul receipt and enable FLAG19_NATIVE_CEUTA=1. No battle, retreat, repairs, lodging, recruits, reset, state edits or old cue assumptions.
+- t9315/n12172235 real E106 normal SelectDepartMenu(0), native q92 42-day reserve report, actual Vars[2]=194 which matches floor(9315/48); last eligible tick 10799.
+- Actual Ceuta first arrival t9810 after 495t; original E72 optional dialogue played as normally offered before E92. Real E92 completed with flag17 at n12173037, 989 ticks remaining. Immediate original pier/manual departure, both hull reserve guard intact.
+- Actual Istanbul first return t10483/n12174102 after 673t; native E93 success, flag33 true and gate11 open, unchanged day stamp. Total **1168** ticks (24d16), 316 ticks before last allowed tick. 143 ticks faster than 1311t old observed voyage, not a full-campaign comparison. Final gold 40997231, signature `f1fbe777b2638ea5`; #164/#175/#165/#21 all held, native two healthy hulls.
+- Next #149: initial true gate11, native E267 exact option1 調查, then legitimate discovery/have #182, E122 to #156 with #175, and actual native search. Film/record and London and living-F19 bypass unproven. R94 remains complete 1075d32 and no full official tape at this point.
