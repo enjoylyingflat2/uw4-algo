@@ -1,0 +1,8 @@
+# Alexandria E221, E120, E121 and #175 — unfinished
+
+True Title/hero3/503003, effective f65 pinned data 8f495a4803c97ec0fa1136b9. FLAG19_NATIVE_ALEX=1 atop legitimate Genoa receipt. No battle, retreat, hidden entry, Core edits or loading.
+- Native Genoa→Alexandria in 463 ticks, first true T25 t8966/n11783979; no Athens stop or extra ship. Two original hulls, Lime #21 and #165 held.
+- Two normal Nelly drinks q64, then exact q991 directly gifted actual item 136 (彩色玻璃小花), native TalkMark 0→1→2, gift no longer held. E221 opened Alexandria facility9 t8966/n11784011.
+- Actual 48,402 paid native tavern rounds at 270 each, total 13,068,540 gold, exactly no time, influence 0→1645 (first in MED by native rank comparator). At 1000 the original E268 guild announcement triggered at Alexandria's tavern (P111, i0), t8966/n12016845; completed normally. No fixed 1000 threshold for E120.
+- Actual E120 in native Alexandria ruins t8966/n12171248 gave #175. Native E121 guild complete t8966/n12171254, #175/#21/#165 still held, gold 40989293, signature `024a2eb510960fad`. This is one material, not a completed certificate or race.
+- Athens #164 wasn't needed for #175; **it is necessary for Istanbul E267** (native i1/i13 owns #164). Next test first buys real Athens map; then native Istanbul E269 (trigger refers to zero-based record index267 = E268), no ticking the timer until manual E106 departure (story day slot2), then real Ceuta E92/flag17 and Istanbul E93 before (stampDay+31)*48, requiring native open gate/flag33. No lodging/retry; old route 1311t is reference not current guarantee. E267 native i36 option1 調查, ruin/street E91 gives #182, native E122 combines actual #175+#182 to #156, public lookout search #149. R94 1075d32 remains fastest whole research run.
