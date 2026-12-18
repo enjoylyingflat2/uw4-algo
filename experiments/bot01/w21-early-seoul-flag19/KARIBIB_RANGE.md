@@ -1,0 +1,7 @@
+# Karibib without African street — terrain/range screen only
+
+Read-only exact pinned world cellclass; 16px tile graph with diagonal only when both orthogonals clear. Screened Calicut→Sofala ≈6154px, Sofala→Cape ≈2411px, Cape→Karibib wet approach ≈1498px. Combined ≈10063px; alternative around-land Calicut→V9 graph ≈10016px. V9 center is land; the tested water approach point (21592,12568) is within ~25px of center (21616,12560). V9 is north/west beyond rounding the Cape. These are graph-distance checks rather than certified steering or measured travel times.
+
+Village visits scan kind8 and enter the village menu, not kind5 town streets, so they do not trigger E47. All ordinary African street visits do. A viable T42→V9 refuel would only delay war to first native African town (later T32), not remove it.
+
+At T42/t3747 actual W/F 169/169 and 40/40, crews84+10; prior route then used local supply and reached T34 in 637 true ticks. Current type29 five stores rooms plus type27 one room gives up to 300 balanced units per resource, q92 floor(3000/94)=31 nominal days, only 1,152 ticks within a 7-day reserve, so the 10016px graph suggests a required average ~8.69px/t before practical losses. One extra **actual** legal supply room would raise nominal floor to 37 days, 1,440 usable ticks or ~6.96px/t before allowance. Neither is sufficient evidence of a real safe passage; use exact per-ship stores/consumption, preserved crew/helm/#114, refit receipt and native wind/continuous terrain checks. No route test or saved time yet.
