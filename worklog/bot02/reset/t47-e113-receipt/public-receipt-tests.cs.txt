@@ -1,0 +1,28 @@
+    public static void Main()
+    {
+        static void Check(bool actual, string name)
+        {
+            if (!actual) throw new Exception($"FAIL {name}");
+            Console.WriteLine($"PASS {name}");
+        }
+
+        Check(E113RecruitQuote(1054, "要花１３２４金幣來募集水手。") == 1324, "public initial recruiting fee / full-width");
+        Check(E113RecruitQuote(947, "花１２０枚金幣就可以完全修理。要修理嗎？") == 0, "reject q947 repair as recruiting");
+        Check(E113RecruitQuote(1050, "要用1,324金幣募集水手。") == 0, "reject ambiguous numeric formatting");
+        Check(E113ReceiptNumber(1066,"募集了２９人。",1,48,1324,1324,true)==29, "native published 1066 count");
+        Check(E113ReceiptNumber(1066,"募集了29人。",1,48,1324,1324,true)==29, "ASCII rendering");
+        Check(E113ReceiptNumber(1066,"募集了０人。",1,48,1324,1324,true)==0, "zero or malformed receipt disallowed");
+        Check(E113ReceiptNumber(1066,"募集了２９人。",2,48,1324,1324,true)==0, "reject duplicate receipts");
+        Check(E113ReceiptNumber(1066,"募集了２９人。",1,48,1324,1324,false)==0, "reject missing/foreign/nonsequential dialogue");
+        Check(E113ReceiptNumber(1066,"募集了２９人。",1,47,1324,1324,true)==0, "reject non-48 clock");
+        Check(E113ReceiptNumber(1066,"募集了２９人。",1,48,1444,1324,true)==0, "reject extra debit/repair or ambiguous settlement");
+        const string room = "還剩餘６４人的房間。再募集嗎？";
+        Check(E113CanStopRecruiting(true,true,1214,room,137,29,144,230,154), "normal room and enough for both original targets and need+12");
+        Check(!E113CanStopRecruiting(false,true,1214,room,137,29,144,230,154), "already no stays original");
+        Check(!E113CanStopRecruiting(true,true,1206,"必要人數還差６４人。再募集嗎？",137,29,144,230,154), "q1206 deficit isn't room");
+        Check(!E113CanStopRecruiting(true,true,1217,room,137,29,144,230,154), "unchosen variant of room remains original");
+        Check(!E113CanStopRecruiting(true,true,1214,"還剩餘６５人的房間。再募集嗎？",137,29,144,230,154), "real remaining room must balance");
+        Check(!E113CanStopRecruiting(true,true,1214,room,137,29,155,230,154), "need plus 12 must be met");
+        Check(!E113CanStopRecruiting(true,true,1214,room,137,29,144,230,167), "sum of two original targets must be met");
+        Check(!E113CanStopRecruiting(true,false,1214,room,137,29,144,230,154), "cannot replace uncertain receipt history");
+    }
