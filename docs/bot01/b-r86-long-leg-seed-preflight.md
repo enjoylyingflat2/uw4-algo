@@ -1,0 +1,20 @@
+# R86: long-leg consolidation and legal seed preflight
+
+Read-only checks after R88; no additional campaign. Candidate priority is based on recorded clock and preservation of the next mandatory event, not distance alone. Static water distances use the f65 16 px cell classes, eight neighbours with blocked corner crossings prevented.
+
+| Actual R86 endpoint budget | Native alternative / decision |
+|---|---|
+| V17 Callao → V4 → V7 → V2, **2078t** after #187 | Existing V7-skip geometry and reserve rejection stand; V7 is on the safe trip. R88 changed only the later leg. A new route must deliver the same #187/31d at V2 in ≤1928t for 150 savings. |
+| V2 → E128 → #154 → V13, **2366t** | R88 native T67 arrival consumed 1480t and had 0 nominal days. Closed, no rerun/lower guard. |
+| #148 → West Africa T29/#176, **1697t** (31550→33247) | Cape Verde via path 8088+3123px versus direct 11211px, so no water-distance gain. #148 ships have 471 water/466 food and 132 crew = 35 nominal days; 1697t = 35d17 before allowing a safe reserve. Keep T32. |
+| T29 → Sofala T34 → #150, **1883t** (33439→35322; 1481 transit to T34 after local work, then 402 search) | T34 is native map/second-half prerequisite, not a refill to delete. Already one southbound pass. Only reopen with a verified different provider for that half or a normal steering path ≥150 ticks faster by #150; no such evidence in this audit. |
+| V22 Korfu → Hangzhou → #153 → Title, **2078t** (50389→52467) | E108 is physically Hangzhou guild at T54; E109 is region-legal pier but can occur there and already does. Return via another pier would add a visit. R47 621-tick seasonal transit is not portable merely by waiting. |
+| Havana departure → T69 → outward V2, **1046t** (19833→20879) | 6843+2217px vs direct 9059px (1px geometry reduction), 16 nominal days at T69. No evidence of a faster safer outbound line by skipping T69. This is distinct from R88’s return-port relocation. |
+
+## Seed decision
+
+README §2 allows any uint at `HeadlessVideo.StartAtTitle(data, seed)`; do not assign RNG or modify Core. That does **not** make the current runner generic. R86's R54Lime.BeforeThird is invoked by CampaignMed at the third T29 guild attempt. It requires original t/start **6542**, operation **12634227**, exactly **six cancelled requests**, RNG **3077430065**, candidate pool **[9,21]**, AF range 500..999, all-area influence under 5000, no prior Lime rumor or special village, normal guild/shop, and the exact subsequent RNGs **2577994032 / 3478432042 / 177589061** to obtain #21 and finish the fixed quest. An arbitrary second seed, even with similar cost/timing, is unsupported without demonstrating all exact gates, or developing a separately reviewed normal-input generalization; no comparing by silently dropping them. Later R65 London variant already has semantic native fallback; it is not the first lock. R39/503110 on its old policy says nothing quantitative about the new R86 policy; do not rerun it.
+
+SailingRules.ConditionsAt uses calendar month indices 0–5 vs 6–11 for the base wind/current layer. WeatherRules redraws daily offsets via RNG, but a seed does not select season independently of progress. R86 Korfu departed t50389; the later January boundary associated with the R47 fast direction is t52560. Deliberately reaching that boundary adds 2171 ticks, more than the entire observed 1347-tick R86 return (or the 726-tick gross difference to R47’s 621). Thus a seed-only comparison on unchanged schedule cannot claim that seasonal gain. No candidate seed justified from available exact data, no new run.
+
+Next task: produce a native one-day weather/steering upper-bound **without changing existing schedule or seed** at T29 t33439→T34 and Callao t21992→V4. Use logged waypoints and original day-index/current arrays to identify a distinct shoreline/heading path that could beat endpoint by ≥150; then, and only then, hand off a same-start/same-endpoint single-variable run. Keep all existing T29 and Lime gate checks. If both have no credible interval, advance to structural event dependency analysis rather than seed grind.
