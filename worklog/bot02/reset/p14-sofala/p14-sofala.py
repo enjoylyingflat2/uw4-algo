@@ -32,6 +32,8 @@ internal sealed class P14SofalaScout
     private string[] _n16=Array.Empty<string>(), _n27=Array.Empty<string>();
     private int _seqMark;
     private bool _warBefore;
+    private uint? _northUnitStart, _provedMonthTick;
+    private bool _monthYes, _provedMonthInput;
     private int _lastCap, _lastF12Share, _lastLedgerExpense=-1, _lastLedgerRevenue=-1;
     private long _paid;
     private int _stock3, _stock4;
@@ -374,6 +376,8 @@ internal sealed class P14SofalaScout
         long queued=48L*W.PendingEvents.Where(e=>e.Type=="AdvanceDays").Sum(e=>Math.Max(1,(int)e.Days));
         Need(_ts.Tick<StopAt&&_ts.Tick+queued<=StopAt,"pending time or hard limit reached before next native action");
         Need(operation.Action is not SailStep {Ticks:not 1},"pilot accepts the original unit-tick sea steps only");
+        _northUnitStart=null;
+        _provedMonthInput=false;
         if(_ts.Tick>=CloseWindow)
         {
             bool ocean=On(ScreenId.OceanSceneView)&&S.Pending.Kind==PendingKind.Action
@@ -391,7 +395,31 @@ internal sealed class P14SofalaScout
                     &&operation.Goal.Contains("好望角",StringComparison.Ordinal)&&HeldP(21)&&S.EventRecordState(140).Completed));
             bool harborDialogue=_ts.CurrentTown==32&&HeldP(21)&&On(ScreenId.TownSceneView)
                 &&S.Pending.Kind==PendingKind.Action&&S.Screen.Event==null&&operation.Kind==TrialOpKind.Dismiss;
-            Need(queued==0&&(unit||control||chooseHarbor||harborDialogue)&&_ts.Tick+(unit?1u:0u)<=StopAt,
+            // Native q99 can suspend this one ordinary northbound SailStep AFTER its
+            // only tick is consumed. No other pending clock source gets provenance.
+            bool northUnit=unit&&operation.Doing.StartsWith("聖喬治→綠角 (",StringComparison.Ordinal)
+                &&HeldP(21)&&S.EventRecordState(140).Completed;
+            if(northUnit)_northUnitStart=_ts.Tick;
+            bool provedMonth=_provedMonthTick==_ts.Tick&&S.Screen.BaseScreen==ScreenId.OceanSceneView
+                &&S.Screen.Ocean is {IsPlaceholderData:false}&&S.Screen.Event==null&&S.Screen.InNavalBattle!=true
+                &&Uw4.Core.Time.Calendar.At(_ts.Tick).DateState==Uw4.Core.Time.DateState.MonthEnd;
+            bool reportYes=provedMonth&&!_monthYes&&Q(99)&&S.Pending.Speaker?.PersonId==null
+                &&S.Pending.Speaker?.Role==Uw4.Core.Dialogue.SpeakerRole.None
+                &&operation.Kind==TrialOpKind.YesNo&&operation.Yes&&operation.Doing=="確認月初地方艦隊匯款"
+                &&S.Screen.Dialogs.Count==0;
+            var line=S.Screen.Dialogs.FirstOrDefault()?.Line;
+            bool matchedReportLine=line?.MsgId is int msg
+                &&(msg==90&&line.SpeakerPersonId==null||line.SpeakerPersonId==P14
+                   &&(OriginalDialogueTables.ProxyMonthGain.Contains(msg)||OriginalDialogueTables.ProxyMonthLoss.Contains(msg)));
+            bool reportLine=provedMonth&&_monthYes&&matchedReportLine&&S.Pending.Kind==PendingKind.EventDialog
+                &&operation.Kind==TrialOpKind.Submit&&operation.Action is AdvanceDialog&&operation.Doing=="推進劇情對話";
+            // ClearDialogs already dismisses a queued line before an active YesNo;
+            // GameSession.DismissDialog only pops that display entry, never answers it.
+            bool reportQueueDismiss=provedMonth&&!_monthYes&&Q(99)&&S.Screen.Dialogs.Count>0
+                &&operation.Kind==TrialOpKind.Dismiss&&operation.Doing=="關閉對話";
+            _provedMonthInput=reportYes||reportLine||reportQueueDismiss;
+            if(reportYes)_monthYes=true;
+            Need(queued==0&&(unit||control||chooseHarbor||harborDialogue||_provedMonthInput)&&_ts.Tick+(unit?1u:0u)<=StopAt,
                 $"uncertain time action in t7200+ window refused before dispatch: {operation.Kind}/{operation.Action?.GetType().Name}");
         }
         _warBefore=EnemyGate();
@@ -403,6 +431,18 @@ internal sealed class P14SofalaScout
     internal void AfterOp()
     {
         Need(_ts.Tick<=StopAt,"hard t7600 budget exceeded by unanticipated native action; invalidate pilot");
+        if(_provedMonthInput)
+        {
+            Need(_provedMonthTick==_ts.Tick,"native monthly dialogue failed same-tick guard; no additional input");
+            Console.WriteLine($"[P14] existing q99 native continuation same t={_ts.Tick} n={_ts.Ops}");
+        }
+        if(_provedMonthTick!=_ts.Tick){_provedMonthTick=null;_monthYes=false;}
+        if(_northUnitStart is uint begin&&_ts.Tick==begin+1&&Q(99)
+            &&Uw4.Core.Time.Calendar.At(_ts.Tick).DateState==Uw4.Core.Time.DateState.MonthEnd)
+        {
+            _provedMonthTick=_ts.Tick;_monthYes=false;
+            Console.WriteLine($"[P14] q99 suspended verified sole original northbound ocean frame {begin}->{_ts.Tick} n={_ts.Ops}");
+        }
         var d=S.DialogLog;
         var lines=Enumerable.Range(_seqMark,d.Count-_seqMark).Select(j=>d[j])
             .Where(x=>x.SpeakerPersonId==P14&&x.MsgId is int msg&&
@@ -568,7 +608,7 @@ def tape(s):
         P14SofalaAudit?.AfterOp();''')
     return s
 edits={'CampaignMed.cs':campaign,'TapeSession.cs':tape}
-want_cs={'CampaignMed.cs': '63bb4e601169bc0e3968ff878a99ca858a4d46c22ec69931be3c5f7f50e7325b', 'TapeSession.cs': '415aa901e1cbf021be90fb0815b1f494f778b691c43ea666a05635bee814287d'}
+want_cs={'CampaignMed.cs': '9ab89710f1dc3e81e51edf8322047f931ced871fb4224b4a9e176cd6a3a4b960', 'TapeSession.cs': '415aa901e1cbf021be90fb0815b1f494f778b691c43ea666a05635bee814287d'}
 def adjust(stage):
     for name,edit in edits.items():
         f=stage/name
