@@ -1,0 +1,274 @@
+--- a/CampaignSeaEastEnd.cs
++++ b/CampaignSeaEastEnd.cs
+@@ -974,7 +974,8 @@
+         LogM("★麻六甲 E113 完成！啟程赴關島 V20 (#185) → 馬尼拉 E114 (#159) → 海搜第六證 #152！");
+ 
+         // 關島 V20 (E300 #185) → 馬尼拉(T49) 碼頭 E114(#159) + 廣場 E110/E141 → 海搜第六證 #152 (6/7)！
+-        ts.DepartManual(true, "離麻六甲→關島V20");
++        ts.DepartManual(true, "離麻六甲→關島V20", malaccaGuamReceipt: opt.Seed == 503003 &&
++            ts.Session.EventRecordState(113).Completed && ts.Session.EventRecordState(264).Completed && Held(ts, 178));
+         sail.SailToVillage(20, mode, restIfAvailable: true, repairIfAvailable: false, maxDays: 60, label: "麻六甲→關島V20(E300 #185)");
+         if (!Held(ts, 185)) throw new InvalidOperationException("關島 V20 未取得 #185！");
+         LogM("★關島 V20 取得 #185！");
+--- a/TapeSession.cs
++++ b/TapeSession.cs
+@@ -535,9 +535,79 @@
+         ClearDialogs();
+     }
+ 
++    // E113-RECEIPT-PURE-BEGIN
++    private static int E113NaturalNumber(string? text, string prefix, string suffix)
++    {
++        if (text is null || !text.StartsWith(prefix, StringComparison.Ordinal) ||
++            !text.EndsWith(suffix, StringComparison.Ordinal)) return 0;
++        int first = prefix.Length, len = text.Length - first - suffix.Length;
++        if (len is < 1 or > 9) return 0;
++        int n = 0;
++        for (int i = first; i < first + len; i++)
++        {
++            char c = text[i];
++            int d = c is >= '0' and <= '9' ? c - '0' : c is >= '０' and <= '９' ? c - '０' : -1;
++            if (d < 0) return 0;
++            n = n * 10 + d;
++        }
++        return n;
++    }
++
++    private static int E113RecruitQuote(int? msg, string? text)
++    {
++        if (!(msg is >= 1050 and <= 1056)) return 0;
++        return Math.Max(
++            Math.Max(E113NaturalNumber(text, "要用", "金幣募集水手。"), E113NaturalNumber(text, "要用", "金幣來募集水手。")),
++            Math.Max(E113NaturalNumber(text, "要花", "金幣募集水手。"), E113NaturalNumber(text, "要花", "金幣來募集水手。")));
++    }
++
++    private static int E113ReceiptNumber(int? msg, string? text, int nativeCount, uint ticks, long gold, int quote, bool orderedClean)
++        => msg == 1066 && nativeCount == 1 && ticks == 48 && quote > 0 && gold == quote && orderedClean
++            ? E113NaturalNumber(text, "募集了", "人。") : 0;
++
++    private static bool E113CanStopRecruiting(bool oldYes, bool completeReceipts, int? msg, string? text,
++                                            int initial, int recruited, int need, int cap, int target)
++    {
++        int room = msg == 1214 ? E113NaturalNumber(text, "還剩餘", "人的房間。再募集嗎？") : 0;
++        return oldYes && completeReceipts && recruited > 0 && room > 0 && room == cap - initial - recruited
++            && initial + recruited >= Math.Max(need + 12, target);
++    }
++    // E113-RECEIPT-PURE-END
++
++    private int[] E113ShipIds() => Bot.PlayerFleet.ShipInstanceIds
++        .Where(i => i != Uw4Constants.NO_SHIP).Select(i => (int)i).ToArray();
++
++    private bool E113OriginalFleet() => E113ShipIds().SequenceEqual(new[]{9,8})
++        && World.Ships[9].ShipTypeId == 29 && World.Ships[8].ShipTypeId == 27
++        && ShipyardRules.FigureheadOf(World.Ships[8]) == 114;
++
++    private string E113Gear(IEnumerable<Ship> fleet) => string.Join("|",
++        fleet.Select(s => $"type{s.ShipTypeId}/capt{s.CaptainPersonId}/hull{s.MaxDurability}/room[{string.Join(',',s.RoomTypes)}]/sail[{string.Join(',',s.SailConfig)}]/armor{s.EquipmentFlags}/figure{ShipyardRules.FigureheadOf(s)}/special{s.SpecialFlags}/cannon{s.CannonId}"))
++        + $"/officials[{string.Join(',',World.FlagshipCabinPersonIds)}]";
++
++    private static string E113Roster(IEnumerable<Ship> fleet) => string.Join("|",fleet.Select(s =>
++        $"type{s.ShipTypeId}/crew{s.SailorCount}/hp{s.Durability}/{s.MaxDurability}/W{s.Water}/F{s.Food}"));
++
++    private void E113Need(bool ok,string reason)
++    {
++        if (!ok) throw new InvalidOperationException($"[E113-RECEIPT STOP] t={Tick} n={Ops} T{CurrentTown} q{Session.Pending.MsgId} {reason}");
++    }
++
+     /// <summary>進碼頭（可選是否自動補給）並手動出港。</summary>
+-    public void DepartManual(bool acceptAutoSupply = true, string doing = "出港")
+-    {
++    public void DepartManual(bool acceptAutoSupply = true, string doing = "出港", bool malaccaGuamReceipt = false)
++    {
++        const string e113Label = "離麻六甲→關島V20";
++        bool scoped = malaccaGuamReceipt && acceptAutoSupply && doing == e113Label && CurrentTown == 47 &&
++            Tick == 48637 && Ops == 13999169 && IsInTownIdle() && E113OriginalFleet();
++        var e113Fleet = scoped ? Bot.PlayerShips.ToArray() : Array.Empty<Ship>();
++        string gear = scoped ? E113Gear(e113Fleet) : "";
++        bool applied = false;
++        uint atNo = 0;
++        long goldAtNo = 0;
++        int noLogAt = 0, provedPool = 0, lateRepairCount = 0;
++        int[] e113Wants = Array.Empty<int>();
++        if (doing == e113Label)
++            Console.WriteLine($"[E113-RECEIPT] scoped={scoped} entry t={Tick} n={Ops} T{CurrentTown} g={Gold} ships={e113Fleet.Length} gear={gear} roster={E113Roster(e113Fleet)}");
+         if (AutoRepairBeforeDepart && IsInTownIdle() && Rules.Town.IsFacilityOpen(CurrentTown, 2) && Gold > 5000
+             && Bot.PlayerShips.Any(s => s.Durability < s.MaxDurability * 92 / 100))
+         {
+@@ -545,8 +615,17 @@
+             ClearDialogs();
+             while (Session.Pending.Kind == PendingKind.YesNo && Session.Pending.MsgId == 947)
+             {
++                uint rt = scoped ? Tick : 0;
++                long rg = scoped ? Gold : 0;
++                string? repairQuote = scoped ? Session.Screen.YesNo?.Text : null;
++                string rs = scoped ? E113Roster(e113Fleet) : "";
+                 Answer(true, $"{doing}：同意0天修船");
+                 ClearDialogs();
++                if (scoped)
++                {
++                    lateRepairCount++;
++                    Console.WriteLine($"[E113-RECEIPT] native q947 yes quote={repairQuote} t={rt}->{Tick} n={Ops} treasury={rg}->{Gold} net={rg-Gold} before={rs} after={E113Roster(e113Fleet)}");
++                }
+             }
+             if (Session.Pending.Screen == ScreenId.ShipyardMenu)
+             {
+@@ -554,6 +633,8 @@
+                 ClearDialogs();
+             }
+         }
++        if (scoped && lateRepairCount == 0)
++            Console.WriteLine($"[E113-RECEIPT] native q947 absent t={Tick} n={Ops} g={Gold} roster={E113Roster(e113Fleet)}");
+         if (AutoRepairBeforeDepart && IsInTownIdle() && Rules.Town.IsFacilityOpen(CurrentTown, 4) && Gold > 2000)
+         {
+             var ships = Bot.PlayerShips.ToList();
+@@ -567,11 +648,74 @@
+                 {
+                     Submit(new SelectTavernMenu(2), "募水手補最低需求");
+                     ClearDialogs();
++                    int quote = scoped ? E113RecruitQuote(Session.Pending.MsgId, Session.Screen.YesNo?.Text) : 0;
++                    int credited = 0;
++                    int[] need = scoped ? ships.Select(Rules.Ships.RequiredCrew).ToArray() : Array.Empty<int>();
++                    int[] caps = scoped ? ships.Select(Rules.Ships.MaxCrewCapacity).ToArray() : Array.Empty<int>();
++                    int[] initial = scoped ? ships.Select(x => (int)x.SailorCount).ToArray() : Array.Empty<int>();
++                    if (scoped && ships.Count == 2)
++                        e113Wants = new[]{ Math.Min(caps[0], Math.Max(need[0]+10,40)), Math.Min(caps[1], Math.Max(need[1],10)) };
++                    bool account = scoped && quote > 0 && e113Wants.Length == 2 && E113OriginalFleet() && E113Gear(ships) == gear
++                        && e113Wants.Zip(need,(want,min) => want >= min && want > 0).All(ok => ok)
++                        && totalReq == need.Sum() && totalCur == initial.Sum();
++                    if (scoped) Console.WriteLine($"[E113-RECEIPT] native recruit initial t={Tick} n={Ops} quote-q{Session.Pending.MsgId} q={quote} initial={string.Join(',',initial)} need={string.Join(',',need)} caps={string.Join(',',caps)} wants={string.Join(',',e113Wants)} account={account}");
+                     for (int d = 0; d < 6 && Session.Pending.Kind == PendingKind.YesNo; d++)
+                     {
+                         bool cont = d < 4 && (d == 0 || (totalCur + Rules.Tavern.LastRecruited < totalReq + 12));
++                        int? msg = scoped ? Session.Pending.MsgId : null;
++                        string? shown = scoped ? Session.Screen.YesNo?.Text : null;
++                        uint before = scoped ? Tick : 0;
++                        long beforeGold = scoped ? Gold : 0;
++                        int mark = scoped ? Session.DialogLog.Count : 0;
++                        long seq = scoped && mark > 0 ? Session.DialogLog[mark-1].Seq : -1;
++                        if (scoped && Session.Screen.YesNo?.MsgId == msg && Session.Pending.Screen == ScreenId.YesNoDialog && World.CurrentFacilityId == 4
++                            && E113CanStopRecruiting(cont, account, msg, shown,totalCur,credited,totalReq,caps.Sum(),e113Wants.Sum()))
++                        {
++                            cont = false;
++                            applied = true;
++                            atNo = before; goldAtNo = beforeGold; noLogAt = mark;
++                            provedPool = totalCur + credited;
++                            Console.WriteLine($"[E113-RECEIPT] apply original q{msg} (old Yes -> No) t={before} n={Ops} g={beforeGold} seq>{seq} displayed={shown} actual pool={provedPool} need+12={totalReq+12} targets={string.Join(',',e113Wants)}");
++                        }
+                         Answer(cont, cont ? "續募水手" : "足夠停募");
+                         ClearDialogs();
++                        if (scoped)
++                        {
++                            var newLines = Session.DialogLog.Skip(mark).ToArray();
++                            var receipts = newLines.Where(x => x.MsgId == 1066).ToArray();
++                            var paidAnswer = newLines.FirstOrDefault();
++                            bool orderedClean = newLines.Length == 4 && newLines.Select(x => x.Seq).SequenceEqual(Enumerable.Range(1,4).Select(k => seq+k))
++                                && paidAnswer?.Kind == Uw4.Core.Dialogue.DialogKind.YesNo && paidAnswer.MsgId == msg && paidAnswer.Answer == true && paidAnswer.ShownText == shown
++                                && newLines[1].MsgId is >= 1057 and <= 1065 && newLines[2].MsgId == 1069
++                                && receipts.Length == 1 && newLines[3].MsgId == 1066 && newLines[3].Kind == Uw4.Core.Dialogue.DialogKind.Say;
++                            int count = receipts.Length == 1
++                                ? E113ReceiptNumber(receipts[0].MsgId,receipts[0].ShownText,receipts.Length,Tick-before,beforeGold-Gold,quote,orderedClean) : 0;
++                            if (cont)
++                            {
++                                if (account && count > 0 && count <= caps.Sum() - totalCur - credited
++                                    && E113OriginalFleet() && E113Gear(ships) == gear && ships.Select(x => (int)x.SailorCount).SequenceEqual(initial))
++                                    credited += count;
++                                else account = false;
++                            }
++                            Console.WriteLine($"[E113-RECEIPT] round={d+1} q{msg} {shown} answer={cont} t={before}->{Tick} n={Ops} fee={beforeGold-Gold}/{quote} receipts={string.Join("|",receipts.Select(x => $"{x.Seq}:{x.ShownText}"))} count={count} verifiedCum={credited} account={account}");
++                        }
++                        if (applied)
++                        {
++                            var v = Session.Screen.CrewAlloc;
++                            var reply = Session.DialogLog.Skip(noLogAt).ToArray();
++                            E113Need(Tick == atNo && Gold == goldAtNo && reply.Length == 1 &&
++                                reply[0].MsgId == 1214 && reply[0].Answer == false && reply[0].ShownText == shown,
++                                "native declining remaining room did not remain zero-time/zero-cost with exactly the expected answer");
++                            E113Need(Session.Pending.Screen == ScreenId.CrewAllocView && Session.Pending.Kind == PendingKind.CrewAlloc
++                                && v is { CanCancel:false } && v.Target == provedPool && v.Rows.Count == 2
++                                && v.Rows.Select(r => r.Slot).SequenceEqual(new[]{0,1})
++                                && v.Rows.Select(r => r.ShipId).SequenceEqual(new[]{9,8})
++                                && v.Rows.Select(r => r.ReqCrew).SequenceEqual(need) && v.Rows.Select(r => r.Capacity).SequenceEqual(caps)
++                                && v.Rows.Select(r => r.InitialCount).SequenceEqual(initial) && v.Rows.Select(r => r.Count).SequenceEqual(initial)
++                                && v.Unassigned == credited && E113OriginalFleet() && E113Gear(ships) == gear,
++                                $"normal original two-slot CrewAlloc mismatch target={v?.Target} expected={provedPool}");
++                            Console.WriteLine($"[E113-RECEIPT] original crew view t={Tick} n={Ops} target={v!.Target} new={v.Unassigned} rows={string.Join("|",v.Rows.Select(r=>$"{r.ShipId}/{r.Count}/{r.ReqCrew}/{r.Capacity}"))}");
++                        }
+                         if (!cont) break;
+                     }
+                     while (Session.Pending.Kind == PendingKind.YesNo) { Answer(false, "停募水手"); ClearDialogs(); }
+@@ -591,12 +735,38 @@
+                         }
+                         Submit(new ConfirmCrewAlloc(), "確認補員");
+                         ClearDialogs();
+-                        while (Session.Pending.Kind == PendingKind.YesNo) { Answer(true, "解僱多餘水手"); ClearDialogs(); }
++                        if (applied)
++                        {
++                            int excess = provedPool - e113Wants.Sum();
++                            E113Need(excess == 0 ? Session.Pending.Kind != PendingKind.YesNo :
++                                Session.Pending.Kind == PendingKind.YesNo && Session.Pending.MsgId is >= 77 and <= 82,
++                                $"unexpected native dismissal prompt for excess={excess}");
++                        }
++                        while (Session.Pending.Kind == PendingKind.YesNo)
++                        {
++                            Answer(true, "解僱多餘水手"); ClearDialogs();
++                            if (applied) E113Need(Session.Pending.Kind != PendingKind.YesNo,"unexpected extra prompt after original crew dismissal");
++                        }
++                        if (applied)
++                        {
++                            var post = Session.DialogLog.Skip(noLogAt).ToArray();
++                            E113Need(Tick == atNo && Gold == goldAtNo && Session.Pending.Screen == ScreenId.TavernMenu
++                                && E113OriginalFleet() && E113Gear(ships) == gear
++                                && ships.Select(x => (int)x.SailorCount).SequenceEqual(e113Wants) && post.All(x => x.MsgId != 1066)
++                                && post.Length == (provedPool == e113Wants.Sum() ? 1 : 2)
++                                && (post.Length == 1 || post[1].MsgId is >= 77 and <= 82 && post[1].Answer == true),
++                                "original two-ship allocation, gear, one ordinary dismissal or treasury/time diverged");
++                            Console.WriteLine($"[E113-RECEIPT] wrote original crew t={Tick} n={Ops} g={Gold} {E113Roster(ships)}");
++                        }
+                     }
+                     if (Session.Pending.Screen == ScreenId.TavernMenu) { Submit(new LeaveFacility(), "離酒館"); ClearDialogs(); }
+                 }
+             }
+         }
++        if (applied) E113Need(IsInTownIdle() && CurrentTown == 47 && Tick == atNo && Gold == goldAtNo
++            && E113OriginalFleet() && E113Gear(e113Fleet) == gear && e113Fleet.Select(x => (int)x.SailorCount).SequenceEqual(e113Wants),
++            "leaving tavern diverged before original full resupply");
++        long pierGold = scoped ? Gold : 0;
+         Submit(new EnterFacility(3), $"{doing}：進碼頭");
+         ClearDialogs();
+         while (Session.Pending.Kind == PendingKind.YesNo && Session.Pending.MsgId is 54 or 958 or 951 or 957 or 961 or 962)
+@@ -605,8 +775,21 @@
+             Answer(ans, ans ? $"{doing}：確認碼頭自動補給(q{Session.Pending.MsgId})" : $"{doing}：略過(q{Session.Pending.MsgId})");
+             ClearDialogs();
+         }
++        if (applied)
++        {
++            var full = Rules.Pier.FullSupplyLoad(World.SupplyWaterRatio);
++            int w = e113Fleet.Sum(s => s.Water), f = e113Fleet.Sum(s => s.Food);
++            int days = Rules.Pier.SailableDays();
++            E113Need(Session.Pending.Screen == ScreenId.PierMenu && Session.Pending.Kind == PendingKind.Menu &&
++                Tick == atNo && E113OriginalFleet() && E113Gear(e113Fleet) == gear && w >= full.Water && f >= full.Food && days >= 16 &&
++                e113Fleet.Select(x => (int)x.SailorCount).SequenceEqual(e113Wants) && e113Fleet.All(s => s.SailorCount >= Rules.Ships.RequiredCrew(s)),
++                $"original full supply/legal departure not verified W{w}/{full.Water} F{f}/{full.Food} days={days}");
++            Console.WriteLine($"[E113-RECEIPT] native full resupply t={Tick} n={Ops} cost={pierGold-Gold} W{w} F{f} days={days} {E113Roster(e113Fleet)}");
++        }
+         Submit(new SelectPierMenu(0), $"{doing}：選「出航」");
+         ClearDialogs();
++        if (applied) E113Need(Session.Pending.Screen == ScreenId.DepartMenu && Session.Pending.Kind == PendingKind.Menu && Tick == atNo,
++            "original departure was blocked or would enter recovery; no replacement recruitment");
+         if (Session.Pending.Screen == ScreenId.PierMenu)
+         {
+             // 若「出航」被拒而留在 PierMenu（例如某船水手為 0 或需手動分配/補給）：先手動補給並補水手再重試！
+@@ -670,6 +853,13 @@
+             Submit(new SelectDepartMenu(0), $"{doing}：選「手動航行」");
+             ClearDialogs();
+         }
++        if (applied)
++            E113Need(Session.Pending.Screen == ScreenId.OceanSceneView && Session.Pending.Kind == PendingKind.Action
++                && Tick == atNo && E113OriginalFleet() && E113Gear(e113Fleet) == gear &&
++                e113Fleet.Select(s => (int)s.SailorCount).SequenceEqual(e113Wants) && Rules.Pier.SailableDays() >= 16,
++                "first ordinary legal ocean frame did not preserve readiness or ship state");
++        if (scoped)
++            Console.WriteLine($"[E113-RECEIPT] depart applied={applied} t={Tick} n={Ops} g={Gold} screen={Session.Pending.Screen}/{Session.Pending.Kind} days={Rules.Pier.SailableDays()} {E113Roster(e113Fleet)}");
+     }
+ 
+     /// <summary>進碼頭純補給後退回街道。</summary>
