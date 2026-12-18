@@ -1,0 +1,227 @@
+--- a/CampaignCaribbean.cs
++++ b/CampaignCaribbean.cs
+@@ -30,13 +30,98 @@
+         sail.SailToPort(61,mode,40,"哈瓦那先發宣戰");
+         ts.DrinkInTavern("哈瓦那認識對手");
+         LogM("哈瓦那先行");
++        bool w31Anchor = ts.CurrentTown==61&&ts.Tick==13762&&ts.Ops==13148131&&ts.IsInTownIdle()
++            &&SchemeRules.State(ts.World,3,19)==0&&ts.Session.Screen.TownInfo is { TownId:61 };
++        int MonthKey(uint tick)
++        {
++            var cal=Uw4.Core.Time.Calendar.At(tick);
++            return cal.DayIndex/365*12+cal.MonthIndex;
++        }
++        int LowerCommercial(int value, long receipts)
++        {
++            // Same f65 conversion tiers, take the worst legal band step (20); never count unpaid/NPC/military money.
++            while(receipts>0&&value<9999)
++            {
++                int band=value/1000+1, unit=20*band;
++                int points=(int)Math.Min(band*1000-value,Math.Max(1L,receipts/unit));
++                value+=points;
++                receipts-=(long)points*unit;
++            }
++            return Math.Min(9999,value);
++        }
++        string HavanaInfo()
++        {
++            var v=ts.Session.Screen.TownInfo;
++            return v is { TownId:61 } ? $"C={v.EconomyDev} M={v.MilitaryDev} month={v.Month} day={v.Day} yard={v.FacilityOpen[2]}" : "native T61 town panel unavailable";
++        }
++        int receiptMonth=MonthKey(ts.Tick);
++        long currentReceipts=0;
++        int nativeTickets=0;
++        void Rollover(uint tick)
++        {
++            int m=MonthKey(tick);
++            if(receiptMonth==m)return;
++            LogM($"[W31] month changed {receiptMonth}->{m}; cleared already-converted eligible gold={currentReceipts}; {HavanaInfo()}");
++            receiptMonth=m;
++            currentReceipts=0;
++        }
++
++        LogM($"[W31] first T61 W29 anchor={w31Anchor}; {HavanaInfo()}");
+         if(SchemeRules.State(ts.World,3,19)!=2) {
++            uint k4BeforeT=ts.Tick;
++            long k4BeforeGold=ts.Gold;
++            int k4Start=ts.Session.DialogLog.Count;
+             ts.SendDiplomacyLetter(4,19,1,"F19先宣戰");
++            var k4Ack=ts.Session.DialogLog.Skip(k4Start).FirstOrDefault(d=>d.MsgId==1315);
++            bool w31NativeK4=k4Ack!=null&&ts.Tick==k4BeforeT+48&&k4BeforeGold-ts.Gold==1000;
++            LogM($"[W31] native K4 confirmed={w31NativeK4} msg={k4Ack?.MsgId} seq={k4Ack?.Seq} before={k4BeforeT} elapsed={ts.Tick-k4BeforeT} goldDelta={k4BeforeGold-ts.Gold}");
+             CampaignMed.BuyAllEmptySharesCheapest(ts,61,reserveGold:20000);
+-            for(int i=0;i<10&&SchemeRules.State(ts.World,3,19)!=2;i++)ts.InvestCommercial(20,"同步開發哈瓦那");
+-        }
++            LogM($"[W31] original signing complete; {HavanaInfo()} (mixed initial helper receipts deliberately excluded)");
++            receiptMonth=MonthKey(ts.Tick);
++            for(int i=0;i<10&&SchemeRules.State(ts.World,3,19)!=2;i++)
++            {
++                Rollover(ts.Tick);
++                var v=ts.Session.Screen.TownInfo;
++                if(w31Anchor&&w31NativeK4&&currentReceipts>0&&ts.CurrentTown==61&&ts.IsInTownIdle()
++                    &&SchemeRules.State(ts.World,3,19)==0&&v is { TownId:61 }&&v.FacilityOpen[2]
++                    &&TownQueries.RegionOf(ts.World,61)==6)
++                {
++                    int lowerC=LowerCommercial(v.EconomyDev,currentReceipts);
++                    int yearAsOfNow=receiptMonth/12;
++                    int lowerThreshold=30*yearAsOfNow+(lowerC+v.MilitaryDev/2)/5;
++                    LogM($"[W31] before original next ticket {i+1}, observed receipts={currentReceipts}, next-calendar-month conservative C={lowerC} M={v.MilitaryDev} yearsNow={yearAsOfNow} type3-threshold={lowerThreshold}/500; {HavanaInfo()}");
++                    if(lowerThreshold>=500)
++                    {
++                        ts.W31EarlyDeparture=true;
++                        LogM($"[W31] APPLIED break before original ticket {i+1}; this run paid {nativeTickets} native receipts; no claim of W29 actual ticket count");
++                        break;
++                    }
++                }
++                TapeSession.CommercialReceipt? receipt=null;
++                ts.InvestCommercial(20,"同步開發哈瓦那",r=>receipt=r);
++                Rollover(ts.Tick);
++                if(receipt is { } r)
++                {
++                    bool paid=r.NativeAcknowledgement.HasValue&&r.Bags is >=1 and <=20&&r.Step>0
++                        &&r.Amount==r.Bags*r.Step&&ts.Tick==r.BeforeTick+48
++                        &&ts.CurrentTown==61&&ts.Session.Screen.TownInfo is {TownId:61};
++                    bool attributable=paid&&MonthKey(r.BeforeTick)==receiptMonth&&MonthKey(r.AcceptedTick)==receiptMonth;
++                    if(paid)nativeTickets++;
++                    if(attributable)currentReceipts+=r.Amount;
++                    LogM($"[W31] actual loop ticket {i+1} op={r.Op}, ticks={r.BeforeTick}/{r.AcceptedTick}/{ts.Tick}, seq889={r.NativeAcknowledgement}, bags={r.Bags} step={r.Step} submitted={r.Amount} gold={r.GoldBefore}->{r.GoldAfter}->{ts.Gold} provenNative={paid} creditedThisCalendarMonth={attributable}, eligible total={currentReceipts}; {HavanaInfo()}");
++                }
++                else LogM($"[W31] actual loop ticket {i+1} no receipt (not counted)");
++            }
++        }
++        LogM($"[W31] exiting first T61 early={ts.W31EarlyDeparture} observedTickets={nativeTickets}; {HavanaInfo()}");
+         foreach(int p in new[]{64,68,67,70,66,65}){
+             if(ts.CurrentTown!=p){ts.DepartManual(true,"逆向清港");sail.SailToPort(p,mode,40,"直攻T"+p);}
++            if(p==64)
++            {
++                LogM($"[W31] arrived original first T64 before any purchase, early={ts.W31EarlyDeparture}");
++                if(ts.CurrentTown!=64||!ts.IsInTownIdle()||SchemeRules.State(ts.World,3,19)!=2)
++                    throw new InvalidOperationException("[W31 STOP] original T64 did not dock with native K4 war active; no wait or rescue/buyout");
++            }
+ 
+             var cfg = Environment.GetEnvironmentVariable("BOT02_MODE") ?? "x2";
+             bool cap = p==ts.World.Forces[19].CapitalTownId;
+@@ -443,7 +528,12 @@
+         CampaignMed.BuyAllEmptySharesCheapest(ts, 61, reserveGold: 20000);
+         LogM($"哈瓦那收查理 P21={ts.Rules.Deck.CompanionPool().Contains(21)} T61股={Pct(ts.World, 61, 3)}%");
+ 
+-        for(int j=0;j<24 && !ts.Rules.Shipyard.StandardShipChoices(61).Any(x=>x.ShipTypeId==3);j++){ts.InvestCommercial(20,"哈瓦那解鎖砲艦");if(j%2==1)ts.InvestMilitary(20,"哈瓦那解鎖砲艦");}
++        bool w31Build3=ts.CurrentTown==61&&ts.Session.Screen.TownInfo is { TownId:61 } && ts.Rules.Town.IsFacilityOpen(61,2)
++            &&ts.Rules.Shipyard.StandardShipChoices(61).Any(x=>x.ShipTypeId==3);
++        LogM($"[W31] second T61 after unchanged recruitment/signing before any development recovery: model of actual native menu type3={w31Build3}; {HavanaInfo()}");
++        if(!w31Build3)
++            throw new InvalidOperationException("[W31 STOP] second T61 no type 3 standard hull; no additional development or funding rescue");
++        // Original next operation is unchanged; W31 never enters W29's now-unnecessary fallback development loop.
+         ts.Reach(6,2000);Console.WriteLine($"Havana {ts.World.Towns[61].EconomyDev} {ts.World.Towns[61].MilitaryDev} types="+string.Join(",",ts.Rules.Shipyard.StandardShipChoices(61).Select(x=>x.ShipTypeId)));
+         // 8g. 進哈瓦那公會觸發 E298！（若前一次被其他公會事件插隊，再進一次確認）
+         if (ts.CurrentTown != 61)
+--- a/CampaignCaribbeanPart2.cs
++++ b/CampaignCaribbeanPart2.cs
+@@ -53,12 +53,18 @@
+ 
+         // 2. 哈瓦那造船廠買 2–4 艘 3 型船（各 13,400 金），並將全艦槽 10、17 改裝為砲室(8)（保留 #86 笛子給 #63/#64！）
+         //    若進場時現金不足買 2 艘 3 型船（28k），先等一次月底稅收湊足（避免單船打不過幽靈船且船塢無任命選項）
+-        for (int d = 0; d < 35 && ts.Gold < 29000; d++)
+-            ts.RestAtInn($"哈瓦那等月底稅收湊購3型船打幽靈船({ts.Gold:N0}/29,000)");
++        if(ts.Gold<29000)
++            throw new InvalidOperationException("[W31 STOP] second Havana insufficient gold at original buying point; no funding wait");
+         int wantBuy3 = Environment.GetEnvironmentVariable("R5G") switch { "light"=>2, "heavy"=>4, _=>3 };
+-        BuyShipsAtCurrentPort(ts, shipTypeId: 3, count: wantBuy3, $"購{wantBuy3}艘3型船(幽靈船)");
++        if(wantBuy3!=3||ts.CurrentTown!=61||ts.Bot.PlayerShips.Count()!=1)
++            throw new InvalidOperationException("[W31 STOP] second Havana original 3-hull/one remaining flagship guard drifted");
++        var originalFlag=ts.Bot.PlayerFleet.ShipInstanceIds[0];
++        BuyShipsAtCurrentPort(ts, shipTypeId: 3, count: wantBuy3, $"購{wantBuy3}艘3型船(幽靈船)",w31Havana:true);
+         int curFleetCnt = ts.Bot.PlayerShips.Count();
+         var combatIds = ts.Bot.PlayerFleet.ShipInstanceIds.Skip(1).Take(curFleetCnt - 1).Select(x => (int)x).ToArray();
++        if(curFleetCnt!=4||ts.Bot.PlayerFleet.ShipInstanceIds[0]!=originalFlag||combatIds.Length!=3
++            ||combatIds.Distinct().Count()!=3||combatIds.Any(id=>id==escortShipId||ts.World.Ships[id].ShipTypeId!=3))
++            throw new InvalidOperationException("[W31 STOP] original shipyard did not actually buy three distinct type 3 hulls");
+         LogM($"{curFleetCnt - 1} 艘 3 型船買妥 ids={string.Join(',', combatIds)}");
+ 
+         RemodelShipsRooms(ts, Enumerable.Range(0, curFleetCnt).ToArray(), new[] { (10, 8), (17, 8) }, $"{curFleetCnt}船改雙砲室打幽靈船");
+@@ -445,7 +451,7 @@
+         ts.ClearDialogs();
+     }
+ 
+-    public static void BuyShipsAtCurrentPort(TapeSession ts, int shipTypeId, int count, string doing)
++    public static void BuyShipsAtCurrentPort(TapeSession ts, int shipTypeId, int count, string doing, bool w31Havana = false)
+     {
+         ts.Submit(new EnterFacility(2), $"{doing}：進造船廠");
+         ts.ClearDialogs();
+@@ -458,11 +464,20 @@
+             ts.ClearDialogs();
+             var list = ts.Rules.Shipyard.StandardShipChoices(ts.CurrentTown).ToList();
+             int row = list.FindIndex(z => z.ShipTypeId == shipTypeId);
++            if(w31Havana)
++            {
++                var view=ts.Session.Screen.ShipSelect;
++                var native=view?.Rows.SingleOrDefault(x=>x.Index==row&&x.ShipTypeId==3&&x.Enabled);
++                Console.WriteLine($"[W31] T61 native standard shipyard menu t={ts.Tick} n={ts.Ops} ship {i+1}/{count} mode={view?.Kind} row={row} enabled={native!=null} price={native?.PriceText}");
++                if(ts.CurrentTown!=61||view?.Kind!=ShipSelectKind.BuyStandard||native==null)
++                    throw new InvalidOperationException("[W31 STOP] current native yard screen not listing enabled type 3; no funds or retry");
++            }
+             if (row < 0) throw new InvalidOperationException($"{doing}：T{ts.CurrentTown} 買不到船型 {shipTypeId}");
+             ts.Submit(new SelectShipSlot(row), $"{doing}：選型{shipTypeId} ({i + 1}/{count})");
+             ts.ClearDialogs();
+             if (ts.Session.Pending.Kind != PendingKind.YesNo)
+             {
++                if(w31Havana)throw new InvalidOperationException("[W31 STOP] native type 3 quote did not allow original confirm");
+                 // 現金不足無法購買：乾淨退回買船選單
+                 if (ts.Session.Pending.Screen == ScreenId.ShipSelectView) { ts.Submit(new SelectShipSlot(-1), $"{doing}：餘額不足取消買船"); ts.ClearDialogs(); }
+                 break;
+--- a/CampaignSeaEastEnd.cs
++++ b/CampaignSeaEastEnd.cs
+@@ -900,7 +900,9 @@
+                 throw new InvalidOperationException($"麻六甲未觸發 E263！(SEA={ts.World.Forces[3].SeaAreaInfluence[4]})");
+             LogM("★★★麻六甲 E263 完成（SEA 已滿且無敵艦干擾！）立即組艦獵鯊！★★★");
+             LogM($"[W26] original E263 hook t={ts.Tick} n={ts.Ops} E112={ts.Session.EventRecordState(112).Completed} E263={ts.Session.EventRecordState(263).Completed} F16cap={ts.World.Forces[16].CapitalTownId} #168={Held(ts,168)} T84Known={(ts.World.Towns[84].TownFlags&2)!=0} T84own={Pct(ts.World,84,3)} T84eco={ts.World.Towns[84].EconomyDev}");
+-            if(ts.CurrentTown!=47||ts.Tick!=46461||!Held(ts,168)||!ts.Session.EventRecordState(112).Completed
++            // W31 only releases the legacy research clock after actual receipts lawfully triggered the earlier T61 departure.
++            LogM($"[W31] E263 clock actual={ts.Tick} vs W29=46461, receipt-funded early exit={ts.W31EarlyDeparture}");
++            if(ts.CurrentTown!=47||(!ts.W31EarlyDeparture&&ts.Tick!=46461)||!Held(ts,168)||!ts.Session.EventRecordState(112).Completed
+                ||!ts.Session.EventRecordState(263).Completed||ts.World.Forces[16].CapitalTownId!=98
+                ||new[]{149,154,148,150,151}.Any(i=>!Held(ts,i))||Held(ts,4)
+                ||(ts.World.Towns[84].TownFlags&2)==0||Pct(ts.World,84,3)<=0||!ts.Rules.Town.IsFacilityOpen(84,1)
+--- a/TapeSession.cs
++++ b/TapeSession.cs
+@@ -37,6 +37,7 @@
+ 
+     public string Phase { get; set; } = "開局";
+     public string Goal { get; set; } = "目標：從標題開局";
++    internal bool W31EarlyDeparture { get; set; }
+     public bool AutoRepairBeforeDepart { get; set; } = false;
+     public int? ActiveDeliveryQuestItemId { get; set; }
+ 
+@@ -816,8 +817,10 @@
+         return maxBags;
+     }
+ 
++    public readonly record struct CommercialReceipt(uint BeforeTick, uint AcceptedTick, int Op, int Bags,
++        int Step, int Amount, long GoldBefore, uint GoldAfter, long? NativeAcknowledgement);
+     /// <summary>在交易所(1)商業投資（一次最多 20 點，自動分次投完）。</summary>
+-    public int InvestCommercial(int totalBags, string doing = "商業投資")
++    public int InvestCommercial(int totalBags, string doing = "商業投資", Action<CommercialReceipt>? paid = null)
+     {
+         int done = 0;
+         while (done < totalBags)
+@@ -834,8 +837,18 @@
+                 if (Session.Pending.Screen == ScreenId.TradeMenu) { Submit(new SelectTradeMenu(3), "離開交易所"); ClearDialogs(); }
+                 break;
+             }
+-            Submit(new CommercialInvest(step * maxBags), $"{doing} {maxBags} 點（單價 {step}）");
+-            ClearDialogs();
++            uint preTick = paid == null ? 0 : Tick;
++            long preGold = paid == null ? 0 : Gold;
++            var history = paid == null ? null : Session.DialogLog;
++            long last = history != null && history.Count > 0 ? history[^1].Seq : -1;
++            int first = history?.Count ?? 0;
++            var r = Submit(new CommercialInvest(step * maxBags), $"{doing} {maxBags} 點（單價 {step}）");
++            ClearDialogs();
++            if (paid != null && r.Ok)
++            {
++                long? acknowledgement = Session.DialogLog.Skip(first).FirstOrDefault(d=>d.Seq>last&&d.MsgId==889)?.Seq;
++                paid(new CommercialReceipt(preTick, r.Tick, r.N, maxBags, step, step*maxBags, preGold, r.Gold, acknowledgement));
++            }
+             if (Session.Pending.Screen == ScreenId.TradeMenu)
+             {
+                 Submit(new SelectTradeMenu(3), $"{doing}：離開交易所");
