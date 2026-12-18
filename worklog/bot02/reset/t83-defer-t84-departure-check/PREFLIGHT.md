@@ -1,0 +1,28 @@
+# T83 defer: isolated correction for the original T84 departure
+
+Build-only. [d7dfecb original candidate](https://github.com/enjoylyingflat2/uw4-algo/blob/d7dfecbbbbf66bbe21dc3e950db4f8cc47ad37cb/worklog/bot02/reset/t83-defer-first-clear/PREFLIGHT.md) remains held and immutable. This exact successor has not opened Title or executed gameplay. No claim of a usable route yet. Use separate root permission after both exact reviews; no repeated probe, no changes to Core.
+
+## Why there is one additional legal branch
+
+The adopted E113 stdout L305–307 has T84 cleared at t43490/n13989068; the original retreat starts *at that same tick* at (32552,10824), reaches plain OceanSceneView 22 ticks later, and still has two ships and the eagle. The time did not come from a first normal ocean tick: pinned `OceanFlow` 45–62/460–476 checks departure encounters before motion and issues q93 only if no encounter. `NavalBattleFlow` 191–196/231–243 enters the real NavalBattleView/Action before a battle frame. `NavalBattleRules.Encounter` 217–228 sets the normal enemy side to 2; `NavalBattleRules.Loop` 73/player and 745–776/HUD publish player-side ship IDs and enemy participants. No known opponent ID is inferred from the old log. The previous guard required q93 and Ocean before giving the existing sailing helper a chance to handle that already-present battle.
+
+## Small delta, exact scope
+
+- Only when armed at T84, first leg is to T53, the mark immediately *before* original `DepartManual` is t43490/n13989068 and the native return is unchanged t43490 at origin (32552,10824). A changed pre-depart n after cracking/repair is not admitted. The guard sends no action before or after the helper. On return require same original equipment/cabin roles and both IDs #9/#8, valid normal native `NavalBattleView/Action` with no event or siege, normally at sea, positive HP/crew for original two player HUD ships, actual active enemy side and no other side. Original supplies and all prior arming/fleet conditions remain. The observation requires one native Naval scene, no q93, no accepted/real new docking, no support/repair/recruit/extra plan, no crew reallocation, and no abnormal scene/event as always. If a regular q93+Ocean departure occurs, its original original-case gate remains; the exceptional state adds no fallback.
+- Allow exactly this encountered return into the **unchanged original** `SailToPort(53,mode,35,...,maxRetreats:3)`. Its one standard retreat is not recoded, it preserves original configuration/requirements. After the original helper returns, require at least one normal Ocean trace and exactly one positive original retreat receipt q2020–2027 (NavalBattleFlow 633–651; OriginalDialogueTables 118), no additional Naval entry, no crew-reallocation view, still the same valid ships/equipment, and a real unique named T53 dock. If the voice-table slot produces no positive displayed retreat receipt, report failure to verify, do not assume or retry. Existing raw `[海戰撤退]`/`[海戰撤退完成]` timestamps give actual retreat ticks; do not assume old 22. Only outer helper checks are claimed; default actions within the unchanged helpers are not intercepted. If additional behavior occurs inside that helper, classify non-comparable at the first external return, before another candidate change.
+- Every other route/departure, native receipt, pre-letter prohibition, first-T51/T50/T83 gates and t46211/first intended E112 endpoint are unchanged relative to d7dfecb. No new action, reader of internal RNG/AI mode, battle control, startup helper, route graph, ship state or claim of official speed. The surgical changeset [t83-defer-departure-only.cs.diff](t83-defer-departure-only.cs.diff) plus old diff reproduces the new [complete E113 source diff](t83-defer-first-clear.cs.diff) exactly.
+
+## Exact evidence, not gameplay
+
+| Item | SHA-256 |
+|---|---|
+| Incumbent E113 source manifest | `326ff6aa2bd69958c3f7960fa789ea7fc52268d422b3b5ebec4a6cd03ce6e53e` |
+| Surgical diff atop d7dfecb | `a8006136dd60f8b3350e84e3ae130e17f513e6d924952f1795a55e8394ece620` |
+| Complete diff atop E113 | `da07b1191c56897924498809f58d17c6ec5c4702f9b4d2a58c392e3982eeb610` |
+| Generated CampaignSeaEastEnd.cs | `b85d4e72988bac43b0068f7c9b30688487e62d593c4eac81201e04d7abaf8f47` |
+| Generated 15-file manifest | `e58622055e7652f88ffbe7845376e54630d28b5390dd6ca0cdfd7c87a05c6277` |
+| Isolated Sprint.dll | `f8ef339ecca2fac27bb3590f864c3944a591378fa22bf592816ef4755b9bfe87` |
+
+Pinned clean f65 `f65a9713691fa784f2ab7332ec59044dd190a08a`, data `8f495a4803c97ec0fa1136b9`, SDK 10.0.100. Two render manifests equal; 0 errors, 0 warnings in both compilations; 55/55 standalone pure tests incl. 12 newly added cases for origin time/op/port, native dock/q93/additional battle/repack, and actual-retreat public-receipt guards. Total compile+test 8.642051s. Build proof does not prove actual HUD and retreat q in the candidate or that its new order works. Paths in archived human-facing build logs are masked only.
+
+If and only if separately released, one normal Title run, f65/503003/adopted [fixed environment in previous preflight](https://github.com/enjoylyingflat2/uw4-algo/blob/d7dfecbbbbf66bbe21dc3e950db4f8cc47ad37cb/worklog/bot02/reset/t83-defer-first-clear/PREFLIGHT.md) plus `BOT02_T83_DEFER_CLEAR=1`, `r2 ... --notape`, isolated output, no prior receipt/process, hard `timeout --signal=KILL 180s`. Preserve full stdout and capture prefix check through adopted T84, native t43490/T84 encounter, actual retreat times, successive real guards/first terminal. Never launch held d7dfecb or use the observer DLL for this purpose; neither prepare code nor build invokes Title.

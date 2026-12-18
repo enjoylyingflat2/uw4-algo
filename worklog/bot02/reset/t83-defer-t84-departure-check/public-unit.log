@@ -1,0 +1,55 @@
+1 only first exact T84->T53 zero-tick departure True
+2 reject different prior n or tick True
+3 reject advanced time True
+4 reject other origin and another target True
+5 reject later iteration True
+6 new normal native arrival without q93 only after validated origin encounter True
+7 dead or non-original Naval HUD True
+8 cannot combine normal q93 and origin encounter True
+9 reject early dock and second Naval or crew repartition True
+10 require and log native retreat receipt True
+11 reject ambiguous missing or multiple retreat receipts True
+12 reject another battle or unnatural repack/no Ocean trace True
+13 deadline-before True
+14 deadline-inclusive True
+15 deadline-exceeded True
+16 cleared-prefix-one True
+17 cleared-full True
+18 no-fake-empty-history True
+19 observed-rebound True
+20 native-stock-no-cap True
+21 T50 12 exact True
+22 T50 13 True
+23 new positive T83 True
+24 non-T83 live enemy True
+25 bad missing T50 True
+26 positive terminal gate True
+27 late terminal gate True
+28 incomplete clear order True
+29 another town True
+30 native F16 still live True
+31 not SEA first True
+32 purchase receipts True
+33 not interchangeable purchase True
+34 all native aid q1522 True
+35 all native aid q1523 True
+36 all native aid q1524 True
+37 all native aid q1525 True
+38 all native aid q1526 True
+39 all native aid q1527 True
+40 all native aid q1528 True
+41 all native aid q1529 True
+42 undismissed normal q30 True
+43 ordinary q54 supply True
+44 normal q99 True
+45 q29 always blocks True
+46 paid q947 vs decline True
+47 paid q1050 vs decline True
+48 posted hire receipt True
+49 new diplomatic scheme True
+50 normal tail K8 and rest True
+51 no sweep K8 or sleep True
+52 named native siege True
+53 failed siege logged not rescue True
+54 natural retreat native scene permitted True
+55 not normal retreat if ancillary True

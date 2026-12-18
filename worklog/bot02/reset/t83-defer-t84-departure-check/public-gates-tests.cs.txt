@@ -1,0 +1,57 @@
+    private static int n;
+    private static void Check(string label,bool ok)
+    {
+        System.Console.WriteLine($"{++n} {label} {ok}");
+        if (!ok) throw new System.InvalidOperationException(label);
+    }
+    private static void Main()
+    {
+        Check("only first exact T84->T53 zero-tick departure",Late83OriginAnchor(0,84,53,43490,13989068,43490));
+        Check("reject different prior n or tick",!Late83OriginAnchor(0,84,53,43490,13989069,43490)&&!Late83OriginAnchor(0,84,53,43491,13989068,43491));
+        Check("reject advanced time",!Late83OriginAnchor(0,84,53,43490,13989068,43491));
+        Check("reject other origin and another target",!Late83OriginAnchor(0,83,53,43490,13989068,43490)&&!Late83OriginAnchor(0,84,52,43490,13989068,43490));
+        Check("reject later iteration",!Late83OriginAnchor(1,84,53,43490,13989068,43490));
+        Check("new normal native arrival without q93 only after validated origin encounter",Late83OriginDeparture(true,0,0,0,1,false));
+        Check("dead or non-original Naval HUD",!Late83OriginDeparture(false,0,0,0,1,false));
+        Check("cannot combine normal q93 and origin encounter",!Late83OriginDeparture(true,1,0,0,1,false));
+        Check("reject early dock and second Naval or crew repartition",!Late83OriginDeparture(true,0,1,0,1,false)&&!Late83OriginDeparture(true,0,0,1,1,false)&&!Late83OriginDeparture(true,0,0,0,2,false)&&!Late83OriginDeparture(true,0,0,0,1,true));
+        Check("require and log native retreat receipt",Late83OriginRetreat(0,1,1,false)&&Late83Receipt(2020)&&Late83Receipt(2027));
+        Check("reject ambiguous missing or multiple retreat receipts",!Late83OriginRetreat(0,1,0,false)&&!Late83OriginRetreat(0,1,2,false));
+        Check("reject another battle or unnatural repack/no Ocean trace",!Late83OriginRetreat(1,1,1,false)&&!Late83OriginRetreat(0,1,1,true)&&!Late83OriginRetreat(0,0,1,false));
+        Check("deadline-before",Late83ByDeadline(46210));
+        Check("deadline-inclusive",Late83ByDeadline(46211));
+        Check("deadline-exceeded",!Late83ByDeadline(46212));
+        Check("cleared-prefix-one",Late83FirstsClear(new[]{0}));
+        Check("cleared-full",Late83FirstsClear(new[]{0,0,0,0,0}));
+        Check("no-fake-empty-history",!Late83FirstsClear(System.Array.Empty<int>()));
+        Check("observed-rebound",!Late83FirstsClear(new[]{0,0,10,0,0}));
+        Check("native-stock-no-cap",Late83TailEligible(0,0,0));
+        Check("T50 12 exact",Late83TailEligible(0,12,0));
+        Check("T50 13",!Late83TailEligible(0,13,0));
+        Check("new positive T83",!Late83TailEligible(1,7,1));
+        Check("non-T83 live enemy",!Late83TailEligible(0,8,1));
+        Check("bad missing T50",!Late83TailEligible(0,-1,0));
+        Check("positive terminal gate",Late83TerminalGate(46211,4,true,98,true));
+        Check("late terminal gate",!Late83TerminalGate(46212,4,true,98,true));
+        Check("incomplete clear order",!Late83TerminalGate(46211,3,true,98,true));
+        Check("another town",!Late83TerminalGate(46211,4,false,98,true));
+        Check("native F16 still live",!Late83TerminalGate(46211,4,true,50,true));
+        Check("not SEA first",!Late83TerminalGate(46211,4,true,98,false));
+        Check("purchase receipts",Late83PaidReceipt(4,1354)&&Late83PaidReceipt(4,1358)&&Late83PaidReceipt(5,889)&&Late83PaidReceipt(6,1355));
+        Check("not interchangeable purchase",!Late83PaidReceipt(4,1355)&&!Late83PaidReceipt(5,1354)&&!Late83PaidReceipt(6,null));
+        for (int q=1522;q<=1529;q++) Check($"all native aid q{q}",Late83RescueReceipt(q,false,true)&&Late83RescueReceipt(q,false,false));
+        Check("undismissed normal q30",!Late83RescueReceipt(30,true,true));
+        Check("ordinary q54 supply",!Late83RescueReceipt(54,true,true));
+        Check("normal q99",!Late83RescueReceipt(99,true,false));
+        Check("q29 always blocks",Late83RescueReceipt(29,null,false));
+        Check("paid q947 vs decline",Late83RescueReceipt(947,true,true)&&!Late83RescueReceipt(947,false,true));
+        Check("paid q1050 vs decline",Late83RescueReceipt(1050,true,true)&&!Late83RescueReceipt(1050,false,true));
+        Check("posted hire receipt",Late83RescueReceipt(1066,null,false));
+        Check("new diplomatic scheme",Late83RescueReceipt(1315,null,false));
+        Check("normal tail K8 and rest",!Late83RescueReceipt(1129,null,false)&&!Late83RescueReceipt(1387,true,false));
+        Check("no sweep K8 or sleep",Late83RescueReceipt(1129,null,true)&&Late83RescueReceipt(1137,null,true)&&Late83RescueReceipt(1387,true,true)&&Late83RescueReceipt(1388,null,true));
+        Check("named native siege",Late83Receipt(100)&&Late83Receipt(358)&&Late83Receipt(97)&&Late83Receipt(98));
+        Check("failed siege logged not rescue",Late83Receipt(95)&&Late83Receipt(96)&&!Late83RescueReceipt(95,null,true));
+        Check("natural retreat native scene permitted",!Late83AbnormalScene("NavalBattleView"));
+        Check("not normal retreat if ancillary",new[]{"DuelView","BoardingView","MutinyMenu","BootyCargoView","GameOverView"}.All(Late83AbnormalScene));
+    }

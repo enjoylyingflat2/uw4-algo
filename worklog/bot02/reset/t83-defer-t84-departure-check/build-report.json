@@ -1,0 +1,58 @@
+{
+  "mode": "compile and pure helper tests only",
+  "start": "2026-12-18T20:53:36.876883+00:00",
+  "core": "f65a9713691fa784f2ab7332ec59044dd190a08a",
+  "data_fp": "8f495a4803c97ec0fa1136b9",
+  "baseline": "326ff6aa2bd69958c3f7960fa789ea7fc52268d422b3b5ebec4a6cd03ce6e53e",
+  "diff": "da07b1191c56897924498809f58d17c6ec5c4702f9b4d2a58c392e3982eeb610",
+  "native_game_launched": false,
+  "rendered_sha": "e58622055e7652f88ffbe7845376e54630d28b5390dd6ca0cdfd7c87a05c6277",
+  "sdk": "10.0.100",
+  "compiler.log": {
+    "cmd": [
+      "dotnet",
+      "build",
+      "Sprint.csproj",
+      "-p:GameRoot=<CLOUD-WORKSPACE>/verified-package/uw4-game",
+      "-c",
+      "Release",
+      "-p:NuGetAudit=false",
+      "-p:UseSharedCompilation=false",
+      "--disable-build-servers"
+    ],
+    "start": "2026-12-18T20:53:37.045412+00:00",
+    "elapsed_s": 5.068726,
+    "exit": 0,
+    "sha256": "a591d77ecd8805ed210474889829c8945f4ee458f4e6c97dd70fa921a2c35492"
+  },
+  "SprintAssembly_sha256": "f8ef339ecca2fac27bb3590f864c3944a591378fa22bf592816ef4755b9bfe87",
+  "unit_source_sha256": "254d778b70ca5b69b54134f9478502cb5470879c9b292dbdb146af84cd20a681",
+  "unit-compiler.log": {
+    "cmd": [
+      "dotnet",
+      "build",
+      "PublicT83Tests.csproj",
+      "-c",
+      "Release",
+      "-p:NuGetAudit=false",
+      "-p:UseSharedCompilation=false",
+      "--disable-build-servers"
+    ],
+    "start": "2026-12-18T20:53:42.115165+00:00",
+    "elapsed_s": 3.367116,
+    "exit": 0,
+    "sha256": "cd8345ac0a51a29cc298034eec3053932d4fbdd6a177ccf743c992a7b8b6c510"
+  },
+  "public-unit.log": {
+    "cmd": [
+      "dotnet",
+      "<CLOUD-WORKSPACE>/t83-defer-departure-verified-build/public-unit-only/bin/Release/net10.0/PublicT83Tests.dll"
+    ],
+    "start": "2026-12-18T20:53:45.482607+00:00",
+    "elapsed_s": 0.035583,
+    "exit": 0,
+    "sha256": "c229a5b4808af656451704bdd7f371963bfff754512991ce2bd83d856abe8a12"
+  },
+  "end": "2026-12-18T20:53:45.518913+00:00",
+  "wall_s": 8.642051
+}

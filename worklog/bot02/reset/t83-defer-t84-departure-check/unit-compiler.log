@@ -1,0 +1,9 @@
+  Determining projects to restore...
+  Restored <CLOUD-WORKSPACE>/t83-defer-departure-verified-build/public-unit-only/PublicT83Tests.csproj (in 64 ms).
+  PublicT83Tests -> <CLOUD-WORKSPACE>/t83-defer-departure-verified-build/public-unit-only/bin/Release/net10.0/PublicT83Tests.dll
+
+Build succeeded.
+    0 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:03.18

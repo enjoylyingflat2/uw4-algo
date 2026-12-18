@@ -1,0 +1,426 @@
+--- a/CampaignSeaEastEnd.cs
++++ b/CampaignSeaEastEnd.cs
+@@ -296,6 +296,139 @@
+         // ════════════════════════════════════════════════════════════════════════
+         // 4. 單波絕殺 F16：宣戰後掃描「全圖所有 F16 持股港」，逐港買斷至 F16=0%（徹底鎖死 AI 反買！）
+         // ════════════════════════════════════════════════════════════════════════
++        bool late83Requested=Environment.GetEnvironmentVariable("BOT02_T83_DEFER_CLEAR")=="1";
++        void Late83Need(bool good,string why)
++        {
++            if (!good) throw new InvalidOperationException($"[T83 DEFER STOP] {why}; t={ts.Tick} n={ts.Ops} port={ts.CurrentTown}; no next candidate action");
++        }
++        (int[] Towns,int Index) late83Sweep=(new[]{53,52,83,51},-1);
++        bool Late83Active() => late83Requested && late83Sweep.Index>=0;
++        bool Late83InSweep() => Late83Active() && late83Sweep.Index<4;
++        int late83Epoch=-1;
++        string late83Gear="";
++        string late83Force="";
++        int late83MinCrew(int id) => ts.Rules.Ships.RequiredCrew(ts.World.Ships[id]);
++        bool Late83Ships() => ts.Bot.PlayerShips.Select(s=>(int)s.ShipTypeId).SequenceEqual(new[]{29,27})
++            && ts.Bot.PlayerFleet.ShipInstanceIds.Take(2).Select(i=>(int)i).SequenceEqual(new[]{9,8})
++            && ShipyardRules.FigureheadOf(ts.World.Ships[8])==114;
++        string Late83Equipment() => string.Join("|",ts.Bot.PlayerShips.Select(s=>
++            $"{s.ShipTypeId}/capt{s.CaptainPersonId}/max{s.MaxDurability}/room[{string.Join(',',s.RoomTypes)}]/sail[{string.Join(',',s.SailConfig)}]/armor{s.EquipmentFlags}/fig{ShipyardRules.FigureheadOf(s)}/flags{s.SpecialFlags}/cannon{s.CannonId}"))
++            + $"/stations[{string.Join(',',ts.World.FlagshipCabinPersonIds)}]";
++        string Late83Roster() => string.Join("|",new[]{9,8}.Select(i=>
++        {
++            var s=ts.World.Ships[i];
++            return $"#{i}/type{s.ShipTypeId}/crew{s.SailorCount}/{late83MinCrew(i)}/hp{s.Durability}/{s.MaxDurability}/W{s.Water}/F{s.Food}";
++        }));
++        bool Late83Street(int town) => ts.CurrentTown==town && !ts.Bot.AtSea && ts.IsInTownIdle()
++            && ts.Session.Pending.Screen==ScreenId.TownSceneView && ts.Session.Pending.Kind==PendingKind.Action
++            && ts.Session.Screen.Event is null;
++        bool Late83Ocean() => ts.Bot.AtSea && ts.Session.Pending.Screen==ScreenId.OceanSceneView
++            && ts.Session.Pending.Kind==PendingKind.Action && ts.Session.Screen.Ocean is { AutoSailTargetTownId:null } && ts.Session.Screen.Event is null;
++        bool Late83EligibleCrew()
++        {
++            if (!Late83Ships()) return false;
++            if (Late83Ocean())
++            {
++                for (int k=0;k<2;k++)
++                {
++                    int id=ts.Bot.PlayerFleet.MobileShipIds[k];
++                    if (id>=ts.World.MobileShips.Length || ts.World.MobileShips[id].Durability==0
++                        || ts.World.MobileShips[id].SailorCount==0) return false;
++                }
++            }
++            return new[]{9,8}.All(i=>ts.World.Ships[i].SailorCount>0 && ts.World.Ships[i].Durability>0)
++                && ts.Rules.Pier.SailableDays()>0;
++        }
++        int[] late83Ports={50,51,52,53,83,84,93};
++        (int Force,int Share)[] Late83Chart(int p) => ts.Rules.Town.IsTownDiscovered(p)
++            ? ts.World.Towns[p].ForceShares.Take(3).Where(s=>s.ForceId!=Uw4Constants.NO_FORCE)
++                .Select(s=>((int)s.ForceId,(int)s.SharePercent)).ToArray()
++            : Array.Empty<(int,int)>();
++        int Late83Pct(int p,int f=16) => Late83Chart(p).Where(r=>r.Force==f).Sum(r=>r.Share);
++        bool Late83Known(int p) => ts.Rules.Town.IsTownDiscovered(p);
++        string Late83ChartText() => string.Join(" ",late83Ports.Select(p=>!Late83Known(p)?$"T{p}=unknown":
++            $"T{p}=[{string.Join(',',Late83Chart(p).Select(r=>$"{r.Force}:{r.Share}"))}]/MD{ts.World.Towns[p].MilitaryDev}"));
++        int[] Late83VisiblePositive() => Enumerable.Range(0,ts.World.Towns.Length)
++            .Where(Late83Known).Where(p=>Late83Pct(p)>0).ToArray();
++        string Late83VisibleSummary() => string.Join(',',Late83VisiblePositive().Select(p=>$"T{p}:{Late83Pct(p)}"));
++        bool Late83NoNewPositive() => Late83VisiblePositive().All(p=>p is 50 or 51 or 52 or 53 or 83);
++        string Late83Strip(string s) => s.Replace('\r',' ').Replace('\n',' ');
++        (int D,int Trace,int Arrival,uint T,int N,long G,int Events) Late83Mark()
++            => !Late83Active() ? default : (ts.Session.DialogLog.Count,ts.Session.Trace.Entries.Count,
++                ts.Bot.ArrivalSerial,ts.Tick,ts.Ops,ts.Gold,ts.Session.PlayedEvents.Count);
++        int late83SiegeReports=0,late83Plans=0,late83AlliedRescue=0,late83LastDialogLogged=0;
++        void Late83Observe(string label,(int D,int Trace,int Arrival,uint T,int N,long G,int Events) before,int kind=0,int target=-1,bool nativeT84Battle=false)
++        {
++            if (!Late83Active()) return;
++            var rows=ts.Session.DialogLog.Skip(before.D).ToArray();
++            var scenes=ts.Session.Trace.Entries.Skip(before.Trace).Where(x=>x.Kind==TraceKind.Scene).Select(x=>x.Label).ToArray();
++            int dep=rows.Count(q=>q.MsgId==93);
++            int touches=ts.Bot.ArrivalSerial-before.Arrival;
++            int naval=scenes.Count(x=>x==nameof(ScreenId.NavalBattleView));
++            int ocean=scenes.Count(x=>x==nameof(ScreenId.OceanSceneView));
++            int retreats=rows.Count(q=>q.MsgId is >=2020 and <=2027);
++            bool repack=scenes.Contains(nameof(ScreenId.CrewAllocView));
++            var entered=rows.Where(q=>q.MsgId is >=70 and <=76 && q.Answer==true).ToArray();
++            int ownPlans=rows.Count(q=>q.MsgId is >=1129 and <=1137 || q.MsgId==1315);
++            int freshFrom=Math.Max(late83LastDialogLogged,before.D)-before.D;
++            late83Plans+=rows.Skip(freshFrom).Count(q=>q.MsgId is >=1129 and <=1137 || q.MsgId==1315);
++            late83AlliedRescue+=rows.Skip(freshFrom).Count(q=>q.MsgId is >=1522 and <=1529);
++            for(int i=freshFrom;i<rows.Length;i++)
++            {
++                var q=rows[i];
++                if (Late83Receipt(q.MsgId)) Console.WriteLine($"[T83 DEFER NATIVE] {label} seq={q.Seq} q{q.MsgId} {q.Kind} ans={q.Answer} {Late83Strip(q.ShownText)}");
++                if (i+1>=rows.Length || q.MsgId is not (100 or 358) || !q.ShownText.Contains(late83Force,StringComparison.Ordinal)) continue;
++                var end=rows[i+1];
++                var names=late83Ports.Where(Late83Known).Select(p=>ts.World.TownStatics[p].Name)
++                    .Where(name=>q.ShownText.Contains(name,StringComparison.Ordinal)&&end.ShownText.Contains(name,StringComparison.Ordinal)).Distinct().ToArray();
++                if (names.Length==1 && end.Seq==q.Seq+1 && end.MsgId is 97 or 98)
++                {
++                    late83SiegeReports++;
++                    Console.WriteLine($"[T83 DEFER SIEGE] {label} {names[0]} seq={q.Seq}/{end.Seq} q{q.MsgId}/{end.MsgId} count={late83SiegeReports} report-participation-only=True");
++                }
++            }
++            late83LastDialogLogged=Math.Max(late83LastDialogLogged,before.D+rows.Length);
++            bool purchase=kind is 4 or 5 or 6;
++            int sales=purchase?rows.Count(q=>Late83PaidReceipt(kind,q.MsgId)):0;
++            Console.WriteLine($"[T83 DEFER WINDOW] {label} t={before.T}->{ts.Tick} n={before.N}->{ts.Ops} g={before.G}->{ts.Gold} net={before.G-ts.Gold} paid-stock-receipts={sales} T{ts.CurrentTown} screen={ts.Session.Pending.Screen}/{ts.Session.Pending.Kind} arrivals={touches} q93={dep} q70yes={entered.Length} nativeNavalScenes={naval} nativeOceanScenes={ocean} nativeRetreatReceipts={retreats} provenDepartureEncounter={nativeT84Battle} plans={ownPlans}/{late83Plans} assistantRescueSeen={late83AlliedRescue} F16cap={ts.World.Forces[16].CapitalTownId} SEA={ts.World.Forces[3].SeaAreaInfluence[4]} first={CampaignAfricaIndia.IsAreaFirst(ts,4)} fleet={Late83Roster()} published-positive={Late83VisibleSummary()} chart={Late83ChartText()}");
++            bool bad=rows.Any(q=>Late83RescueReceipt(q.MsgId,q.Answer,Late83InSweep())) || scenes.Any(Late83AbnormalScene)
++                || (Late83InSweep() && ownPlans>0) || ts.Session.PlayedEvents.Count!=before.Events+(kind==3 ? 1 : 0);
++            bool expected=kind switch
++            {
++                1 => nativeT84Battle
++                    ? Late83OriginDeparture(true,dep,touches,entered.Length,naval,repak:repack)
++                    : dep==1 && touches==0 && entered.Length==0 && Late83Ocean(),
++                2 => dep==0 && touches==1 && entered.Length==1
++                    && entered[0].ShownText.Contains(ts.World.TownStatics[target].Name,StringComparison.Ordinal) && Late83Street(target)
++                    && (!nativeT84Battle || Late83OriginRetreat(naval,ocean,retreats,repack)),
++                _ => dep==0 && touches==0 && entered.Length==0 && Late83Street(target)
++            };
++            Late83Need(!bad && expected && (!purchase || (sales==1 && ts.Tick-before.T==48u)) && ts.Session.WorldEpoch==late83Epoch && Late83EligibleCrew()
++                && Late83Equipment()==late83Gear && Late83ByDeadline(ts.Tick),
++                $"{label}: extra rescue/letter, abnormal scene/event, scope/hull/station/port/receipt or deadline after original helper");
++            Late83Need(Late83NoNewPositive()
++                && Late83FirstsClear(late83Sweep.Towns.Take(late83Sweep.Index).Prepend(84).Select(p=>Late83Pct(p)).ToArray()),
++                $"{label}: newly required visible town or previously cleared port visibly reacquired (no revisit)");
++        }
++        void Late83Arm()
++        {
++            Late83Need(opt is { Round2:true,Seed:503003,WriteTape:false,SignEveryStep:false }
++                && ts.Tick==43490 && ts.Ops==13989068 && ts.Gold==13417410 && Late83Street(84)
++                && new[]{149,154,148,150,151,168}.All(i=>Held(ts,i)) && !Held(ts,152) && !Held(ts,153)
++                && !ts.Session.EventRecordState(112).Completed && ts.Session.PlayedEvents.Count(i=>i==112)==0
++                && ts.World.Forces[16].CapitalTownId==50 && SchemeRules.State(ts.World,3,16)==2
++                && late83Ports.Take(6).All(Late83Known) && Late83EligibleCrew() && Late83NoNewPositive()
++                && new[]{3,58,75,91,87,0,0}.SequenceEqual(late83Ports.Select(p=>Late83Pct(p))),
++                "exact original T84 prefix, five proofs, clean native chart and fleet not verified");
++            var full=ts.Rules.Pier.FullSupplyLoad(ts.World.SupplyWaterRatio);
++            Late83Need(full.Water>0 && full.Food>0 && ts.Rules.Ships.MaxCrewCapacity(ts.World.Ships[9])>0,
++                "invalid existing provision/crew limits");
++            late83Gear=Late83Equipment(); late83Epoch=ts.Session.WorldEpoch; late83Force=ts.Rules.Schemes.ForceName(16);
++            late83LastDialogLogged=ts.Session.DialogLog.Count;
++            late83Sweep.Index=0;
++            Console.WriteLine($"[T83 DEFER START] true original T84 t={ts.Tick} n={ts.Ops} g={ts.Gold} rel16=2 F16cap=50 fleet={Late83Roster()} gear={late83Gear} chart={Late83ChartText()}");
++        }
++
+         if (ts.World.Forces[16].CapitalTownId != 98)
+         {
+             int ShareCost(int pId) => (ts.World.Towns[pId].EconomyDev + ts.World.Towns[pId].MilitaryDev) / 4;
+@@ -438,6 +571,7 @@
+                 if (ts.World.Forces[16].CapitalTownId == 98) return;
+                 if (Pct(ts.World, pId, 3) == 0 && EmptyPct(ts.World, pId) == 0)
+                 {
++                    if (Late83Active()) Late83Need(false,$"T{pId} requires extra opening/rest before buying as before");
+                     CampaignCaribbean.WithHuameiAsStaff(ts, () =>
+                     {
+                         for (int d = 0; d < 14 && EmptyPct(ts.World, pId) == 0 && Pct(ts.World, pId, 16) > 0; d++)
+@@ -454,7 +588,9 @@
+                 for (int round = 0; round < 30 && ts.World.Forces[16].CapitalTownId != 98; round++)
+                 {
+                     // ★Wave 11F：每次投資過日都順手並發開後續所有 100% 滿港缺口（與買股 6 天完全重疊＝0 額外等待！）
++                    var late83Crack=Late83Mark();
+                     CrackUpcomingFullPorts();
++                    Late83Observe("original buyout precheck",late83Crack,target:pId);
+                     int ep = Pct(ts.World, pId, 16);
+                     int emp = EmptyPct(ts.World, pId);
+                     if (ep <= 0 && (pId != 84 || Pct(ts.World, 84, 3) > 0)) break;
+@@ -472,7 +608,9 @@
+                         int wantC = Math.Min(20, Math.Min(Math.Max(emp, removable), canBuy));
+                         if (wantC > 0)
+                         {
++                            var late83Trade=Late83Mark();
+                             ts.SignContract(wantC, $"T{pId}簽約買股({wantC}袋)");
++                            Late83Observe($"contract T{pId} bags={wantC} quote={sc}",late83Trade,kind:4,target:pId);
+                             continue;
+                         }
+                     }
+@@ -489,8 +627,10 @@
+                         int bags = Math.Min(20, Math.Min(removable, avail / step));
+                         if (bags > 0)
+                         {
++                            var late83Invest=Late83Mark();
+                             if (useMil) ts.InvestMilitary(bags, $"精算買斷F16(軍{bags}袋) T{pId}");
+                             else ts.InvestCommercial(bags, $"精算買斷F16(商{bags}袋) T{pId}");
++                            Late83Observe($"invest T{pId} {(useMil?"mil":"com")} bags={bags} quote={step}",late83Invest,kind:useMil?6:5,target:pId);
+                             // 僅於「已處首都底限 (≤6% 且無空股)」且投入後敵股毫無下降時才跳出，避免空轉 16 輪也絕不誤判敵艦加股！
+                             if (pId == ts.World.Forces[16].CapitalTownId && ep <= 6 && emp == 0 && Pct(ts.World, pId, 16) >= ep) break;
+                             continue;
+@@ -498,6 +638,7 @@
+                         if (ep <= floor) break;
+                         // 單次造訪最多等 1 次月結（絕不可在單一港口連等 16 次＝500 天讓 F16 反買全圖！缺錢立刻退出交由外層觸發停戰凍港！）
+                         if (waitsUsed >= 1) break;
++                        if (Late83Active()) Late83Need(false,$"T{pId} now requires buyout financing relief");
+                         waitsUsed++;
+                         int needGold = Math.Min(160000, Math.Max(step * 2 + reserveGold, (ep - floor) * step + reserveGold));
+                         CampaignCaribbean.WithHuameiAsStaff(ts, () =>
+@@ -540,22 +681,61 @@
+                 if (ts.CurrentTown != pId)
+                 {
+                     // 啟航前先把所有還沒開缺的 100% 敵港並發塞滿 4 槽（目標港 pId 優先！）
++                    int late83From=ts.CurrentTown;
++                    bool late83OriginNaval=false;
++                    var late83Open=Late83Mark();
+                     CrackUpcomingFullPorts(priorityPort: pId);
++                    Late83Observe($"pre-sail check T{pId}",late83Open,target:late83From);
+                     // 先確保目標港敵股 < 100%（或已開缺），避免靠近 100% 敵港觸發攻城戰
+                     if (Pct(ts.World, pId, 16) >= 100 && (ts.World.Towns[pId].TownFlags & 2) != 0 && ts.IsInTownIdle())
+                     {
++                        if (Late83Active()) Late83Need(false,$"T{pId} now needs opening wait/letters");
+                         EnsureAtWarAndOpenGap(new[] { pId }, maxWaitDays: 16);
+                     }
+                     if (ts.IsInTownIdle())
+                     {
++                        var late83Repair=Late83Mark();
+                         RepairIfNeeded($"清F16赴T{pId}前修船");
++                        Late83Observe($"original repair check before T{pId}",late83Repair,target:late83From);
++                        var late83Depart=Late83Mark();
+                         ts.DepartManual(true, $"清F16赴T{pId}");
++                        if (Late83InSweep() && Late83OriginAnchor(late83Sweep.Index,late83From,pId,late83Depart.T,late83Depart.N,ts.Tick))
++                        {
++                            // A departing encounter before the first movement skips q93 in f65; only this measured T84 origin can use it.
++                            var hud=ts.Session.Screen.NavalBattle;
++                            late83OriginNaval=ts.CurrentTown==84 && ts.Bot.AtSea && ts.Session.Pending.Screen==ScreenId.NavalBattleView
++                                && ts.Session.Pending.Kind==PendingKind.Action && ts.Session.Screen.Event is null
++                                && ts.Session.WorldEpoch==late83Epoch && Late83Ships() && Late83Equipment()==late83Gear
++                                && ts.Bot.PlayerFleet.PosX==32552 && ts.Bot.PlayerFleet.PosY==10824
++                                && hud is { Siege:null } && hud.Ships.All(x=>x.Side is 0 or 2)
++                                && hud.Ships.Where(x=>x.Side==0 && x.SailorCount>0 && x.Durability>0)
++                                    .Select(x=>x.ShipSlot).OrderBy(x=>x).SequenceEqual(new[]{8,9})
++                                && hud.Ships.Any(x=>x.Side==2 && x.SailorCount>0 && x.Durability>0);
++                            if (late83OriginNaval)
++                                Console.WriteLine($"[T83 DEFER ORIGIN] from=84 to=53 n={late83Depart.N}->{ts.Ops} t={late83Depart.T}->{ts.Tick} XY=32552,10824 view={ts.Session.Pending.Screen}/{ts.Session.Pending.Kind} normal-original-handling=True");
++                        }
++                        Late83Observe($"depart T{late83From}->T{pId}",late83Depart,kind:1,target:pId,nativeT84Battle:late83OriginNaval);
++                        if (Late83Active())
++                        {
++                            var supply=ts.Rules.Pier.FullSupplyLoad(ts.World.SupplyWaterRatio);
++                            Late83Need(ts.Bot.PlayerShips.Sum(s=>(int)s.Water)>=supply.Water
++                                && ts.Bot.PlayerShips.Sum(s=>(int)s.Food)>=supply.Food,
++                                $"original departure T{late83From} did not give same normal full provision eligibility");
++                        }
+                     }
+-                    sail.SailToPort(pId, mode, maxDays: 35, label: $"清 F16→T{pId}({ts.World.TownStatics[pId].Name})", maxRetreats: 3);
++                    if (Late83Active()) Late83Need(Late83Ocean() || late83OriginNaval,$"invalid original sea release T{late83From}");
++                    var late83Sail=Late83Mark();
++                    var leg=sail.SailToPort(pId, mode, maxDays: 35, label: $"清 F16→T{pId}({ts.World.TownStatics[pId].Name})", maxRetreats: 3);
++                    Late83Observe($"sail T{late83From}->T{pId} ticks={leg.Ticks} blocked={leg.BlockedTicks} blockade={leg.AbortedByBlockade} mode={leg.Mode} XY={leg.StartX},{leg.StartY}->{leg.EndX},{leg.EndY}",late83Sail,kind:2,target:pId,nativeT84Battle:late83OriginNaval);
++                    if (Late83Active()) Late83Need(!leg.AbortedByBlockade && SchemeRules.State(ts.World,3,16)==2,$"original F16 relation changed or blockade T{pId}");
+                     if (!ts.IsInTownIdle() || ts.CurrentTown != pId) return false;
+                 }
++                var late83RepairAt=Late83Mark();
+                 RepairIfNeeded($"抵T{pId}修船");
++                Late83Observe($"original repair check at T{pId}",late83RepairAt,target:pId);
++                var late83Buy=Late83Mark();
+                 BuyOutF16Complete(pId, reserveGold: 32000);
++                Late83Observe($"first clear T{pId}",late83Buy,target:pId);
+                 LogM($"清港 T{pId}({ts.World.TownStatics[pId].Name}) 完 | F16=[{string.Join(',', AllF16Ports().Select(p => $"T{p}:{Pct(ts.World, p, 16)}%"))}]");
+                 return true;
+             }
+@@ -571,6 +751,18 @@
+             {
+                 f16Rounds++;
+                 var allEnemy = AllF16Ports();
++                if (Late83Active())
++                {
++                    Late83Need(Late83ByDeadline(ts.Tick) && Late83Street(late83Sweep.Index==0 ? 84 : late83Sweep.Towns[late83Sweep.Index-1])
++                        && Late83EligibleCrew() && Late83Equipment()==late83Gear
++                        && ts.World.Forces[16].CapitalTownId==50 && ts.Gold>=250000
++                        && (Late83InSweep() ? SchemeRules.State(ts.World,3,16)==2 : true),
++                        "original sea-clear round changed fleet/capital/funding/war/port or deadline");
++                    Late83Need(allEnemy.All(p=>(p is 50 or 51 or 52 or 53 or 83) && Late83Known(p)),
++                        "baseline next-target census requires an unexposed or outside port");
++                    Late83Need(Late83FirstsClear(late83Sweep.Towns.Take(late83Sweep.Index).Prepend(84).Select(p=>Late83Pct(p)).ToArray()),
++                        "rebound before the next original policy step");
++                }
+                 if (allEnemy.Count == 0) break;
+ 
+                 // 若現金低於 95k 且還有至少 2 個大敵港(>38%)，不要拿空錢包到處打地鼠，直接停戰凍港蓄款一波長驅直入！
+@@ -708,6 +900,20 @@
+                 if (SchemeRules.State(ts.World, 3, 16) == 0 && allReachable && totalF16Pct <= 30)
+                     nextTarget = -1;
+ 
++                if (Late83Active())
++                {
++                    if (Late83InSweep())
++                    {
++                        int target=late83Sweep.Towns[late83Sweep.Index];
++                        Late83Need(allEnemy.Contains(target) && Late83Known(target) && Late83Pct(target) is >0 and <100
++                            && allEnemy.All(p=>Late83Pct(p)<99) && (Late83Pct(target,3)>0 || EmptyPct(ts.World,target)>0),
++                            $"T{target} not a native first-sweep purchase or another port needs fresh opening");
++                        Console.WriteLine($"[T83 DEFER NEXT] t={ts.Tick} n={ts.Ops} from=T{ts.CurrentTown} adoptedWouldChoose=T{nextTarget} proposed=T{target} index={late83Sweep.Index} cap={cap16} chart={Late83ChartText()}");
++                        nextTarget=target;
++                    }
++                    else Late83Need(nextTarget<0 && Late83TailEligible(Late83Pct(83),Late83Pct(50),allEnemy.Count(p=>p!=50)),
++                        "post-T51 original tail would revisit/need another port or T50 exceeds 12");
++                }
+                 if (nextTarget >= 0)
+                 {
+                     // 啟航去清外港前：① 若首都只剩底限 (≤8%) 且只剩 2 港（正要去清最後一座外港），把全部 4 槽先射滿首都絕殺壞話（到港清完外港同步解散，省 30 天！）；
+@@ -717,6 +923,8 @@
+                         && ts.Rules.Schemes.FreePlayerSlot() >= 0)
+                     {
+                         bool finalCapKill = allEnemy.Count == 2 && Pct(ts.World, cap16, 16) <= 8 && CanBadmouthFromHere(cap16);
++                        if (Late83InSweep())
++                            Late83Need(!finalCapKill && Pct(ts.World,cap16,16)<=20,$"original pre-T{nextTarget} branch would add new letters; not changed/suppressed to continue");
+                         if (finalCapKill)
+                         {
+                             CampaignCaribbean.WithHuameiAsStaff(ts, () =>
+@@ -743,6 +951,7 @@
+                     }
+                     if (!TrySailAndClearPort(nextTarget))
+                     {
++                        if (Late83Active()) Late83Need(false,$"ordinary docking/purchase failed at T{nextTarget}, before any original recovery reroute");
+                         skipUntil[nextTarget] = f16Rounds + 2;
+                         if (ts.Session.Pending.Screen == ScreenId.OceanSceneView)
+                         {
+@@ -761,7 +970,23 @@
+                                 sail.SailToPort(47, mode, 45, $"T{nextTarget}全港封鎖保底返麻六甲→T47");
+                         }
+                     }
+-                    else continue;
++                    else
++                    {
++                        if (late83Requested && !Late83Active() && nextTarget==84) Late83Arm();
++                        else if (Late83InSweep())
++                        {
++                            Late83Need(Late83Street(nextTarget) && Late83Pct(nextTarget)==0,
++                                $"first original buyout of T{nextTarget} did not reach F16=0");
++                            late83Sweep.Index++;
++                            if (!Late83InSweep())
++                            {
++                                Late83Need(Late83TailEligible(Late83Pct(83),Late83Pct(50),late83Ports.Count(p=>p!=50 && Late83Pct(p)>0)),
++                                    "true first T51 does not have the single-small-capital configuration");
++                                Console.WriteLine($"[T83 DEFER TAIL] positive-eligibility=True t={ts.Tick} n={ts.Ops} T51 T50={Late83Pct(50)} T83={Late83Pct(83)} SEA={ts.World.Forces[3].SeaAreaInfluence[4]} original-tail=True");
++                            }
++                        }
++                        continue;
++                    }
+                 }
+ 
+                 // ★Wave 2U 收官停戰鎖港：若已進入「全已探索殘港壞話收尾」且總敵股 ≤ 24%，
+@@ -772,6 +997,7 @@
+                     && ts.World.SchemeSlots.Count(s => s.ForceA == 3 && s.ForceB == 16 && s.Kind == 3) == 0
+                     && ts.Rules.Schemes.FreePlayerSlot() >= 0)
+                 {
++                    if (Late83Active()) Late83Need(false,"original tail requires a new ceasefire relief, not a comparable T51 finish");
+                     CampaignCaribbean.EnsureHuameiHealthy(ts);
+                     ts.SwapCabinSlots(14, 15, "收官停戰鎖港換華梅");
+                     int truceCnt = Math.Min(3, ts.World.SchemeSlots.Count(s => s.ForceA == 26));
+@@ -781,6 +1007,7 @@
+                 }
+ 
+                 // 剩餘全為已探索殘港：原地當日把全部空槽一次塞滿壞話（絕不每發一封就扣 d++ 少等天數！），連轟 14 天收光解散 F16！
++                var late83Tail=Late83Mark();
+                 CampaignCaribbean.WithHuameiAsStaff(ts, () =>
+                 {
+                     for (int d = 0; d < 14 && ts.World.Forces[16].CapitalTownId != 98; d++)
+@@ -829,6 +1056,7 @@
+                     }
+                 });
+                 CampaignCaribbean.SeatBestSpareInStaffRoom(ts);
++                Late83Observe("original T51 local tail incl known ordinary K8/inn",late83Tail,target:51);
+                 LogM($"F16 第{f16Rounds}輪結算 | F16=[{string.Join(',', AllF16Ports().Select(p => $"T{p}:{Pct(ts.World, p, 16)}%"))}]");
+             }
+             if (ts.World.Forces[16].CapitalTownId != 98)
+@@ -843,6 +1071,12 @@
+         ts.Goal = "目標：F16解散後和平過 E263/獵鯊/#178/#185/#159 海搜第六證 #152，北上東亞解鎖 #179/#186/#160 海搜第七證 #153 返杭過 E54→E56 回標題！";
+         // 若剛解散 F16 後東南亞勢力還差一點沒過第一（因為 T50 雅加達靠壞話融光沒買股）：
+         // 絕不在昂貴港等跨月燒 75 天！直接買廉價空股中立港（T47 麻六甲 / T80 阿鎮 / T50 空股，1 天直加 +300~500 SEA！）
++        if (late83Requested)
++            Late83Need(Late83TerminalGate(ts.Tick,late83Sweep.Index,Late83Street(51),
++                ts.World.Forces[16].CapitalTownId,CampaignAfricaIndia.IsAreaFirst(ts,4))
++                && Late83VisiblePositive().Length==0 && !ts.Session.EventRecordState(112).Completed
++                && ts.Session.PlayedEvents.Count(i=>i==112)==0 && ts.Rules.Town.IsFacilityOpen(51,3),
++                "no comparable T51 native pre-E112 gate; stop before any existing fallback/alternate");
+         if (!CampaignAfricaIndia.IsAreaFirst(ts, 4))
+         {
+             if (EmptyPct(ts.World, ts.CurrentTown) > 5)
+@@ -869,8 +1103,18 @@
+ 
+         if (ts.CurrentTown != 47 && SeaPorts.Contains(ts.CurrentTown))
+         {
++            var late83E112=Late83Mark();
+             ts.VisitFacilityForEvent(3, $"T{ts.CurrentTown}碼頭 E112");
+             LogM($"T{ts.CurrentTown} E112={ts.Session.EventRecordState(112).Completed}");
++            if (late83Requested)
++            {
++                Late83Observe("first original T51 native E112",late83E112,kind:3,target:51);
++                bool positive=Late83TerminalGate(ts.Tick,late83Sweep.Index,Late83Street(51),
++                    ts.World.Forces[16].CapitalTownId,CampaignAfricaIndia.IsAreaFirst(ts,4))
++                    && ts.Session.EventRecordState(112).Completed && ts.Session.PlayedEvents.Count(i=>i==112)==1;
++                Console.WriteLine($"[T83 DEFER TERMINAL] positive={positive} t={ts.Tick} n={ts.Ops} T{ts.CurrentTown} cap={ts.World.Forces[16].CapitalTownId} SEA-first={CampaignAfricaIndia.IsAreaFirst(ts,4)} E112={ts.Session.EventRecordState(112).Completed} event-count={ts.Session.PlayedEvents.Count(i=>i==112)} siegeReports={late83SiegeReports} nativeplans={late83Plans} baseline=46403 bound=46211 finish=False short=True");
++                Late83Need(false,positive?"accepted first T51 E112 short terminal":"T51 E112 did not complete natively; no retry");
++            }
+         }
+         if (!ts.Session.EventRecordState(112).Completed)
+         {
+@@ -1737,6 +1981,35 @@
+             MainCampaign.SeatOfficer(ts, personId, freeSlot, doing);
+     }
+ 
++    // T83-DEFER-PURE-BEGIN
++    private static bool Late83OriginAnchor(int ix,int from,int to,uint beforeT,int beforeN,uint afterT)
++        => ix==0 && from==84 && to==53 && beforeT==43490u && beforeN==13989068 && afterT==beforeT;
++    private static bool Late83OriginDeparture(bool live,int q93,int arrivals,int dockYes,int naval,bool repak)
++        => live && q93==0 && arrivals==0 && dockYes==0 && naval==1 && !repak;
++    private static bool Late83OriginRetreat(int naval,int ocean,int retreats,bool repack)
++        => naval==0 && ocean>=1 && retreats==1 && !repack;
++    private static bool Late83ByDeadline(uint t) => t<=46211u;
++    private static bool Late83FirstsClear(int[] shares) => shares.Length>=1 && shares.All(x=>x==0);
++    private static bool Late83TailEligible(int t83,int t50,int otherPositive)
++        => t83==0 && t50 is >=0 and <=12 && otherPositive==0;
++    private static bool Late83TerminalGate(uint t,int completed,bool nativeT51,int cap,bool first)
++        => Late83ByDeadline(t) && completed==4 && nativeT51 && cap==98 && first;
++    private static bool Late83PaidReceipt(int kind,int? q) => kind switch
++    {
++        4 => q is 1354 or 1358, 5 => q==889, 6 => q==1355, _=>false
++    };
++    private static bool Late83RescueReceipt(int? q,bool? yes,bool sweep) =>
++        (q is 29 or >=1522 and <=1529 or 1066 or 1315) ||
++        (yes==true && q is (947 or >=1050 and <=1056)) ||
++        (sweep && q is (1387 or 1388 or 1390 or >=1129 and <=1137));
++    private static bool Late83Receipt(int? q) => q is >=70 and <=76 or 29 or 30 or 54 or 92 or 93
++        or >=95 and <=103 or 358 or >=1050 and <=1056 or 1066 or 1214 or 947 or 1315
++        or 889 or 1354 or 1355 or 1357 or 1358 or 1387 or 1388 or 1390 or >=1121 and <=1137 or 398 or 399
++        or >=1522 and <=1529 or >=2020 and <=2027;
++    private static bool Late83AbnormalScene(string name)
++        => name is "MutinyMenu" or "BootyCargoView" or "DuelView" or "BoardingView" or "GameOverView";
++    // T83-DEFER-PURE-END
++
+     private static int Pct(World w, int town, int f) => w.Towns[town].ForceShares.Where(z => z.ForceId == f).Sum(z => (int)z.SharePercent);
+     private static int EmptyPct(World w, int town) => Math.Max(0, 100 - w.Towns[town].ForceShares.Where(z => z.ForceId < 26).Sum(z => (int)z.SharePercent));
+     private static bool Held(TapeSession ts, int id) => (ts.World.Items[id].Flags & DeckRules.PlayerHeldFlag) != 0;
