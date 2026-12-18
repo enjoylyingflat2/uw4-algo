@@ -1,0 +1,17 @@
+--- /workspace/scratch/b6df09ed1b5f/uw4-recovery-20261217-lean/bot01-w11r4-33/w21-r71-t50-capital-buff/CampaignCaribbeanPart2.cs	2026-12-18 00:42:56.900795940 +0800
++++ CampaignCaribbeanPart2.cs	2026-12-18 13:02:56.127028606 +0800
+@@ -201,7 +201,13 @@
+         ts.ClearDialogs();
+         ts.Submit(new OpenDockCrewAlloc(), "調回輕隊水手40/10");
+         ts.ClearDialogs();
+-        ts.Submit(new AdjustCrewAlloc(0, 40), "旗艦40水手");
++        var r81Crew = ts.Session.Screen.CrewAlloc!;
++        int r81Req = ts.Rules.Ships.RequiredCrew(ts.Bot.PlayerShips.First());
++        int r81EscortReq = ts.Rules.Ships.RequiredCrew(ts.Bot.PlayerShips.Skip(1).Single());
++        int r81Wanted = r81Req + 10;
++        bool r81Keep = r81Req == 74 && r81EscortReq <= 10 && r81Crew.Target >= r81Wanted + 10 && r81Crew.Rows[0].Capacity >= r81Wanted && r81Crew.Rows[1].Capacity >= 10;
++        Console.WriteLine($"[R81] t={ts.Tick} avail={r81Crew.Target} caps={r81Crew.Rows[0].Capacity}/{r81Crew.Rows[1].Capacity} reqs={r81Req}/{r81EscortReq} normal={r81Keep} before={string.Join("/", ts.Bot.PlayerShips.Select(x => x.SailorCount))}");
++        ts.Submit(new AdjustCrewAlloc(0, r81Keep ? r81Wanted : 40), "旗艦調回轉場編制");
+         ts.Submit(new AdjustCrewAlloc(1, 10), "27型10水手");
+         ts.Submit(new ConfirmCrewAlloc(), "確認40/10水手");
+         ts.ClearDialogs();
