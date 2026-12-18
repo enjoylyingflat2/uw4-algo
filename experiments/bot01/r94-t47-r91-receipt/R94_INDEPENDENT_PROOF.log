@@ -1,0 +1,11 @@
+Independent true-Title research rerun, exit 0. Verified hosted R94 patch Git blob 835b3e5f0e19411331c0ed6dfb271eaa03765d51, applied onto independently rebuilt R91 source, byte-compared against first R94 source and asserted exact merged setup. Core f65a9713691fa784f2ab7332ec59044dd190a08a/data 8f495a4803c97ec0fa1136b9, seed503003. 873/873 substantive lines match after only elapsed/host sec normalization. Listed checksums: independent then initial. This is not an official tape.
+deterministic lines 873 873 873 True
+f35d9697ec6f8a43c5415fbdb41725bde07d32dfd917ce23b5b5025c7d40028c
+02dcffc2939d9afb4ec39b2f01fa8fa24a4b24b8e2eeeb603fbbba2f0494ebf0
+[R94] native departure prestate t=46003 o=13951320 eventGate=True fatigue=0 stats=128/134 crew; 88/100 hull;9/6 crew; 30/30 hull stores=18 E262=True
+[R94] unchanged native q947 repair t=46003->46051 debit=120
+[R94] post-E113 native recruit receipt t=46099 n=13951331 count=29 receipts=1 before=137 price=1324 paid=1324 ready=True q=1214
+[R94] pre-depart native allocation t=46099 n=13951339 target=166 stores=16 passed=True crew=144,10 fatigue=0
+[R94] normal departure t=46099 n=13951344 screen=OceanSceneView stores=16
+[FINISH] tick=51632 rs=b5f87a74b2192f5f seven=True E54=True E56=True title=True
+RESULT_JSON:{"seed":503003,"ok":true,"day":1075,"remTick":32,"tick":51632,"ops":14154652,"gold":8515989,"sec":110.41,"rs":"","err":null,"splits":{"seg1a_malacca":73,"seg1b_149":226,"seg2a_cayenne":279,"seg2b1_f19":381,"seg2b2_154":534,"seg3_148":657,"seg4_151":790,"seg5_end":1075},"flags":{"v4":true,"skipLon":true,"dualNow":true,"f64NoRem":false,"sell86":true,"singleIndia":true,"f16Factor":0.88,"f16Cap":440000}}
