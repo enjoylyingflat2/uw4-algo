@@ -1,0 +1,161 @@
+--- a/Flag19Stores.cs
++++ b/Flag19Stores.cs
+@@ -153,6 +153,13 @@
+         }
+         const int maneuverReserve=96;
+         Console.WriteLine($"[STORES-VMG] source-only screening, no sail | hull power={power} angle={sailAngle} helm={sr.MaxTurn()} fatigue={fatigue} cells/headings={cache.Count} layers={string.Join(",",layers)} waterCenterline={lines} routePx={total:F1} nominal={normal:F1} worstSteady={worstTime:F1}+{maneuverReserve} cap={limit} plausible={lines&&worstTime+maneuverReserve<=limit}");
++        if(Flag19Karibib.Enabled){
++            Need(lines&&worstTime+maneuverReserve<=limit,"V9 screening over real supply limit");
++            var ready=new List<(int X,int Y)>{start};
++            foreach(var x in path.Append(target))if(x!=ready[^1])ready.Add(x);
++            Flag19Karibib.Run(t,engine,ready,limit);
++        }
++
+     }
+ 
+ }
+--- a/TapeSession.cs
++++ b/TapeSession.cs
+@@ -106,9 +106,13 @@
+     }
+ 
+     internal R54Probe? Probe54 { get; set; }
++    internal bool KaribibObservationActive { get; set; }
++    internal uint KaribibDeadline { get; set; }
++    internal bool KaribibActualPrompt { get; set; }
+ 
+     public TapeRecord Exec(TrialOp op, bool? signOverride = null)
+     {
++        if(KaribibObservationActive)Flag19Karibib.Before(this,op);
+         uint observeTick = Probe54!=null?Tick:0;
+         Probe54?.BeforeAction(op);
+         if (op.Action is SelectAutoSailTarget)
+@@ -121,6 +125,7 @@
+         uint r65Before=Tick;
+         var r68Marker=R68West.Before(this,op);
+         var r = Driver.Execute(op);
++        if(KaribibObservationActive)Flag19Karibib.Safe(this);
+         R65Bruges.After(this,r65Before,op,r);
+         R68West.After(this,r65Before,op,r.Ok,r68Marker);
+         if (op.Kind is TrialOpKind.Submit or TrialOpKind.YesNo && r.Ok == false)
+--- a/SailingEngine.cs
++++ b/SailingEngine.cs
+@@ -798,7 +798,8 @@
+         bool restIfAvailable = true,
+         bool repairIfAvailable = false,
+         int maxDays = 120,
+-        string? label = null)
++        string? label = null,
++        List<(int X,int Y)>? certifiedCenterline = null)
+     {
+         var sv = _ts.Rules.Villages.Village(villageId)
+             ?? throw new ArgumentException($"找不到補給村 V{villageId}");
+@@ -812,7 +813,14 @@
+         bool useLookahead = mode != SailMode.BaselineHold;
+ 
+         var (goalX, goalY) = PickBestApproachPoint(startX, startY, cx, cy, 28, cx, cy);
+-        var path = FindWindOptimalPath(startX, startY, goalX, goalY, useLookahead);
++        if(certifiedCenterline is { Count:>2 })
++        {
++            (goalX,goalY)=certifiedCenterline[^1];
++            if(PassMap.PixelDistance(startX,startY,certifiedCenterline[0].X,certifiedCenterline[0].Y)>24||
++               !LineClearStrict(startX,startY,certifiedCenterline[0].X,certifiedCenterline[0].Y))
++                throw new R54Stop("FLAG19 V9 actual sea entry disconnected from tested centerline");
++        }
++        var path = certifiedCenterline ?? FindWindOptimalPath(startX, startY, goalX, goalY, useLookahead);
+         int wpIdx = path.Count > 1 ? 1 : 0;
+ 
+         if (Sail.IsHalfSail)
+@@ -1015,6 +1023,7 @@
+ 
+         if (stuckTicks >= 6 || noProgTicks >= 28)
+         {
++            if(_ts.KaribibObservationActive)throw new R54Stop("FLAG19 V9 no-progress: do not leave screened path");
+             path = FindWindOptimalPath(fxNow, fyNow, goalX, goalY, mode != SailMode.BaselineHold);
+             wpIdx = path.Count > 1 ? 1 : 0;
+             stuckTicks = 0;
+@@ -1024,7 +1033,8 @@
+         while (wpIdx < path.Count - 1)
+         {
+             double dWp = PassMap.PixelDistance(fxNow, fyNow, path[wpIdx].X, path[wpIdx].Y);
+-            if (dWp < 34 || (dWp < 80 && LineClearOpenWater(fxNow, fyNow, path[wpIdx + 1].X, path[wpIdx + 1].Y)))
++            bool screened = !_ts.KaribibObservationActive || LineClearStrict(fxNow,fyNow,path[wpIdx+1].X,path[wpIdx+1].Y);
++            if (screened && (dWp < 34 || (dWp < 80 && LineClearOpenWater(fxNow, fyNow, path[wpIdx + 1].X, path[wpIdx + 1].Y))))
+             {
+                 wpIdx++;
+                 bestWpDist = double.MaxValue;
+--- /dev/null
++++ b/Flag19Karibib.cs
+@@ -0,0 +1,72 @@
++using Uw4.Bot.Video;
++using Uw4.Core.Flow;
++using Uw4.Core.Rules;
++
++namespace Gem01Runner;
++internal static class Flag19Karibib
++{
++    public static bool Enabled => Flag19Stores.Enabled&&Environment.GetEnvironmentVariable("FLAG19_V9_ONLY")=="1";
++    private static void Need(bool ok,string why){if(!ok)throw new R54Stop("FLAG19 V9 "+why);}
++    public static void Safe(TapeSession t)
++    {
++        var w=t.World;
++        var s=t.Session.Screen;
++        Need(SchemeRules.State(w,3,12)!=2&&!(SchemeRules.State(w,3,12)==0&&w.Forces[12].StrategicPosture[0]==2&&w.Forces[12].StrategicPosture[1]==3)
++             &&!t.Session.EventRecordState(47).Completed&&!t.Session.PendingCues.Any(c=>c.Event==47),"native war/pursuit event; stop without actions");
++        Need(s.InNavalBattle!=true&&s.NavalBattle==null&&s.Boarding==null&&
++              t.Session.Pending.Screen is not (ScreenId.NavalBattleView or ScreenId.BoardingView or ScreenId.DuelView or ScreenId.MutinyMenu or ScreenId.CrewGoneMenu),
++              "incompatible battle/crew screen; no combat or withdrawal");
++        var ids=t.Bot.PlayerFleet.ShipInstanceIds.Where(x=>x<208).ToArray();
++        Need(ids.SequenceEqual(new byte[]{9,8})&&w.Ships[9].SailorCount==84&&w.Ships[8].SailorCount==10&&
++             w.Ships[9].Durability==80&&w.Ships[8].Durability==30&&ShipyardRules.FigureheadOf(w.Ships[8])==114,
++             "crew/hull/witnessed eagle changed");
++        Need(w.Ships[9].Water>=63&&w.Ships[9].Food>=63&&w.Ships[8].Water>=7&&w.Ships[8].Food>=7,
++             $"per-hull seven-day reserve floor: #9 {w.Ships[9].Water}/{w.Ships[9].Food}, #8 {w.Ships[8].Water}/{w.Ships[8].Food} at {t.Tick}");
++        Need(t.Tick<=t.KaribibDeadline,"elapsed supply cap reached");
++        if(t.Session.Pending.Screen==ScreenId.TownSceneView)Need(t.CurrentTown==42,"no visit to any African town accepted");
++    }
++    public static void Before(TapeSession t,TrialOp op)
++    {
++        Safe(t);
++        string name=op.Action?.GetType().Name??"";
++        Need(!name.Contains("Retreat",StringComparison.OrdinalIgnoreCase)&&!name.Contains("Battle",StringComparison.OrdinalIgnoreCase),"battle action rejected");
++        if(op.Kind==TrialOpKind.YesNo&&op.Yes){
++            var p=t.Session.Pending;
++            Need(p.MsgId is >=70 and <=76&&t.Rules.Villages.Village(9) is {} v&&t.Rules.Villages.IsDiscovered(9)&&
++                p.Text?.Contains(v.Name,StringComparison.Ordinal)==true,"only real Karibib arrival may be accepted after fit");
++            var w=t.World;
++            Console.WriteLine($"[V9] native ACCEPT before supplies t={t.Tick}, n={t.Ops} #9={w.Ships[9].Water}/{w.Ships[9].Food} #8={w.Ships[8].Water}/{w.Ships[8].Food}");
++            t.KaribibActualPrompt=true;
++        }
++        if(t.Session.Pending.Screen==ScreenId.VillageMenu&&op.Action is ChooseMenuItem c){
++            Need(t.KaribibActualPrompt&&c.Index is 0 or 4,"only actual V9 supply or exit");
++        }
++    }
++    public static void Run(TapeSession t,SailingEngine sail,List<(int X,int Y)> route,int cap)
++    {
++        Need(t.CurrentTown==42&&t.IsInTownIdle()&&route.Count>2&&(t.World.EventFlags[0]&(1u<<19))!=0,"no true fit/flag/path preflight");
++        uint begin=t.Tick;
++        t.KaribibDeadline=t.Tick+(uint)cap;t.KaribibActualPrompt=false;t.KaribibObservationActive=true;
++        try{
++            Safe(t);
++            t.Phase="不卡非洲港，直往卡里比布村";
++            t.Goal="只驗實際繞好望角、七天逐艦補給，不開戰、不進非洲城市";
++            Need(t.Submit(new EnterFacility(3),"進已驗滿補的卡利亥特碼頭").Ok,"native pier blocked");
++            t.ClearDialogs();
++            Need(t.Session.Pending.Screen==ScreenId.PierMenu,"unexpected pier menu");
++            Need(t.Submit(new SelectPierMenu(0),"正常碼頭出港").Ok,"native depart menu rejected");
++            t.ClearDialogs();
++            Need(t.Session.Pending.Screen==ScreenId.DepartMenu,"no native manual departure choice");
++            Need(t.Submit(new SelectDepartMenu(0),"正常手動出港").Ok,"native manual depart rejected");
++            t.ClearDialogs();
++            Need(t.Bot.AtSea&&t.Session.Pending.Screen==ScreenId.OceanSceneView&&t.Tick==begin,"no exact normal full-stock embarkation");
++            var ls=sail.SailToVillage(9,SailMode.LookaheadSides,restIfAvailable:false,repairIfAvailable:false,maxDays:31,label:"卡利亥特→卡里比布繞角",certifiedCenterline:route);
++            Safe(t);
++            Need(t.KaribibActualPrompt&&ls.Ticks>0&&t.Rules.Villages.IsDiscovered(9)&&t.Tick<=t.KaribibDeadline,
++                "no real Karibib landing and supply");
++            Console.WriteLine($"[V9] NATIVE PASS after village t={t.Tick} n={t.Ops}, voyage={ls.Ticks}, E47={t.Session.EventRecordState(47).Completed}, F12rel={SchemeRules.State(t.World,3,12)} #9 W/F={t.World.Ships[9].Water}/{t.World.Ships[9].Food} #8 W/F={t.World.Ships[8].Water}/{t.World.Ships[8].Food}");
++            throw new R54Stop("FLAG19 V9-only deliberate terminal; no African street or Lime");
++        }
++        finally{t.KaribibObservationActive=false;}
++    }
++}
