@@ -1,0 +1,55 @@
+--- a/Program.cs
++++ b/Program.cs
+@@ -930,7 +930,7 @@
+ }
+ string stop="unexpected";bool pass=false;
+ try{
+- Need(args.Length==3,"normal Seoul archive argument missing");
++ Need(args.Length==4,"normal Seoul archive argument missing");
+  const string sha="f5eef266ddd9bf3318dc9f7866b67b5daaab43fda8789cbcdb30db42cbe89e66";
+  Need(Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(args[2]))).ToLowerInvariant()==sha,"Seoul archive sha mismatch");
+  var tape=TapeFile.Load(args[2]);
+@@ -941,24 +941,26 @@
+   Need(src.N==op.N&&src.K==op.K&&src.Ok==op.Ok&&src.Tick==op.Tick&&src.Gold==op.Gold&&src.RuleSig==op.RuleSig&&src.FlowSig==op.FlowSig,$"replay mismatch n{src.N}");
+  }
+  Need(tape.End?.FlowSig==VideoTape.FlowSig(s)&&tape.End.RuleSig==VideoTape.RuleSig(s)&&Street()&&town()==57&&W().WorldTick==5212&&Held(142)&&!HasFlag()&&!Done(144)&&!Done(145)&&!Done(64),"not native Seoul starting state");
++
++ const string csSha="e211b6903b07b11ac60a25038e1f930ea70244237d79f88133b6d112b858db7f";
++ Need(Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(args[3]))).ToLowerInvariant()==csSha,"coastal trial suffix sha mismatch");
++ var suffix=TapeFile.Load(args[3]);
++ Need(suffix.Ops.Count==2373&&suffix.Ops[0].N==16427&&suffix.Ops[^1].N==18799&&suffix.End?.RuleSig=="d26d7befb5d03606","wrong immutable continuation");
++ foreach(var src in suffix.Ops){
++   var op=driver.Replay(src);bs.ObserveExternal(op.Act??op.K,op.Ok,op.Reason);
++   Need(src.N==op.N&&src.K==op.K&&src.Ok==op.Ok&&src.Tick==op.Tick&&src.Gold==op.Gold&&src.RuleSig==op.RuleSig&&src.FlowSig==op.FlowSig,$"suffix replay mismatch at {src.N}");
++ }
++ Need(suffix.End?.RuleSig==VideoTape.RuleSig(s)&&suffix.End.FlowSig==VideoTape.FlowSig(s)&&town()==57&&W().WorldTick==5731&&
++     Done(144)&&Done(145)&&Q().Town.IsFacilityOpen(57,11)&&Held(170)&&!HasFlag(),"exact E145/gate native receipt missing");
++ Log($"PASS true-title replay to E145 n{driver.Ops}; gate11 open, #170 held, flag19 not set, t{W().WorldTick}");
+  flag7Ready=true;supply28Ready=true;CrewCheck(false);
+- Log("PASS prefix 16426/16426; new short trial only, never a full game tape");Status("START");
+- uint begin=W().WorldTick,g=bs.Gold;
+- Need(Share(57)==0&&Q().Town.IsFacilityOpen(57,6)&&W().Towns[57].ForceShares.Any(x=>x.ForceId==26&&x.SharePercent==0)&&
+-    W().Towns[57].ForceShares.Sum(x=>x.SharePercent)==0&&!Q().Town.IsFacilityOpen(57,11),"Seoul contract/site preflight false");
+- A(new EnterFacility(6),"京城王宮");Need(Menu(ScreenId.PalaceMenu,0),"native contract unavailable");
+- A(new ChooseMenuItem(0),"合約");
+- PublicStep(1351,1352);
+- var pad=s.Pending;int fee=Q().Palace.MinContractFee(57);
+- Need(pad is {Kind:PendingKind.Amount,Screen:ScreenId.InvestmentPadView}&&pad.MinAmount==fee&&pad.Step==fee&&fee is >0 and <=3000&&g>=73000+fee,"wrong contract pad");
+- A(new CommercialInvest(fee),"只付實際一袋契約金");PublicStep(1354,1358);
+- Need(Share(57)==1&&bs.Gold==g-fee&&W().WorldTick==begin+48,$"contract incomplete: actual share={Share(57)} tick={W().WorldTick} expected={begin+48} cash={bs.Gold} expected={g-fee} pending={s.Pending.Kind}/{s.Pending.Screen}");
+- Need(Menu(ScreenId.PalaceMenu,7),"palace leave absent");
+- A(new ChooseMenuItem(7),"離開王宮");PublicStep(1354,1358);
+- Need(Street(),"Seoul street missing after contract");
+- Log($"CONTRACT T57 share=1 fee={fee} ticks={W().WorldTick-begin}");
+- Refill();Leg(54,(33960,6104),(33608,6600),(33592,6595),(33552,6600),(33472,6627));BuyMap170();TavernStory(144);
+- Refill();Leg(57,(33608,6600),(33960,6104),(34052,6008));TavernStory(145);
++ uint begin=5212;
++ var greeting=s.Screen.DialogQueue.FirstOrDefault();
++ Need(Menu(ScreenId.TavernMenu,4)&&greeting?.MsgId==56&&greeting.Kind==DialogKind.Say&&!s.Screen.AwaitsAdvance,"unexpected E145 follow-up instead of usual greeting");
++ Dismiss(greeting!.ShownText);
++ Need(Menu(ScreenId.TavernMenu,4),"normal tavern leave unavailable");
++ A(new SelectTavernMenu(4),"離開京城酒館");Story(64);
++ Need(Street(),"no clean Seoul street after E145");
+  Need(Q().Town.IsFacilityOpen(57,11)&&Held(170)&&!HasFlag()&&(W().RuinStates[17]&1)==0,"opened Seoul ruin precondition false");
+  A(new EnterFacility(11),"進已開的京城城門"); Story(294,64);
+  Need(Street()&&(W().RuinStates[17]&1)!=0&&Done(64)&&HasFlag(),"ruin17/E64/flag19 receipt missing");
