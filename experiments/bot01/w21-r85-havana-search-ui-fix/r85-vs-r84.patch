@@ -1,0 +1,15 @@
+--- /workspace/scratch/b6df09ed1b5f/uw4-recovery-20261217-lean/bot01-w11r4-33/w21-r71-t50-capital-buff/SailingEngine.cs	2026-12-18 00:42:56.908117867 +0800
++++ SailingEngine.cs	2026-12-18 13:14:30.890446153 +0800
+@@ -941,7 +941,11 @@
+ 
+             int fx = _ts.Bot.PlayerFleet.PosX, fy = _ts.Bot.PlayerFleet.PosY;
+             double d = PassMap.PixelDistance(fx, fy, tx, ty);
+-            if (d <= _ts.Rules.SeaSearch.Radius() - 1)
++            bool closeToSearch = d <= _ts.Rules.SeaSearch.Radius() - 1;
++            bool canExploreOnUi = _ts.Session.Pending.Screen == ScreenId.OceanSceneView && _ts.Session.Pending.Kind == PendingKind.Action;
++            if (closeToSearch && !canExploreOnUi)
++                Console.WriteLine($"[R85] item={itemId} t={_ts.Tick} d={d:F1} screen={_ts.Session.Pending.Screen} pending={_ts.Session.Pending.Kind}; no OpenExplore; normal sailing UI handler");
++            if (closeToSearch && canExploreOnUi)
+             {
+                 _ts.Submit(new OpenExplore(), $"海搜 #{itemId} (距 {d:F1}/{_ts.Rules.SeaSearch.Radius()})");
+                 _ts.ClearDialogs();
