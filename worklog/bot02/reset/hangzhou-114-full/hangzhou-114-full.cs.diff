@@ -1,0 +1,302 @@
+--- a/CampaignRound2.cs
++++ b/CampaignRound2.cs
+@@ -30,6 +30,7 @@
+             AutoRepairBeforeDepart = true
+         };
+         var sail = new SailingEngine(ts);
++        var hangzhou = new HangzhouSailorProbe(ts);
+ 
+         void Mark(string name)
+         {
+@@ -39,7 +40,7 @@
+ 
+         try
+         {
+-            MainCampaign.ExecuteSeg1A(ts, sail, mode, opt);
++            MainCampaign.ExecuteSeg1A(ts, sail, mode, opt, hangzhou);
+             Mark("seg1a_malacca");
+ 
+             CampaignMed.ExecuteSeg1B(ts, sail, mode, opt);
+@@ -60,7 +61,7 @@
+             CampaignAfricaIndia.ExecuteSeg4(ts, sail, mode, opt);
+             Mark("seg4_151");
+ 
+-            ok = CampaignSeaEastEnd.ExecuteSeg5(ts, sail, mode, opt);
++            ok = CampaignSeaEastEnd.ExecuteSeg5(ts, sail, mode, opt, hangzhou);
+             Mark("seg5_end");
+ 
+             finalDay = ts.Day;
+--- a/CampaignSeaEastEnd.cs
++++ b/CampaignSeaEastEnd.cs
+@@ -11,7 +11,7 @@
+     private static readonly int[] SeaPorts = { 47, 48, 49, 50, 51, 52, 53, 80, 81, 82, 83, 84 };
+     private static readonly int[] NeutralSeaPorts = { 47, 80, 81, 82, 48, 49 };
+ 
+-    public static bool ExecuteSeg5(TapeSession ts, SailingEngine sail, SailMode mode, R2Options opt)
++    public static bool ExecuteSeg5(TapeSession ts, SailingEngine sail, SailMode mode, R2Options opt, HangzhouSailorProbe? hangzhou = null)
+     {
+         void LogM(string tag)
+         {
+@@ -900,7 +900,10 @@
+                 throw new InvalidOperationException($"麻六甲未觸發 E263！(SEA={ts.World.Forces[3].SeaAreaInfluence[4]})");
+             LogM("★★★麻六甲 E263 完成（SEA 已滿且無敵艦干擾！）立即組艦獵鯊！★★★");
+             LogM($"[W26] original E263 hook t={ts.Tick} n={ts.Ops} E112={ts.Session.EventRecordState(112).Completed} E263={ts.Session.EventRecordState(263).Completed} F16cap={ts.World.Forces[16].CapitalTownId} #168={Held(ts,168)} T84Known={(ts.World.Towns[84].TownFlags&2)!=0} T84own={Pct(ts.World,84,3)} T84eco={ts.World.Towns[84].EconomyDev}");
+-            if(ts.CurrentTown!=47||ts.Tick!=46461||!Held(ts,168)||!ts.Session.EventRecordState(112).Completed
++            bool hzVerified = hangzhou?.AllowsHistoricalE263Offset(ts) == true;
++            if (hangzhou is not null)
++                LogM($"[HZ E263] same-run allocation={hangzhou.Applied} firstT47={hangzhou.ReachedT47} releaseHistoryOnly={hzVerified && ts.Tick!=46461} t={ts.Tick} n={ts.Ops} old=46461 T{ts.CurrentTown} #4={Held(ts,4)} proofs={string.Join(',',new[]{149,154,148,150,151}.Select(i=>Held(ts,i)))} T84shop={ts.Rules.Town.IsFacilityOpen(84,1)}");
++            if(ts.CurrentTown!=47||(ts.Tick!=46461&&!hzVerified)||!Held(ts,168)||!ts.Session.EventRecordState(112).Completed
+                ||!ts.Session.EventRecordState(263).Completed||ts.World.Forces[16].CapitalTownId!=98
+                ||new[]{149,154,148,150,151}.Any(i=>!Held(ts,i))||Held(ts,4)
+                ||(ts.World.Towns[84].TownFlags&2)==0||Pct(ts.World,84,3)<=0||!ts.Rules.Town.IsFacilityOpen(84,1)
+--- a/MainCampaign.cs
++++ b/MainCampaign.cs
+@@ -8,7 +8,7 @@
+ 
+ public static class MainCampaign
+ {
+-    public static void ExecuteSeg1A(TapeSession ts, SailingEngine sail, SailMode mode, R2Options opt)
++    public static void ExecuteSeg1A(TapeSession ts, SailingEngine sail, SailMode mode, R2Options opt, HangzhouSailorProbe? hangzhouProbe = null)
+     {
+         void LogM(string tag)
+         {
+@@ -18,6 +18,7 @@
+         // 1. 標題開局 → 杭州發 4 封停戰信給來島(F17) → (R2 V4: 賣2船+旗艦28型改帆[13,13,0]+D0排艙!) → 京城買 #142 (+0天收乙鳳)
+         ts.StartHuameiFromTitle();
+         R6Open.Cash(ts,94,160000);
++        hangzhouProbe?.ObserveCash(ts);
+         ts.Phase = "東亞開局";
+         ts.Goal="大型中國帆船直取京城";
+         var t=ts;
+@@ -42,19 +43,30 @@
+ Console.WriteLine($"Hull after {t.Session.Screen.Remodel!.Hull}");
+ foreach(int slot in Enumerable.Range(0,32).Where(i=>i<t.Bot.PlayerShips.Last().RoomTypes.Length && t.Bot.PlayerShips.Last().RoomTypes[i]==10).Take(3)) {for(int k=0;k<3;k++)Act(new RemodelAction(slot));} Act(new ConfirmRemodel());Yes();Act(new SelectShipSlot(-1));
+ Act(new SelectShipyardMenu(4));Act(new SelectDockMenu(2));Act(new DockReorderOp("fleet_to_reserve",0));Act(new DockReorderOp("reserve_to_fleet",2));Act(new DockReorderOp("reserve_to_fleet",0));Act(new DockReorderOp("reserve_to_fleet",1));Act(new ConfirmDockReorder());if(t.Session.Pending.Kind==PendingKind.YesNo)Yes();
+-Act(new SelectDockMenu(6));Act(new SelectShipyardMenu(1));for(int j=0;j<2;j++){Act(new SelectShipSlot(0));Yes();}if(t.Session.Pending.Screen==ScreenId.ShipSelectView)Act(new SelectShipSlot(-1));Act(new SelectShipyardMenu(4));Act(new SelectDockMenu(0));Act(new OpenDockCrewAlloc());Act(new AdjustCrewAlloc(0,70));Act(new ConfirmCrewAlloc());if(t.Session.Pending.Kind==PendingKind.YesNo)Yes();
+-Act(new ConfirmDockShipSwap());Act(new SelectDockMenu(6));Act(new SelectShipyardMenu(5));
++Act(new SelectDockMenu(6));Act(new SelectShipyardMenu(1));for(int j=0;j<2;j++){Act(new SelectShipSlot(0));Yes();}if(t.Session.Pending.Screen==ScreenId.ShipSelectView)Act(new SelectShipSlot(-1));Act(new SelectShipyardMenu(4));Act(new SelectDockMenu(0));if (hangzhouProbe is null)
++{
++Act(new OpenDockCrewAlloc());Act(new AdjustCrewAlloc(0,70));Act(new ConfirmCrewAlloc());if(t.Session.Pending.Kind==PendingKind.YesNo)Yes();
++Act(new ConfirmDockShipSwap());
++}
++else
++{
++    ts.Submit(new OpenDockCrewAlloc(), "OpenDockCrewAlloc { }");
++    hangzhouProbe.KeepOrStop(ts);
++}
++Act(new SelectDockMenu(6));Act(new SelectShipyardMenu(5));
+ Log("fleet "+string.Join(",",t.Bot.PlayerShips.Select(x=>$"{x.ShipTypeId}/{x.SailorCount}")));
+ 
+         SeatOfficer(ts,15,8,"掌舵");SeatOfficer(ts,13,3,"瞭望");SeatOfficer(ts,24,15,"副官");
+         ts.SendDiplomacyLetter(3,17,1,"來島停戰");
+ 
+         ts.DepartManual(true, "離杭州→京城");
++        hangzhouProbe?.Observe(ts,"T54 sail",54,ocean:true,firstDeparture:true);
+         var legSeoul = sail.SailToPort(57, mode, 30, "杭州→京城");
+         ts.BuyGuildItem(142, "青瓷碗");
+         if (opt.Round2 && opt.UseV4Opening)
+             ts.VisitFacilityForEvent(0, "京城廣場 0 天收 #28 乙鳳 (E142)");
+         LogM($"京城買 #142 完成(耗{legSeoul.Ticks}刻，乙鳳={ts.Rules.Deck.CompanionPool().Contains(28)})");
++        hangzhouProbe?.Observe(ts,"T57 street after original E142/#142",57,ocean:false);
+ 
+         // 2. 京城 → (V4 跳泉州直下吉阿丁!) → 麻六甲
+         if (!(opt.Round2 && opt.UseV4Opening))
+@@ -65,12 +77,16 @@
+         }
+ 
+         ts.DepartManual(true, "離東亞→吉阿丁");
++        hangzhouProbe?.Observe(ts,"T57 sail",57,ocean:true);
+         var legGd = sail.SailToPort(81, mode, 45, "→吉阿丁");
+         LogM($"抵吉阿丁補給(耗{legGd.Ticks}刻)");
++        hangzhouProbe?.Observe(ts,"T81 street before original refill",81,ocean:false);
+ 
+         ts.DepartManual(true, "離吉阿丁→麻六甲");
++        hangzhouProbe?.Observe(ts,"T81 sail after original refill",81,ocean:true);
+         var legMal = sail.SailToPort(47, mode, 45, "吉阿丁→麻六甲");
+         LogM($"抵麻六甲(耗{legMal.Ticks}刻)");
++        hangzhouProbe?.Observe(ts,"T47 first ordinary street",47,ocean:false);
+ 
+         // 3. 麻六甲：進交易所觸發 E132 得 #105（並收科魯羅 P22）→ 公會賣 #105 → 換裝 7 型＋27 型並配置艙室（保留空主帆艙維持死區！）
+         ts.Phase = "麻六甲換船";
+--- /dev/null
++++ b/HangzhouSailorProbe.cs
+@@ -0,0 +1,179 @@
++using Uw4.Core.Flow;
++using Uw4.Core.Rules;
++using Uw4.Data;
++
++namespace Gem01Runner;
++
++public sealed class HangzhouSailorProbe
++{
++    private readonly TapeSession _origin;
++    public HangzhouSailorProbe(TapeSession origin) => _origin = origin;
++    internal bool AllowsHistoricalE263Offset(TapeSession ts)
++        => IsVerifiedOpening(ReferenceEquals(ts,_origin),Applied,ReachedT47);
++
++    private bool _cashAnchor;
++    private int _logCursor;
++    private Ship? _flag;
++    private string _gear = "";
++    private uint _atAlloc;
++    private long _goldAtAlloc;
++    private int _crewDelta;
++    private bool _arrivedSeoul, _arrivedGd;
++
++    public bool Applied { get; private set; }
++    public bool ReachedT47 { get; private set; }
++    public bool DirectGoal { get; private set; }
++
++    // HZ-PURE-BEGIN
++    private static bool KeepOriginalCrew(bool originalPrefix, bool nativeCrew, int rows, int id, int slot, int req,
++        int cap, int initial, int count, int total, int target, int unassigned, int actualSailors)
++        => originalPrefix && nativeCrew && rows == 1 && id == 9 && slot == 0 && req == 74 && cap >= 114
++           && initial == 114 && count == 114 && total == 114 && target == 114 && unassigned == 0 && actualSailors == 114;
++
++    private static bool NativeNoDismissal(bool isDockSwap, bool sameShip, bool sameGear, int crew,
++        uint elapsed, long netGold, int newLogs)
++        => isDockSwap && sameShip && sameGear && crew == 114 && elapsed == 0 && netGold == 0 && newLogs == 0;
++    private static bool IsVerifiedOpening(bool sameSession, bool applied, bool observedNativeFirstT47)
++        => sameSession && applied && observedNativeFirstT47;
++    // HZ-PURE-END
++
++    private static void Need(bool ok, string message)
++    {
++        if (!ok) throw new InvalidOperationException("[HZ STOP] " + message);
++    }
++
++    private static string Gear(Ship ship)
++        => $"type={ship.ShipTypeId};maxHull={ship.MaxDurability};captain={ship.CaptainPersonId};rooms={string.Join(',',ship.RoomTypes)};sails={string.Join(',',ship.SailConfig)};armor={ship.EquipmentFlags};special={ship.SpecialFlags};figure={ShipyardRules.FigureheadOf(ship)};cannon={ship.CannonId}";
++
++    private bool SameFlag(TapeSession ts)
++        => _flag is not null && ts.Bot.PlayerFleet.ShipInstanceIds[0] == 9 &&
++           ts.Bot.PlayerShips.Count() == 1 && ReferenceEquals(ts.Bot.PlayerShips.First(),_flag);
++
++    public void ObserveCash(TapeSession ts)
++    {
++        _cashAnchor = ts.Tick == 0 && ts.Ops == 125140 && ts.Gold == 160000 && ts.CurrentTown == 54
++            && ts.World.ProtagonistId == 3 && ts.IsInTownIdle()
++            && ts.World.Items[94].HomeTownId == 54 && (ts.World.Items[94].Flags & DeckRules.PlayerHeldFlag) == 0
++            && ts.Bot.PlayerShips.Select(s=>(s.ShipTypeId,s.SailorCount)).SequenceEqual(new (byte,ushort)[]{(28,57),(28,57)})
++            && ts.Bot.PlayerFleet.ShipInstanceIds[0] == 0 && ts.Bot.PlayerFleet.ShipInstanceIds[1] == 8;
++        _logCursor = ts.Session.DialogLog.Count;
++        Console.WriteLine($"[HZ] original cash prefix={_cashAnchor} T{ts.CurrentTown} t={ts.Tick} n={ts.Ops} g={ts.Gold}");
++    }
++
++    // Called immediately after the one legitimate Open, before clearing or answering any native prompt.
++    public void KeepOrStop(TapeSession ts)
++    {
++        var v = ts.Session.Screen.CrewAlloc;
++        var row = v?.Rows.Count == 1 ? v.Rows[0] : null;
++        _flag = ts.Bot.PlayerShips.FirstOrDefault();
++        int id = ts.Bot.PlayerFleet.ShipInstanceIds[0];
++        _gear = _flag is null ? "" : Gear(_flag);
++        bool prefix = _cashAnchor && ts.CurrentTown == 54 && ts.Tick == 288 && ts.Gold == 88600 &&
++            SameFlag(ts) && _flag!.ShipTypeId == 29 && _flag.MaxDurability > 0 && _flag.Durability == _flag.MaxDurability
++            && ts.World.Ships[0].ShipTypeId == 40 && ts.World.Ships[8].ShipTypeId == 40
++            && ts.World.Ships[0].DockedTownId == 54 && ts.World.Ships[8].DockedTownId == 54;
++        bool native = ts.Session.Pending.Kind == PendingKind.CrewAlloc && ts.Session.Pending.Screen == ScreenId.CrewAllocView
++            && ts.Session.Screen.Event is null && ts.Session.Screen.Dialogs.Count == 0 && v?.CanCancel == true
++            && _flag is not null && row is not null && row.Capacity == ts.Rules.Ships.MaxCrewCapacity(_flag)
++            && row.ReqCrew == ts.Rules.Ships.RequiredCrew(_flag);
++        Console.WriteLine($"[HZ] allocation pre native={native} original={prefix} T{ts.CurrentTown} t={ts.Tick} n={ts.Ops} g={ts.Gold} pending={ts.Session.Pending.Screen}/{ts.Session.Pending.Kind}/q{ts.Session.Pending.MsgId} rows={v?.Rows.Count} id={row?.ShipId}/{id} slot={row?.Slot} init={row?.InitialCount} cur={row?.Count} req={row?.ReqCrew} cap={row?.Capacity} total={v?.Total} target={v?.Target} unassigned={v?.Unassigned} hull={_flag?.Durability} gear={_gear}");
++        Need(KeepOriginalCrew(prefix,native,v?.Rows.Count??0,row?.ShipId??-1,row?.Slot??-1,row?.ReqCrew??0,
++            row?.Capacity??0,row?.InitialCount??0,row?.Count??0,v?.Total??0,v?.Target??0,v?.Unassigned??-1,_flag?.SailorCount??0),
++            "native original 114 pool/shape not proved; no Adjust, no Confirm, no Yes or fallback");
++
++        // Same player actions as baseline except the count; no generic ClearDialogs before verifying the expected prompt.
++        _atAlloc = ts.Tick;
++        _goldAtAlloc = ts.Gold;
++        int logs = ts.Session.DialogLog.Count;
++        int water = _flag!.Water, food = _flag.Food, durability = _flag.Durability;
++        ts.Submit(new AdjustCrewAlloc(0,114), "AdjustCrewAlloc { ShipSlot = 0, Count = 114 }");
++        var after = ts.Session.Screen.CrewAlloc;
++        Need(ts.Session.Pending.Kind == PendingKind.CrewAlloc && ts.Session.Pending.Screen == ScreenId.CrewAllocView &&
++            ts.Session.Screen.Dialogs.Count == 0 && ts.Session.Screen.Event is null && ts.Session.DialogLog.Count == logs &&
++            after?.Rows.Count == 1 && after.Rows[0].ShipId == 9 && after.Rows[0].Slot == 0 &&
++            after.Rows[0].InitialCount == 114 && after.Rows[0].Count == 114 && after.Target == 114
++            && after.Total == 114 && after.Unassigned == 0 && ts.Tick == _atAlloc && ts.Gold == _goldAtAlloc,
++            "allocation change did not remain in the unchanged native panel");
++        ts.Submit(new ConfirmCrewAlloc(), "ConfirmCrewAlloc { }");
++        var dock = ts.Session.Screen.DockShipSwap;
++        bool nativeDock = ts.Session.Pending.Kind == PendingKind.DockShipSwap && ts.Session.Pending.Screen == ScreenId.DockShipSwapView
++            && ts.Session.Screen.Dialogs.Count == 0 && ts.Session.Screen.Event is null && dock?.CanConfirm == true
++            && dock.FleetSlots.Count(s=>s is not null) == 1 && dock.FleetSlots[0]?.ShipId == 9;
++        Need(NativeNoDismissal(nativeDock,SameFlag(ts),Gear(_flag)==_gear && _flag.Water==water &&
++            _flag.Food==food && _flag.Durability==durability,_flag.SailorCount,ts.Tick-_atAlloc,
++            ts.Gold-_goldAtAlloc,ts.Session.DialogLog.Count-logs),
++            $"unexpected confirmation q{ts.Session.Pending.MsgId}; no fallback input (native dock={nativeDock})");
++        Console.WriteLine($"[HZ] same Adjust+Confirm t={ts.Tick} n={ts.Ops} crew={_flag.SailorCount} hull={_flag.Durability} stores={water}/{food} dismissal=absent");
++        // Keep the original once-only dock commitment; do not clear an unexpected prompt.
++        ts.Submit(new ConfirmDockShipSwap(), "ConfirmDockShipSwap { }");
++        Need(ts.Session.Pending.Screen == ScreenId.DockMenu && ts.Session.Pending.Kind == PendingKind.Menu
++            && ts.Session.Screen.Dialogs.Count == 0 && ts.Session.Screen.Event is null
++            && ts.Session.DialogLog.Count == logs && ts.Tick == _atAlloc && ts.Gold == _goldAtAlloc
++            && SameFlag(ts) && Gear(_flag)==_gear && _flag.SailorCount == 114
++            && _flag.Water==water && _flag.Food==food && _flag.Durability==durability, "native dock commitment diverged");
++        Applied = true;
++        _crewDelta = _flag.SailorCount - 70;
++        Console.WriteLine($"[HZ] APPLIED at original dock confirmation t={ts.Tick} n={ts.Ops} g={ts.Gold} crew={_flag.SailorCount} deltaVs70={_crewDelta}");
++    }
++
++    public void Observe(TapeSession ts, string tag, int town, bool ocean, bool firstDeparture = false)
++    {
++        var fleet = ts.Bot.PlayerFleet;
++        var flag = ts.Bot.PlayerShips.FirstOrDefault();
++        bool released = ts.Session.Pending.Screen == ScreenId.OceanSceneView && ts.Session.Pending.Kind == PendingKind.Action
++            && ts.Session.Screen.Ocean is not null && ts.Session.Screen.Event is null && ts.Session.Screen.Dialogs.Count == 0;
++        bool docked = ts.CurrentTown == town && ts.IsInTownIdle();
++        var log = ts.Session.DialogLog;
++        bool deniedCrew = false;
++        int newNativeRecruit = 0;
++        int recruitAsk = 0;
++        for (int i = _logCursor; i < log.Count; i++)
++        {
++            var line = log[i];
++            if (line.MsgId == 29) deniedCrew = true;
++            if (line.MsgId == 1066) ++newNativeRecruit;
++            if (line.MsgId is >= 1050 and <= 1056 && line.Kind == Uw4.Core.Dialogue.DialogKind.YesNo && line.Answer == true) ++recruitAsk;
++            if (line.MsgId is 29 or 30 or 54 or 92 or 93 or 947 or 951 or 957 or 958 or 959 or 961 or 962 or 1066 or 1214
++                or >=77 and <=82 or >=1050 and <=1056)
++                Console.WriteLine($"[HZ NATIVE] through={tag} seq={line.Seq} q{line.MsgId} {line.Kind} answer={line.Answer} {line.ShownText}");
++        }
++        _logCursor = log.Count;
++        var levels = new[]{3,13,14,15,24}.Select(i=>ts.World.GetPerson(i))
++            .Select(p=>(sea:AbilityRules.ExpLevel(p.SeaExp),trade:AbilityRules.ExpLevel(p.TradeExp))).ToArray();
++        bool trained = levels.All(x=>x.sea==100 && x.trade==100);
++        bool seoul = ts.Session.EventRecordState(142).Completed && ts.Rules.Deck.CompanionPool().Contains(28)
++            && (ts.World.Items[142].Flags & DeckRules.PlayerHeldFlag) != 0;
++        int req = flag is null ? 0 : ts.Rules.Ships.RequiredCrew(flag);
++        bool same = SameFlag(ts) && Gear(_flag!) == _gear && req == 74;
++        Console.WriteLine($"[HZ] {tag} t={ts.Tick} n={ts.Ops} T{ts.CurrentTown} g={ts.Gold} screen={ts.Session.Pending.Screen}/{ts.Session.Pending.Kind} crew={flag?.SailorCount}/{req} stores={flag?.Water}/{flag?.Food} hull={flag?.Durability}/{flag?.MaxDurability} fatigue={fleet.Fatigue} same={same} E142+P28+#142={seoul} trained={string.Join(',',levels.Select(x=>$"{x.sea}/{x.trade}"))} recruitAsksYes={recruitAsk} native1066={newNativeRecruit} deniedCrew={deniedCrew}");
++
++        // Local measured milestones only; no replacement inputs or changed shared helpers.
++        Need(ocean ? released : docked, $"expected ordinary {(ocean?"departure":"street")} at T{town} for {tag}");
++        if (Applied)
++        {
++            Need(same && flag!.Water > 0 && flag.Food > 0 && !deniedCrew, $"identity, gear, provisions or native departure diverged through {tag}");
++            if (firstDeparture) Need(flag!.Water == 250 && flag.Food == 250 && flag.SailorCount == 114 && newNativeRecruit==0,
++                "the original initial full load/retained crew isn't aboard or a new paid round occurred before sailing");
++            if (town != 54) Need(trained, $"original 100/100 open-water training not verified through {tag}");
++        }
++        if (!ocean && town == 57)
++        {
++            Need(seoul,"original T57 #142/E142/P28 not proved");
++            _arrivedSeoul = true;
++        }
++        if (!ocean && town == 81) _arrivedGd = true;
++        if (ocean && town == 81 && Applied)
++            Need(flag!.Water == 250 && flag.Food == 250,"original T81 full fill is not verified");
++        if (!ocean && town == 47)
++        {
++            Need(_arrivedSeoul && _arrivedGd && seoul && trained && same &&
++                flag!.Water > 0 && flag.Food > 0 && !ts.Session.EventRecordState(132).Completed
++                && (ts.World.Items[105].Flags & DeckRules.PlayerHeldFlag) == 0,
++                "first T47 endpoint or original prerequisites not proved");
++            ReachedT47 = true;
++            DirectGoal = Applied && ts.Tick <= 1312;
++            Console.WriteLine($"[HZ FIRST-T47] ordinary street before E132/#105 reached={ReachedT47} applied={Applied} criterion={DirectGoal} t={ts.Tick} n={ts.Ops} delta={((long)ts.Tick)-1456} baselineUnchanged={(Applied || (ts.Tick==1456 && ts.Ops==246993))}");
++        }
++    }
++
++}
