@@ -1,0 +1,208 @@
+--- a/CampaignSeaEastEnd.cs
++++ b/CampaignSeaEastEnd.cs
+@@ -973,62 +973,152 @@
+             throw new InvalidOperationException($"麻六甲未觸發 E113！(E112={ts.Session.EventRecordState(112).Completed})");
+         LogM("★麻六甲 E113 完成！啟程赴關島 V20 (#185) → 馬尼拉 E114 (#159) → 海搜第六證 #152！");
+ 
+-        // 關島 V20 (E300 #185) → 馬尼拉(T49) 碼頭 E114(#159) + 廣場 E110/E141 → 海搜第六證 #152 (6/7)！
++        // Sole relocation: this existing T47 dock is already visited. At most one ordinary Plaza visit here,
++        // only when the one-shot E141 is genuinely not completed; no Plaza visits at T49 for this move.
++        bool OrderEvent(int id)=>ts.Session.EventRecordState(id).Completed;
++        bool OrderFlag(int id)=>(ts.World.EventFlags[id/32]&(1u<<(id%32)))!=0;
++        int[] OrderShips()=>ts.Bot.PlayerFleet.ShipInstanceIds.Where(id=>id!=Uw4Constants.NO_SHIP).Select(id=>(int)id).ToArray();
++        string OrderRig()=>string.Join(";",OrderShips().Select(id=>{
++            var h=ts.World.Ships[id];
++            return $"{id}/{h.ShipTypeId}/{h.CaptainPersonId}/{ShipyardRules.FigureheadOf(h)}/{h.EquipmentFlags}/{h.CannonId}/{string.Join(',',h.SailConfig)}/{string.Join(',',h.RoomTypes)}";
++        }));
++        string OrderFleet()=>string.Join(";",OrderShips().Select(id=>{
++            var h=ts.World.Ships[id];
++            return $"{id}/{h.ShipTypeId}:crew={h.SailorCount}/{ts.Rules.Ships.RequiredCrew(h)},water/food={h.Water}/{h.Food},hp={h.Durability}/{h.MaxDurability}";
++        }));
++        void OrderStop(string why)=>throw new InvalidOperationException($"[GUAM-ORDER STOP] t={ts.Tick} n={ts.Ops} T{ts.CurrentTown} screen={ts.Session.Pending.Screen}/{ts.Session.Pending.Kind} F17rel={SchemeRules.State(ts.World,3,17)} T59F17={Pct(ts.World,59,17)}: {why}");
++        bool OrderOsakaBlocked()=>ts.World.Forces[17].CapitalTownId!=98&&SchemeRules.State(ts.World,3,17)==2&&Pct(ts.World,59,17)>=95;
++        string orderRig=OrderRig();
++        bool OrderSameFleet()=>OrderRig()==orderRig&&OrderShips().SequenceEqual(new[]{9,8})
++            &&ts.World.Ships[9].ShipTypeId==29&&ts.World.Ships[8].ShipTypeId==27
++            &&ShipyardRules.FigureheadOf(ts.World.Ships[8])==114;
++        string OrderFlags()=>string.Join(",",new[]{96,110,113,114,141,277,278,279,280,281,282,300,305}.Select(id=>$"E{id}={OrderEvent(id)}"));
++        string OrderItems()=>string.Join(",",new[]{171,178,185,159,152,179}.Select(id=>$"#{id}={Held(ts,id)}"));
++        void OrderLog(string label)
++        {
++            var f=ts.Bot.PlayerFleet;
++            var ocean=ts.Session.Screen.Ocean;
++            Console.WriteLine($"[GUAM-ORDER] {label} t={ts.Tick} n={ts.Ops} T{ts.CurrentTown} screen={ts.Session.Pending.Screen}/{ts.Session.Pending.Kind} g={ts.Gold} pos=({f.PosX},{f.PosY}) F17rel={SchemeRules.State(ts.World,3,17)} T59F17={Pct(ts.World,59,17)} flag4={OrderFlag(4)} flag34={OrderFlag(34)} {OrderFlags()} {OrderItems()} stores={ocean?.Water}/{ocean?.Food} usableDays={ts.Rules.Pier.SailableDays()} fatigue={f.Fatigue} officers={string.Join(',',ts.World.FlagshipCabinPersonIds)} [{OrderFleet()}]");
++        }
++        void OrderSea(string label,int minimumDays)
++        {
++            OrderLog(label);
++            if(ts.Session.Pending.Screen!=ScreenId.OceanSceneView||ts.Session.Pending.Kind!=PendingKind.Action
++                ||ts.Session.Screen.Ocean is not {IsPlaceholderData:false}||ts.Session.Screen.Dialogs.Count!=0
++                ||ts.Session.Screen.InNavalBattle==true||!OrderSameFleet()||ts.Rules.Pier.SailableDays()<minimumDays)
++                OrderStop("normal seaworthy ocean view, original ships or visible supplies unavailable; no extra repair/port or wait");
++        }
++        void OrderPort(int town,string label,LegStats? leg=null)
++        {
++            if(leg!=null)Console.WriteLine($"[GUAM-ORDER] leg {leg.Label} t={leg.StartTick}->{leg.EndTick} length={leg.Ticks} blocked={leg.BlockedTicks} blockade={leg.AbortedByBlockade}");
++            OrderLog(label);
++            if(ts.CurrentTown!=town||!ts.IsInTownIdle()||!OrderSameFleet()||leg?.AbortedByBlockade==true)
++                OrderStop($"normal uninterrupted T{town} street or original ship configuration was not reached");
++        }
++        if(opt.Seed!=503003||ts.Tick!=48637||ts.Ops!=13999169||ts.CurrentTown!=47||!ts.IsInTownIdle()
++            ||!OrderSameFleet()||!OrderEvent(113)||!Held(ts,171)||!Held(ts,178)
++            ||Held(ts,185)||Held(ts,159)||Held(ts,152)||OrderEvent(114)||OrderEvent(278))
++            OrderStop("exact W29 T47 E113 doorway, fleet, or real pre-Guam item/event state did not match");
++        OrderLog("T47 after intact E113, before possible moved E141");
++        if(!OrderEvent(141))
++        {
++            if(ts.World.TownStatics[47].SeaAreaId!=14||ts.World.TownStatics[49].SeaAreaId!=14
++                ||!ts.Rules.Town.IsFacilityOpen(47,0))
++                OrderStop("normal T47 plaza cannot substitute for same-small-sea native E141");
++            uint t=ts.Tick;
++            long g=ts.Gold;
++            int eventStart=ts.Session.PlayedEvents.Count;
++            ts.VisitFacilityForEvent(0,"正常麻六甲廣場 E141（挪自馬尼拉，僅一次）");
++            var played=ts.Session.PlayedEvents.Skip(eventStart).ToArray();
++            Console.WriteLine($"[GUAM-ORDER] relocated one native Plaza visit t={t}->{ts.Tick} g={g}->{ts.Gold} newEvents={string.Join(',',played)}");
++            if(ts.Tick!=t||ts.Gold!=g||!played.SequenceEqual(new[]{141})||!OrderEvent(141)||!OrderFlag(4)
++                ||!ts.IsInTownIdle()||!OrderSameFleet()||!Held(ts,171)||!Held(ts,178))
++                OrderStop("first normal plaza failed exact native E141/flag4 or added time, another event, or changed ships/items; no repeat");
++        }
++        else if(!OrderFlag(4))
++            OrderStop("E141 already completed without native flag4; cannot replay the locked event");
++        OrderLog("T47 E141 plus flag4 proven; no later E141 plaza visit");
++
+         ts.DepartManual(true, "離麻六甲→關島V20");
+         sail.SailToVillage(20, mode, restIfAvailable: true, repairIfAvailable: false, maxDays: 60, label: "麻六甲→關島V20(E300 #185)");
+         if (!Held(ts, 185)) throw new InvalidOperationException("關島 V20 未取得 #185！");
+         LogM("★關島 V20 取得 #185！");
+ 
+-        sail.SailToPort(49, mode, 45, "關島V20→馬尼拉(T49)");
+-        ts.VisitFacilityForEvent(3, "馬尼拉碼頭 E114 (#159)");
+-        if (!Held(ts, 159)) throw new InvalidOperationException("馬尼拉碼頭未合出 #159！");
+-        if (!ts.Session.EventRecordState(141).Completed) ts.VisitFacilityForEvent(0, "馬尼拉廣場 E110");
+-        if (!ts.Session.EventRecordState(141).Completed) ts.VisitFacilityForEvent(0, "馬尼拉廣場 E141");
+-        LogM($"馬尼拉完成 #159={Held(ts, 159)} E141={ts.Session.EventRecordState(141).Completed}");
+-
+-        ts.DepartManual(true, "離馬尼拉海搜第六證 #152");
+-        var leg152 = sail.SailToSearchItem(152, mode, 25, "海搜東南亞第六證 #152");
+-        if (!Held(ts, 152)) throw new InvalidOperationException("未取得第六證 #152！");
+-        LogM($"★★★第六證 #152 庫德利之衣入手！(6/7，耗{leg152.Ticks}刻)★★★");
+-
+-        // ════════════════════════════════════════════════════════════════════════
+-        // 6. 東亞收官：大阪 E278/E180 → 杭州投空股 → 澳門 E279/280/281 → 大阪 E282/E277/遺跡E96 → V18 → 科爾夫 V22(#179) → 直返杭州 E108/E109 → 第七證 #153 → 杭州 E54→E56 回標題！
+-        // ════════════════════════════════════════════════════════════════════════
++        uint eastGuam=ts.Tick;
++        OrderSea("V20 after untouched rest/supply and #185",12);
++        if(!OrderEvent(300)||!Held(ts,185)||!Held(ts,178)||!Held(ts,171)||!OrderFlag(4)||OrderOsakaBlocked())
++            OrderStop("direct first Osaka is not supported by true Guam items/flag or the original F17 siege gate; no Hangzhou workaround");
++
+         ts.Phase = "東亞第七證#153與結局E56";
+         ts.Goal = "目標：大阪澳門科爾夫鏈取得 #179、東亞第一過杭州 E108/E109 海搜第七證 #153，返杭觸發 E54→E56 回標題完賽！";
+ 
+-        // 若 F17(來島家) 仍處於交戰(rel17=2)且佔大阪 T59，先靠我方杭州 T54 公會停戰，絕不硬闖 100% 敵港大阪斷糧！
+-        if (ts.World.Forces[17].CapitalTownId != 98 && SchemeRules.State(ts.World, 3, 17) == 2 && Pct(ts.World, 59, 17) >= 95)
+-        {
+-            sail.SailToPort(54, mode, 45, "#152→先赴杭州(T54)停戰F17");
+-            for (int d = 0; d < 6 && ts.Rules.Schemes.FreePlayerSlot() < 0; d++) ts.RestAtInn("等槽寄F17停戰");
+-            ts.SwapCabinSlots(14, 15, "杭州寄F17停戰換華梅");
+-            ts.SendDiplomacyLetter(3, 17, 3, "杭州對F17停戰以便和平進大阪");
+-            ts.SwapCabinSlots(15, 14, "還原副官");
+-            // 三封信寄完即離港，讓文書與大阪航段重疊。
+-            ts.DepartManual(true, "寄信後直航大阪(T59)");
+-        }
+-        sail.SailToPort(59, mode, 75, "#152→大阪(T59)");
++        var eastOsaka1=sail.SailToPort(59, mode, 75, "關島V20→大阪初訪(T59)");
++        OrderPort(59,"T59 first native arrival",eastOsaka1);
++        if(OrderOsakaBlocked()||!OrderFlag(4)||!Held(ts,171)||!Held(ts,178)||!Held(ts,185)||Held(ts,152)
++            ||!ts.Rules.Town.IsFacilityOpen(59,4))
++            OrderStop("first native Osaka safety or E278 preconditions failed; no substitute route");
+         LogM($"抵大阪時 F17 關係={SchemeRules.State(ts.World,3, 17)}");
+         ts.DrinkInTavern("大阪酒館認識櫻子"); ts.Reach(5,CampaignAfricaIndia.MaxRivalInfluence(ts,5)+80);
+         ts.VisitFacilityForEvent(4, "大阪酒館 E278");
+         if (!ts.Session.EventRecordState(278).Completed) ts.VisitFacilityForEvent(4, "大阪酒館再進 E278");
++
++        if(!OrderEvent(278))OrderStop("original Osaka I E278 was not completed after its unchanged native visits");
+         ts.VisitFacilityForEvent(8, "大阪旅館 E180 (#116)");
+         if (Held(ts, 116)) ts.SellGuildItem(116, "虎鯨像#116");
+         if (EmptyPct(ts.World, 59) > 0 && !CampaignAfricaIndia.IsAreaFirst(ts, 5))
+             CampaignMed.BuyAllEmptySharesCheapest(ts, 59, reserveGold: 20000);
+         LogM($"大阪首訪完 E278={ts.Session.EventRecordState(278).Completed}");
+ 
++        OrderPort(59,"T59 first visit after original tavern, E180 and investment");
++        if(!OrderEvent(278)||!Held(ts,171)||!Held(ts,178)||!Held(ts,185)||Held(ts,152))
++            OrderStop("first native Osaka visit altered an ingredient or did not unlock Macau");
+         ts.DepartManual(true, "離大阪直達澳門");
+-        sail.SailToPort(56,mode,35,"大阪→澳門");
++        OrderSea("leave Osaka I toward Macau by the original route",5);
++        var eastMacau=sail.SailToPort(56,mode,35,"大阪→澳門");
++        OrderPort(56,"T56 actual arrival",eastMacau);
++        if(!OrderEvent(278)||OrderEvent(279)||OrderEvent(280)||OrderEvent(281)||ts.Gold<1000)
++            OrderStop("normal insertion cannot start the original Macau chain");
++        uint eastMacauBefore=ts.Tick;
++        long eastMacauCash=ts.Gold;
+         ts.VisitFacilityForEvent(4, "澳門酒館 E279");
++        Console.WriteLine($"[GUAM-ORDER] E279 actual t={eastMacauBefore}->{ts.Tick} g={eastMacauCash}->{ts.Gold} native E279={OrderEvent(279)}; scripted charge 1000 gold plus 48 ticks");
++        if(!OrderEvent(279)||ts.Tick!=eastMacauBefore+48)
++            OrderStop("ordinary E279 did not complete its real one-day cost; no correction");
+         ts.VisitFacilityForEvent(3, "澳門碼頭 E280");
+         ts.VisitFacilityForEvent(ts.Rules.Town.IsFacilityOpen(56, 6) ? 6 : 7, "澳門總督府 E281");
+ 
+         LogM($"澳門完成 E279={ts.Session.EventRecordState(279).Completed} E280={ts.Session.EventRecordState(280).Completed} E281={ts.Session.EventRecordState(281).Completed}");
+ 
+-        ts.DepartManual(true, "離澳門→大阪二訪");
+-        sail.SailToPort(59, mode, 55, "澳門→大阪(T59)");
++        OrderPort(56,"T56 after original E279/E280/E281");
++        if(!OrderEvent(279)||!OrderEvent(280)||!OrderEvent(281)||!Held(ts,171)
++            ||!Held(ts,178)||!Held(ts,185)||Held(ts,152))
++            OrderStop("Macau events/retained ingredients did not match; cannot proceed to original E114");
++        ts.DepartManual(true, "離澳門→馬尼拉(T49)");
++        OrderSea("leave T56 for ordinary T49", 5);
++        var eastManila=sail.SailToPort(49, mode, 45, "澳門→馬尼拉(T49)");
++        OrderPort(49,"T49 actual arrival",eastManila);
++        if(!Held(ts,178)||!Held(ts,185)||OrderEvent(114)||Held(ts,159)||Held(ts,152))
++            OrderStop("original E114 ingredients were not intact before its native docks");
++        ts.VisitFacilityForEvent(3, "馬尼拉碼頭 E114 (#159)");
++        if (!Held(ts, 159)) throw new InvalidOperationException("馬尼拉碼頭未合出 #159！");
++        if(!OrderEvent(114)||Held(ts,178)||Held(ts,185)||!Held(ts,159)||!OrderEvent(141)||!OrderFlag(4))
++            OrderStop("E114 did not natively consume #178/#185 and yield #159, or earlier E141/flag4 absent");
++        OrderPort(49,"T49 after native E114");
++        LogM($"馬尼拉完成 #159={Held(ts, 159)} E141={ts.Session.EventRecordState(141).Completed}");
++
++        ts.DepartManual(true, "離馬尼拉海搜第六證 #152");
++        OrderSea("leave Manila for the unchanged native #152 search", 5);
++        var leg152 = sail.SailToSearchItem(152, mode, 25, "海搜東南亞第六證 #152");
++        if (!Held(ts, 152)) throw new InvalidOperationException("未取得第六證 #152！");
++        LogM($"★★★第六證 #152 庫德利之衣入手！(6/7，耗{leg152.Ticks}刻)★★★");
++
++        OrderSea("after true #152; no port stop before Osaka II", 5);
++        if(!Held(ts,152)||!Held(ts,171)||!OrderEvent(281)||OrderOsakaBlocked())
++            OrderStop("direct second Osaka does not meet original dusk, diplomacy or item gates; no Hangzhou workaround");
++        var eastOsaka2=sail.SailToPort(59, mode, 55, "第六證#152→大阪二訪(T59)");
++        OrderPort(59,"T59 second native arrival",eastOsaka2);
++        if(OrderOsakaBlocked()||!OrderEvent(281)||!Held(ts,171))
++            OrderStop("native second Osaka is unsafe or lacks original #171/Macau gate");
+         ts.VisitFacilityForEvent(4, "大阪酒館 E282");
+         ts.VisitFacilityForEvent(11, "大阪城門 E277 (磁石)", opts =>
+         {
+@@ -1042,12 +1132,21 @@
+             ts.ClearDialogs();
+         }
+         LogM($"大阪二訪完 E282={ts.Session.EventRecordState(282).Completed} E277={ts.Session.EventRecordState(277).Completed} E96={ts.Session.EventRecordState(96).Completed}");
++
++        OrderPort(59,"T59 after original E282/E277/E96");
++        if(!OrderEvent(282)||!OrderEvent(277)||!OrderEvent(96)||!OrderFlag(34)||!Held(ts,152))
++            OrderStop("original Osaka II did not produce E282/E277/E96/flag34 with #152");
++        Console.WriteLine($"[GUAM-ORDER] #185→E96 ticks={ts.Tick-eastGuam} target<=2012 local4d={ts.Tick-eastGuam<=2012}");
+ 
+         ts.DepartManual(true, "離大阪→北海道V18");
+         sail.SailToVillage(18, mode, restIfAvailable: true, repairIfAvailable: true, maxDays: 35, label: "大阪→北海道V18");
+         sail.SailToVillage(22, mode, restIfAvailable: true, repairIfAvailable: false, maxDays: 45, label: "V18→科爾夫V22(E305 #179)");
+         if (!Held(ts, 179)) throw new InvalidOperationException("科爾夫 V22 未取得 #179！");
+         LogM("★科爾夫 V22 取得 #179！滿補直航返杭州！");
++        OrderLog("V22 after original V18/V22 and true #179");
++        if(!OrderEvent(305)||!Held(ts,179)||!OrderFlag(34)||!OrderSameFleet())
++            OrderStop("unchanged V18/V22 route did not produce the real #179 with flag34 and same original ships");
++        Console.WriteLine($"[GUAM-ORDER] #185→#179 ticks={ts.Tick-eastGuam} target<=2661 local4d={ts.Tick-eastGuam<=2661}");
+ 
+         // 若自科爾夫返航時東亞尚未登頂且長崎(T58)有廉價空股（正處科爾夫→杭州直線航路上，0 繞路！），順靠買空股省掉抵杭後繞泉州 11 天！
+         if (!CampaignAfricaIndia.IsAreaFirst(ts, 5) && (ts.World.Towns[58].TownFlags & 1) != 0 && EmptyPct(ts.World, 58) >= 10 && ts.Gold >= 20000)
