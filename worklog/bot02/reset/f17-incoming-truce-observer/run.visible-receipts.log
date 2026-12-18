@@ -1,0 +1,24 @@
+[PREFIX] 357 same=True sha256=4edc8841b936a7f5f05d1abfbcb6a0730234e8e3a73aad9e774a0832c1b8c4ec
+[PREFIX] 358 same=True sha256=760583ffd6d313a4704f9b9b1bf6091be7f7cad7eba2c250bfa46a9f25eec035
+[F17 OBS START] n=14001560 t=49762 T49 sea=False HUDxy=?,? W=100 F=101 days=6 rel=2 view=TownSceneView/TownSceneView/Action #159=True E141=True F17=來島家 our=李家 ships=9/type29/crew144/HP100/W59/F61/fig|8/type27/crew10/HP30/W41/F40/fig114
+[F17 OBS PROOF152] n=14002064 t=49914 T49 sea=True HUDxy=33782,8509 W=205 F=202 days=13 rel=2 view=OceanSceneView/OceanSceneView/Action ships=9/type29/crew144/HP100/W157/F155/fig|8/type27/crew10/HP30/W48/F47/fig114
+[F17 OBS NATIVE] seq=7191035 q72 停靠在杭州嗎？ Answer=True
+[F17 OBS DOCK54] n=14002600 t=50137 T54 sea=False HUDxy=?,? W=126 F=126 days=8 rel=2 view=TownSceneView/TownSceneView/Action previous=n=14002599 t=50137 T49 sea=True HUDxy=33486,6632 W=126 F=126 days=8 rel=2 view=YesNoDialog/OceanSceneView/YesNo nativeDock=True ships=9/type29/crew144/HP100/W83/F84/fig|8/type27/crew10/HP30/W43/F42/fig114
+[F17 OBS OUTGOING] seq=7191043/7191044 q=1304/1315 T54 nominalOwnNative=True time=50137->50137 g=12959255->12958255 confirm=給來島家送去停戰的文書嗎？ sent=會平安送到的，請放心。
+[F17 OBS PAID] seq=7191044 original-T54-native-K3=True t=50137->50185 treasury=12959255->12958255 n=14002617->14002618 paidN=1
+[F17 OBS OUTGOING] seq=7191046/7191047 q=1304/1315 T54 nominalOwnNative=True time=50185->50185 g=12958255->12957255 confirm=給來島家送去停戰的文書嗎？ sent=會平安送到的，請放心。
+[F17 OBS PAID] seq=7191047 original-T54-native-K3=True t=50185->50233 treasury=12958255->12957255 n=14002622->14002623 paidN=2
+[F17 OBS OUTGOING] seq=7191049/7191050 q=1304/1315 T54 nominalOwnNative=True time=50233->50233 g=12957255->12956255 confirm=給來島家送去停戰的文書嗎？ sent=會平安送到的，請放心。
+[F17 OBS PAID] seq=7191050 original-T54-native-K3=True t=50233->50281 treasury=12957255->12956255 n=14002627->14002628 paidN=3
+[F17 OBS NATIVE] seq=7191053 q93 １１月　１４日
+[F17 OBS DEPART54] n=14002639 t=50281 T54 sea=True HUDxy=33486,6632 W=250 F=250 days=16 rel=2 view=OceanSceneView/OceanSceneView/Action previous=n=14002638 t=50281 T54 sea=False HUDxy=?,? W=250 F=250 days=16 rel=2 view=DepartMenu/DepartMenu/Menu q93=True ships=9/type29/crew144/HP100/W200/F200/fig|8/type27/crew10/HP30/W50/F50/fig114
+    [海戰撤退] D1050+40 pos=(34861,6366) status=27
+    [海戰撤退完成] D1051+16 耗 24 步，回到 OceanSceneView (艦數=2, 鷲=True)
+[F17 OBS NATIVE] n=14003335 t=50544 seq=7191064 q373 親筆信已送到來島家。
+[F17 OBS OUTCOME] nativeOutgoingPair=True originalShipAddressNotProved=True seq=7191064/7191067 q384 來島家同意停戰了。 beforeRel=2 postRel=0 n=14003335 t=50544 T54 sea=True HUDxy=34948,6168 W=159 F=160 days=10 rel=0 view=OceanSceneView/OceanSceneView/Action
+[F17 OBS REL] 2->0 SeaStep/SailStep n=14003335 t=50544 T54 sea=True HUDxy=34948,6168 W=159 F=160 days=10 rel=0 view=OceanSceneView/OceanSceneView/Action dock54=1 leave54=1 paid=3
+[F17 OBS NATIVE] seq=7191070 q75 在大阪停靠嗎？ Answer=True
+[F17 OBS DOCK59] n=14003355 t=50553 T59 sea=False HUDxy=?,? W=159 F=160 days=10 rel=0 view=TownSceneView/TownSceneView/Action previous=n=14003354 t=50553 T54 sea=True HUDxy=35027,6174 W=159 F=160 days=10 rel=0 view=YesNoDialog/OceanSceneView/YesNo nativeDock=True ships=9/type29/crew144/HP100/W115/F116/fig|8/type27/crew10/HP30/W44/F44/fig114
+[F17 OBS TERMINAL] status=first clean T59 street arrived before exact operation; stop before any Osaka facility n=14003355 t=50553 T59 #152=True dock54=1 depart54=1 dock59=1 namedOriginalNo=0 namedPaid=3 uncertain=0 triage=NO_CANDIDATE untouchedE278=True diagnosticOnly=True finish=False
+[R2 ERROR] seed=503003 D1053+9 T59 金=12,956,007: [F17 OBS STOP] first clean T59 street arrived before exact operation; stop before any Osaka facility; no next native input @ at Gem01Runner.TapeSession.F17Stop(String status) in <CLOUD-WORKSPACE>/f17-incoming-observer-build/stage/TapeSession.cs:line 173
+RESULT_JSON:{"seed":503003,"ok":false,"day":1053,"remTick":9,"tick":50553,"ops":14003355,"gold":12956007,"sec":98.22,"rs":"","err":"[F17 OBS STOP] first clean T59 street arrived before exact operation; stop before any Osaka facility; no next native input @ at Gem01Runner.TapeSession.F17Stop(String status) in <CLOUD-WORKSPACE>/f17-incoming-observer-build/stage/TapeSession.cs:line 173","splits":{"seg1a_malacca":73,"seg1b_149":223,"seg2a_cayenne":274,"seg2b1_f19":376,"seg2b2_154":532,"seg3_148":658,"seg4_151":859},"flags":{"v4":true,"skipLon":true,"dualNow":true,"f64NoRem":false,"sell86":true,"singleIndia":true,"f16Factor":0.88,"f16Cap":440000}}
