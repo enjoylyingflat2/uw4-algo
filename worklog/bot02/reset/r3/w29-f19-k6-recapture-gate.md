@@ -17,9 +17,15 @@
 
 ## 原生 K6 確能編入航程，卻不能截已走的最後一邊
 
-- [原生酒館計劃](https://github.com/enjoylyingflat2/uw4-game/blob/f65a9713691fa784f2ab7332ec59044dd190a08a/src/Uw4.Core/Flow/SchemeFlows.cs#L124-L215) 必須真有參謀／合格酒館、空計謀格、照面敵方；K6 選 **已發現、同大海域、送件時仍有目標勢力股** 的港。[費用、時間和目標](https://github.com/enjoylyingflat2/uw4-game/blob/f65a9713691fa784f2ab7332ec59044dd190a08a/src/Uw4.Core/Rules/SchemeRules.cs#L342-L388) 一件付1,000金＋48刻，期限8–12日，正常本就可一邊航行一邊結算。T64 t14668 原則上夠早，但當刻無原生 K6 選單或已發現的可用替代港／航邊紀錄。T67 t15621 只證本港尚有敵1%，新增一件的既定到期範圍就約16005–16197（實際受結算日及先前動作影響）；真正復起僅夾在15621與16216，不能聲稱會趕上。
+- [原生酒館計劃](https://github.com/enjoylyingflat2/uw4-game/blob/f65a9713691fa784f2ab7332ec59044dd190a08a/src/Uw4.Core/Flow/SchemeFlows.cs#L124-L215) 必須真有參謀／合格酒館、空計謀格、照面敵方；K6 選 **已發現、同大海域、送件時仍有目標勢力股** 的港。[費用、時間和目標](https://github.com/enjoylyingflat2/uw4-game/blob/f65a9713691fa784f2ab7332ec59044dd190a08a/src/Uw4.Core/Rules/SchemeRules.cs#L342-L388) 一件付1,000金＋48刻，期限8–12日，正常本就可一邊航行一邊結算。T64 t14668 原則上夠早，但當刻無原生 K6 選單或已發現的可用替代港／航邊紀錄。**T67 原操作完 t15621 再寄一定晚**；四封原 K8 的先後和午夜硬門見下。
 - [K6 成功的確切作用](https://github.com/enjoylyingflat2/uw4-game/blob/f65a9713691fa784f2ab7332ec59044dd190a08a/src/Uw4.Core/Rules/SchemeRules.Settle.cs#L380-L411) 只是從可派列表挑**一支**，設 Mode3 與目的港；不是選指定艦、降敵股、消除港砲、重設工作時鐘或直接解除交戰。正常成功也可改到原本想要的別港但挑錯艦，或該艦稍後被月 AI 重派。釘版 [AtSea 使用原航邊](https://github.com/enjoylyingflat2/uw4-game/blob/f65a9713691fa784f2ab7332ec59044dd190a08a/src/Uw4.Core/Rules/NpcFleetRules.Tick.cs#L157-L213) 和 [抵港順序](https://github.com/enjoylyingflat2/uw4-game/blob/f65a9713691fa784f2ab7332ec59044dd190a08a/src/Uw4.Core/Rules/NpcFleetRules.Tick.cs#L287-L306) 更關鍵：**先完成已在走的航邊、先執行抵港攻城，再讀新目的地與設下條邊**。敵在航邊終點是我100%港時，Mode3仍照常攻；[只有 Mode6 在這條規則被略過，不是 K6 所設模式](https://github.com/enjoylyingflat2/uw4-game/blob/f65a9713691fa784f2ab7332ec59044dd190a08a/src/Uw4.Core/Rules/NpcFleetRules.Tick.cs#L341-L378)。目的港改對不代表當前港免受戰，新的航徑還可能以要保護的港為中繼。
 - [Bot01 R71/R72 同版外部紀錄](https://github.com/enjoylyingflat2/uw4-algo/blob/646262532a88f02df60ae2c3d0d4da07f84fad8f/experiments/bot01/w21-r77-malacca-e262-crew/r71-f19-e51-macro-gate.md) 第一 T61 才見 #23 停T68、#38 往T66、#40 停T65、#47 往T61，是真可互換的多艦條件反證，不是 W29 t15621 的活狀態或 K6 成功先例。不能使用他隊已算的骰／固定模式作決策。
+
+## 精算：T67 在原操作後寄一定來不及；早港仍欠門
+
+[既有生成政策](https://github.com/enjoylyingflat2/uw4-algo/blob/604d988dc5b91b6f1d49ca0f91030585cf9a3ff6/worklog/bot02/reset/f19.py#L21-L34) 先讀 T68 敵有股，才在 T70 開至多四封的遠程補信，並在四封完成後才打印 t16216。四封正常提交各固定1,000金和48刻，故原復起必已於**不晚於 t16024＝16216−4×48** 被查到；前次真零仍是 t15621。拍到的不是出事刻，而是把可行窗口精確夾在 **(15621,16024]**。四封標準毛帳 **192刻、4,000金**；一件正常 K6 是 **48刻、1,000金**。只有在同一事件被阻止、全數四封可免且不多花航行／等待／回訪時，才是純帳差 **144刻、3,000金**，尚無淨省。此前離零的窗口不是整段可刪。
+
+[曆法](https://github.com/enjoylyingflat2/uw4-game/blob/f65a9713691fa784f2ab7332ec59044dd190a08a/src/Uw4.Core/Time/Calendar.cs#L43-L55) 午夜 t%48=0；[同一船期](https://github.com/enjoylyingflat2/uw4-game/blob/f65a9713691fa784f2ab7332ec59044dd190a08a/src/Uw4.Core/Time/WorldClock.cs#L72-L118) 每刻 NPC 先移動，計謀只午夜處理。原守 T67 到 t15621（正常K8已寄完、自己99／敵1、T68=100／0）才另寄，一件 **最快到期16005、最快實結算16032，已晚於16024**；最慢到期16197、正常午夜16224。即使 K6 成功、不受航路限制也無法在此介入。按基線不多做月結錯過，早發須不晚於 t15600，才有可能最早在 t15984 午夜結算；若攻港恰是 t15984，按先行艦隊、後結算之序來不及。這不是要求違背原 T67 動作硬插一件，具體何時靠 T67 且酒館先開的舊日誌沒有如此細分。原 T64 t14668（我49／敵0，已交戰）或剛清完 T68 t15053 或許日曆上更早，但要先見**當時**原生 K6、合法替代港正股＋已發現、公眾可見的實際攻方／端點，舊檔一項都未證。已清後的 T68 敵0，不能當可選引導目的地；引到受保護港在清前反可能送敵到對的地方。只採當下可見資訊，不使用亂數或未揭探艦。
 
 ## 裁決與最小直接觀測
 
