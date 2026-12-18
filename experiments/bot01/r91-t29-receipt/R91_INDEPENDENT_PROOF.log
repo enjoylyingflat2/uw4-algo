@@ -1,0 +1,28 @@
+R91 independent research reproduction, exit 0. Hosted blob hash verified before apply:
+R90 46c5fdb9afe98e2c53a35bc689f5ed4f8b69c7a3
+R91 81e13efede4cb50a725fe082e8c667cad1719cc6
+Exact source comparison against discovery build. Pinned offline build 0 errors, 3 baseline warnings.
+Primary transcript SHA256 d8f6bab394e7d098c07df6621f7c45c7f8f322728aa87d935cd9dd789f80a91c
+Independent transcript SHA256 229c82f00f2fd7eefdf66f456bf0d9988bbf082df5beb7ccd6dc27c4c050acf7
+867/867 substantive lines identical after only wallclock "sec" and "elapsed" normalization.
+Research reexecution from Title; not an official action-tape replay.
+[gem01] commit=f65a9713691fa784f2ab7332ec59044dd190a08a data_fp=8f495a4803c97ec0fa1136b9
+[R91] T29 t=33295 round=1 n=23 count=1 oldPool=50 req=80 debit=928/928 q=1206 stop=False
+[R91] T29 t=33343 round=2 n=23 count=1 oldPool=73 req=80 debit=928/928 q=1214 stop=True
+[R91] T29 sale and full refill t=33343 pass=True stores=300/300 days=31 crew=84,10
+[R86] t=45094 initialState=3741851381 initialRoll=662 state=1064337973 prediction=18 innVisits=16 clockDelta=0 naturalFallback=False
+[R86] after actual selected native movement t=45094 screen=NavalBattleView npc62=True
+[FINISH] tick=51748 rs=fedec32923784a26 seven=True E54=True E56=True title=True
+RESULT_JSON:{"seed":503003,"ok":true,"day":1078,"remTick":4,"tick":51748,"ops":14152649,"gold":8504051,"sec":114.52,"rs":"","err":null,"splits":{"seg1a_malacca":73,"seg1b_149":226,"seg2a_cayenne":279,"seg2b1_f19":381,"seg2b2_154":534,"seg3_148":657,"seg4_151":790,"seg5_end":1078},"flags":{"v4":true,"skipLon":true,"dualNow":true,"f64NoRem":false,"sell86":true,"singleIndia":true,"f16Factor":0.88,"f16Cap":440000}}
+BASRA_REST=1
+BOT02_MODE=x2
+R3WEST_CARGO=1
+R3WEST_CROSS=1
+R3WEST_E29=4
+R3WEST_INN=0
+R3WIND_START=loan
+R5CAP=joint99
+R5G=mix
+R6CASH=56000000
+R82_PEACE_BRUGES=1
+R91_T29_RECEIPT=1
