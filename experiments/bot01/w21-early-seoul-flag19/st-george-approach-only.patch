@@ -1,0 +1,169 @@
+--- a/Flag19Atlantic.cs
++++ b/Flag19Atlantic.cs
+@@ -72,6 +72,7 @@
+             Log(t,"native first T32 street after E47");
+             Console.WriteLine($"[T32] NATIVE PASS voyage={ls.Ticks} observed={t.Tick-begin} reserves={t.Rules.Pier.SailableDays()} Q49={t.Rules.Town.IsFacilityOpen(32,4)}");
+             R54Probe.Snapshot(t,"FLAG19 T32 native E47 terminal; no T29");
++            if(Flag19ToLime.Enabled){t.AtlanticObservationActive=false;Flag19ToLime.Run(t,sail);}
+             throw new R54Stop("FLAG19 T32-only conditional terminal, no T29/Lime attempted");
+         }
+         finally{t.AtlanticObservationActive=false;}
+--- a/TapeSession.cs
++++ b/TapeSession.cs
+@@ -112,11 +112,16 @@
+     internal bool AtlanticObservationActive { get; set; }
+     internal bool AtlanticNativeDock { get; set; }
+     internal uint AtlanticDeadline { get; set; }
++    internal bool LimePathActive { get; set; }
++    internal uint LimePathDeadline { get; set; }
++    internal int LimePathPhase { get; set; }
++    internal bool LimeSearchStarted { get; set; }
+ 
+     public TapeRecord Exec(TrialOp op, bool? signOverride = null)
+     {
+         if(KaribibObservationActive)Flag19Karibib.Before(this,op);
+         if(AtlanticObservationActive)Flag19Atlantic.Before(this,op);
++        if(LimePathActive)Flag19ToLime.Before(this,op);
+         uint observeTick = Probe54!=null?Tick:0;
+         Probe54?.BeforeAction(op);
+         if (op.Action is SelectAutoSailTarget)
+@@ -131,6 +136,7 @@
+         var r = Driver.Execute(op);
+         if(KaribibObservationActive)Flag19Karibib.Safe(this);
+         if(AtlanticObservationActive)Flag19Atlantic.Guard(this);
++        if(LimePathActive)Flag19ToLime.Guard(this);
+         R65Bruges.After(this,r65Before,op,r);
+         R68West.After(this,r65Before,op,r.Ok,r68Marker);
+         if (op.Kind is TrialOpKind.Submit or TrialOpKind.YesNo && r.Ok == false)
+--- /dev/null
++++ b/Flag19ToLime.cs
+@@ -0,0 +1,129 @@
++using Uw4.Bot.Nav;
++using Uw4.Bot.Video;
++using Uw4.Core.Dialogue;
++using Uw4.Core.Flow;
++using Uw4.Core.Rules;
++using Uw4.Data;
++
++namespace Gem01Runner;
++internal static class Flag19ToLime
++{
++    public static bool Enabled=>Flag19Atlantic.Enabled&&Environment.GetEnvironmentVariable("FLAG19_NATIVE_T29")=="1";
++    private static void Need(bool ok,string why){if(!ok)throw new R54Stop("FLAG19 T29 "+why);}
++    static int AF(TapeSession t)=>t.World.Forces[3].SeaAreaInfluence[2];
++    static bool Held(TapeSession t,int id)=>(t.World.Items[id].Flags&4)!=0;
++    public static void Guard(TapeSession t)
++    {
++        var w=t.World;var s=t.Session.Screen;
++        Need(t.Session.EventRecordState(47).Completed&&SchemeRules.State(w,3,12)==2&&SchemeRules.State(w,3,11)!=2,
++             "actual war/harbor-owner relation changed");
++        Need(s.InNavalBattle!=true&&s.NavalBattle==null&&s.Boarding==null&&
++            t.Session.Pending.Screen is not (ScreenId.NavalBattleView or ScreenId.BoardingView or ScreenId.DuelView or ScreenId.MutinyMenu or ScreenId.CrewGoneMenu),
++            "incompatible encounter; no battle or withdrawal actions");
++        var own=t.Bot.PlayerFleet;
++        Need(own.ShipInstanceIds.Where(i=>i<208).SequenceEqual(new byte[]{9,8})&&
++             w.Ships[9].SailorCount==84&&w.Ships[8].SailorCount==10&&w.Ships[9].Durability==80&&w.Ships[8].Durability==30&&
++             w.Ships[9].Water>=63&&w.Ships[9].Food>=63&&w.Ships[8].Water>=7&&w.Ships[8].Food>=7&&t.Tick<=t.LimePathDeadline,
++             "main fleet/per-hull/elapsed reserve gate failed");
++        if(s.FoundItem is { } x)Need(x.ItemId==51,"native sea-search item differs");
++        if(!t.Bot.AtSea)return;
++        for(int i=0;i<w.Fleets.Length;i++){
++            var f=w.Fleets[i];if(i==w.PlayerFleetId||(f.NavigationFlags&1)!=0||f.CommanderPersonId>=236||f.ShipInstanceIds[0]==208)continue;
++            if(t.Rules.NavalBattle.ClassifyEncounter(f)==NavalBattleRules.EncounterKind.None)continue;
++            var dist=Math.Max(Math.Abs(PassMap.WrapDx(f.PosX-own.PosX)),Math.Abs(f.PosY-own.PosY));
++            Need(dist>=384,$"actual hostile fleet#{i} within 384 at {dist}");
++        }
++    }
++    public static void Before(TapeSession t,TrialOp op)
++    {
++        Guard(t);
++        var s=t.Session;var w=t.World;
++        string action=op.Action?.GetType().Name??"";
++        Need(!action.Contains("Retreat",StringComparison.OrdinalIgnoreCase)&&!action.Contains("Battle",StringComparison.OrdinalIgnoreCase),"battle input rejected");
++        if(op.Action is OpenExplore){
++            Need(t.LimePathPhase==1&&t.Rules.SeaSearch.FindTreasure()==51&&(w.Items[51].Flags&3)==1,
++                 "native lookout doesn't currently identify #51");
++            t.LimeSearchStarted=true;
++            Console.WriteLine($"[LIME-PATH] native #51 search input t={t.Tick} n={t.Ops}");
++        }
++        if(op.Kind!=TrialOpKind.YesNo||!op.Yes)return;
++        var p=s.Pending;
++        bool supply=p.MsgId is 54 or 958&&t.CurrentTown==32&&!t.Bot.AtSea&&w.CurrentFacilityId==3;
++        if(supply)return;
++        if(t.LimePathPhase==1&&t.LimeSearchStarted&&p.MsgId==t.Rules.SeaSearch.QuestionMsg()&&t.Rules.SeaSearch.FindTreasure()==51)return;
++        int nav=t.Rules.Crew.ResolveRoleSpeaker(1);
++        var st=w.TownStatics[29];int off=st.IsMajorPort?24:16;
++        int dock=t.Data.Texts.SailingLines.DockQuestion(w.GetPerson(nav).PersonalityId);
++        Need(t.LimePathPhase==2&&t.Bot.AtSea&&p.MsgId==dock&&p.PromptKindMatchesT29()&&
++             p.Text?.Contains(st.Name,StringComparison.Ordinal)==true&&p.Speaker?.PersonId==nav&&
++             PassMap.PixelDistance(t.Bot.PlayerFleet.PosX,t.Bot.PlayerFleet.PosY,st.MapX+off,st.MapY+off)<=off+16,"unexpected positive prompt; only native #51 or actual T29");
++        foreach(var r in w.Towns[29].ForceShares)
++            Need(!(r.ForceId!=3&&r.SharePercent==100&&SchemeRules.State(w,3,r.ForceId)==2),"hostile monopoly at T29");
++        Console.WriteLine($"[LIME-PATH] native T29 prompt t={t.Tick} n={t.Ops} AF={AF(t)}");
++    }
++    private static bool PromptKindMatchesT29(this PendingInput p)=>p.Screen==ScreenId.YesNoDialog&&p.Kind==PendingKind.YesNo;
++
++    public static void Run(TapeSession t,SailingEngine sail)
++    {
++        Need(Enabled&&t.CurrentTown==32&&t.IsInTownIdle()&&t.Session.EventRecordState(47).Completed&&
++             SchemeRules.State(t.World,3,12)==2&&SchemeRules.State(t.World,3,11)==0&&
++             t.Rules.Town.IsFacilityOpen(32,4)&&t.Rules.Town.IsFacilityOpen(32,3)&&(t.World.Towns[32].TownFlags&4)==0,
++             "actual safe native T32 after E47 not ready");
++        t.Phase="旗標19非洲聲望與銀盔";t.Goal="以正常操作到聖喬治，停在街道，先不接公會委託";
++        var s=t.Session;var w=t.World;
++        void A(PlayerAction p,string why)=>Need(t.Submit(p,why).Ok,"native action rejected "+why);
++        bool Menu(int i)=>s.Pending is {Kind:PendingKind.Menu,Screen:ScreenId.TavernMenu} p&&p.MenuOptions?.Any(x=>x.Index==i&&x.Enabled)==true;
++        void TavernNotes(){
++          for(int i=0;i<24;i++){
++            var l=s.Screen.DialogQueue.FirstOrDefault();
++            if(l==null||l.Kind==DialogKind.YesNo)return;
++            Need(l.Kind==DialogKind.Say&&l.MsgId is 55 or 56 or 57 or 58 or 59 or 60 or 61 or 65 or 66 or 977 or 979 or
++                >=1012 and <=1041 or 1067 or 1068 or 1138 or >=1196 and <=1202,
++                "unrelated tavern reply: "+l);
++            if(s.Screen.AwaitsAdvance)A(new AdvanceDialog(),l.ShownText);
++            else Need(t.Dismiss(l.ShownText).Ok,"tavern receipt close");
++          }
++          throw new R54Stop("FLAG19 T29 tavern note cap");
++        }
++        int attempts=0;var start=t.Tick;long gold=t.Gold;
++        int cost=w.Towns[32].EconomyDev/25+100;
++        while(AF(t)<500){
++          Need(++attempts<=25000&&gold-t.Gold+cost<=5_000_000&&t.IsInTownIdle()&&t.Tick==start,"tavern ceiling, time or street mismatch");
++          int before=AF(t);long cash=t.Gold;int ev=s.PlayedEvents.Count;
++          A(new EnterFacility(4),"綠角普通酒館");TavernNotes();
++          Need(Menu(1),"no enabled native round");
++          A(new SelectTavernMenu(1),"請全場喝酒");TavernNotes();
++          var p=s.Pending;
++          string price=new((p.Text??"").Select(x=>x is >= '０' and <= '９'?(char)('0'+x-'０'):x).Where(char.IsAsciiDigit).ToArray());
++          Need(p is {Kind:PendingKind.YesNo,MsgId:>=1004 and <=1011}&&int.TryParse(price,out var v)&&v==cost,"not exact finite tavern price");
++          Need(t.Answer(true,"僅確認原生請酒價").Ok,"tavern yes rejected");TavernNotes();
++          Need(Menu(4)&&t.Gold==cash-cost&&AF(t)-before is 0 or 1&&t.Tick==start&&s.PlayedEvents.Count==ev,"paid native influence/tick/debit or original menu not as expected");
++          A(new SelectTavernMenu(4),"正常離酒館");TavernNotes();
++          Need(t.IsInTownIdle()&&s.PlayedEvents.Count==ev,"unexpected world event after visit");
++          if(attempts==1||attempts%1000==0)Console.WriteLine($"[LIME-PATH] T32 paid rounds={attempts} AF={AF(t)} gold={t.Gold} #51flags={w.Items[51].Flags} t={t.Tick}");
++        }
++        Need(AF(t)==500&&t.Tick==start&&(w.Items[51].Flags&3)==1&&!Held(t,51)&&!Held(t,21),"native AF or active #51 not proven");
++        Console.WriteLine($"[LIME-PATH] T32 receipts done AF={AF(t)} rounds={attempts} spend={gold-t.Gold} #51={w.Items[51].Flags}/{w.Items[51].PosX}/{w.Items[51].PosY}");
++        t.LimePathDeadline=start+20*48;t.LimePathPhase=1;t.LimeSearchStarted=false;
++        t.LimePathActive=true;
++        try{
++          Guard(t);
++          t.DepartManual(true,"綠角→當前傳聞銀盔，再正常靠聖喬治");
++          Guard(t);
++          Need(t.Bot.AtSea&&s.Pending.Screen==ScreenId.OceanSceneView,"native departure not proven");
++          var search=sail.SailToSearchItem(51,SailMode.LookaheadSides,10,"清掉真銀盔傳聞");
++          Need(t.LimeSearchStarted&&Held(t,51)&&(w.Items[51].Flags&3)==2&&w.Items[51].HomeTownId==98&&s.Pending.Screen==ScreenId.OceanSceneView,
++               "actual #51 treasure not retained/rumor not cleared");
++          Console.WriteLine($"[LIME-PATH] #51 truly held t={t.Tick} n={t.Ops} sail={search.Ticks} AF={AF(t)}");
++          t.LimePathPhase=2;
++          var leg=sail.SailToPort(29,SailMode.LookaheadSides,18,"銀盔海面→聖喬治",maxRetreats:1);
++          Guard(t);
++          Need(t.IsInTownIdle()&&t.CurrentTown==29,"not real T29 street");
++          bool free=!t.Rules.Requests.HasActive, guild=t.Rules.Town.IsFacilityOpen(29,5), pier=t.Rules.Town.IsFacilityOpen(29,3);
++          Console.WriteLine($"[LIME-PATH] T29 native berth t={t.Tick} n={t.Ops} sail={leg.Ticks} AF={AF(t)} share={t.Rules.Town.GetPlayerShare(29)} guild={guild} pier={pier} requestFree={free} #21flags={w.Items[21].Flags} #191home={w.Items[191].HomeTownId} angry={(w.Towns[29].TownFlags&4)!=0}");
++          R54Probe.Snapshot(t,"FLAG19 T29 new native street terminal, before E140/Lime");
++          throw new R54Stop("FLAG19 T29 native arrival checkpoint only; no E140 or quest attempted");
++        }
++        finally{t.LimePathActive=false;}
++    }
++}
