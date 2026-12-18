@@ -1,0 +1,58 @@
+--- a/CampaignNorthProof.cs
++++ b/CampaignNorthProof.cs
+@@ -714,11 +714,24 @@
+             ts.Submit(new SelectTavernMenu(2), "募水手");
+             ts.ClearDialogs();
+             int initSum = ts.Bot.PlayerShips.Sum(s => s.SailorCount);
++            var initialCrew = ts.Bot.PlayerShips.Select(s => (int)s.SailorCount).ToArray();
++            bool track = Environment.GetEnvironmentVariable("R96_LONDON_POOL") == "1" && ts.CurrentTown == 0
++                && ts.Tick == 28429 && initialCrew.SequenceEqual(new[]{84,10,0,0});
++            int paidRounds = 0, hired = 0;
+             for (int day = 0; day < 30 && ts.Session.Pending.Kind == PendingKind.YesNo; day++)
+             {
+                 bool cont = day == 0 || (initSum + ts.Rules.Tavern.LastRecruited < minNeed);
++                uint started=ts.Tick;
++                long cash=ts.Gold;
++                int quote=ts.World.Towns[0].EconomyDev/5+500, count=0, n=0;
+                 ts.Answer(cont, cont ? "續募水手" : "足夠停募");
+-                ts.ClearDialogs();
++                if(track && cont) {
++                    ts.ClearDialogs(onObservedLine:(id,line)=>{
++                        if(id==1066) { count++; R90CrewReceipt.TryRead(line,out n); }
++                    });
++                    track = count==1 && n>0 && ts.Tick-started==48 && cash-ts.Gold==quote;
++                    if(track) { paidRounds++; hired+=n; }
++                } else ts.ClearDialogs();
+                 if (!cont) break;
+             }
+             if (ts.Session.Pending.Screen == ScreenId.CrewAllocView)
+@@ -726,6 +739,20 @@
+                 int avail = ts.Session.Screen.CrewAlloc!.Target;
+                 var ships = ts.Bot.PlayerShips.ToList();
+                 var reqs = ships.Select((s, idx) => idx == 0 ? 40 : Math.Max(10, ts.Rules.Ships.RequiredCrew(s))).ToArray();
++                int[] same = {84,10,19,19};
++                var rows=ts.Session.Screen.CrewAlloc!.Rows;
++                bool reuse = track && paidRounds==5 && ts.Tick==28669 && avail==initSum+hired && avail>=132
++                    && rows.Select(r=>r.ShipId).SequenceEqual(new[]{9,8,18,19})
++                    && rows.Select(r=>r.InitialCount).SequenceEqual(initialCrew)
++                    && rows.Select(r=>r.ReqCrew).SequenceEqual(new[]{74,6,19,19})
++                    && rows.Where((r,i)=>r.Capacity<same[i]).Count()==0 && reqs.SequenceEqual(new[]{40,10,19,19})
++                    && ships.All(s=>s.Durability==s.MaxDurability)
++                    && SchemeRules.State(ts.World,3,4)==0 && Pct(ts.World,0,4)==0
++                    && ts.World.Forces[4].CapitalTownId==1 && EmptyPct(ts.World,1)>=11
++                    && !ts.World.SchemeSlots.Any(x=>x.ForceA==3 && x.ForceB==4 && x.ExpireTick>ts.Tick);
++                if(Environment.GetEnvironmentVariable("R96_LONDON_POOL") == "1" && ts.CurrentTown==0)
++                    Console.WriteLine($"[R96] London t={ts.Tick} verified={track} rounds={paidRounds} hired={hired} pool={avail} reused={reuse}");
++                if(reuse) reqs=same;
+                 int rem = avail;
+                 for (int k = 0; k < ships.Count; k++)
+                 {
+@@ -736,6 +763,8 @@
+                 ts.Submit(new ConfirmCrewAlloc(), "確認配員");
+                 ts.ClearDialogs();
+                 if (ts.Session.Pending.Kind == PendingKind.YesNo) { ts.Answer(true, "確認"); ts.ClearDialogs(); }
++                if(reuse && !ts.Bot.PlayerShips.Select(s=>(int)s.SailorCount).SequenceEqual(same))
++                    throw new InvalidOperationException("R96 native London assignment did not preserve four-hull roster");
+             }
+             if (ts.Session.Pending.Screen == ScreenId.TavernMenu) { ts.Submit(new SelectTavernMenu(4), "離酒館"); ts.ClearDialogs(); }
+         }
