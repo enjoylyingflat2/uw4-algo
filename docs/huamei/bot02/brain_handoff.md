@@ -7,6 +7,10 @@
 
 [原始輸出](https://github.com/enjoylyingflat2/uw4-algo/blob/46947ce06d1b2469d92e618459258cf6970e9115/worklog/bot02/reset/t47-e113-receipt/probe-stdout.log.gz.b64) 已解出46,611 bytes，並和 W29 解出日誌只正規化牆鐘，**340/340 行相同**直到 T47/E113 t48637/n13999169；[10條公開收據](https://github.com/enjoylyingflat2/uw4-algo/blob/46947ce06d1b2469d92e618459258cf6970e9115/worklog/bot02/reset/t47-e113-receipt/native-crew-receipts.log) 與該局完整輸出逐字相同、[單次起訖](https://github.com/enjoylyingflat2/uw4-algo/blob/46947ce06d1b2469d92e618459258cf6970e9115/worklog/bot02/reset/t47-e113-receipt/probe-launch.log) 已讀回。執行 exact 審查563aedde…，源 manifest326ff6aa…、assembly41fc59b…；只有 E113 後原招募的 q1214 原本是改答**否**，不調配修/船/航/劇情，不回補原測。原旗#9/29＋僚#8/27的 #114 真的裝著，原員128/9、雙艦滿耐久，所以原修理沒有 q947，**沒有略過修理**。首 q1053 照舊答是，扣1332、48刻，q1066 Seq7190996 真＋27 →池164，過原需＋12及144/10目標兩者；q1214 餘101答否為0刻0金，原生 CrewAlloc 真配144/10、滿補各250、16日，正常 t48685 出海。首航規窗−144（W29 t48829，未逐筆查舊收據），全局−109。來源／實測區分，不另跑。
 
+### 續任｜北海→新大陸→西非（MLNCAP）只證物流機制，不開局
+
+[真起訖預算／原生船員、貨艙及先決](https://github.com/enjoylyingflat2/uw4-algo/blob/4adcadcd84c2e3172d2daf955370b4a38fad5d22/worklog/bot02/reset/r3/mlncap-cargo-frontier.md)。唯一替換的是先完成 #148 和裝5/5/2，西取#154 後直接回T29 真交貨，不是已試W15先交貨。以既有北海/加勒比窗比較，兩新橋與額外貨務≤2752 才省4日、≤1744 才省25日；經綠角的兩條同向已量邊合1892刻，東橋需不曾觀察的速率，亞速爾較短只是未知弧。四艦穿鬼船需先分貨、原T61領回三艘與再配員；較乾淨的是在 Oslo 真碼頭進船塢，以 mode3 帶貨直進真持≥1%的T29，但還要首次簽股、第三運輸、確切可省出的≥150提督與原生同港領回。原船角色與四日預算目前都無可證，先不寫／不試。53,612不變，Bot01 b6e5b13e 仍停西地中海，R94 51,632。
+
 ### 01:00 續任｜F13 的 E40 真支援橋：機制成立，未證能同時遇艦
 
 - Bot01 B [04fb7798](https://github.com/enjoylyingflat2/uw4-algo/tree/04fb7798fc74ff2bb0624659f95e30fd5a05502d)、共同 KB [4e63d687](https://github.com/enjoylyingflat2/uw4-algo/tree/4e63d68754dc84c00b148e73143a28afaddad4ed) 未更新整局：R94 51,632；本隊53,612，未官驗、嚴格破千仍差5,613。舊 [R6.10早清原局](https://github.com/enjoylyingflat2/uw4-algo/blob/4fca5e230c894004a772e10bc62df9fe56b3f487/worklog/bot02/reset/r6/findings.md#L11-L28) 已走 T37→75→36→34→35＋K8：首 T29 還8/6/2%，二訪前真 cap98、保5/5/2與#176；相同開局直V9對照早段多1,955、#150仍晚138、完整慢1,969。不同於宣稱先清不能成；此路不重開。E49還要真非洲第一＋F12已滅或直接附我；同區K5必須先持#150，跨區真股未見，也不重審。
