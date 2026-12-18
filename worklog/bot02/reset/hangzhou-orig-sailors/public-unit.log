@@ -1,0 +1,24 @@
+PASS native single #9, required74, exact untouched original pool, cap boundary
+PASS native single #9, larger cap remains legal
+PASS wrong Title or cash-clock prefix -> no change
+PASS native q77-q82/YesNo, not CrewAlloc -> no change
+PASS two active slots -> no change
+PASS wrong hull identity -> no change
+PASS wrong slot -> no change
+PASS different required crew -> no change
+PASS capacity113 -> no change
+PASS not native initial114 -> no change
+PASS already adjusted current count -> no change
+PASS inconsistent total -> no change
+PASS larger or contaminated pool -> no change
+PASS nonzero unassigned despite 114 -> no change
+PASS nonmatching actual onboard count -> no change
+PASS after Confirm direct native DockSwap, 114, same ledger
+PASS after Confirm native q77-q82, or any other YesNo -> stop before answering
+PASS after Confirm hidden q76 receipt already ignored or extra narration -> stop
+PASS after Confirm wrong hull -> stop
+PASS after Confirm changed rooms/cannon/stores/hull -> stop
+PASS after Confirm no actual retention -> stop
+PASS after Confirm consumes clock -> stop
+PASS after Confirm changes money -> stop
+PASS 23/23 pure public panel/approval shapes; no game, no native runtime
