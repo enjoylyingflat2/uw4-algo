@@ -1,0 +1,11 @@
+[P14 SHELL START] 2026-12-18T03:40:12.932348931Z
+Traceback (most recent call last):
+  File "<cloud-project>/p14-sofala-launch/p14-sofala/p14-sofala.py", line 626, in <module>
+    exec(compile(s,str(p),'exec'))
+  File "<cloud-project>/p14-sofala-launch/w11-seeds.py", line 24, in <module>
+    print("build",round(time.perf_counter()-t,3),"source sha256",digest(stage/"sources.sha256"),flush=True)
+                                             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<python-runtime>/subprocess.py", line 571, in run
+    raise CalledProcessError(retcode, process.args,
+subprocess.CalledProcessError: Command '['dotnet', 'build', 'Sprint.csproj', '-c', 'Release', '-p:GameRoot=<cloud-project>/verified-package/uw4-game', '-p:NuGetAudit=false', '-p:UseSharedCompilation=false', '--disable-build-servers']' returned non-zero exit status 1.
+[P14 SHELL END 1] 2026-12-18T03:40:18.026688010Z
