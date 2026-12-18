@@ -1,0 +1,30 @@
+# 主艦依賴圖 vs 固定七證次序：有界大架構審，不立新局
+
+核的是 **同版、正常主控、同一局**；不從既有快照開始、不借局中狀態、不添假的角色與資源，不讀或影響未公開亂數。這裡的「平行」是主艦做自己的工作時，原生地方艦隊正常航行／補人，不是開兩局再合併用時。
+
+## 先核兩線真終點
+
+- **Bot02：53,721刻／D1119+09**，七證＋E54/E56＋首Title，末簽4e29a44e3b4189e8，[W29](../w29/RESULT.md)，未官驗；分支 `f591799e666a7ed159c4cd0ef9b1d2ab13140da2` 後的既知工作只讀，無比它更快的新局。嚴格<1000要求≤47,999，差 **5,722刻**。
+- **Bot01：R71／R72 52,852刻，仍最快**。[R79 52,974（+122）](https://github.com/enjoylyingflat2/uw4-algo/blob/3a79a62b14389645fc3cbd8ffb4d135c687960b9/experiments/bot01/w21-r79-jakarta-shark-crewing/RESULT.md) 和 [R80 56,976（+4,124）](https://github.com/enjoylyingflat2/uw4-algo/blob/3a79a62b14389645fc3cbd8ffb4d135c687960b9/experiments/bot01/w21-r80-jakarta-heavy-flag/RESULT.md) 是新增同 f65／503003 真終點，七證／E54/E56／首Title，非通關官驗。R79 併戰備令實出港早336，但下一真E105反晚136；R80真鯊戰短135、由原始紀錄首大阪前旗艦消失（不判擊沉或被俘），後段不能單說季風。這兩個方案均已淘汰，不移植或重跑。
+
+## 兩種架構能變更什麼
+
+|約束|A 固定證順序：W29 真主艦|B 只守依賴：可以平行的工作、仍必須串行的主艦門|
+|---|---|---|
+|地中海／新大陸／倫敦|#149→首倫敦真借→#154→真還→#148；30日早已同跨洋相疊。|#149 與 #154 不是固定劇情先後；W12/13/15 已實驗三條西半圈拓撲，完局都退。[圖與真端點](west-order-frontier.md)。E127/E298、E102與 E301/#187 最後進玩家正常碼頭 E128；V17 是村不是港。不能借第二支艦賺另一張半圖，再讓主艦在大西洋合圖。|
+|軍貨、夥伴、地區事件|#148→5/5/2→#176／#183開#150；再用在哈瓦那取得的 P21 接巴斯拉。|買貨時間可以和別事並行；但 [類別8貨艙條件](https://github.com/enjoylyingflat2/uw4-game/blob/f65a9713691fa784f2ab7332ec59044dd190a08a/src/Uw4.Core/Events/EventConditions.Fleet.cs#L92-L121) 只數 `PlayerFleetId`，不數委任艦隊留在另一港的箱子。原生仍需主艦到T29真交和當地劇情、回T34 E49；不重查已否證軍貨來源、W28 或P14。|
+|東南亞／東亞|F16真退、E112、#178/#185→#152，後續大阪／澳門／大阪／V22。|E112 原生允許玩家附庸但仍要求區域第一；印度洋引橋、提早宣戰、單港票額和多輪盲信均已停。[依賴案](f16-late-indian-bridge.md)。[關島先赴大阪真`T59 100%敵股、F17仍交戰`](../guam-osaka/RESULT.md)；不再開。同樣只由主艦碼頭／村子事件與真海搜拿證，其他艦有股或靠空港不算事件完成。|
+
+這是**執行者邊界，不是強行固定七證**：[劇情地方檢查](https://github.com/enjoylyingflat2/uw4-game/blob/f65a9713691fa784f2ab7332ec59044dd190a08a/src/Uw4.Core/Events/EventEngine.Trigger.cs#L48-L89) 使用本次實際 scan key；原生 [海上登港](https://github.com/enjoylyingflat2/uw4-game/blob/f65a9713691fa784f2ab7332ec59044dd190a08a/src/Uw4.Core/Flow/OceanFlow.cs#L643-L704)、[村子答是後才掃事件](https://github.com/enjoylyingflat2/uw4-game/blob/f65a9713691fa784f2ab7332ec59044dd190a08a/src/Uw4.Core/Flow/SeaEventsFlow.cs#L70-L80) 及 [搜尋的主艦](https://github.com/enjoylyingflat2/uw4-game/blob/f65a9713691fa784f2ab7332ec59044dd190a08a/src/Uw4.Core/Rules/SeaSearchRules.cs#L68-L78) 都在玩家流程。地方隊的 [NPC抵港](https://github.com/enjoylyingflat2/uw4-game/blob/f65a9713691fa784f2ab7332ec59044dd190a08a/src/Uw4.Core/Rules/NpcFleetRules.Tick.cs#L287-L306) 走攻城／停船／改模式，並非執行玩家城鎮或村子對話。由此只保留**能運送同一批真船與水手**的型態作單一新宏篩；不重新列所有舊順序，也不主張世界上永無其他例外。
+
+## 唯一不同的宏篩：把幽靈船的現成戰裝交地方隊跨洋回收
+
+**作用：**哈瓦那在 t18089 確實買三艘3型 **#10/#11/#12**，改槽10、17為砲室首尾合配，t18809 確實組四艘476人，E29 t19465、E102/#180 t19547。原路 t19883 前寄放第三艘群、恢復29型旗艦與 #114 雙船去伯南布哥。[真時間](wind-after-loan.log#L152-L174)。候選是**不動主艦或 #114，給合資格且未任必要崗的同伴，把已寄放的幽靈護衛委任原生 Mode3 運至後段既要入港處**；由玩家同港正常解散／取回，將第二次購置的裝備和招募改成使用前次現成資產。不重調首哈瓦那 E298、W25 或 R79 的就地前挪，也不是 R63 的 F16 戰鬥代理。
+
+- **有真正原生運輸接口。** [Form／Order](https://github.com/enjoylyingflat2/uw4-game/blob/f65a9713691fa784f2ab7332ec59044dd190a08a/src/Uw4.Core/Flow/ProxyFleetFlow.cs#L29-L63) 加真押金100,000（不保無損全退），本隊不被替換；[國庫門與正常候選](https://github.com/enjoylyingflat2/uw4-game/blob/f65a9713691fa784f2ab7332ec59044dd190a08a/src/Uw4.Core/Rules/ProxyFleetRules.cs#L68-L106) 要有≥150、不是主角、當下考拒任；選人會卸該同伴原艙／艦長，三個實課角色不可默默少。Mode3 在**下令當時目的港已真我股>0**，[詳細規則](https://github.com/enjoylyingflat2/uw4-game/blob/f65a9713691fa784f2ab7332ec59044dd190a08a/src/Uw4.Core/Rules/ProxyFleetRules.cs#L243-L282)，未發現港或港股不能事後代補當初合法性。只准 [地方隊與玩家同港時](https://github.com/enjoylyingflat2/uw4-game/blob/f65a9713691fa784f2ab7332ec59044dd190a08a/src/Uw4.Core/Flow/ProxyFleetFlow.cs#L95-L117) 正常解散、[原船體裝備／貨水糧與水手留在同港船塢](https://github.com/enjoylyingflat2/uw4-game/blob/f65a9713691fa784f2ab7332ec59044dd190a08a/src/Uw4.Core/Rules/ProxyFleetRules.cs#L198-L216)，不能遙取或把途中丟船藏起來。
+- **具備長平行窗，但不證原局起跑。** Dijkstra 將 [釘航線表](https://github.com/enjoylyingflat2/uw4-game/blob/f65a9713691fa784f2ab7332ec59044dd190a08a/data/sail_routes.json) 原生航邊視雙向，以有記長度求和，T61→T47最短30,978px（16邊 `84,97,92,106,107,47,48,51,52,53,54,116,93,61,122,129`），經T32、T29、T34；去已訪 T81 32,768px。這不是實走時鐘、不是實際選路/股權/維護補給。主艦 t19883→原T47 E263 t46461 有26,578刻，同航重疊在時間量級合理；但 **t19883 沒有可用終港正股的現場**，[Bot01 同錨 t41232](https://github.com/enjoylyingflat2/uw4-algo/blob/3a79a62b14389645fc3cbd8ffb4d135c687960b9/experiments/bot01/leader-fleet-bankruptcy/r46a/full.log#L301-L316) 還是 T47 F15 100%、我0。T51 本線要到後段真買才有股，不能先下令；T81有舊靠港補給但無真我股，不換成另一個需搶港的玩法。途中 T34/F12 港口炮或普通艦戰也能掉船，[真 NPC 到港攻城／改目標](https://github.com/enjoylyingflat2/uw4-game/blob/f65a9713691fa784f2ab7332ec59044dd190a08a/src/Uw4.Core/Rules/NpcFleetRules.Tick.cs#L341-L378) 不因 Mode3 或跟原主艦路段重疊而消失；外部 R63 從索法拉到T50可送名單，曾掉一艘並變Mode6→3，不是此線載貨保證。
+- **同配置的可替代遊戲刻不足。** [W29 真觀測](../prep29/RESULT.md)：鯊出港前旗艦兩次各96；兩艘 **#13/#14** 每艘砲房96＋新甲48，合288；主募240；出海到T84另372。固定步驟中，幽靈#3舊艙是10、17兩砲，鯊精確基準多要普通艙 **11** 的第三砲及兩艘新甲。[標準3型](https://github.com/enjoylyingflat2/uw4-game/blob/f65a9713691fa784f2ab7332ec59044dd190a08a/data/ship_build_specs.json) 槽11原為9物資，[幽靈整備](https://github.com/enjoylyingflat2/uw4-algo/blob/1418fa6b842810bcf05d77ae959f0a05cdea835c/tools/huamei-b-sprint/CampaignCaribbeanPart2.cs#L54-L65)、[獵鯊換艙與甲](https://github.com/enjoylyingflat2/uw4-algo/blob/1418fa6b842810bcf05d77ae959f0a05cdea835c/tools/huamei-b-sprint/CampaignSeaEastEnd.cs#L1155-L1177)。若不改前次幽靈配置，回收後同兩筆仍有96＋48，故**只可能替代240募員刻**；原來再買兩艘不加日期。即連「幽靈同一次房工可添第三砲，不改原成功與備糧」這個未證的優待都給，最多再替代192＝**432刻毛額**，不能省兩甲日（在別港先裝也要付同日）；保留 #9／#114 兩項旗艦工。原生水手要真達鯊配置158/104/104（366），基準旗與舊僚合94；[地方隊只在港且實員不足最低時補到 `floor((cap+req)/2)`](https://github.com/enjoylyingflat2/uw4-game/blob/f65a9713691fa784f2ab7332ec59044dd190a08a/src/Uw4.Core/Rules/NpcFleetRules.Tick.cs#L567-L590)，不是自動滿員。按真鯊僚容量104/最低79，兩艇最多由該邏輯各補到91，合94+182=276，連必要134+79+79=292都不足。若要把第三艇當可調員額，也要真同港可分配並證三艘真留人；更改三艇的物資房還動了前場幽靈出海，不能算零代價。432是過度有利的同工序上限，未扣契約、護送、接收或回吐，不是全局下界。
+
+## 裁決與首次缺證
+
+**不開引擎，沒有實驗提案。** 這個架構確有普通移送真資產的方式，卻不能獨立刪掉一趟主艦跨洋或一個大硬門；即使樂觀432，也只占當前差額不到8%，R79已實證類似局部前移不能直接抵整局。若未來別的獲准正常局自然出現，首次有用觀測是「**真E102後的等價現成護衛，在原需入的後段港早已停泊，初始下令已有當地真股，到港船／裝備／水手及不增主艦繞路均可讀**」；這只可能成立一條支援時鐘，仍不足單獨放行。真正改變決策的外部同版材料須證：一個目前屬玩家流程的必要事件可由合法資產移送/不同必訪港觸發而真刪完整去返，或地方隊在必經的另一段做掉整家敵勢力兼有後續關鍵物件，且兩端正常門真在同一局、有至少1,200刻量級。沒有這種新材料，不因固定巡檢再換一個微調、加碼跑舊架構或假裝引擎在推進。
