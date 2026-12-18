@@ -5,6 +5,10 @@
 
 [W29 完整結果與重現](https://github.com/enjoylyingflat2/uw4-algo/blob/c9f2f19470e1c3e5c6a1cd1edbd458061cf17d1f/worklog/bot02/reset/w29/RESULT.md)｜**53,721刻，末簽 `4e29a44e3b4189e8`**，李華梅503003、同釘 f65／資料指紋。正常標題開始，七證、E54、E56、回第一Title 皆真，**96.302秒**（20:46:58.330–20:48:34.633 台灣）；**無帶實測，未官驗**。頭364列正規化牆鐘後與 W26 同，僅在科爾夫返杭州 t52560 真看見同格(47,5)風向/風力 253/9→109/10（潮流144/2不變，原氣候碼63→54）在同一刻重排一次，重排本身0刻/操作/金。剩餘33→28航點；杭州/E109 t53082 早193，第七證 t53280 早190，尾段比對返慢105，不判因果；整體比 W26 **快85刻＝1日37刻**。嚴格 <1000 尚差 **5722刻＝119日10刻**。不重跑本方案。
 
+## 索法拉 P14｜真短測未成軍，封存不重跑
+
+[本隊短測](https://github.com/enjoylyingflat2/uw4-algo/blob/b753fa032e2a3f20cf5bca9cc82eee29c981897c/worklog/bot02/reset/p14-sofala-compilefix/PROBE_RESULT.md) 唯一一局到 T34/D86+20/t4148/n12522014，55,956,798金，合併守門在第一筆操作前拒絕、付0；不是戰敗，也未測萊姆。新查 [Bot01 R49 原始L41–43](https://github.com/enjoylyingflat2/uw4-algo/blob/646262532a88f02df60ae2c3d0d4da07f84fad8f/experiments/bot01/w21-r49/full.log#L41-L43) 同三個數字，但只有該隊真記F12交戰、兩隊各3艘、空股30％、設施447、空塢、槽63、P14候選380/380；R49 於 t4196 停在不同的碼頭介面、未成軍。它不能解出我方哪項守門失敗。[逐欄觀測規格與不同階段證據](https://github.com/enjoylyingflat2/uw4-algo/blob/df642dfbbe91c324fc79efb57cd2a9b7a1781a7d/worklog/bot02/reset/r3/p14-sofala-strategy-review.md#exact-r49-comparator-and-the-next-observation-schema-still-no-retry)：只在另有理由的正常局恰經 T34 時，原行動前純讀並分列當下場景／原雙艦與原崗／P14資格／港旗股塢／F12及現役；不為補欄再跑、不改守門。正常成軍、可歸因真損與F12解散、萊姆/P26、整局淨省分開驗。W29 53,721 刻不變。
+
 ## 11:00 日曆證據｜T68→亞速爾港，不加等待
 
 [逐局日曆窗、原生氣候與費時工序](https://github.com/enjoylyingflat2/uw4-algo/blob/3d52957753b4babebfc3891328fc3b3e6c299381/worklog/bot02/reset/r3/w29-atlantic-arrival-window.md)。十二個列中，W30A同W29不另算；可比航系四局跨年中7/1 t26208=637–655刻，六局界後=599–614（另W11舊航法623）；起訖同雙艦鷲、V13補完。W31僅在界前4刻起航仍647，不可把關聯當純風因果；V13後有無揭T1／累積NS／是否需借藥不同，帳分開。W29真出海t25721，要挪487刻工時才到界後，已見最快只比637少38。附近唯一大工序倫敦576刻船務/槍砲原已蓋F4停戰，T68缺交易貨格，不能當前移的同一工作；#154後到T68必要補給且僅147刻、餘才4日。**無合法可前移且真省的現存證據，不加人為等待、不開局、不重做W29風門。**
