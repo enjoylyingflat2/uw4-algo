@@ -1,0 +1,5 @@
+# Actual first Calicut fit, refill not yet attempted
+
+True 503003 Flag19 prefix replayed natively to T42 t3747 with actual #114 on escort. Opt-in test a1e60db: normal yard showed exactly #9 empty slots25/26 projected to supplies, draft two days/0 gold, no sail/hull/cannon changes in the quote. Native confirmation advanced to t3843 (+96), same gold 55,955,625, ordinary return to ShipSelectView with #9 84 and escort #8 10, original hull durabilities. Actual saved stock redistribution was #9 water/food 209/209 and #8 0/0 at that moment. This demonstrates why a real per-hull refill is necessary; don't depart on total days.
+
+The observer safely stopped on ordinary native q1489 “要改造哪艘船？” after the completed refit. No pier entered, no 350/50 receipt yet. The corrective probe narrowly accepts q1489 only alongside the native q1490 handling; all exact terminal room/cannon/role/cost checks are preserved, no voyage in either attempt. The next source-only range screen, if actual refill is confirmed, must not be mistaken for measured sailing time or automatic permission to launch.
