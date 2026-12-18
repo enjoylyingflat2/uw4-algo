@@ -14,3 +14,6 @@ Raw log is Base64-encoded gzip, not a video tape. Digests:
 2026-12-18T05:20:57,287631810+00:00
 0
 ```
+
+## Recover without applying the patch chain
+`r86-source.tar.gz.b64` contains the exact flat algorithm source files/config used by the successful run, not the game or any saves, compressed deterministic source SHA256 `49a15997e8a1a89007383ab05c60aba714364becda88fa9bdfe7cba1ce42d9a1`. From the folder with downloaded Base64 file: decode with `base64 -d r86-source.tar.gz.b64 > r86-source.tar.gz`, verify digest, unpack in a new clean directory. Build using `dotnet build Sprint.csproj -c Release -p:GameRoot=<path-to-f65> -p:DisableTransitiveFrameworkReferenceDownloads=true --configfile offline.nuget.config` after pinned game binaries available. Load `canonical-env.txt`, then `overrides.txt`, and launch using the command above. This is a recovery/reproduction recipe, not evidence of another run.
