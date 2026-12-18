@@ -1,0 +1,216 @@
+--- a/MainCampaign.cs
++++ b/MainCampaign.cs
+@@ -56,6 +56,8 @@
+             ts.VisitFacilityForEvent(0, "京城廣場 0 天收 #28 乙鳳 (E142)");
+         LogM($"京城買 #142 完成(耗{legSeoul.Ticks}刻，乙鳳={ts.Rules.Deck.CompanionPool().Contains(28)})");
+ 
++        if (Flag19Opening.Enabled) Flag19Opening.Run(ts,sail,mode);
++
+         // 2. 京城 → (V4 跳泉州直下吉阿丁!) → 麻六甲
+         if (!(opt.Round2 && opt.UseV4Opening))
+         {
+@@ -76,7 +78,9 @@
+         ts.Phase = "麻六甲換船";
+         ts.Goal = "目標：麻六甲觸發 E132 變現 #105，買 7 型改裝 [13,13,13]+首帆+4物資艙並配 27 型僚艦";
+         ts.VisitFacilityForEvent(1, "麻六甲交易所 E132");
++        Flag19Opening.Milestone(ts,"E132");
+         R6Open.Cash(ts,105,int.Parse(Environment.GetEnvironmentVariable("R6CASH")!));
++        Flag19Opening.Milestone(ts,"FUND");
+         CampaignCaribbeanPart2.BuyShipsAtCurrentPort(ts,27,1,"大鷲載艦");
+         Act(new EnterFacility(3));while(ts.Session.Pending.Kind==PendingKind.YesNo)Yes();
+         Act(new SelectPierMenu(1));Act(new SelectDockMenu(0));Act(new OpenDockCrewAlloc());
+@@ -111,6 +115,8 @@
+         ts.VisitFacilityForEvent(0, "卡利亥特廣場 E134 收塞維(P25)");
+         LogM($"卡利亥特完成 E100={ts.Session.EventRecordState(100).Completed} E134={ts.Session.EventRecordState(134).Completed} #171={Held(ts, 171)} 同伴={string.Join(',', ts.Rules.Deck.CompanionPool())}");
+ 
++        Flag19Opening.Milestone(ts,"INDIA");
++
+         // 5. 卡利亥特(T42) → 巴斯拉(T38)：直航不繞馬斯喀特／荷姆玆！酒館 E129 收阿爾 P20、公會買 #167
+         ts.DepartManual(true, "離卡利亥特→巴斯拉");
+         var legBasra = sail.SailToPort(38, mode, 45, "卡利亥特→巴斯拉");
+@@ -167,6 +173,7 @@
+             Console.WriteLine($"  [大鷲像確認] slot={targetSlot} ShipType={escort.ShipTypeId} Figurehead={ShipyardRules.FigureheadOf(escort)} SpecialFlags={escort.SpecialFlags}");
+         }
+ 
++        Flag19Opening.Milestone(ts,"EAGLE");
+         LogM($"★分段 1A 完成！(舊線 D98+17 金 92,873)");
+     }
+ 
+--- a/CampaignMed.cs
++++ b/CampaignMed.cs
+@@ -30,6 +30,7 @@
+             {
+                 ts.DepartManual(true, "續航不足40日→先靠索法拉(T34)中繼補給");
+                 sail.SailToPort(34, mode, 45, "卡利亥特→索法拉中繼補給");
++                Flag19Opening.Stop(ts,"T34 before historical R54");
+                 R54Probe.Start(ts);
+             }
+         }
+@@ -51,6 +52,7 @@
+         LogM($"[R3WEST] AF={ts.World.Forces[3].SeaAreaInfluence[2]} #51={ts.World.Items[51].Flags}");
+         var legSG = sail.SailToPort(29, mode, 45, "卡里比布V9→聖喬治");
+         LogM($"抵聖喬治(耗{legSG.Ticks}刻)");
++        Flag19Opening.Stop(ts,"T29 before historical R54 or Lime");
+         if(ts.Probe54 is not { } probe) throw new R54Stop("T34 preflight never reached");
+         probe.VerifyFirstT29AndContinue();
+ 
+--- /dev/null
++++ b/Flag19Opening.cs
+@@ -0,0 +1,157 @@
++using System.Text.Json;
++using Uw4.Core.Dialogue;
++using Uw4.Core.Flow;
++using Uw4.Core.Events;
++using Uw4.Bot.Video;
++
++namespace Gem01Runner;
++
++internal static class Flag19Opening
++{
++    public static bool Enabled => Environment.GetEnvironmentVariable("FLAG19_PRE_R54")=="1";
++    private static bool Done(TapeSession t,int e)=>t.Session.EventRecordState(e).Completed;
++    private static bool Held(TapeSession t,int id)=>(t.World.Items[id].Flags&4)!=0&&t.World.Items[id].HomeTownId==98;
++    private static bool Flag(TapeSession t)=>(t.World.EventFlags[0]&(1u<<19))!=0;
++    private static void Need(bool x,string why){if(!x)throw new R54Stop("FLAG19 "+why);}
++
++    public static void Run(TapeSession t,SailingEngine sail,SailMode mode)
++    {
++        Need(Enabled&&t.CurrentTown==57&&t.IsInTownIdle()&&Done(t,142)&&Held(t,142)&&!Done(t,144)&&!Done(t,145)&&!Flag(t),"initial real Seoul E142/#142 state not proven");
++        uint begin=t.Tick; long gold=t.Gold;
++        t.Phase="京城 E64 旗標驗證";
++        t.Goal="保留正常劇情；先測京城旗標及原生必要任務，不進入原 R54 固定時刻測試";
++        var sc=t.Session;
++        var ops=new Dictionary<(int,int),(string code,int? person)>();
++        using (var script=JsonDocument.Parse(File.ReadAllText(Path.Combine(t.Data.DataDir,"event_all_scripts_3.json")))){
++          foreach(var e in script.RootElement.GetProperty("segments").EnumerateArray()){
++            int id=e.GetProperty("event_number").GetInt32();if(id is not (144 or 145 or 294 or 64))continue;
++            foreach(var p in e.GetProperty("instructions").EnumerateArray()){
++              var code=p.GetProperty("code").GetString()!;
++              if(code is "2.0" or "1.0")ops[(id,p.GetProperty("i").GetInt32())]=(code,p.TryGetProperty("speaker_id",out var who)?who.GetInt32():null);
++            }
++          }
++        }
++        void A(PlayerAction a,string why)=>Need(t.Submit(a,why).Ok,"native rejection: "+why);
++        bool Menu(ScreenId id,int opt)=>sc.Pending is {Kind:PendingKind.Menu} p&&p.Screen==id&&p.MenuOptions?.Any(o=>o.Index==opt&&o.Enabled)==true;
++        void Ordinary(params int[] allowed)
++        {
++           for(int i=0;i<36;i++){
++              var line=sc.Screen.DialogQueue.FirstOrDefault();
++              if(line==null || line.Kind==DialogKind.YesNo)return;
++              Need(line.Kind==DialogKind.Say&&line.MsgId is int id&&allowed.Contains(id),$"unexpected receipt {line}");
++              if(sc.Screen.AwaitsAdvance)A(new AdvanceDialog(),line.ShownText);
++              else Need(t.Dismiss(line.ShownText).Ok,"normal receipt dismiss");
++           }
++           throw new R54Stop("FLAG19 receipt cap");
++        }
++        void Story(params int[] gates)
++        {
++           for(int i=0;i<140;i++){
++             var line=sc.Screen.DialogQueue.FirstOrDefault();
++             var p=sc.Pending;
++             if(gates.Contains(294)&&t.CurrentTown==57&&t.World.CurrentFacilityId==11&&Done(t,294)&&sc.Screen.AwaitsAdvance&&
++                line is {Kind:DialogKind.Say,MsgId:297 or 298 or 302}){
++                 Need(line.MsgId!=297||line.ShownText.Contains("武寧王陵"),"incorrect native ruin");
++                 A(new AdvanceDialog(),line.ShownText);continue;
++             }
++             if(p.Kind==PendingKind.EventDialog||p.Screen==ScreenId.EventChoiceMenu){
++               var q=sc.PendingCues.LastOrDefault(c=>c.Kind is CueKind.Dialog or CueKind.KeyWait or CueKind.Popup or CueKind.Choice);
++               Need(q!=null&&gates.Contains(q.Event),$"unexpected narrative cue {q}");
++               if(p.Screen==ScreenId.EventChoiceMenu){
++                   string text=q!.Index==15?"暫且前進":q.Index==21?"繼續前進":"";
++                   var item=p.MenuOptions?.SingleOrDefault(x=>x.Enabled&&text!=""&&x.Text.Contains(text));
++                   Need(q.Event==294&&item is {Index:0},"unknown no-wait E294 choice");
++                   A(new ChooseMenuItem(0),text);continue;
++               }
++               if(q is {Event:64,Index:3,Kind:CueKind.Popup}&&line is {MsgId:366}&&q.DialogSeq==line.Seq&&Held(t,137)&&line.ShownText.Contains("新羅的金冠")){
++                  A(new AdvanceDialog(),"原生 E64 金冠提示");continue;
++               }
++               if(q is {Event:294,Index:12 or 14 or 20 or 25 or 49,Kind:CueKind.Dialog}&&line!=null&&q.DialogSeq==line.Seq&&
++                    line.SpeakerPersonId==t.Rules.Crew.ResolveRoleSpeaker(1)&&line.MsgId is null){
++                  A(new AdvanceDialog(),"原生 E294 職務對話");continue;
++               }
++               Need(ops.TryGetValue((q!.Event,q.Index),out var op)&&
++                (q.Kind==CueKind.KeyWait&&op.code=="1.0"&&line==null||
++                 q.Kind==CueKind.Dialog&&op.code=="2.0"&&line!=null&&q.DialogSeq==line.Seq&&
++                 (op.person==line.SpeakerPersonId||op.person is 254 or 255&&line.SpeakerPersonId==null)), $"unverified E{q.Event}/{q.Index} {line}");
++               A(new AdvanceDialog(),$"原生 E{q.Event}/{q.Index}");continue;
++             }
++             if(line!=null&&p.Screen==ScreenId.TavernMenu){Ordinary(55,56,57,58,59,60,61,65,66);continue;}
++             Need(line==null,"unexpected native town dialog "+line);
++             return;
++           }
++           throw new R54Stop("FLAG19 story cap");
++        }
++        void Tavern(int ev){
++            Need(t.IsInTownIdle(),"normal tavern approach missing");
++            A(new EnterFacility(4),$"進酒館 E{ev}");Story(ev);
++            if(Menu(ScreenId.TavernMenu,4)){A(new SelectTavernMenu(4),"離開酒館");Story(ev);}
++            Need(t.IsInTownIdle()&&Done(t,ev),$"E{ev} did not finish in town");
++            Console.WriteLine($"[FLAG19] E{ev} t={t.Tick} n={t.Ops}");
++        }
++        void Leg(int dest,string why){
++            Need(t.IsInTownIdle(),"must be on native idle street");
++            t.DepartManual(true,why);
++            Need(t.Rules.Pier.SailableDays()>=7&&sc.Pending.Screen==ScreenId.OceanSceneView,"normal departure or reserves missing");
++            uint start=t.Tick;
++            sail.SailToPort(dest,mode,18,why,maxRetreats:1);
++            Need(t.CurrentTown==dest&&t.IsInTownIdle()&&t.Tick<=begin+1100,"real berth or bounded clock not achieved");
++            Console.WriteLine($"[FLAG19] berth T{dest}; travel={t.Tick-start}t, now={t.Tick}, reserves={t.Rules.Pier.SailableDays()}");
++        }
++
++        Need(t.Rules.Town.GetPlayerShare(57)==0&&t.Rules.Town.IsFacilityOpen(57,6)&&!t.Rules.Town.IsFacilityOpen(57,11)&&
++             t.World.Towns[57].ForceShares.Any(x=>x.ForceId==26)&&t.World.Towns[57].ForceShares.Sum(x=>x.SharePercent)<100,"native contract/gate preflight false");
++        A(new EnterFacility(6),"京城王宮");Need(Menu(ScreenId.PalaceMenu,0),"contract not enabled");
++        A(new ChooseMenuItem(0),"只簽一股");Ordinary(1351,1352);
++        var pad=sc.Pending;int fee=t.Rules.Palace.MinContractFee(57);
++        Need(pad.Kind==PendingKind.Amount&&pad.Screen==ScreenId.InvestmentPadView&&pad.MinAmount==fee&&pad.Step==fee&&fee is >0 and <=3000&&t.Gold>=fee+4500,"contract offer mismatched");
++        A(new CommercialInvest(fee),"付一袋契約金");Ordinary(1354,1358);
++        Need(t.Rules.Town.GetPlayerShare(57)==1&&t.Tick==begin+48&&t.Gold==gold-fee,"contract did not settle share/cash/48 ticks");
++        Need(Menu(ScreenId.PalaceMenu,7),"palace exit missing");A(new ChooseMenuItem(7),"離開王宮");
++        Need(t.IsInTownIdle(),"no idle street after contract");
++        Console.WriteLine($"[FLAG19] native T57 share1 paid={fee} t={t.Tick}");
++        Leg(54,"京城→杭州驗 E144");
++        if(!Held(t,170)){
++          uint tick=t.Tick;long cash=t.Gold;
++          A(new EnterFacility(5),"杭州公會");Ordinary(67,1257,1258,1261,1271);
++          Need(Menu(ScreenId.GuildMenu,0),"guild shop missing");A(new SelectGuildMenu(0),"買王陵地圖");
++          Ordinary(67,1257,1258,1261,1271);
++          Need(sc.Pending.Kind==PendingKind.Item&&sc.Screen.ItemSelect?.Items.Any(x=>x.ItemId==170)==true,"map not visible in shop");
++          A(new SelectItemSlot(170),"只選 #170");Need(sc.Pending.InfoItemId==170&&sc.Screen.ItemSelect?.Info?.ItemId==170,"map info differs");
++          A(new ConfirmItemInfo(),"看正常報價");
++          var quote=sc.Pending;
++          var price=new string((quote.Text??"").Select(c=>c is >= '０' and <= '９'?(char)('0'+c-'０'):c).Where(char.IsAsciiDigit).ToArray());
++          Need(quote is {Kind:PendingKind.YesNo,MsgId:1260}&&price=="2500"&&cash>=7000,"map quote differs");
++          Need(t.Answer(true,"付 2500 買 #170").Ok,"map purchase rejected");Ordinary(67,1257,1258,1261,1271);
++          Need(Held(t,170)&&t.Tick==tick&&t.Gold==cash-2500,"map ownership/cash/time mismatch");
++          if(sc.Pending.Kind==PendingKind.Item){A(new CancelItemSelect(),"關閉公會地圖清單");Ordinary(67,1257,1258,1261,1271);}
++          Need(Menu(ScreenId.GuildMenu,5),"guild leave absent");A(new SelectGuildMenu(5),"離開公會");Ordinary(67,1257,1258,1261,1271);
++        }
++        Tavern(144);Leg(57,"杭州→京城驗 E145");Tavern(145);
++        Need(Held(t,170)&&t.Rules.Town.IsFacilityOpen(57,11)&&!Flag(t)&&(t.World.RuinStates[17]&1)==0,"native open ruin preflight false");
++        uint ruin=t.Tick;
++        A(new EnterFacility(11),"進已正常開放的京城王陵");Story(294,64);
++        Need(t.IsInTownIdle()&&t.CurrentTown==57&&Done(t,294)&&Done(t,64)&&Flag(t)&&(t.World.RuinStates[17]&1)!=0&&Held(t,170)&&t.Tick==ruin,
++          "normal E64 flag / time / discovery terminal missing");
++        Console.WriteLine($"[FLAG19] true title achieved E64 t={t.Tick} n={t.Ops} added={t.Tick-begin}t");
++    }
++
++    public static void Milestone(TapeSession t,string stage)
++    {
++        if(!Enabled)return;
++        Need(Flag(t)&&Done(t,64),"flag19 lost before "+stage);
++        if(stage=="E132")Need(Done(t,132)&&(t.World.Items[105].Flags&4)!=0,"native E132/#105 not proved");
++        if(stage=="FUND")Need(t.Gold>=55000000,"native funding did not reach about 56M");
++        if(stage=="INDIA")Need(Done(t,134)&&Held(t,171),"native #171/Calicut E134 missing");
++        if(stage=="EAGLE")Need(Done(t,295)&&Done(t,101)&&t.Bot.PlayerShips.Any(h=>Uw4.Core.Rules.ShipyardRules.FigureheadOf(h)==114),"native eagle was not equipped");
++        Console.WriteLine($"[FLAG19] {stage} T={t.CurrentTown} t={t.Tick} n={t.Ops} gold={t.Gold} supplies={t.Rules.Pier.SailableDays()}");
++    }
++
++    public static void Stop(TapeSession t,string stage)
++    {
++        if(!Enabled)return;
++        Milestone(t,stage);
++        R54Probe.Snapshot(t,stage+" native observed before exact historic guard");
++        throw new R54Stop("FLAG19 native bounded checkpoint reached "+stage+"; no Lime or old evidence guard was attempted; not a full finish");
++    }
++}
