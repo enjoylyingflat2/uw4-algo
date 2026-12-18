@@ -1,0 +1,5 @@
+# Mandatory docking cannot replace Havana ghost loops as currently routed
+
+Pinned f65 / R94 observations, Astra 6.2 source check only. E34 geographic sea-area19 port candidates are T61/T62/T63/T64. T65 and T66–T71 are area20. Prior T64 arrival predates E298; no real mandatory T62/T63/T64 arrival after E298 in this route. E298 true is known at the Havana t18305 handoff, not independently before accepting its first dock. Existing four-ship/crew preparation remains needed as currently proved (Havana first street t18305 → ready t18785).
+
+Actual ghost fight entry t18969: holding the verified readiness without inventing an earlier one, even instantaneous entry elsewhere could remove only 184 ticks, under the 300-tick screen and before paying any added travel. E299/E296/E102 and the later fleet split are anchored at T61; actual #180 t19497 and split t19641. An alternative eligible town inserts a dock and still requires Havana. Eligibility does not establish that the roll wins. No candidate passed; don't launch a new campaign on that basis.
