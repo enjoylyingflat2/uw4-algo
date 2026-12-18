@@ -1,0 +1,693 @@
+--- a/CampaignCaribbean.cs
++++ b/CampaignCaribbean.cs
+@@ -9,7 +9,7 @@
+ 
+ public static class CampaignCaribbean
+ {
+-    public static void ExecuteSeg2B1(TapeSession ts, SailingEngine sail, SailMode mode, R2Options opt)
++    internal static VeracruzEscortProbe ExecuteSeg2B1(TapeSession ts, SailingEngine sail, SailMode mode, R2Options opt)
+     {
+         int[] f19Ports = { 65, 66, 70, 67, 68, 64, 61 };
+         void LogM(string tag)
+@@ -78,6 +78,7 @@
+         }
+         // 2. 委拉克路斯(T65) 宣戰前空窗：賣 #83 & #54、買 #172；若開戰軍費偏低 (<270k，如未拿 #83)，趁和平先在門口花 5 天撈賣 #62/#43 (+51k) 再宣戰（零額外淨時間！）
+         ts.BuyGuildItem(172, "新大陸地圖#172");
++        var t65 = VeracruzEscortProbe.Observe(ts,opt); // At exact anchor, no action added.
+         if (Held(ts, 83)) ts.SellGuildItem(83, "#83");
+         if (Held(ts, 54)) ts.SellGuildItem(54, "#54");
+         // 若戰前現金 < 335,000（如未得 #83 或地中海花費偏高）：必按嚴格順序先收 #62→#43→#86→#201→#84 (+307k~403k!)，滿血 55 萬再一波滅 F19！
+@@ -180,6 +181,7 @@
+         while (ts.World.Forces[19].CapitalTownId != 98 && rounds < 22)
+         {
+             rounds++;
++            t65.Tail();
+             int cap = ts.World.Forces[19].CapitalTownId;
+             var allF19 = AllF19Ports();
+             var dirtyOuters = allF19.Where(p => p != cap).ToList();
+@@ -366,15 +368,19 @@
+             if (ts.World.Forces[19].CapitalTownId == 98) break;
+ 
+             // 華梅(#111)坐鎮參謀室，在當前港（已 100/0！）對所有剩餘敵港（首都與零星反買港）集中射壞話直至 F19 徹底解散！
+-            WithHuameiAsStaff(ts, () =>
++            t65.OriginalStaffWindow(() =>
+             {
+                 for (int d = 0; d < 28 && ts.World.Forces[19].CapitalTownId != 98; d++)
+                 {
++                    t65.Tail();
+                     int curCap = ts.World.Forces[19].CapitalTownId;
+                     if (ts.CurrentTown != curCap && Pct(ts.World, ts.CurrentTown, 19) > 0 && ts.Gold > 15000)
+                         WartimeBuyOutPort(ts, ts.CurrentTown, 19, reserveGold: 12000);
+                     else if (ts.CurrentTown == curCap && Pct(ts.World, curCap, 19) > 5 && ts.Gold > 15000)
++                    {
++                        if(t65.Fitted) t65.RefuseExtra("new wartime investment required after moving existing ship work");
+                         WartimeBuyOutPort(ts, curCap, 19, reserveGold: 12000);
++                    }
+                     if (ts.World.Forces[19].CapitalTownId == 98) break;
+ 
+                     // 若有任一其他港敵股膨脹到 > 20%（且現金充足）或未發現，跳出迴圈去實地清（確保至少推進 1 天或有行動才跳出，絕不 0 刻空轉！）
+@@ -393,12 +399,19 @@
+                         int need = Math.Clamp((Pct(ts.World, tgt, 19) + 2) / 3 + 1, 2, 4);
+                         if (inF < need && ts.Gold >= 1200 && CanPlanToday(ts, ts.CurrentTown) && ts.Rules.Schemes.FreePlayerSlot() >= 0)
+                         {
++                            if(t65.Fitted) t65.RefuseExtra("new letter would be needed after moving work; no resend");
+                             int s = ts.SendTavernBadmouth(19, tgt, 1, $"第{rounds}輪原地絕殺F19→T{tgt}({Pct(ts.World, tgt, 19)}%)");
+                             if (s > 0) { sent = true; break; }
+                         }
+                     }
+                     if (sent) continue;
++                    if(!t65.Fitted) t65.FitDuringExistingWait(); // Only the original first needed inn slot, after the normal paid wartime action.
++                    if(ts.World.Forces[19].CapitalTownId==98) break; // Scheduled settlements naturally processed by the work.
++                    t65.Tail();
++                    if(ts.Tick>=17866) t65.RefuseExtra("past the native baseline letter deadline");
++                    uint restStart=ts.Tick;
+                     ts.RestAtInn($"原地守港迎壞話絕殺F19(cap=T{curCap}:{Pct(ts.World, curCap, 19)}%)");
++                    if(ts.Tick!=restStart+48) t65.RefuseExtra("remaining original inn did not advance exactly one normal day");
+                 }
+             });
+             SeatBestSpareInStaffRoom(ts);
+@@ -407,6 +420,7 @@
+ 
+         if (ts.World.Forces[19].CapitalTownId != 98)
+             throw new InvalidOperationException($"F19 尚未解散！(cap={ts.World.Forces[19].CapitalTownId})");
++        t65.DissolvedBeforeE127();
+         LogM("★★★F19 埃斯康特軍正式解散！(舊線 D605+35)★★★");
+ 
+         // 8. F19 解散後（D550）：過委拉克路斯 E127 → 完整跑完新大陸 5 件裝備寶鏈（#62 → #43 → #86笛子保留 → #201 → #84 +196.8k！）
+@@ -424,6 +438,7 @@
+                 sail.SailToPort(65, mode, 25, "前往委拉克路斯 E127");
+             }
+             ts.VisitFacilityForEvent(7, "委拉克路斯總督府 E127");
++            t65.BeforeOriginalFill();
+             CampaignMed.BuyAllEmptySharesCheapest(ts, 65, reserveGold: 25000);
+             LogM($"委拉克路斯 E127={ts.Session.EventRecordState(127).Completed}");
+         }
+@@ -431,8 +446,9 @@
+         // 8c. 哈瓦那 T61：收查理(P21, E63)、買空股
+         if (ts.CurrentTown != 61)
+         {
+-            ts.DepartManual(true, "前往哈瓦那收查理");
+-            sail.SailToPort(61, mode, 25, "前往哈瓦那");
++            t65.DepartVeracruz(); // True scoped pier path; the shared pre-recruit helper cannot carry two legal skeleton crews.
++            sail.SailToPort(61, mode, 25, "前往哈瓦那", stopBeforeNativeBattle: true);
++            t65.ArrivedHavana();
+         }
+         if (!ts.Rules.Deck.CompanionPool().Contains(21))
+             ts.VisitFacilityForEvent(2, "哈瓦那造船廠試 E63 收查理(P21)");
+@@ -456,6 +472,7 @@
+         if (!ts.Session.EventRecordState(298).Completed)
+             throw new InvalidOperationException($"哈瓦那 E298 未完成！(NW={ts.World.Forces[3].SeaAreaInfluence[6]}, Gold={ts.Gold})");
+         LogM($"★★★分段 2B-1 完成！E127={ts.Session.EventRecordState(127).Completed} E298={ts.Session.EventRecordState(298).Completed} #86持={Held(ts, 86)} #172持={Held(ts, 172)} (舊線 D699+14 金313,610)★★★");
++        return t65;
+     }
+ 
+     /// <summary>確保港有空股或我方已有股，再於戰時把目標敵國買到 0%（或首都保底）。</summary>
+--- a/CampaignCaribbeanPart2.cs
++++ b/CampaignCaribbeanPart2.cs
+@@ -9,13 +9,14 @@
+ 
+ public static class CampaignCaribbeanPart2
+ {
+-    public static void ExecuteSeg2B2(TapeSession ts, SailingEngine sail, SailMode mode, R2Options opt)
++    internal static void ExecuteSeg2B2(TapeSession ts, SailingEngine sail, SailMode mode, R2Options opt, VeracruzEscortProbe t65)
+     {
+         void LogM(string tag)
+         {
+             Console.WriteLine($"[2B2] D{ts.Day}+{ts.RemTick} (t={ts.Tick} n={ts.Ops}) {tag} | T{ts.CurrentTown} 金={ts.Gold:N0} 續航={ts.Rules.Pier.SailableDays()}日 船數={ts.Bot.PlayerShips.Count()}");
+         }
+ 
++        t65.ReadyHavana();
+         LogM("承接 04-caribbean-f19 起點（哈瓦那 T61）");
+         ts.Phase = "幽靈船砲戰";
+         ts.Goal = "目標：哈瓦那組 5 艦擊沉幽靈船過 E29/E299/E102(#180)，成立加勒比第一地方艦隊 #63";
+@@ -36,6 +37,13 @@
+         ts.ClearDialogs();
+         int totalInitCrew = ts.Bot.PlayerShips.Sum(s => s.SailorCount);
+         int flagMaxCrew = ts.Rules.Ships.MaxCrewCapacity(ts.World.Ships[ts.Bot.PlayerFleet.ShipInstanceIds[0]]);
++        // Same first native allocation and confirmation: return the temporary 6/6 to the same pool before the original handoff.
++        if(ts.Session.Screen.CrewAlloc is not {Target:94} visiting || visiting.Rows.Count!=4 ||
++            !visiting.Rows.Select(x=>x.ShipId).SequenceEqual(ts.Bot.PlayerFleet.ShipInstanceIds.Take(4).Select(x=>(int)x)) ||
++            !visiting.Rows.Select(x=>x.Count).SequenceEqual(new[]{74,8,6,6}))
++            t65.RefuseExtra("normal T61 ship allocation pool not the same four hulls and exact94 native sailors");
++        ts.Submit(new AdjustCrewAlloc(3, 0), "T61 歸還提前僚艦槽3暫借人員");
++        ts.Submit(new AdjustCrewAlloc(2, 0), "T61 歸還提前僚艦槽2暫借人員");
+         ts.Submit(new AdjustCrewAlloc(1, 0), "僚艦水手歸 0");
+         ts.Submit(new AdjustCrewAlloc(0, Math.Min(flagMaxCrew, totalInitCrew)), "水手全移旗艦");
+         ts.Submit(new ConfirmCrewAlloc(), "確認水手分配");
+@@ -56,14 +64,18 @@
+         for (int d = 0; d < 35 && ts.Gold < 29000; d++)
+             ts.RestAtInn($"哈瓦那等月底稅收湊購3型船打幽靈船({ts.Gold:N0}/29,000)");
+         int wantBuy3 = Environment.GetEnvironmentVariable("R5G") switch { "light"=>2, "heavy"=>4, _=>3 };
+-        BuyShipsAtCurrentPort(ts, shipTypeId: 3, count: wantBuy3, $"購{wantBuy3}艘3型船(幽靈船)");
++        t65.BeforeRemainingWork();
++        if(wantBuy3!=3) t65.RefuseExtra("original ghost plan now wants a different total number of hulls");
++        BuyShipsAtCurrentPort(ts, shipTypeId: 3, count: 1, "原本尚未購買的第3艘3型船(幽靈船)");
+         int curFleetCnt = ts.Bot.PlayerShips.Count();
+         var combatIds = ts.Bot.PlayerFleet.ShipInstanceIds.Skip(1).Take(curFleetCnt - 1).Select(x => (int)x).ToArray();
+         LogM($"{curFleetCnt - 1} 艘 3 型船買妥 ids={string.Join(',', combatIds)}");
+ 
+-        RemodelShipsRooms(ts, Enumerable.Range(0, curFleetCnt).ToArray(), new[] { (10, 8), (17, 8) }, $"{curFleetCnt}船改雙砲室打幽靈船");
++        t65.RemainingWork(combatIds);
++        RemodelShipsRooms(ts, new[]{0,3}, new[] { (10, 8), (17, 8) }, "原本旗艦與尚未改的第3艘各改雙砲室");
+         // ★Wave 8：若哈瓦那造船廠有售曲射砲 #1 (射程 98!) 且資金寬裕，給 5 艦換裝曲射砲，拉 64px 遠距無傷砲沉幽靈船，4 艘 3 型船 100% 存活！
+         bool ghostCulverin = TryEquipCulverinAtHavana(ts, curFleetCnt);
++        t65.AfterRemainingWork(ghostCulverin);
+         LogM($"{curFleetCnt}船改雙砲室完成 (曲射砲#1={ghostCulverin})");
+ 
+         // 3. 酒館請全場＋募集水手至 ~320 人（留足補給費）
+@@ -125,6 +137,7 @@
+         }
+         ts.Phase=priorWest; if(ts.Tick!=wTick)throw new Exception("inn changed time");
+         LogM($"[R3WEST] Havana visits={nwInns} delta={ts.Tick-wTick}");
++        t65.GhostReady();
+         int dockTries = 0;
+         while (!ts.Session.PlayedEvents.Contains(29) && dockTries < 90)
+         {
+@@ -148,11 +161,11 @@
+             // 若遭海盜撤退偏離航道仍滯留海上（未進哈瓦那），立刻用完整 A* 返靠哈瓦那（防撞古巴海岸死循環！）
+             if (ts.Session.Pending.Screen == ScreenId.OceanSceneView)
+             {
+-                sail.SailToPort(61, mode, 15, "幽靈船迴圈A*歸位哈瓦那");
++                t65.RefuseExtra("ghost attempt did not return normally; no extra diversion");
+             }
+             // 若還沒觸發或戰敗撤退，確認船隻無大損並繼續嘗試
+             if (ts.CurrentTown == 61 && ts.IsInTownIdle() && ts.Bot.PlayerShips.Any(s => s.Durability < ts.Rules.Shipyard.MaxDurabilityOf(s)))
+-                RepairAllAtShipyard(ts, "幽靈船戰後修理");
++                t65.RefuseExtra("a failed ghost approach needs extra repair; do not recover after a new snag");
+         }
+         if (!ts.Session.PlayedEvents.Contains(29))
+             throw new InvalidOperationException($"嘗試 {dockTries} 次靠港仍未完成幽靈船 E29！");
+@@ -207,7 +220,9 @@
+         // 8. 南美繞航取 #187 → 伯南布哥合 #161 → 海搜第二證 #154！
+         ts.Phase = "南美與第二證#154";
+         ts.Goal = "目標：南美繞航喀勞 V17 取 #187、伯南布哥 E128 合 #161、海搜新大陸第二證 #154";
+-        ts.DepartManual(true, "離哈瓦那赴伯南布哥");
++        t65.BeforeRestoreDeparture();
++        ts.DepartManual(true, "離哈瓦那赴伯南布哥"); // Original restored-duo normal checkout, unchanged.
++        t65.End(); // No Atlantic continuation; the following original line is not executed by this short probe.
+         var legT69a = sail.SailToPort(69, mode, 40, "哈瓦那→伯南布哥(T69)");
+         LogM($"抵伯南布哥補給(耗{legT69a.Ticks}刻)");
+ 
+@@ -261,8 +276,7 @@
+             {
+                 var nb = ts.Session.Screen.NavalBattle;
+                 if (nb != null && nb.Ships.Any(x => x.FleetId == 62)) return;
+-                sail.RetreatFromNavalBattle(mode >= SailMode.LookaheadDeadzoneFullCrew);
+-                continue;
++                throw new InvalidOperationException("[T65-TWO STOP] non-ghost native naval conflict; no retreat or rescue");
+             }
+             if (ts.Session.Pending.Screen != ScreenId.OceanSceneView) break;
+             var pf = ts.Bot.PlayerFleet;
+@@ -338,8 +352,7 @@
+                     return true;
+                 }
+                 Console.WriteLine($"  [哈瓦那外海非幽靈船遭遇] 第 {attempt} 次靠港 D{ts.Day}+{ts.RemTick}，撤退避戰！");
+-                sail.RetreatFromNavalBattle(mode >= SailMode.LookaheadDeadzoneFullCrew);
+-                continue;
++                throw new InvalidOperationException("[T65-TWO STOP] non-ghost native naval conflict; no retreat or rescue");
+             }
+             if (ts.Session.Pending.Screen == ScreenId.TownSceneView && ts.CurrentTown == 61)
+                 return false;
+--- a/CampaignRound2.cs
++++ b/CampaignRound2.cs
+@@ -48,10 +48,10 @@
+             CampaignNorthLime.ExecuteSeg2A(ts, sail, mode, opt);
+             Mark("seg2a_cayenne");
+ 
+-            CampaignCaribbean.ExecuteSeg2B1(ts, sail, mode, opt);
++            var t65 = CampaignCaribbean.ExecuteSeg2B1(ts, sail, mode, opt);
+             Mark("seg2b1_f19");
+ 
+-            CampaignCaribbeanPart2.ExecuteSeg2B2(ts, sail, mode, opt);
++            CampaignCaribbeanPart2.ExecuteSeg2B2(ts, sail, mode, opt, t65);
+             Mark("seg2b2_154");
+ 
+             CampaignNorthProof.ExecuteSeg3(ts, sail, mode, opt);
+--- a/SailingEngine.cs
++++ b/SailingEngine.cs
+@@ -448,8 +448,11 @@
+         string? label = null,
+         bool acceptDock = true,
+         bool useDirectBurstTurnSail = true,
+-        int maxRetreats = 0)
+-    {
++        int maxRetreats = 0,
++        bool stopBeforeNativeBattle = false)
++    {
++        if(stopBeforeNativeBattle && (targetTownId!=61 || label!="前往哈瓦那"))
++            throw new InvalidOperationException("[T65-TWO STOP] scoped visible battle fail-stop only permits the T65→T61 call");
+         var (cx, cy, dockR) = PortTarget(targetTownId);
+         var st = W.TownStatics[targetTownId];
+         string portName = st.Name;
+@@ -507,6 +510,8 @@
+ 
+         while (_ts.Tick <= deadlineTick)
+         {
++            if(stopBeforeNativeBattle && _ts.Session.Pending.Screen is ScreenId.NavalBattleView or ScreenId.DuelView or ScreenId.BoardingView)
++                throw new InvalidOperationException($"[T65-TWO STOP] native transit battle t={_ts.Tick} n={_ts.Ops}; do not answer or retreat");
+             _ts.ClearDialogs();
+ 
+             // 靠港詢問處理
+@@ -577,6 +582,8 @@
+ 
+             if (_ts.Session.Pending.Screen == ScreenId.NavalBattleView)
+             {
++                if(stopBeforeNativeBattle)
++                    throw new InvalidOperationException($"[T65-TWO STOP] native transit naval conflict t={_ts.Tick} n={_ts.Ops}; no retreat");
+                 if (FightSharkOnEncounter && _ts.Session.Screen.NavalBattle?.Ships.Any(x => x.FleetId == 62) == true)
+                 {
+                     Console.WriteLine($"  [鯊魚 E105 海上直接觸發!!] D{_ts.Day}+{_ts.RemTick} 開打！");
+--- /dev/null
++++ b/VeracruzEscortProbe.cs
+@@ -0,0 +1,431 @@
++using Uw4.Core.Flow;
++using Uw4.Core.Prompts;
++using Uw4.Core.Rules;
++using Uw4.Data;
++
++namespace Gem01Runner;
++
++/// <summary>Bounded visible T65 stock-hull probe, only wired into 2B1/2B2 of the reviewed comparison.</summary>
++internal sealed class VeracruzEscortProbe
++{
++    private const int Harbor = 65, Destination = 61, Enemy = 19;
++    private const int Flag = 9, Eagle = 8;
++    private const uint AnchorTick = 17482, MaxSettlement = 17866;
++    private const int AnchorOps = 13152243, Budget = 50000;
++    private readonly TapeSession _ts;
++    private World W => _ts.World;
++    private readonly string _flagGear, _eagleGear;
++    private readonly int[] _letters;
++    private readonly List<int> _ids = new();
++    private readonly Dictionary<int,string> _wingGear = new();
++    private long _paid;
++    private uint _departure, _preFill, _remainingStart;
++    private int _postE127Log, _endLog, _remainingLog;
++    private readonly int _anchorLog;
++    private readonly byte[] _flagRooms,_flagSail;
++    private readonly string _flagName;
++    private readonly int _flagEquipment;
++
++    private VeracruzEscortProbe(TapeSession ts)
++    {
++        _ts = ts;
++        _flagGear = Gear(Flag);
++        _eagleGear = Gear(Eagle);
++        _letters = InFlight();
++        _anchorLog = ts.Session.DialogLog.Count;
++        var s = W.Ships[Flag];
++        _flagRooms = s.RoomTypes.ToArray(); _flagSail = s.SailConfig.ToArray();
++        _flagName = s.Name; _flagEquipment = s.EquipmentFlags;
++    }
++
++    public static VeracruzEscortProbe Observe(TapeSession ts, R2Options opt)
++    {
++        var p = new VeracruzEscortProbe(ts);
++        p.Say($"anchor #172={p.Held(172)} shares={p.Shares()} letters={string.Join(',',p._letters)} ships={p.Roster()}");
++        p.Need(opt.Seed == 503003 && ts.Tick == AnchorTick && ts.Ops == AnchorOps && ts.Gold == 37544001
++            && ts.CurrentTown == Harbor && ts.IsInTownIdle() && !p.Played(127) && p.Held(172)
++            && p.Ids().SequenceEqual(new[]{Flag,Eagle}) && p.OriginalHull() && p.Crew().SequenceEqual(new[]{84,10})
++            && p.Required().SequenceEqual(new[]{74,6}) && p.HealthyFleet()
++            && ts.Rules.Town.IsFacilityOpen(Harbor,2) && ts.Rules.Town.IsFacilityOpen(Harbor,3)
++            && (p.W.Towns[Harbor].TownFlags & RuinFacilityRules.TownFlagAngry) == 0
++            && p.OpenEnemy().SequenceEqual(new[]{Harbor}) && p.Pct(Harbor,3) == 94 && p.Pct(Harbor,Enemy) == 6
++            && p.W.Forces[Enemy].CapitalTownId == Harbor && SchemeRules.State(p.W,3,Enemy) == 2
++            && p._letters.Length == 2, "exact ordinary post-#172 anchor or live prerequisite not met; no purchase");
++        return p;
++    }
++
++    private bool Held(int id) => (W.Items[id].Flags & DeckRules.PlayerHeldFlag) != 0;
++    private bool Played(int id) => _ts.Session.EventRecordState(id).Completed;
++    private int Pct(int town,int force) => W.Towns[town].ForceShares.Where(x=>x.ForceId==force).Sum(x=>(int)x.SharePercent);
++    private int[] OpenEnemy() => Enumerable.Range(0,W.Towns.Length).Where(i=>Pct(i,Enemy)>0).ToArray();
++    private int[] InFlight() => W.SchemeSlots.Select((x,i)=>(x,i)).Where(z=>z.x.Kind==8&&z.x.ForceA==3&&z.x.ForceB==Enemy&&z.x.TargetTownId==Harbor).Select(z=>z.i).ToArray();
++    private int[] Ids() => _ts.Bot.PlayerFleet.ShipInstanceIds.Where(x=>x!=Uw4Constants.NO_SHIP).Select(x=>(int)x).ToArray();
++    private int[] Crew() => Ids().Select(id=>(int)W.Ships[id].SailorCount).ToArray();
++    private int[] Required() => Ids().Select(id=>_ts.Rules.Ships.RequiredCrew(W.Ships[id])).ToArray();
++    private (int Water,int Food) Stores() => (Ids().Sum(id=>W.Ships[id].Water),Ids().Sum(id=>W.Ships[id].Food));
++    private ScreenId Screen => _ts.Session.Pending.Screen;
++    private string Gear(int id) => GearOf(W.Ships[id]);
++    private static string GearOf(Ship s) => $"{s.ShipTypeId}:{s.Name}:{s.CaptainPersonId}:{s.MaxDurability}:{s.EquipmentFlags}:{s.SpecialFlags}:{s.CannonId}:{string.Join(',',s.RoomTypes)}:{string.Join(',',s.SailConfig)}";
++    private string Roster() => string.Join("|",Ids().Select(id=>{var s=W.Ships[id];return $"{id}/{s.ShipTypeId}:crew{s.SailorCount}/{_ts.Rules.Ships.RequiredCrew(s)}:hp{s.Durability}/{s.MaxDurability}:W{s.Water}/F{s.Food}:cap{s.CaptainPersonId}:cannon{s.CannonId}:fig{ShipyardRules.FigureheadOf(s)}";}));
++    private string Shares() => $"cap{W.Forces[Enemy].CapitalTownId}/rel{SchemeRules.State(W,3,Enemy)}/T65 {Pct(Harbor,3)}%/{Pct(Harbor,Enemy)}%, open:{string.Join(',',OpenEnemy())}";
++    private bool OriginalHull() => W.Ships[Flag].ShipTypeId==29&&W.Ships[Eagle].ShipTypeId==27
++        && ShipyardRules.FigureheadOf(W.Ships[Eagle])==114&&Gear(Flag)==_flagGear&&Gear(Eagle)==_eagleGear;
++    private bool HealthyFleet() => Ids().All(id=>W.Ships[id].Durability==_ts.Rules.Shipyard.MaxDurabilityOf(W.Ships[id]));
++
++    private void Say(string text) => Console.WriteLine($"[T65-TWO] t={_ts.Tick} n={_ts.Ops} T{_ts.CurrentTown} g={_ts.Gold} gross={_paid} {text}");
++    private void Need(bool pass,string reason)
++    {
++        if(!pass) throw new InvalidOperationException($"[T65-TWO STOP] t={_ts.Tick} n={_ts.Ops} T{_ts.CurrentTown} paid={_paid} screen={Screen}/{_ts.Session.Pending.Kind}/q{_ts.Session.Pending.MsgId}: {reason}");
++    }
++
++    // T65-PURE-BEGIN
++    private static int PosNumber(string? s,string prefix,string suffix)
++    {
++        if(s is null||!s.StartsWith(prefix,StringComparison.Ordinal)||!s.EndsWith(suffix,StringComparison.Ordinal))return 0;
++        int l=s.Length-prefix.Length-suffix.Length,n=0;
++        if(l<1||l>8)return 0;
++        for(int i=prefix.Length;i<prefix.Length+l;i++)
++        {
++            char c=s[i];int d=c is >= '0' and <= '9'?c-'0':c is >= '０' and <= '９'?c-'０':-1;
++            if(d<0)return 0;n=n*10+d;
++        }
++        return n;
++    }
++    private static bool FitsBudget(long paid,long next) => next>0&&paid>=0&&paid<=50000&&next<=50000-paid;
++    private static bool OnlyWingGuns(IReadOnlyList<int> before,IReadOnlyList<int> after) =>
++        before.Count==31&&after.Count==31&&before[10]==10&&before[17]==10&&Enumerable.Range(0,31)
++            .All(i=>after[i]==(i is 10 or 17?8:before[i]));
++    private static bool WingTransitCrew(int[] actual,int[] need) =>
++        actual.SequenceEqual(new[]{74,8,6,6})&&need.SequenceEqual(new[]{74,6,59,59});
++    // T65-PURE-END
++
++    // Process displayed, already-committed narration only. New actions never auto-answer another question.
++    private void Flush()
++    {
++        int k=0;
++        while(_ts.Session.Screen.Dialogs.Count>0 && _ts.Session.Pending.Kind!=PendingKind.EventDialog)
++        {
++            Need(++k<=24,"too many routine visible lines");
++            uint t=_ts.Tick;
++            _ts.Dismiss("T65 關閉普通顯示行");
++            Need(_ts.Tick==t,"display dismissal advanced game time");
++        }
++    }
++    private void Act(PlayerAction action,string tag)
++    {
++        _ts.Submit(action,tag);
++        Flush();
++    }
++    private void Menu(ScreenId screen,int choice,PlayerAction op,string label)
++    {
++        Need(Screen==screen&&_ts.Session.Pending.Kind==PendingKind.Menu
++            &&_ts.Session.Pending.MenuOptions?.Any(x=>x.Index==choice&&x.Enabled)==true,$"native enabled {screen}/{choice} not shown");
++        Act(op,label);
++    }
++    private void Yes(int q,string label)
++    {
++        Need(Screen==ScreenId.YesNoDialog&&_ts.Session.Pending.Kind==PendingKind.YesNo&&_ts.Session.Pending.MsgId==q
++            &&_ts.Session.Screen.YesNo?.MsgId==q,$"native q{q} not shown, no answer");
++        _ts.Answer(true,label);
++        Flush();
++    }
++    private bool AnsweredSince(int from,int q) => _ts.Session.DialogLog.Skip(from).Count(x=>x.MsgId==q&&x.Answer==true)==1;
++
++    internal void Tail()
++    {
++        int[] live=InFlight();
++        Need(_ts.CurrentTown==Harbor&&_ts.Tick<=MaxSettlement&&live.All(_letters.Contains)
++            &&OpenEnemy().All(t=>t==Harbor)
++            &&(W.Forces[Enemy].CapitalTownId==Harbor? Pct(Harbor,Enemy)>0&&Pct(Harbor,Enemy)<=6
++                &&SchemeRules.State(W,3,Enemy)==2&&live.Length>0 : W.Forces[Enemy].CapitalTownId==98&&Pct(Harbor,Enemy)==0),
++            $"only existing two K8 and native wait allowed; no rescue; {Shares()} letters={string.Join(',',live)}");
++    }
++
++    internal bool Fitted => _wingGear.Count==2;
++
++    internal void OriginalStaffWindow(Action body)
++    {
++        // Same native seat swap/return on normal success. A failed probe must not issue
++        // the old helper's unconditional finally-based cabin input on an abnormal screen.
++        int slot=Array.IndexOf(W.Ships[Flag].RoomTypes,(byte)19);
++        int orig=Array.IndexOf(W.FlagshipCabinPersonIds,(byte)3);
++        Need(slot>=0&&orig==14&&_ts.Rules.Deck.CheckPlace(3,19).Ok&&_ts.IsInTownIdle(),
++            "original Huamei staff seating would need recovery before working");
++        byte[] staff=W.FlagshipCabinPersonIds.ToArray();
++        _ts.SwapCabinSlots(orig,slot,"派華梅進參謀室");
++        Need(W.FlagshipCabinPersonIds[slot]==3&&_ts.IsInTownIdle(),"ordinary staff shift failed");
++        body();
++        Need(W.FlagshipCabinPersonIds[slot]==3&&_ts.IsInTownIdle(),"cannot normally restore the same temporary staff");
++        _ts.SwapCabinSlots(slot,orig,"華梅回艦長室");
++        Need(W.FlagshipCabinPersonIds.SequenceEqual(staff)&&_ts.IsInTownIdle(),"Huamei and original seats did not restore");
++    }
++
++    internal void RefuseExtra(string reason) => Need(false,reason);
++
++    internal void FitDuringExistingWait()
++    {
++        uint t = _ts.Tick;
++        var receipts=_ts.Session.DialogLog.Skip(_anchorLog).Where(x=>x.MsgId is 889 or 1355).ToArray();
++        Need(t==AnchorTick+48&&receipts.Length==1&&Pct(Harbor,3)==96&&Pct(Harbor,Enemy)==4
++            &&_ts.IsInTownIdle()&&_ids.Count==0&&HealthyFleet()&&OriginalHull()
++            &&Crew().SequenceEqual(new[]{84,10})&&InFlight().SequenceEqual(_letters),
++            $"could not establish the one preexisting wartime ticket, two K8 and first real inn slot; tickets={string.Join(',',receipts.Select(x=>x.MsgId))} {Shares()}");
++        Say($"original single wartime ticket {receipts[0].Seq}/q{receipts[0].MsgId}= {receipts[0].ShownText}; exact at first original wait, two K8 still in flight");
++        Tail();
++        var people = W.FlagshipCabinPersonIds.ToArray();
++        var cargo = OldCargo();
++        var stores = Stores();
++        Act(new EnterFacility(2),"T65 standby: enter unchanged yard");
++        Need(_ts.Tick==t&&Screen==ScreenId.ShipyardMenu,"no shipyard menu or an unwanted repair question");
++        Menu(ScreenId.ShipyardMenu,0,new SelectShipyardMenu(0),"T65 ordinary stock buy");
++        for(int k=0;k<2;k++)BuyStock(k);
++        Need(OriginalHull()&&OldCargo()==cargo&&Crew().SequenceEqual(new[]{84,10,0,0})&&Stores()==stores,"passive purchase changed original crew/cargo/stores");
++        Menu(ScreenId.ShipyardBuyMenu,2,new SelectShipyardBuyMenu(2),"T65 exit stock submenu");
++        Menu(ScreenId.ShipyardMenu,3,new SelectShipyardMenu(3),"T65 ordinary remodel");
++        for(int k=0;k<2;k++)
++        {
++            Refit(k);
++            Tail();
++            Need(OriginalHull()&&OldCargo()==cargo&&W.FlagshipCabinPersonIds.SequenceEqual(people)
++                &&HealthyFleet()&&Crew().SequenceEqual(new[]{84,10,0,0})&&Stores()==stores,
++                "native four-ship stores must keep exact water/food sums; old configuration/cargo/roles and crew must be unchanged");
++            Say($"native remodel stores preserved {stores}; {Roster()} {Shares()}");
++        }
++        Need(Screen==ScreenId.ShipSelectView&&_ts.Session.Screen.ShipSelect?.Kind==ShipSelectKind.Remodel,"no ordinary remodel exit");
++        Act(new SelectShipSlot(-1),"T65 exit remodel selection");
++        Menu(ScreenId.ShipyardMenu,5,new SelectShipyardMenu(5),"T65 exit yard");
++        Need(_ts.IsInTownIdle()&&_ts.Tick==t+192&&_ids.Count==2,"two real fittings must use exactly192 ticks");
++        Say($"paid overlap dt={_ts.Tick-t}; native identities={string.Join(',',_ids)} {Shares()}");
++    }
++
++    private string OldCargo() => string.Join("|",new[]{Flag,Eagle}.Select(id=>string.Join(',', W.Ships[id].CargoSlots
++        .Select(x=>$"{x.CommodityId}/{x.Grade}/{x.BuyPrice}"))));
++
++    private void BuyStock(int k)
++    {
++        Menu(ScreenId.ShipyardBuyMenu,0,new SelectShipyardBuyMenu(0),"T65 genuinely standard stock");
++        var rows=_ts.Session.Screen.ShipSelect;
++        var offer=rows?.Rows.Where(x=>x.ShipTypeId==3&&x.Enabled&&x.CannonId==1).ToArray();
++        var def=_ts.Data.Texts.Facilities.BuildSpecs.SingleOrDefault(x=>x.Id==3);
++        Need(Screen==ScreenId.ShipSelectView&&rows?.Kind==ShipSelectKind.BuyStandard&&offer is {Length:1}
++            &&def!=null&&def.BaseCannonId==1&&def.DefaultCabins.Count==31&&def.DefaultCabins[10]==10&&def.DefaultCabins[17]==10,
++            "no visible standard Type3/#1 profile or published 10/17 cargo rooms");
++        var row=offer![0];
++        int cost=PosNumber(row.PriceText,"","");
++        Need(FitsBudget(_paid,cost)&&_ts.Gold-cost>10000,"stock quote not affordable within gross cap");
++        int[] old=Ids();long gold=_ts.Gold;uint t=_ts.Tick;int from=_ts.Session.DialogLog.Count;
++        Act(new SelectShipSlot(row.Index),"T65 choose native Type3 stock row");
++        Yes(257,"T65 accept visibly quoted stock price");
++        long charged=gold-_ts.Gold;
++        if(charged>0)_paid+=charged;
++        Say($"BUY q257 expected={cost} paid={charged} index={row.Index} tick delta={_ts.Tick-t}");
++        Need(AnsweredSince(from,257)&&charged==cost&&_ts.Tick==t&&_paid<=Budget
++            &&Screen==ScreenId.TextPadView,"actual stock payment/time/naming mismatch");
++        Act(new ConfirmShipName(),"T65 keep normal stock name");
++        Yes(310,"T65 keep stock name");
++        var next=Ids();
++        Need(Screen==ScreenId.ShipyardBuyMenu&&next.Length==old.Length+1&&next.Take(old.Length).SequenceEqual(old)
++            &&!old.Contains(next[^1])&&next[^1]<100&&k==_ids.Count&&_ts.Tick==t&&_ts.Gold==gold-cost,
++            "native stock hull did not append once to the active fleet");
++        int id=next[^1]; var hull=W.Ships[id]; _ids.Add(id);
++        Need(hull.ShipTypeId==3&&hull.CannonId==1&&hull.CaptainPersonId==Uw4Constants.NO_PERSON&&hull.EquipmentFlags==def!.BaseHullFlags
++            &&hull.RoomTypes.Select(x=>(int)x).SequenceEqual(def.DefaultCabins)
++            &&hull.SailConfig.Select(x=>(int)x).SequenceEqual(def.DefaultRigging)
++            &&hull.SailorCount==0&&hull.Water==0&&hull.Food==0&&hull.Durability==hull.MaxDurability,
++            "ordinary purchase must yield uncrewed undamaged stock profile");
++        Say($"bought same persistent native id={id} {Roster()}");
++    }
++
++    private void Refit(int k)
++    {
++        int id=_ids[k],slot=k+2;var ship=W.Ships[id];
++        Need(Screen==ScreenId.ShipSelectView&&_ts.Session.Screen.ShipSelect?.Kind==ShipSelectKind.Remodel
++            &&_ts.Session.Pending.ShipChoices is { } choice && choice.Count>slot&&choice[slot].ShipId==id,
++            "normal remodel must select the actual recorded wing ID");
++        var rooms=ship.RoomTypes.Select(x=>(int)x).ToArray();
++        var sail=ship.SailConfig.Select(x=>(int)x).ToArray();
++        int equip=ship.EquipmentFlags;
++        int? fig=ShipyardRules.FigureheadOf(ship);
++        var hp=ship.Durability;
++        Act(new SelectShipSlot(slot),"T65 select the paid wing by exact ID");
++        foreach(int room in new[]{10,17})
++        {
++            for(int d=0; d<8&&_ts.Session.Screen.Remodel?.Rooms[room]!=8; d++)
++            {
++                Need(Screen==ScreenId.DeckRemodelView&&_ts.Session.Screen.Remodel?.ShipId==id,"native room draft changed panel");
++                Act(new RemodelAction(room),"T65 convert only planned cargo slot to cannon room");
++            }
++        }
++        var plan=_ts.Session.Screen.Remodel;
++        Need(plan!=null&&plan.ShipId==id&&plan.CannonId==1&&plan.Hull==equip&&plan.Sail.SequenceEqual(sail)
++            &&plan.FigureheadItemId==fig&&plan.Days==2&&OnlyWingGuns(rooms,plan.Rooms),"native two-day quote/draft must change only slots 10 and 17");
++        uint t=_ts.Tick;long gold=_ts.Gold; int from=_ts.Session.DialogLog.Count;
++        Act(new ConfirmRemodel(),"T65 confirm exact native wing draft");
++        int q=PosNumber(_ts.Session.Screen.YesNo?.Text,"要花掉","枚金幣，可以嗎？");
++        Need(_ts.Session.Pending.MsgId==1467&&q==plan!.Cost&&FitsBudget(_paid,q)&&_ts.Gold==gold&&_ts.Tick==t,
++            "actual goods/capacity native gross quote mismatch");
++        try{Yes(1467,"T65 pay actual gross quoted wing work");}
++        finally
++        {
++            if(AnsweredSince(from,1467))_paid+=q;
++            Say($"REFIT q1467 id={id} gross accepted={q} treasury net={gold-_ts.Gold} (includes ordinary clock settlement) dt={_ts.Tick-t}");
++        }
++        Need(AnsweredSince(from,1467)&&_ts.Tick==t+96&&Screen==ScreenId.ShipSelectView&&_paid<=Budget
++            &&_ts.Session.DialogLog.Skip(from).Count(x=>x.MsgId==1490&&PosNumber(x.ShownText,"到改造完成要等","天。")==2)==1
++            &&OnlyWingGuns(rooms,ship.RoomTypes.Select(x=>(int)x).ToArray())&&ship.EquipmentFlags==equip
++            &&ship.SailConfig.Select(x=>(int)x).SequenceEqual(sail)&&ship.CannonId==1&&ship.Durability==hp&&ShipyardRules.FigureheadOf(ship)==fig,
++            "confirmed payment/days or actual wing geometry did not settle natively");
++        _wingGear.Add(id,Gear(id));
++    }
++
++    private bool WiredWings() => _ids.Count==2&&_wingGear.Count==2&&_ids.All(id=>_wingGear.TryGetValue(id,out var target)&&Gear(id)==target);
++    internal void DissolvedBeforeE127()
++    {
++        Tail();
++        Need(W.Forces[Enemy].CapitalTownId==98&&OpenEnemy().Length==0&&Pct(Harbor,3)==96
++            &&_ts.IsInTownIdle()&&!Played(127)&&_ts.Tick<=MaxSettlement&&WiredWings(),"no unresolved F19, missing baseline own 96% or native two hull receipts");
++        var summaries=_ts.Session.DialogLog.Skip(_anchorLog).Where(x=>x.MsgId is 398 or 399 or 400).ToArray();
++        Need(summaries.Any(x=>x.MsgId==398)&&summaries.Any(x=>x.MsgId==399),"native publicly reported K8 outcome not found");
++        Say($"existing tail letters settled {Shares()}; reports={string.Join("|",summaries.Select(x=>$"{x.Seq}/q{x.MsgId}:{x.ShownText}"))}; ordinary E127+one share receipt follows");
++    }
++
++    internal void BeforeOriginalFill()
++    {
++        Need(Played(127)&&_ts.IsInTownIdle()&&_ts.CurrentTown==Harbor&&Pct(Harbor,3)==96&&OpenEnemy().Length==0,
++            "original governor event and 4% empty must exist before original single fill");
++        _preFill=_ts.Tick;_postE127Log=_ts.Session.DialogLog.Count;
++    }
++
++    internal void DepartVeracruz()
++    {
++        Need(Played(127)&&Held(172)&&_ts.CurrentTown==Harbor&&_ts.IsInTownIdle()&&Pct(Harbor,3)==100&&OpenEnemy().Length==0
++            &&_ts.Tick<=17914&&OriginalHull()&&HealthyFleet()&&WiredWings()&&Ids().SequenceEqual(new[]{Flag,Eagle,_ids[0],_ids[1]})
++            &&Crew().SequenceEqual(new[]{84,10,0,0}),"E127/original one fill, direct four hulls or native source crew not valid");
++        var filled=_ts.Session.DialogLog.Skip(_postE127Log).Where(x=>x.MsgId is 889 or 1355).ToArray();
++        Need(_ts.Tick==_preFill+48&&_postE127Log>0&&filled.Length==1,"ordinary T65 exactly one recorded investment/48 t required after E127");
++        uint t=_ts.Tick;long gold=_ts.Gold;
++        Say($"after original E127 and one fill seq={filled[0].Seq}/q{filled[0].MsgId} {Shares()} {Roster()}");
++        Act(new EnterFacility(3),"T65 normal pier, no automatic recruitment or shipyard repair");
++        for(int n=0;n<3&&_ts.Session.Pending.Kind==PendingKind.YesNo;n++)
++        {
++            int? q=_ts.Session.Pending.MsgId;
++            Need(q is 54 or 958 or 951 or 957,"normal full-supply only; insufficient funds or other action");
++            Say($"native pier q{q}: {_ts.Session.Screen.YesNo?.Text}");
++            Yes(q.GetValueOrDefault(),"T65 ordinary full provisioning");
++        }
++        Menu(ScreenId.PierMenu,1,new SelectPierMenu(1),"T65 normal pier dock");
++        Menu(ScreenId.PierDockMenu,0,new SelectDockMenu(0),"T65 normal four-ship allocation entry");
++        Need(_ts.Session.Screen.DockShipSwap?.CanCrewAlloc==true,"true allocate button not available");
++        Act(new OpenDockCrewAlloc(),"T65 inspect real native watermen pool");
++        var view=_ts.Session.Screen.CrewAlloc;
++        Need(Screen==ScreenId.CrewAllocView&&view is {Target:94}&&view.Rows.Select(r=>r.ShipId).SequenceEqual(Ids())
++            &&view.Rows.Select(r=>r.Count).SequenceEqual(new[]{84,10,0,0})&&view.Rows.Select(r=>r.ReqCrew).SequenceEqual(new[]{74,6,59,59})
++            &&view.Rows.Select(r=>r.Capacity).Zip(new[]{74,8,6,6},(a,b)=>a>=b).All(ok=>ok),
++            "normal four-row 94 total and original requirements/capacity were not shown");
++        int[] want={74,8,6,6};
++        for(int i=0;i<4;i++)Act(new AdjustCrewAlloc(i,want[i]),"T65 ordinary transfer of existing sailors");
++        Need(_ts.Session.Screen.CrewAlloc?.Unassigned==0,"T65 allocation does not conserve all 94");
++        Act(new ConfirmCrewAlloc(),"T65 commit all same 94 without hiring or dismissal");
++        Need(_ts.Session.Screen.DockShipSwap?.CanConfirm==true,"native dock approval missing");
++        Act(new ConfirmDockShipSwap(),"T65 preserve exact active order");
++        Menu(ScreenId.PierDockMenu,6,new SelectDockMenu(6),"T65 return to normal pier");
++        var stores=Stores();var full=_ts.Rules.Pier.FullSupplyLoad(W.SupplyWaterRatio);
++        Need(_ts.Tick==t&&OriginalHull()&&WiredWings()&&HealthyFleet()&&WingTransitCrew(Crew(),Required())
++            &&stores.Water>=full.Water&&stores.Food>=full.Food&&_ts.Rules.Pier.SailableDays()>=28,
++            $"cannot leave with 94 correctly assigned, two adequate original ships and real full 28d: {Roster()}");
++        Say($"native four hulls before departure stores={stores} nominal {_ts.Rules.Pier.SailableDays()}d supplyCost={gold-_ts.Gold} {Roster()}");
++        int mark=_ts.Session.DialogLog.Count;
++        Menu(ScreenId.PierMenu,0,new SelectPierMenu(0),"T65 mandatory normal readiness checks");
++        var notice=_ts.Session.DialogLog.Skip(mark).ToArray();
++        var qty=notice.FirstOrDefault(x=>x.MsgId==92);
++        Need(notice.Length==2&&notice[0].MsgId==30&&notice[1].MsgId==92
++            &&PosNumber(qty?.ShownText,"大約能夠航行","天。")>=28&&Screen==ScreenId.DepartMenu,
++            $"only actual generic q30 for the two new wings and true q92 expected; notices={string.Join(',',notice.Select(x=>x.MsgId))}");
++        Menu(ScreenId.DepartMenu,0,new SelectDepartMenu(0),"T65 legal ordinary manual departure");
++        Need(Screen==ScreenId.OceanSceneView&&_ts.Session.Pending.Kind==PendingKind.Action&&_ts.Tick==t
++            &&WingTransitCrew(Crew(),Required())&&HealthyFleet()&&Stores()==stores,
++            "manual departure did not preserve crew, readiness and original stocks at first ocean");
++        _departure=_ts.Tick;
++        Say($"valid native sea q30 only both new under strength; q92={qty!.ShownText}; {Roster()}");
++    }
++
++    internal void ArrivedHavana()
++    {
++        Need(_departure>0&&_ts.Tick>_departure&&_ts.CurrentTown==Destination&&_ts.IsInTownIdle()
++            &&Ids().SequenceEqual(new[]{Flag,Eagle,_ids[0],_ids[1]})&&OriginalHull()&&WiredWings()&&HealthyFleet()
++            &&WingTransitCrew(Crew(),Required())&&Ids().All(id=>W.Ships[id].Water>0&&W.Ships[id].Food>0),
++            $"same paid crew/gears/hull/usable stores were not carried directly into T61: {Roster()}");
++        Say($"same paid wings arrived native leg {_ts.Tick-_departure} ticks; {Roster()}");
++    }
++
++    internal void ReadyHavana()
++    {
++        Need(_ts.CurrentTown==Destination&&_ts.IsInTownIdle()&&Played(127)&&Played(63)&&Played(298)
++            &&_ts.Rules.Deck.CompanionPool().Contains(21)&&Ids().SequenceEqual(new[]{Flag,Eagle,_ids[0],_ids[1]})
++            &&OriginalHull()&&WiredWings()&&Crew().SequenceEqual(new[]{74,8,6,6}),"real E63/P21/E298 and four registered hulls not available");
++        Say($"T61 E63/P21/E298 original events before the retained one build and flag work {Roster()}");
++    }
++
++    internal void BeforeRemainingWork()
++    {
++        Need(_ts.IsInTownIdle()&&Ids().SequenceEqual(new[]{Flag,_ids[0],_ids[1]})&&Crew().SequenceEqual(new[]{94,0,0})
++            &&W.Ships[Eagle].DockedTownId==Destination&&ShipyardRules.FigureheadOf(W.Ships[Eagle])==114
++            &&WiredWings()&&HealthyFleet(),"ordinary T61 original eagle storage or 94-sailor reassembly failed");
++        _remainingStart=_ts.Tick;
++        _remainingLog=_ts.Session.DialogLog.Count;
++    }
++
++    internal void RemainingWork(int[] wings)
++    {
++        Need(wings.Length==3&&wings.Take(2).SequenceEqual(_ids)&&WiredWings()&&wings[2]!=Flag&&wings[2]!=Eagle&&!_ids.Contains(wings[2])
++            &&W.Ships[wings[2]].ShipTypeId==3&&W.Ships[wings[2]].CannonId==1,"one and only new native third wing not found");
++    }
++
++    internal void AfterRemainingWork(bool culverin)
++    {
++        var native=_ts.Session.DialogLog.Skip(_remainingLog).ToArray();
++        Need(culverin&&_ts.Tick==_remainingStart+240 && _ts.IsInTownIdle() && HealthyFleet()
++            &&native.Count(x=>x.MsgId==257&&x.Answer==true)==1
++            &&native.All(x=>x.MsgId!=947&&x.MsgId!=1066)
++            &&Ids().Length==4 && Ids().All(id=>W.Ships[id].CannonId==1
++                &&W.Ships[id].RoomTypes[10]==8&&W.Ships[id].RoomTypes[17]==8),
++            "retained native third stock hull, flag/third refit and ordinary flag cannon work did not use exactly240 ticks or appended recruitment/repair");
++        Say($"kept original T61 remaining work dt={_ts.Tick-_remainingStart} marked q257 only once no repair/recruit {Roster()}");
++    }
++
++    internal void GhostReady(int tries=0)
++    {
++        Need(Ids().Length==4&&Crew().Sum()==476&&Ids().Skip(1).Select(id=>(int)W.Ships[id].CaptainPersonId).SequenceEqual(new[]{24,23,14})
++            &&_ts.Rules.Pier.SailableDays()>=17&&HealthyFleet()&&Ids().All(id=>W.Ships[id].CannonId==1
++                &&W.Ships[id].RoomTypes[10]==8&&W.Ships[id].RoomTypes[17]==8),
++            "original four-boat ghost preparation or crew/captains/normal stores diverged");
++        Say($"ordinary ghost prep complete, dock attempts so far {tries}, {Roster()}");
++    }
++
++    internal void BeforeRestoreDeparture()
++    {
++        Need(_ts.CurrentTown==Destination&&_ts.IsInTownIdle()&&Ids().SequenceEqual(new[]{Flag,Eagle})&&Crew().SequenceEqual(new[]{40,10}),
++            "original post-E102 two-ship 40/10 dock handoff missing");
++        _endLog=_ts.Session.DialogLog.Count;
++        Say($"T61 original light dock handoff t={_ts.Tick} {Roster()}");
++    }
++
++    internal void End()
++    {
++        var departed=_ts.Session.DialogLog.Skip(_endLog).Where(x=>x.MsgId==93).ToArray();
++        var flag=W.Ships[Flag];
++        Need(Held(180)&&Played(29)&&Played(299)&&Played(296)&&Played(102)&&Ids().SequenceEqual(new[]{Flag,Eagle})
++            &&Gear(Eagle)==_eagleGear&&ShipyardRules.FigureheadOf(W.Ships[Eagle])==114&&HealthyFleet()
++            &&flag.ShipTypeId==29&&flag.CannonId==1&&flag.RoomTypes.SequenceEqual(_flagRooms)
++            &&flag.SailConfig.SequenceEqual(_flagSail)&&flag.Name==_flagName&&flag.EquipmentFlags==_flagEquipment&&flag.CaptainPersonId==3
++            &&Crew().SequenceEqual(new[]{84,10})&&Crew().Zip(Required(),(c,r)=>c>=r).All(ok=>ok)
++            &&_endLog>0&&departed.Length==1&&departed[0].ShownText.Contains($"離開{W.TownStatics[Destination].Name}。",StringComparison.Ordinal)
++            &&Screen==ScreenId.OceanSceneView&&_ts.Session.Pending.Kind==PendingKind.Action,
++            "not the ordinary T61 restored two-hull ocean endpoint with true events/#180");
++        var full=_ts.Rules.Pier.FullSupplyLoad(W.SupplyWaterRatio);
++        var supply=Stores();
++        Need(supply.Water>=full.Water&&supply.Food>=full.Food,"restored original two hulls did not receive normal full provisions");
++        Say($"PROBE END paired=19883 target<=19739 result={_ts.Tick<=19739} all native gates and proofs; {_ts.Tick-AnchorTick} ticks from anchor; {Roster()} #180=True E29/E299/E296/E102=True");
++        throw new InvalidOperationException("[T65-TWO] controlled end of short probe; never a full clear");
++    }
++}
