@@ -1,0 +1,21 @@
+--- a/Program.cs
++++ b/Program.cs
+@@ -862,7 +862,8 @@
+    var line=s.Screen.DialogQueue.FirstOrDefault();
+    if(line is null||line.Kind==DialogKind.YesNo)return;
+    Need(line.Kind==DialogKind.Say&&line.MsgId is int id&&messages.Contains(id),$"unrecognized ordinary receipt {line}");
+-   Dismiss(line.ShownText);
++   if(s.Screen.AwaitsAdvance)A(new AdvanceDialog(),line.ShownText);
++   else Dismiss(line.ShownText);
+  }
+  throw new InvalidOperationException("receipt safety cap");
+ }
+@@ -942,7 +943,7 @@
+  var pad=s.Pending;int fee=Q().Palace.MinContractFee(57);
+  Need(pad is {Kind:PendingKind.Amount,Screen:ScreenId.InvestmentPadView}&&pad.MinAmount==fee&&pad.Step==fee&&fee is >0 and <=3000&&g>=73000+fee,"wrong contract pad");
+  A(new CommercialInvest(fee),"只付實際一袋契約金");PublicStep(1354,1358);
+- Need(Share(57)==1&&bs.Gold==g-fee&&W().WorldTick==begin+48,"contract did not establish one share");
++ Need(Share(57)==1&&bs.Gold==g-fee&&W().WorldTick==begin+48,$"contract incomplete: actual share={Share(57)} tick={W().WorldTick} expected={begin+48} cash={bs.Gold} expected={g-fee} pending={s.Pending.Kind}/{s.Pending.Screen}");
+  Need(Menu(ScreenId.PalaceMenu,7),"palace leave absent");
+  A(new ChooseMenuItem(7),"離開王宮");PublicStep(1354,1358);
+  Need(Street(),"Seoul street missing after contract");
