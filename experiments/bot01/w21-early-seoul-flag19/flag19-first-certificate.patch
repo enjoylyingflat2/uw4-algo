@@ -1,0 +1,132 @@
+--- a/Flag19Ceuta.cs
++++ b/Flag19Ceuta.cs
+@@ -102,6 +102,10 @@
+                  Held(t,164)&&Held(t,175)&&Held(t,21)&&Held(t,165)&&t.Tick<=t.LimePathDeadline,"actual timely E93/gate33 proof failed");
+             Console.WriteLine($"[FLAG19-CEUTA] E93 true open gate t={t.Tick} n={t.Ops} return={b.Ticks} whole={t.Tick-begin} beforeLimit={t.LimePathDeadline-t.Tick}");
+             R54Probe.Snapshot(t,"Flag19 real timed E106-E92-E93 and gate11");
++            if(Environment.GetEnvironmentVariable("FLAG19_NATIVE_FIRST_CERT")=="1"){
++               t.LimePathActive=false;
++               Flag19FirstCert.Run(t,sail);
++            }
+             throw new R54Stop("FLAG19 timed Ceuta completed; before E267 and #149");
+         }finally{t.LimePathActive=false;}
+     }
+--- a/Flag19ToLime.cs
++++ b/Flag19ToLime.cs
+@@ -27,7 +27,7 @@
+              w.Ships[9].SailorCount==84&&w.Ships[8].SailorCount==10&&w.Ships[9].Durability==80&&w.Ships[8].Durability==30&&
+              w.Ships[9].Water>=63&&w.Ships[9].Food>=63&&w.Ships[8].Water>=7&&w.Ships[8].Food>=7&&t.Tick<=t.LimePathDeadline,
+              "main fleet/per-hull/elapsed reserve gate failed");
+-        if(s.FoundItem is { } x)Need(x.ItemId==(t.LimePathPhase is 3 or 4?21:51),"native sea-search item differs");
++        if(s.FoundItem is { } x)Need(x.ItemId==(t.LimePathPhase switch {3 or 4=>21,14=>149,_=>51}),"native sea-search item differs");
+         if(!t.Bot.AtSea)return;
+         for(int i=0;i<w.Fleets.Length;i++){
+             var f=w.Fleets[i];if(i==w.PlayerFleetId||(f.NavigationFlags&1)!=0||f.CommanderPersonId>=236||f.ShipInstanceIds[0]==208)continue;
+@@ -45,20 +45,20 @@
+         if(t.LimePathPhase is 5 or 6) Flag19Lisbon.Before(t,op);
+         if(t.LimePathPhase is 7 or 8 or 9 or 10 or 11) Flag19Genoa.Before(t,op);
+         if(t.LimePathPhase is 12 or 13)Flag19Ceuta.Before(t,op);
+-        int wanted=t.LimePathPhase==3?21:51;
++        int wanted=t.LimePathPhase switch {3=>21,14=>149,_=>51};
+         if(op.Action is OpenExplore){
+-            Need(t.LimePathPhase is 1 or 3&&t.Rules.SeaSearch.FindTreasure()==wanted&&(w.Items[wanted].Flags&3)==1,
++            Need(t.LimePathPhase is 1 or 3 or 14&&t.Rules.SeaSearch.FindTreasure()==wanted&&(w.Items[wanted].Flags&3)==1,
+                  "native lookout doesn't currently identify intended treasure");
+             t.LimeSearchStarted=true;
+             Console.WriteLine($"[LIME-PATH] native #{wanted} search input t={t.Tick} n={t.Ops}");
+         }
+         if(op.Kind!=TrialOpKind.YesNo||!op.Yes)return;
+         var p=s.Pending;
+-        int supplyTown=t.LimePathPhase==3?29:32;
++        int supplyTown=t.LimePathPhase switch {3=>29,14=>22,_=>32};
+         if(p.MsgId is 54 or 958&&t.CurrentTown==supplyTown&&!t.Bot.AtSea&&w.CurrentFacilityId==3)return;
+         if(t.LimePathPhase is 5 or 6&&Flag19Lisbon.PierYes(t))return;
+         if(t.LimePathPhase is 7 or 8 or 9 or 10 or 11&&Flag19Genoa.PierYes(t))return;
+-        if(t.LimePathPhase is 1 or 3&&t.LimeSearchStarted&&p.MsgId==t.Rules.SeaSearch.QuestionMsg()&&t.Rules.SeaSearch.FindTreasure()==wanted)return;
++        if(t.LimePathPhase is 1 or 3 or 14&&t.LimeSearchStarted&&p.MsgId==t.Rules.SeaSearch.QuestionMsg()&&t.Rules.SeaSearch.FindTreasure()==wanted)return;
+         if(t.LimePathPhase is 12 or 13&&Flag19Ceuta.PierYes(t))return;
+         int berth=t.LimePathPhase switch {4=>32,5=>30,6=>11,7=>13,8=>15,9=>25,10=>19,11=>22,12=>12,13=>22,_=>29};
+         int nav=t.Rules.Crew.ResolveRoleSpeaker(1);
+--- /dev/null
++++ b/Flag19FirstCert.cs
+@@ -0,0 +1,80 @@
++using Uw4.Core.Dialogue;
++using Uw4.Core.Events;
++using Uw4.Core.Flow;
++using Uw4.Core.Rules;
++
++namespace Gem01Runner;
++internal static class Flag19FirstCert
++{
++    static void Need(bool ok,string why){if(!ok)throw new R54Stop("FLAG19 first certificate "+why);}
++    static bool Held(TapeSession t,int i)=>(t.World.Items[i].Flags&4)!=0;
++    public static void Run(TapeSession t,SailingEngine sail)
++    {
++        var s=t.Session;var w=t.World;
++        Need(t.IsInTownIdle()&&t.CurrentTown==22&&t.Tick==10483&&t.Ops==12174102&&s.EventRecordState(93).Completed&&
++            (w.EventFlags[1]&2)!=0&&s.EventRecordState(121).Completed&&t.Rules.Town.IsFacilityOpen(22,11)&&
++            Held(t,164)&&Held(t,175)&&Held(t,21)&&Held(t,165)&&!Held(t,149),"native E93/map preflight mismatched");
++        uint start=t.Tick;
++        bool choseInvestigation=false;
++        void A(PlayerAction p,string label)=>Need(t.Submit(p,label).Ok&&t.CurrentTown==22&&t.Tick==start&&Held(t,21)&&Held(t,165),"unexpected clock, port, or rejection: "+label);
++        bool Done(int i)=>s.EventRecordState(i).Completed;
++        bool Row(ScreenId id,int index)=>s.Pending.Screen==id&&s.Pending.MenuOptions?.Any(x=>x.Index==index&&x.Enabled)==true;
++        void Stage(int facility,params int[] eventIds){
++            Need(t.IsInTownIdle()&&t.Rules.Town.IsFacilityOpen(22,facility),"native facility unavailable");
++            A(new EnterFacility(facility),$"伊斯坦堡正常進設施 {facility}");
++            for(int i=0;i<170&&!t.IsInTownIdle();i++){
++               var p=s.Pending;
++               var cue=s.PendingCues.LastOrDefault(x=>x.Kind is CueKind.Dialog or CueKind.KeyWait or CueKind.Popup or CueKind.Choice);
++               var l=s.Screen.DialogQueue.FirstOrDefault();
++               if(p.Screen==ScreenId.EventChoiceMenu){
++                   var opt=p.MenuOptions?.SingleOrDefault(x=>x.Index==1&&x.Enabled);
++                   Need(facility==11&&cue is {Event:267,Index:36,Kind:CueKind.Choice}&&opt?.Text=="調查"&&!choseInvestigation,"unexpected choices in gate/ruin");
++                   choseInvestigation=true;
++                   Console.WriteLine($"[FLAG19-FIRST] E267 actual choice1={opt!.Text} t={t.Tick} n={t.Ops}");
++                   A(new ChooseMenuItem(1),"E267 正常選調查");continue;
++               }
++               if(p.Kind==PendingKind.EventDialog){
++                   bool nativeDiscovery=facility is 11 or 9&&w.CurrentFacilityId==(uint)facility&&l is {Kind:DialogKind.Say,MsgId:297 or 298 or 302};
++                   if(nativeDiscovery){
++                       Need(l!.MsgId!=297||l.ShownText.Contains("洞窟")||l.ShownText.Contains("地下")||l.ShownText.Contains("卡帕"),"not native Istanbul ruin announcement");
++                       Console.WriteLine($"[FLAG19-FIRST] native discovery q{l.MsgId}: {l.ShownText}");
++                       A(new AdvanceDialog(),l.ShownText);continue;
++                   }
++                   Need(cue!=null&&eventIds.Contains(cue.Event)&&
++                      (cue.Kind==CueKind.Dialog&&cue.DialogSeq==l?.Seq||
++                       cue.Kind==CueKind.Popup&&cue.DialogSeq==l?.Seq&&l is {MsgId:366}||
++                       cue.Kind==CueKind.KeyWait&&l==null),$"unexpected cue E{cue?.Event}/{cue?.Index} {cue?.Kind} {l}");
++                   A(new AdvanceDialog(),$"原生 E{cue!.Event}/{cue.Index}");continue;
++               }
++               if(facility==3&&p.Kind==PendingKind.YesNo&&p.MsgId is 54 or 958 or 962){
++                   Need(t.Answer(false,"不補給，不改比例").Ok,"native decline failed");continue;
++               }
++               if(facility==3&&Row(ScreenId.PierMenu,3)){A(new SelectPierMenu(3),"正常離開碼頭");continue;}
++               throw new R54Stop($"FLAG19 first certificate unexpected facility terminal {p.Screen}/{p.Kind} {l}");
++            }
++            Need(t.IsInTownIdle(),"not back at Istanbul street");
++        }
++        t.Phase="伊斯坦堡遺跡與地中海證";t.Goal="正常調查與合圖，實搜第一張 #149";
++        Stage(11,267,91);
++        Need(choseInvestigation&&Done(267),"E267 actual investigation not recorded");
++        if(!Held(t,182)){
++            Need(t.Rules.Town.IsFacilityOpen(22,9)&&!t.Rules.Ruins.IsDiscovered(22),"native Istanbul ruins cannot be newly entered");
++            Stage(9,91,267);
++        }
++        Need(Done(91)&&Held(t,182)&&Held(t,175)&&!Held(t,156),"required real held two pieces missing");
++        Console.WriteLine($"[FLAG19-FIRST] actual E91 #182 held t={t.Tick} n={t.Ops}");
++        Stage(3,122);
++        Need(Done(122)&&Held(t,156)&&!Held(t,175)&&!Held(t,182)&&!Held(t,149)&&(w.Items[149].Flags&3)==1,"native E122 combined map/treasure rumor not settled");
++        Console.WriteLine($"[FLAG19-FIRST] actual E122 combined #156 and #149 rumor t={t.Tick} n={t.Ops}");
++        t.LimePathPhase=14;t.LimePathActive=true;t.LimePathDeadline=t.Tick+15*48;t.LimeSearchStarted=false;
++        try{
++            t.DepartManual(true,"從伊斯坦堡正常出海尋第一張證");
++            Need(t.Bot.AtSea&&s.Pending.Screen==ScreenId.OceanSceneView,"actual ocean not reached");
++            var leg=sail.SailToSearchItem(149,SailMode.LookaheadSides,15,"正常海搜地中海證 #149");
++            Need(Held(t,149)&&Held(t,21)&&Held(t,165)&&t.LimeSearchStarted&&s.Pending.Screen==ScreenId.OceanSceneView,"first cert possession or known search not proven");
++            Console.WriteLine($"[FLAG19-FIRST] native first certificate #149 t={t.Tick} n={t.Ops} leg={leg.Ticks}");
++            R54Probe.Snapshot(t,"Flag19 true first Mediterranean hegemony certificate held");
++            throw new R54Stop("FLAG19 first certificate #149 only; no London or F19");
++        }finally{t.LimePathActive=false;}
++    }
++}
