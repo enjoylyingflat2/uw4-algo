@@ -1,0 +1,6 @@
+# First actual certificate #149 — unfinished 1/7
+
+True Title hero3/503003, effective pinned f65, fingerprint 8f495a4803c97ec0fa1136b9. Enable FLAG19_NATIVE_FIRST_CERT=1 after true timed Ceuta patch. No combat, retreat, loading, Core changes or test navigation.
+- At t10483 (after E93 and gate11), actual E267 i36 visible choice1 調查; then native q297/298/302 discovery 洞窟修道院. E91 gave #182 n12174128. Both real #175+#182 consumed in normal E122; #156 held and #149 rumor n12174137, still t10483.
+- Real public lookout and sea search, actual **owned #149** after 203t, t10686/n12174691 = D222+30, signature `df15b0f1aecceeb9`, gold 40996969. #21 Lime and #165 Sahara map retained. This is 1/7, not a full tape or final time.
+- Next independently measured target is first real London loan, not New World yet. Preserving R94 route structure #149→T13 Seville→T4 Nantes→T2 Amsterdam→T0 London: collect actual Amsterdam #128 彩虹色的玻璃珠 (home T2, base1500) then Mary P215 Mark2 via native q64/q991, North Sea influence at least700, true E256 pier, true E257 London guild. Require actual held #21 before, disappearance/loan message and native Var0 stamp after. Amsterdam #162 helpful later, not a loan gate. Seville #111/room19 and Nantes shares/contacts affect later war; log any omitted and never assume full compatibility. R94 full best remains 1075d32, no official complete tape.
