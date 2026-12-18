@@ -1,0 +1,57 @@
+--- a/CampaignSeaEastEnd.cs
++++ b/CampaignSeaEastEnd.cs
+@@ -541,6 +541,46 @@
+                 if (pId == 84) TryBuySharkFinAtSurabaya();
+             }
+ 
++            bool r93First=false,r93Tried=false,r93Second=false;
++            uint r93FirstExpiry=0;
++            void R93OrderAtNativePort(int port)
++            {
++                if(Environment.GetEnvironmentVariable("R93_T51_PREBUY")!="1" || ts.CurrentTown!=port || !ts.IsInTownIdle()
++                   || ts.World.Forces[16].CapitalTownId!=50 || SchemeRules.State(ts.World,3,16)!=2
++                   || ts.Gold<250000 || ts.Rules.Pier.SailableDays()<12 || ts.World.PlayerPerson.State>=3) return;
++                int shares=Pct(ts.World,50,16);
++                bool first=port==51 && ts.Tick==42245 && !r93Tried && shares is >=1 and <=9 && Pct(ts.World,83,16)>0;
++                bool second=port==83 && r93First && !r93Second && ts.Tick>=42500 && ts.Tick<=42640
++                    && r93FirstExpiry>ts.Tick && shares is >=1 and <=12 && Pct(ts.World,83,16)>0 && AllF16Ports().All(i=>i is 50 or 83);
++                if(!first&&!second)return;
++                if(first)r93Tried=true; else r93Second=true;
++                uint anchor=ts.Tick;
++                bool real=false;
++                CampaignCaribbean.WithHuameiAsStaff(ts,()=>{
++                    if(ts.Tick!=anchor)return; // do not post after any unexpected recovery day
++                    int q=ts.Rules.Schemes.FreePlayerSlot();
++                    bool plan=CampaignCaribbean.CanPlanToday(ts,port), rival=ts.Rules.Schemes.RegionRivals(port).Contains(16);
++                    bool menu=ts.Rules.Schemes.PlanMenu(port).Contains(8), dest=ts.Rules.Schemes.PlanTowns(16,port).Contains(50);
++                    Console.WriteLine($"[R93] inspect T{port} t={ts.Tick} shares50={shares} plan={plan} rival={rival} K8={menu} target50={dest} slot={q} water={ts.Rules.Pier.SailableDays()}");
++                    if(q<0 || !plan || !rival || !menu || !dest) return;
++                    long gold=ts.Gold; int dlg=ts.Session.DialogLog.Count;
++                    int sent=ts.SendTavernBadmouth(16,50,1,$"R93 正常從T{port}寄雅加達");
++                    var n=ts.World.SchemeSlots[q];
++                    var talk=ts.Session.DialogLog.Skip(dlg).ToArray();
++                    bool ack=talk.Any(d=>d.MsgId is >=1121 and <=1128 && d.Answer==true)
++                           && talk.Any(d=>d.MsgId is >=1129 and <=1137);
++                    // T51's native one-day order crosses month-end; a fleet payment can change net cash independently.
++                    bool crossesMonth=Uw4.Core.Time.Calendar.At(anchor).MonthIndex!=Uw4.Core.Time.Calendar.At(ts.Tick).MonthIndex;
++                    real=sent==1 && ack && n.Kind==8 && n.ForceA==3 && n.ForceB==16 && n.TargetTownId==50
++                        && n.ExpireTick>=anchor+384 && n.ExpireTick<=anchor+576 && ts.Tick==anchor+48
++                        && (crossesMonth || gold-ts.Gold==1000);
++                    Console.WriteLine($"[R93] docket T{port}->T50 real={real} at={anchor}->{ts.Tick} expiry={n.ExpireTick} fee=1000 net={gold-ts.Gold} crossesMonth={crossesMonth} ack={ack}");
++                    if(first && real)r93FirstExpiry=n.ExpireTick;
++                });
++                CampaignCaribbean.SeatBestSpareInStaffRoom(ts);
++                if(first)r93First=real;
++            }
++
+             bool TrySailAndClearPort(int pId)
+             {
+                 if (ts.CurrentTown != pId)
+@@ -561,6 +601,7 @@
+                     if (!ts.IsInTownIdle() || ts.CurrentTown != pId) return false;
+                 }
+                 RepairIfNeeded($"抵T{pId}修船");
++                if(pId is 51 or 83)R93OrderAtNativePort(pId);
+                 BuyOutF16Complete(pId, reserveGold: 32000);
+                 LogM($"清港 T{pId}({ts.World.TownStatics[pId].Name}) 完 | F16=[{string.Join(',', AllF16Ports().Select(p => $"T{p}:{Pct(ts.World, p, 16)}%"))}]");
+                 R56Surabaya.PortCleared(ts,pId,AllF16Ports());
