@@ -1,0 +1,29 @@
+--- a/Program.cs
++++ b/Program.cs
+@@ -401,7 +401,16 @@
+         bool leaveMalacca=origin==47&&target==48;
+         if(wi==0&&(origin==60||origin==54))threshold=5;
+         if(leaveMalacca&&wi<=3)threshold=4;
+-        while(wi+1<route.Count && PassMap.PixelDistance(px,py,route[wi].X,route[wi].Y)<=threshold && Clear((px,py),route[wi+1])){
++        bool HandoffClear((int X,int Y) next){
++            if(!Clear((px,py),next))return false;
++            if(origin!=57||target!=54||wi<1)return true;
++            int r=6;
++            foreach(int ox in new[]{-r,0,r})foreach(int oy in new[]{-r,0,r})
++                if(!Clear((px+ox,py+oy),(next.X+ox,next.Y+oy)))return false;
++            return true;
++        }
++        if(origin==57&&target==54&&wi>=1)threshold=Math.Min(threshold,7);
++        while(wi+1<route.Count && PassMap.PixelDistance(px,py,route[wi].X,route[wi].Y)<=threshold && HandoffClear(route[wi+1])){
+             wi++;
+         }
+         var goal=route[wi];
+@@ -948,7 +957,7 @@
+  A(new ChooseMenuItem(7),"離開王宮");PublicStep(1354,1358);
+  Need(Street(),"Seoul street missing after contract");
+  Log($"CONTRACT T57 share=1 fee={fee} ticks={W().WorldTick-begin}");
+- Refill();Leg(54,(33960,6104),(33608,6600));BuyMap170();TavernStory(144);
++ Refill();Leg(54,(33960,6104),(33608,6600),(33592,6595),(33552,6600),(33472,6627));BuyMap170();TavernStory(144);
+  Refill();Leg(57,(33608,6600),(33960,6104),(34052,6008));TavernStory(145);
+  Need(Q().Town.IsFacilityOpen(57,11)&&Held(170)&&!HasFlag()&&(W().RuinStates[17]&1)==0,"opened Seoul ruin precondition false");
+  A(new EnterFacility(11),"進已開的京城城門"); Story(294,64);
