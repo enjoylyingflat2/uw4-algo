@@ -1,0 +1,101 @@
+--- a/Flag19ToLime.cs
++++ b/Flag19ToLime.cs
+@@ -122,6 +122,10 @@
+           bool free=!t.Rules.Requests.HasActive, guild=t.Rules.Town.IsFacilityOpen(29,5), pier=t.Rules.Town.IsFacilityOpen(29,3);
+           Console.WriteLine($"[LIME-PATH] T29 native berth t={t.Tick} n={t.Ops} sail={leg.Ticks} AF={AF(t)} share={t.Rules.Town.GetPlayerShare(29)} guild={guild} pier={pier} requestFree={free} #21flags={w.Items[21].Flags} #191home={w.Items[191].HomeTownId} angry={(w.Towns[29].TownFlags&4)!=0}");
+           R54Probe.Snapshot(t,"FLAG19 T29 new native street terminal, before E140/Lime");
++          if(Environment.GetEnvironmentVariable("FLAG19_LIME_OFFER_ONLY")=="1"){
++            t.LimePathActive=false;
++            Flag19LimeOffer.Run(t);
++          }
+           throw new R54Stop("FLAG19 T29 native arrival checkpoint only; no E140 or quest attempted");
+         }
+         finally{t.LimePathActive=false;}
+--- /dev/null
++++ b/Flag19LimeOffer.cs
+@@ -0,0 +1,85 @@
++using System.Text.Json;
++using Uw4.Core.Dialogue;
++using Uw4.Core.Flow;
++using Uw4.Core.Events;
++using Uw4.Core.Rules;
++using Uw4.Data;
++
++namespace Gem01Runner;
++internal static class Flag19LimeOffer
++{
++    public static void Run(TapeSession t)
++    {
++        const int Town=29, Lime=21, Map=191;
++        var s=t.Session;var w=t.World;var req=t.Rules.Requests;
++        uint tick=t.Tick;long gold=t.Gold;
++        bool Here()=>t.CurrentTown==Town&&!t.Bot.AtSea&&s.Screen.InNavalBattle!=true&&t.Tick==tick&&t.Gold==gold;
++        void Need(bool ok,string why){if(!ok)throw new R54Stop("FLAG19 Lime "+why);}
++        void A(PlayerAction a,string why)=>Need(t.Submit(a,why).Ok&&Here(),"rejected or time/gold/port changed: "+why);
++        void N(int id){Need(s.Pending is {Kind:PendingKind.YesNo} p&&p.MsgId==id,"unexpected pier prompt");Need(t.Answer(false,"不補給，不改比例").Ok&&Here(),"decline changed state");}
++        bool Row(int i)=>s.Pending.MenuOptions?.Any(x=>x.Enabled&&x.Index==i)==true;
++        bool Member()=>w.GetPerson(26).ForceId==3&&t.Rules.Deck.CompanionPool().Contains(26);
++        void Dismiss(string label){
++            if(s.Screen.AwaitsAdvance)A(new AdvanceDialog(),label);
++            else Need(t.Dismiss(label).Ok&&Here(),"unexpected facility line");
++        }
++        using var script=JsonDocument.Parse(File.ReadAllText(Path.Combine(t.Data.DataDir,"event_all_scripts_3.json")));
++        var ops=script.RootElement.GetProperty("segments").EnumerateArray().Single(x=>x.GetProperty("event_number").GetInt32()==140)
++          .GetProperty("instructions").EnumerateArray().Where(x=>x.GetProperty("code").GetString()=="2.0")
++          .ToDictionary(x=>x.GetProperty("i").GetInt32(),x=>x.GetProperty("speaker_id").GetInt32());
++        Need(Here()&&t.IsInTownIdle()&&!Member()&&!s.EventRecordState(140).Completed&&!req.HasActive&&
++           w.Forces[3].SeaAreaInfluence[2]>=500&&w.Items[Lime].Flags==0&&w.Items[Map].HomeTownId==98&&
++           t.Rules.Town.IsFacilityOpen(Town,3)&&t.Rules.Town.IsFacilityOpen(Town,5),"initial street does not match");
++        A(new EnterFacility(3),"聖喬治進碼頭 E140");
++        for(int limit=0;limit<120&&!t.IsInTownIdle();limit++){
++            var p=s.Pending;var l=s.Screen.DialogQueue.FirstOrDefault();
++            if(p.Kind==PendingKind.EventDialog||p.Screen==ScreenId.EventChoiceMenu){
++                var q=s.PendingCues.LastOrDefault(c=>c.Kind is CueKind.Dialog or CueKind.KeyWait or CueKind.Popup or CueKind.Choice);
++                Need(q?.Event==140,"not E140: "+q);
++                if(q is {Kind:CueKind.Choice,Index:25}&&p.Screen==ScreenId.EventChoiceMenu){
++                    Need(p.MenuOptions?.Where(x=>x.Enabled).Select(x=>x.Index).SequenceEqual(new[]{0,1})==true,"not known E140 choices");
++                    Console.WriteLine("[FLAG19-LIME] real E140 choices: "+string.Join(" | ",p.MenuOptions!.Select(x=>$"{x.Index}:{x.Text}")));
++                    A(new ChooseMenuItem(0),"E140 原生選項 0");continue;
++                }
++                Need(q is {Kind:CueKind.Dialog}&&q.DialogSeq==l?.Seq&&ops.TryGetValue(q.Index,out int speaker)&&speaker==l?.SpeakerPersonId
++                   ||q is {Kind:CueKind.Popup,Index:40}&&q.DialogSeq==l?.Seq&&l is {MsgId:367},
++                   $"unrecognized E140 cue {q}, line {l}");
++                A(new AdvanceDialog(),"原生 E140 "+q!.Index);continue;
++            }
++            Need(s.EventRecordState(140).Completed&&Member(),$"E140 not complete/joined: {p.Screen} {l}");
++            if(p.Kind==PendingKind.YesNo&&p.MsgId is 54 or 958 or 962){N(p.MsgId.Value);continue;}
++            if(l is {Kind:DialogKind.Say,MsgId:>=47 and <=53}&&p.Screen==ScreenId.PierMenu){Dismiss(l.ShownText);continue;}
++            Need(p.Screen==ScreenId.PierMenu&&Row(3),$"unknown native pier state {p.Screen} {l}");
++            A(new SelectPierMenu(3),"正常離開碼頭");
++        }
++        Need(t.IsInTownIdle()&&s.EventRecordState(140).Completed&&Member(),"did not return from exact E140");
++        Console.WriteLine($"[FLAG19-LIME] E140 and P26 joined t={t.Tick} n={t.Ops}");
++        A(new EnterFacility(5),"聖喬治原生公會");
++        if(s.Screen.DialogQueue.FirstOrDefault() is {Kind:DialogKind.Say,MsgId:67} line)Dismiss(line.ShownText);
++        Need(s.Pending.Screen==ScreenId.GuildMenu&&!req.HasActive,"not native guild");
++        var rows=req.ListRows(Town);
++        string Proof()=>string.Join(" | ",rows.Select((r,i)=>$"{i}:{r.Label} pool={r.PoolIndex} kind={r.Kind} item={req.Slots[r.PoolIndex].ItemId} issuer={req.Slots[r.PoolIndex].IssuerTownId}"));
++        Console.WriteLine($"[FLAG19-LIME] generated rows: {Proof()} AF={w.Forces[3].SeaAreaInfluence[2]} tick={t.Tick} n={t.Ops}");
++        if(rows.Count==0){Need(Row(5),"no leave");A(new SelectGuildMenu(5),"沒有委託，離開");throw new R54Stop("FLAG19 Lime no guild rows on first visit");}
++        Need(Row(3),"requests not enabled");
++        A(new SelectGuildMenu(3),"看原生委託");
++        var menu=s.Pending;
++        Need(menu.Screen==ScreenId.GuildRequestMenu&&menu.MenuOptions?.Take(rows.Count).Select(x=>x.Text).SequenceEqual(rows.Select(r=>r.Label))==true,"displayed request rows differ");
++        var indices=Enumerable.Range(0,rows.Count).Where(i=>req.Slots[rows[i].PoolIndex] is {Kind:9,ItemId:Lime,IssuerTownId:Town}).ToArray();
++        if(indices.Length==0){
++           Need(Row(rows.Count),"no list cancel");A(new ChooseMenuItem(rows.Count),"未見萊姆，關公會清單");
++           Need(s.Pending.Screen==ScreenId.GuildMenu&&Row(5),"no guild exit");A(new SelectGuildMenu(5),"離開公會，未接其他委託");
++           throw new R54Stop("FLAG19 Lime not offered on first actual guild visit");
++        }
++        Need(indices.Length==1&&Row(indices[0]),"ambiguous Lime row");
++        int idx=indices[0], pool=rows[idx].PoolIndex;
++        A(new ChooseMenuItem(idx),"查看原生萊姆詳情");
++        Need(s.Pending.Screen==ScreenId.RequestInfoView&&s.Pending.Panel is RequestInfoPanel pi&&pi.Info.PoolIndex==pool&&pi.Info.Kind==9&&pi.Info.Description.Contains("萊姆")&&Row(0),"not actual Lime details");
++        A(new ChooseMenuItem(0),"決定接真萊姆");
++        Need(s.Pending is {Kind:PendingKind.YesNo,MsgId:2865} yes&&yes.Text?.Contains("萊姆")==true,"not actual Lime consent: "+s.Pending.Text);
++        Need(t.Answer(true,"確認萊姆委託").Ok&&Here(),"acceptance rejected or changed cost/time");
++        Need(req.Active is {Kind:9,ItemId:Lime,IssuerTownId:Town}&&(w.Items[Lime].Flags&1)!=0&&(w.Items[Map].Flags&DeckRules.PlayerHeldFlag)!=0,"request or rumor/map did not settle");
++        Console.WriteLine($"[FLAG19-LIME] actual 9:21 accepted t={t.Tick} n={t.Ops} gold={t.Gold} limeFlags={w.Items[Lime].Flags} mapFlags={w.Items[Map].Flags}");
++        throw new R54Stop("FLAG19 Lime actual accepted only, not yet recovered");
++    }
++}
