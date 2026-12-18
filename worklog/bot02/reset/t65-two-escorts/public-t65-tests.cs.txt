@@ -1,0 +1,19 @@
+    public static void Main()
+    {
+        static void Check(bool value,string label) { if(!value)throw new Exception(label); Console.WriteLine("PASS "+label); }
+        Check(PosNumber("１３４００","","")==13400,"native stock quote full-width");
+        Check(PosNumber("要花掉８０００枚金幣，可以嗎？","要花掉","枚金幣，可以嗎？")==8000,"native 1467 quoted gross");
+        Check(PosNumber("大約能夠航行２８天。","大約能夠航行","天。")==28,"native q92 public days");
+        Check(PosNumber("到改造完成要等２天。","到改造完成要等","天。")==2,"native 1490 public actual days");
+        Check(PosNumber("預定８０００","要花掉","枚金幣，可以嗎？")==0,"different prompt isn't a paid quote");
+        Check(FitsBudget(34800,8000),"two stock and two existing groups within cap");
+        Check(FitsBudget(42000,8000)&&!FitsBudget(42001,8000),"50000 exact cap");
+        Check(!FitsBudget(0,0)&&!FitsBudget(0,-1),"never count return or unsupported free work as paid");
+        int[] before=new int[31];before[10]=before[17]=10;int[] after=(int[])before.Clone();after[10]=after[17]=8;
+        Check(OnlyWingGuns(before,after),"two normal changed rooms");
+        after[9]=8;Check(!OnlyWingGuns(before,after),"reject unapproved third changed room");
+        after[9]=0;before[17]=8;Check(!OnlyWingGuns(before,after),"reject a no-op second room");
+        Check(WingTransitCrew(new[]{74,8,6,6},new[]{74,6,59,59}),"only two native wings under threshold, 94 conserved");
+        Check(!WingTransitCrew(new[]{73,9,6,6},new[]{74,6,59,59}),"no under-crewed flag accepted only because arithmetic total is 94");
+        Check(!WingTransitCrew(new[]{74,8,0,12},new[]{74,6,59,59}),"no zero-crew active hull");
+    }
