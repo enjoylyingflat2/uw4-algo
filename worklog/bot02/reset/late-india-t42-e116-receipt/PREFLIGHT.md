@@ -1,0 +1,11 @@
+# 晚印度 E116 同局收據｜僅準備與編譯，沒有遊戲
+
+根依 [cc17db6b 交接](https://github.com/enjoylyingflat2/uw4-algo/blob/cc17db6bd6bf4c63d47b71b12d8ed60520334f85/docs/huamei/bot02/brain_handoff.md) 授權的唯一核驗修正，以 [370a1abd 原短局未答後門](https://github.com/enjoylyingflat2/uw4-algo/blob/9c6d90b7ae148e2c8bd540622380495bbb383511/worklog/bot02/reset/late-india-t42-first-failstop/RESULT.md) 為據。原局 t39235 / n13968601、四證、T42 尚未有直接 E116/#177 收據，**沒有**把靜態解釋當從舊局真得物。未跑任何新局。
+
+- 只改 `CampaignAfricaIndia.cs` 原 T42 鄰接的驗收與同一檔純判斷，不改升勢力、港序、時間、船、內容、其它檔或引擎資料。沿用原 T37 正常出港到T42 航行／同艦資料、T42與T38 回港門均 `40425-96=40329`、原生 modal q1522–1529 外層止，後半 T38 E274/ E276/ E117／同一住宿+48、原航到 #151≤40425及首T47≤41040逐字同。保留兩次固定48。引擎看過的原生操作未改。不接續舊停局。
+- 同一 `GameSession` 參考與同一 `WorldEpoch`，在原唯一一次 `Reach` 前後讀 P226 TalkMark、E116 播放計數／Completed、#177 raw flag／原生 held，列普通街道、資金、時鐘、對話 Seq 首尾與可見 Trace 範圍。舊前提必須有真 P226=2、fresh 0/false/false、原 port+fleet；保原 Reach 0刻、排名第一、IN≥1000且滿原 margin（原本已達標才可跳 Reach）；自然事件文字只作可讀抽樣，**不以文字推定事件或設置物品**。原本已到門檻可跳 Reach，但無動作就不能冒出 Reach 內的新事件。
+- 當原 Reach 內真已 **Played 0→1、Completed false→true、#177 held false→true** 且為活同局、原 Reach 真送過至少一步，直接承認，不再進酒館。若三個欄完全維持 fresh，才保留原本那 **一次** `Facility(42,4, "T42 E116",116,0)`，其餘半套、既有事件、重覆播放或錯世代一律 STOP。最終仍要求該同局同刻確有一次新 E116、已完成、實持未合 #177 且原 P226=2，才許原 T42 出港。原 96刻餘量門、動作原文與正負結果含義不變；不為缺證據摸運氣、補第二次 Reach 或入港。
+- 一般助手內合法動作不截改，原外層早檢既不逐刻，也不擋原函數的中間第一個輸入。可見記錄抽樣只讀。唯一具體核驗是新局的 `[LATE INDIA E116 RECEIPT]`／`[LATE INDIA E116 DECISION]`、真 T38 E274/E276/E117 正常、#151及終點兩條，不拿 exit2 或 #177 孤立當作通過。
+- 同一套純編 0錯0警、71/71 公開條件測（原55加16種 receipt），雙渲染 manifest `3feb7b4cdb341427ababf0b834a56c31d5a495a4ea2c74d45d858bd72d09dd3c`，候選 DLL `25483ada1a6fac0056d59b5dbb2f9a15a8d04bbdec8df02550d2dfef35dc4802`。 [完整 E113 diff](late-india-t42-first.cs.diff)／[對370a小 diff](receipt-vs-370a1abd.diff)／[實際構建](BUILD-EVIDENCE.md)。等雙席審和根另行准；無 gameplay，未重新開始。
+
+若另准一次，由確認 f65a9713691fa784f2ab7332ec59044dd190a08a clean＋8f495a4803c97ec0fa1136b9再正常 Title503003 起跑，同 [原 ENV/GC 及硬180s](https://github.com/enjoylyingflat2/uw4-algo/blob/370a1abd607f8f1edc64b4ba3b171362506d30be/worklog/bot02/reset/late-india-t42-first-failstop/PREFLIGHT.md)、獨立輸出、`r2 --notape`；只此一局，首失不重試，取 `[LATE INDIA TERMINAL] positive=True` 才算達標，不是七證。

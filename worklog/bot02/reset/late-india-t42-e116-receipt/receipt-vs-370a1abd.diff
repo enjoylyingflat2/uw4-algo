@@ -1,0 +1,89 @@
+--- a/CampaignAfricaIndia.cs
++++ b/CampaignAfricaIndia.cs
+@@ -1246,21 +1246,62 @@
+         }
+ 
+         Depart(37,"late India T37 normal supply before T42");
+         SailPort(42,35,"late India T37→T42",40425-96);
++        var receiptSession=ts.Session;
++        var receiptEpoch=receiptSession.WorldEpoch;
++        void ObserveE116(string where,(int dialogs,int trace,uint tick,int ops,long gold) window)
++        {
++            var ds=ts.Session.DialogLog;
++            var tr=ts.Session.Trace.Entries;
++            string from=window.dialogs<ds.Count?ds[window.dialogs].Seq.ToString():"-";
++            string until=window.dialogs<ds.Count?ds[^1].Seq.ToString():"-";
++            Console.WriteLine($"[LATE INDIA E116 RECEIPT] {where} t={ts.Tick} n={ts.Ops} T{ts.CurrentTown} TalkMark226={ts.World.GetPerson(226).TalkMark} played={Played(116)} completed={Complete(116)} #177flags={ts.World.Items[177].Flags} #177held={Item(177)} dialogs={window.dialogs}->{ds.Count} seq={from}..{until} trace={window.trace}->{tr.Count} sameLive={ReferenceEquals(receiptSession,ts.Session)&&receiptEpoch==ts.Session.WorldEpoch}");
++            int seen=0;
++            for(int j=window.dialogs;j<ds.Count;j++)
++            {
++                var line=ds[j];
++                string text=line.ShownText;
++                if(!text.Contains("人們都在談論你",StringComparison.Ordinal) &&
++                   !text.Contains("我真崇拜你",StringComparison.Ordinal) &&
++                   !text.Contains("女人的希望之星",StringComparison.Ordinal)) continue;
++                if(++seen<=8)
++                    Console.WriteLine($"[LATE INDIA E116 DIALOG] {where} seq={line.Seq} q={line.MsgId} {line.Kind} {text.Replace('\n',' ')}");
++            }
++            if(seen>8) Console.WriteLine($"[LATE INDIA E116 DIALOG] {where} matched={seen}; sampled first 8");
++        }
++        var reach=Mark();
++        int beforePlayed116=Played(116);
++        bool beforeComplete116=Complete(116), beforeHeld177=Item(177);
++        ObserveE116("before original Reach",reach);
+         Need(Street(42) && SameFleet() && ts.World.GetPerson(226).TalkMark==2
+-            && ts.Rules.Town.IsFacilityOpen(42,4) && !Item(177),"T42 native barmaid or item scope mismatch");
+-        var reach=Mark();
++            && ts.Rules.Town.IsFacilityOpen(42,4) && beforePlayed116==0 && !beforeComplete116 && !beforeHeld177,
++            "T42 native barmaid or fresh E116/#177 scope mismatch");
+         int target=Math.Max(1000,MaxRivalInfluence(ts,3)+70);
+         bool canSkip=Influence()>=1000 && IsAreaFirst(ts,3);
+         if(!canSkip) ts.Reach(3,target);
++        ObserveE116("after original Reach",reach);
+         var reachQ=Window("T42 moved single original zero-tick influence block",reach);
+         Console.WriteLine($"[LATE INDIA IN] invoked={!canSkip} t={ts.Tick} n={ts.Ops} target={target} beforeGold={reach.gold} afterGold={ts.Gold} actual={Influence()} rival={MaxRivalInfluence(ts,3)} first={IsAreaFirst(ts,3)}");
+         Need(Street(42) && ts.Tick==reach.tick && reachQ.q93==0 && reachQ.naval==0
+             && Influence()>=1000 && IsAreaFirst(ts,3) && (canSkip || Influence()>=target)
+-            && ts.World.GetPerson(226).TalkMark==2 && !Item(177), "no extra raise/stock/elapsed allowed, native E116 door not proved");
+-        Facility(42,4,"T42 E116",116,0);
+-        Need(Item(177) && !Item(184) && !Item(158),"E116 did not produce native uncombined #177");
++            && ts.World.GetPerson(226).TalkMark==2, "no extra raise or elapsed allowed; native E116 preconditions not proved");
++        bool sameLive=ReferenceEquals(receiptSession,ts.Session) && receiptEpoch==ts.Session.WorldEpoch;
++        int receipt=LateIndiaE116Receipt(beforePlayed116,beforeComplete116,beforeHeld177,Played(116),Complete(116),Item(177),
++            sameLive && ts.Session.DialogLog.Count>=reach.dialogs && ts.Session.Trace.Entries.Count>=reach.trace,
++            !canSkip && ts.Ops>reach.ops);
++        Need(receipt>=0 && !Item(184) && !Item(158),"E116 partial/mismatched same-title receipt; no real continuation");
++        if(receipt==0)
++        {
++            var entry=Mark();
++            Facility(42,4,"T42 E116",116,0);
++            ObserveE116("after original one E116 facility entry",entry);
++        }
++        Need(ReferenceEquals(receiptSession,ts.Session) && receiptEpoch==ts.Session.WorldEpoch
++            && ts.Tick==reach.tick && Played(116)==beforePlayed116+1 && Complete(116)
++            && Item(177) && !Item(184) && !Item(158) && ts.World.GetPerson(226).TalkMark==2,
++            "E116 did not produce one proven native uncombined #177 on the same title");
++        Console.WriteLine($"[LATE INDIA E116 DECISION] source={(receipt==1?"same native Reach":"original single facility")} explicitTavern={(receipt==0?1:0)} t={ts.Tick} n={ts.Ops} played={Played(116)} completed={Complete(116)} #177held={Item(177)}");
+         Depart(42,"late India T42 normal departure to T38");
+         SailPort(38,35,"late India T42→T38",40425-96);
+         Need(Influence()>=1000 && IsAreaFirst(ts,3) && Item(177) && !Item(184) && !Flag30(),
+             "T38 lost native influence or #177; no second raise");
+@@ -1317,8 +1358,18 @@
+     private static bool LateIndiaProofGate(uint tick,bool five,bool ocean,bool direct)
+         => tick<=40425 && five && ocean && direct;
+     private static bool LateIndiaTerminalGate(uint tick,bool street47,bool stable,bool beforeSea)
+         => tick<=41040 && street47 && stable && beforeSea;
++    // 1 = real E116 and loot within original Reach; 0 = pristine, one original facility action;
++    // -1 = partially observed, stale, duplicated or inconsistent; send neither downstream input.
++    private static int LateIndiaE116Receipt(int playedBefore,bool completedBefore,bool heldBefore,
++        int playedAfter,bool completedAfter,bool heldAfter,bool sameLive,bool originalReachActed)
++    {
++        if(!sameLive || playedBefore!=0 || completedBefore || heldBefore) return -1;
++        if(playedAfter==1 && completedAfter && heldAfter && originalReachActed) return 1;
++        if(playedAfter==0 && !completedAfter && !heldAfter) return 0;
++        return -1;
++    }
+     // LATE-INDIA-PURE-END
+ 
+     private static void SellExtraCargoShipsKeepFlagAndEagle(TapeSession ts)
+     {
