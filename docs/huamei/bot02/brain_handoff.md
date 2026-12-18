@@ -9,6 +9,10 @@
 
 [本隊短測](https://github.com/enjoylyingflat2/uw4-algo/blob/b753fa032e2a3f20cf5bca9cc82eee29c981897c/worklog/bot02/reset/p14-sofala-compilefix/PROBE_RESULT.md) 唯一一局到 T34/D86+20/t4148/n12522014，55,956,798金，合併守門在第一筆操作前拒絕、付0；不是戰敗，也未測萊姆。新查 [Bot01 R49 原始L41–43](https://github.com/enjoylyingflat2/uw4-algo/blob/646262532a88f02df60ae2c3d0d4da07f84fad8f/experiments/bot01/w21-r49/full.log#L41-L43) 同三個數字，但只有該隊真記F12交戰、兩隊各3艘、空股30％、設施447、空塢、槽63、P14候選380/380；R49 於 t4196 停在不同的碼頭介面、未成軍。它不能解出我方哪項守門失敗。[逐欄觀測規格與不同階段證據](https://github.com/enjoylyingflat2/uw4-algo/blob/df642dfbbe91c324fc79efb57cd2a9b7a1781a7d/worklog/bot02/reset/r3/p14-sofala-strategy-review.md#exact-r49-comparator-and-the-next-observation-schema-still-no-retry)：只在另有理由的正常局恰經 T34 時，原行動前純讀並分列當下場景／原雙艦與原崗／P14資格／港旗股塢／F12及現役；不為補欄再跑、不改守門。正常成軍、可歸因真損與F12解散、萊姆/P26、整局淨省分開驗。W29 53,721 刻不變。
 
+## 續任｜早非洲替代：F11 同盟警戒，未放行
+
+已讀回 [F11／F12 外交、月 AI 及航網](https://github.com/enjoylyingflat2/uw4-algo/blob/96cfc0339194c9478c97a2579b177fb4a03d5e6b/worklog/bot02/reset/r3/f11-early-africa-parallel.md)；Bot01 B 仍 `64626253`，R71/R72 52,852 刻，無更快的完整證據；W29 53,721不變。正常 K1 只結盟，還要 K7 真使 F11–F12 開戰；兩位首領在首 T29 皆照面/兩選單未證。具備同盟共敵、真交戰、國庫門與可派艦，月 AI **可以**把現成 F11 商艦轉 mode4，初始地圖唯一兩方相鄰 R51 T33→T35 (3104px)，不是主動攻遍其餘四港。R49 當時兩敵真在 T37→75／T75→36，離T35 3842／2673px，非實戰相遇或未來預測；無真派令成戰、持久減員與整區退場。玩家 mode5 攻港勝一次就改 mode3 且最多扣一檔，也非替代。**不開、不重試P14**。只在另有已錄正常局真見 F11–F12 開戰與具名#15界港真戰、足以替換初清到F12退場的至少1,200刻淨窗時重啟，#176/E49及全局獨立。沒有遊戲進程。
+
 ## 11:00 日曆證據｜T68→亞速爾港，不加等待
 
 [逐局日曆窗、原生氣候與費時工序](https://github.com/enjoylyingflat2/uw4-algo/blob/3d52957753b4babebfc3891328fc3b3e6c299381/worklog/bot02/reset/r3/w29-atlantic-arrival-window.md)。十二個列中，W30A同W29不另算；可比航系四局跨年中7/1 t26208=637–655刻，六局界後=599–614（另W11舊航法623）；起訖同雙艦鷲、V13補完。W31僅在界前4刻起航仍647，不可把關聯當純風因果；V13後有無揭T1／累積NS／是否需借藥不同，帳分開。W29真出海t25721，要挪487刻工時才到界後，已見最快只比637少38。附近唯一大工序倫敦576刻船務/槍砲原已蓋F4停戰，T68缺交易貨格，不能當前移的同一工作；#154後到T68必要補給且僅147刻、餘才4日。**無合法可前移且真省的現存證據，不加人為等待、不開局、不重做W29風門。**
