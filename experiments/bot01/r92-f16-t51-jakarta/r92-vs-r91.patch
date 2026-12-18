@@ -1,0 +1,95 @@
+--- a/CampaignSeaEastEnd.cs
++++ b/CampaignSeaEastEnd.cs
+@@ -571,7 +571,7 @@
+             // ★關鍵突破（根絕 600 天打地鼠！）：若開戰清完數港後現金見底 (<105k) 且仍有 ≥2 個大港 (>20%)，
+             //   立刻對 F16 寄停戰信切回 rel16=0（凍結 SectionAttackSoutheastAsia，F16 絕對無法反買我方 100% 港！），
+             //   和平蓄款 2 個月兼每日免費壞話削弱首都 T50，滿血第二波 20 天直接收光解散！！
+-            bool tail41=false;
++            bool tail41=false, triedR92=false;
+             int f16Rounds = 0;
+             int truceWavesUsed = 0;
+             var skipUntil = new Dictionary<int, int>();
+@@ -690,6 +690,83 @@
+                     Pct(ts.World, p, 3) == 0
+                         ? Pct(ts.World, p, 16) > sailThreshZero
+                         : Pct(ts.World, p, 16) > sailThreshOur));
++                // R92: 14% cannot be cleared by the old one-letter branch. Admit using a real paid native K8.
++                if (!triedR92 && Environment.GetEnvironmentVariable("R92_T51_END")=="1"
++                    && ts.CurrentTown==51 && ts.Tick==42293 && ts.IsInTownIdle() && cap16==50
++                    && SchemeRules.State(ts.World,3,16)==2 && allEnemy.Count==2 && allEnemy.Contains(50) && allEnemy.Contains(83)
++                    && Pct(ts.World,50,16)==7 && Pct(ts.World,83,16)==14 && allReachable
++                    && Pct(ts.World,50,3)==93 && Pct(ts.World,83,3)==86
++                    && ts.Rules.Town.IsFacilityOpen(51,4) && ts.Rules.Town.IsFacilityOpen(50,4)
++                    && ts.Rules.Town.IsFacilityOpen(50,5) && ts.Rules.Town.IsFacilityOpen(50,8)
++                    && ts.Bot.PlayerShips.Count()==2 && ts.Bot.PlayerShips.Any(s=>ShipyardRules.FigureheadOf(s)==114)
++                    && ts.Rules.Pier.SailableDays()>=12 && ts.Gold>=250000)
++                {
++                    triedR92=true;
++                    bool NativeK8(int t)
++                    {
++                        int beforeTown=ts.CurrentTown;
++                        if (!ts.IsInTownIdle() || !CampaignCaribbean.CanPlanToday(ts,beforeTown)
++                            || !ts.Rules.Schemes.RegionRivals(beforeTown).Contains(16)
++                            || !ts.Rules.Schemes.PlanMenu(beforeTown).Contains(8)
++                            || !ts.Rules.Schemes.PlanTowns(16,beforeTown).Contains(t)) return false;
++                        int slot=ts.Rules.Schemes.FreePlayerSlot();
++                        if(slot<0) return false;
++                        uint start=ts.Tick; long gold=ts.Gold;
++                        int sent=ts.SendTavernBadmouth(16,t,1,$"R92 T{beforeTown} 正常壞話 T{t}");
++                        var v=ts.World.SchemeSlots[slot];
++                        bool ok=sent==1 && ts.CurrentTown==beforeTown && ts.Tick==start+48 && gold-ts.Gold==1000
++                            && v.Kind==8 && v.ForceA==3 && v.ForceB==16 && v.TargetTownId==t
++                            && v.ExpireTick>=start+384 && v.ExpireTick<=start+576;
++                        Console.WriteLine($"[R92] K8 T{beforeTown}->T{t} start={start} after={ts.Tick} debit={gold-ts.Gold} real={ok} expiry={v.ExpireTick}");
++                        if(sent>0 && !ok) throw new InvalidOperationException("R92 no matching native K8 receipt");
++                        return ok;
++                    }
++                    bool admitted=false;
++                    CampaignCaribbean.WithHuameiAsStaff(ts,()=>{admitted=NativeK8(83);});
++                    CampaignCaribbean.SeatBestSpareInStaffRoom(ts);
++                    Console.WriteLine($"[R92] admitted={admitted} T{ts.CurrentTown} t={ts.Tick} water={ts.Rules.Pier.SailableDays()}");
++                    if(admitted && ts.Rules.Pier.SailableDays()>=12 && ts.IsInTownIdle()
++                        && Pct(ts.World,50,3)>0 && Pct(ts.World,50,16)<100
++                        && ts.Rules.Town.IsFacilityOpen(50,4) && ts.Gold>=250000)
++                    {
++                        ts.DepartManual(true,"R92 從巴鄰旁轉雅加達收尾");
++                        var leg=sail.SailToPort(50,mode,12,"R92 T51→T50",maxRetreats:2);
++                        if(leg.AbortedByBlockade || ts.CurrentTown!=50 || !ts.IsInTownIdle())
++                            throw new InvalidOperationException("R92 short leg blocked; stop");
++                        Console.WriteLine($"[R92] arrived T50 t={ts.Tick} route={leg.Ticks} cap={ts.World.Forces[16].CapitalTownId} enemy={Pct(ts.World,50,16)}/{Pct(ts.World,83,16)}");
++                        while (ts.Tick<43799 && ts.CurrentTown==50 && ts.World.Forces[16].CapitalTownId!=98)
++                        {
++                            if(Pct(ts.World,50,16)>0 && Pct(ts.World,50,3)>0)
++                            {
++                                uint begin=ts.Tick; long funds=ts.Gold; int own=Pct(ts.World,50,3), enemy=Pct(ts.World,50,16);
++                                BuyOutF16Complete(50,reserveGold:35000);
++                                if(ts.Tick!=begin || ts.Gold!=funds || Pct(ts.World,50,16)!=enemy)
++                                    Console.WriteLine($"[R92] local T50 t={begin}->{ts.Tick} debit={funds-ts.Gold} own={own}->{Pct(ts.World,50,3)} enemy={enemy}->{Pct(ts.World,50,16)}");
++                            }
++                            if(ts.World.Forces[16].CapitalTownId==98 || ts.Tick>=43799) break;
++                            bool extra=false;
++                            CampaignCaribbean.WithHuameiAsStaff(ts,()=>{
++                                int for83=ts.World.SchemeSlots.Count(v=>v.Kind==8 && v.ForceA==3 && v.ForceB==16 && v.TargetTownId==83);
++                                int for50=ts.World.SchemeSlots.Count(v=>v.Kind==8 && v.ForceA==3 && v.ForceB==16 && v.TargetTownId==50);
++                                if(ts.Tick+384>=43799)return;
++                                if(Pct(ts.World,83,16)>0 && for83<3) extra=NativeK8(83);
++                                if(!extra && Pct(ts.World,50,16)>0 && for50<2)extra=NativeK8(50);
++                            });
++                            CampaignCaribbean.SeatBestSpareInStaffRoom(ts);
++                            int last83=Pct(ts.World,83,16), last50=Pct(ts.World,50,16);
++                            if(!extra) ts.RestAtInn("R92 雅加達等待已寄信件正常結算");
++                            if(Pct(ts.World,83,16)!=last83 || Pct(ts.World,50,16)!=last50)
++                                Console.WriteLine($"[R92] native share update t={ts.Tick} T50={last50}->{Pct(ts.World,50,16)} T83={last83}->{Pct(ts.World,83,16)}");
++                        }
++                        Console.WriteLine($"[R92] local terminal t={ts.Tick} cap={ts.World.Forces[16].CapitalTownId} enemy={Pct(ts.World,50,16)}/{Pct(ts.World,83,16)}");
++                        if(ts.World.Forces[16].CapitalTownId!=98)
++                        {
++                            Console.WriteLine("[R92] local deadline missed; leave R92 and let legacy finish safely");
++                            continue;
++                        }
++                        break;
++                    }
++                }
+                 if (!tail41 && allTinyDiscovered && ts.IsInTownIdle() && ts.CurrentTown==51 && cap16==50
+                     && SchemeRules.State(ts.World,3,16)==2 && allEnemy.Count==2 && allEnemy.Contains(50) && allEnemy.Contains(83)
+                     && Pct(ts.World,50,16) is >5 and <=12 && Pct(ts.World,83,16) is >0 and <=12
