@@ -1,0 +1,67 @@
+--- a/TapeSession.cs
++++ b/TapeSession.cs
+@@ -557,9 +557,13 @@
+     /// <summary>進碼頭（可選是否自動補給）並手動出港。</summary>
+     public void DepartManual(bool acceptAutoSupply = true, string doing = "出港", bool sharkRollR86 = false)
+     {
+-        bool r90=doing=="離麻六甲→關島V20" && CurrentTown==47 && Tick==46611 && Ops==13944217
++        bool r94=Environment.GetEnvironmentVariable("R94_R91_T47_RECEIPT")=="1" && Tick==46003 && Ops==13951320;
++        string r90Tag=r94?"[R94]":"[R90]";
++        bool r90=doing=="離麻六甲→關島V20" && CurrentTown==47 && ((Tick==46611 && Ops==13944217)||r94)
+             && IsInTownIdle() && Session.EventRecordState(113).Completed && Session.EventRecordState(262).Completed
+             && (World.Items[178].Flags & DeckRules.PlayerHeldFlag)!=0;
++        if(r94)
++            Console.WriteLine($"[R94] native departure prestate t={Tick} o={Ops} eventGate={r90} fatigue={Bot.PlayerFleet.Fatigue} stats={string.Join(";",Bot.PlayerShips.Select(s=>$"{s.SailorCount}/{Rules.Ships.RequiredCrew(s)} crew; {s.Durability}/{s.MaxDurability} hull"))} stores={Rules.Pier.SailableDays()} E262={Session.EventRecordState(262).Completed}");
+         bool r90Stopped=false;
+         int r90AdjustedTarget=0;
+         if (AutoRepairBeforeDepart && IsInTownIdle() && Rules.Town.IsFacilityOpen(CurrentTown, 2) && Gold > 5000
+@@ -569,8 +573,10 @@
+             ClearDialogs();
+             while (Session.Pending.Kind == PendingKind.YesNo && Session.Pending.MsgId == 947)
+             {
+-                Answer(true, $"{doing}：同意0天修船");
++                uint repairedAt=Tick; long repairFunds=Gold;
++                Answer(true, r94 ? $"{doing}：同意原版修船" : $"{doing}：同意0天修船");
+                 ClearDialogs();
++                if(r94) Console.WriteLine($"[R94] unchanged native q947 repair t={repairedAt}->{Tick} debit={repairFunds-Gold}");
+             }
+             if (Session.Pending.Screen == ScreenId.ShipyardMenu)
+             {
+@@ -595,7 +601,7 @@
+                     for (int d = 0; d < 6 && Session.Pending.Kind == PendingKind.YesNo; d++)
+                     {
+                         bool cont = d < 4 && (d == 0 || (totalCur + Rules.Tavern.LastRecruited < totalReq + 12));
+-                        if(r90 && d==0 && cont && ships.Count==2 && ships.Zip(new[]{9,8}).All(x=>ReferenceEquals(x.First,World.Ships[x.Second]))
++                        if(r90 && (!r94 || (World.PlayerPerson.State<3 && Bot.PlayerFleet.Fatigue<=25)) && d==0 && cont && ships.Count==2 && ships.Zip(new[]{9,8}).All(x=>ReferenceEquals(x.First,World.Ships[x.Second]))
+                             && Rules.Ships.RequiredCrew(ships[0])==134 && Rules.Ships.RequiredCrew(ships[1])==6
+                             && Rules.Ships.MaxCrewCapacity(ships[0])>=144 && Rules.Ships.MaxCrewCapacity(ships[1])>=10
+                             && ShipyardRules.FigureheadOf(ships[1])==114)
+@@ -609,7 +615,7 @@
+                             int price=World.Towns[47].EconomyDev/5+500;
+                             bool ready=receipts==1 && R90CrewReceipt.Enough(observed,totalCur,144,10,(int)(Tick-start),gold-Gold,price,Session.Pending.MsgId)
+                                 && Session.Pending.Kind==PendingKind.YesNo;
+-                            Console.WriteLine($"[R90] post-E113 native recruit receipt t={Tick} n={Ops} count={observed} receipts={receipts} before={totalCur} price={price} paid={gold-Gold} ready={ready} q={Session.Pending.MsgId}");
++                            Console.WriteLine($"{r90Tag} post-E113 native recruit receipt t={Tick} n={Ops} count={observed} receipts={receipts} before={totalCur} price={price} paid={gold-Gold} ready={ready} q={Session.Pending.MsgId}");
+                             if(ready)
+                             {
+                                 r90AdjustedTarget=totalCur+observed;
+@@ -655,8 +661,9 @@
+             bool passed=IsInTownIdle()&&v.Length==2&&v[0].SailorCount==144&&v[1].SailorCount==10
+                 && v.All(x=>x.SailorCount>=Rules.Ships.RequiredCrew(x)&&x.Durability*10>=9*x.MaxDurability)
+                 && Rules.Pier.SailableDays()>=16&&Session.EventRecordState(113).Completed
++                && (!r94 || (World.PlayerPerson.State<3 && Bot.PlayerFleet.Fatigue<=25))
+                 && (World.Items[178].Flags&DeckRules.PlayerHeldFlag)!=0;
+-            Console.WriteLine($"[R90] pre-depart native allocation t={Tick} n={Ops} target={r90AdjustedTarget} stores={Rules.Pier.SailableDays()} passed={passed} crew={string.Join(',',v.Select(x=>x.SailorCount))} fatigue={Bot.PlayerFleet.Fatigue}");
++            Console.WriteLine($"{r90Tag} pre-depart native allocation t={Tick} n={Ops} target={r90AdjustedTarget} stores={Rules.Pier.SailableDays()} passed={passed} crew={string.Join(',',v.Select(x=>x.SailorCount))} fatigue={Bot.PlayerFleet.Fatigue}");
+             if(!passed)throw new InvalidOperationException("R90 natural crew/hull/reserve/story mismatch; no departure");
+         }
+         Submit(new EnterFacility(3), $"{doing}：進碼頭");
+@@ -734,7 +741,7 @@
+             ClearDialogs();
+             if(hopedR86)R86SharkRoll.Observed(this);
+         }
+-        if(r90Stopped) Console.WriteLine($"[R90] normal departure t={Tick} n={Ops} screen={Session.Pending.Screen} stores={Rules.Pier.SailableDays()}");
++        if(r90Stopped) Console.WriteLine($"{r90Tag} normal departure t={Tick} n={Ops} screen={Session.Pending.Screen} stores={Rules.Pier.SailableDays()}");
+     }
+ 
+     /// <summary>進碼頭純補給後退回街道。</summary>
