@@ -1,0 +1,150 @@
+--- a/TapeSession.cs
++++ b/TapeSession.cs
+@@ -116,6 +116,11 @@
+     internal uint LimePathDeadline { get; set; }
+     internal int LimePathPhase { get; set; }
+     internal bool LimeSearchStarted { get; set; }
++    internal bool LisbonDockApproved { get; set; }
++    internal bool LisbonChoiceApproved { get; set; }
++    internal uint LisbonChoiceTick { get; set; }
++    internal long LisbonChoiceGold { get; set; }
++    internal long LisbonPierPaid { get; set; }
+ 
+     public TapeRecord Exec(TrialOp op, bool? signOverride = null)
+     {
+--- a/Flag19ToLime.cs
++++ b/Flag19ToLime.cs
+@@ -21,7 +21,9 @@
+             t.Session.Pending.Screen is not (ScreenId.NavalBattleView or ScreenId.BoardingView or ScreenId.DuelView or ScreenId.MutinyMenu or ScreenId.CrewGoneMenu),
+             "incompatible encounter; no battle or withdrawal actions");
+         var own=t.Bot.PlayerFleet;
+-        Need(own.ShipInstanceIds.Where(i=>i<208).SequenceEqual(new byte[]{9,8})&&
++        var hulls=own.ShipInstanceIds.Where(i=>i<208).ToArray();
++        bool afterE62=t.LimePathPhase==6&&t.LisbonChoiceApproved&&t.CurrentTown==11&&!t.Bot.AtSea;
++        Need((hulls.SequenceEqual(new byte[]{9,8})||afterE62&&hulls.Length==3&&hulls.Contains((byte)8)&&hulls.Contains((byte)9))&&
+              w.Ships[9].SailorCount==84&&w.Ships[8].SailorCount==10&&w.Ships[9].Durability==80&&w.Ships[8].Durability==30&&
+              w.Ships[9].Water>=63&&w.Ships[9].Food>=63&&w.Ships[8].Water>=7&&w.Ships[8].Food>=7&&t.Tick<=t.LimePathDeadline,
+              "main fleet/per-hull/elapsed reserve gate failed");
+@@ -40,6 +42,7 @@
+         var s=t.Session;var w=t.World;
+         string action=op.Action?.GetType().Name??"";
+         Need(!action.Contains("Retreat",StringComparison.OrdinalIgnoreCase)&&!action.Contains("Battle",StringComparison.OrdinalIgnoreCase),"battle input rejected");
++        if(t.LimePathPhase is 5 or 6) Flag19Lisbon.Before(t,op);
+         int wanted=t.LimePathPhase==3?21:51;
+         if(op.Action is OpenExplore){
+             Need(t.LimePathPhase is 1 or 3&&t.Rules.SeaSearch.FindTreasure()==wanted&&(w.Items[wanted].Flags&3)==1,
+@@ -51,16 +54,18 @@
+         var p=s.Pending;
+         int supplyTown=t.LimePathPhase==3?29:32;
+         if(p.MsgId is 54 or 958&&t.CurrentTown==supplyTown&&!t.Bot.AtSea&&w.CurrentFacilityId==3)return;
++        if(t.LimePathPhase is 5 or 6&&Flag19Lisbon.PierYes(t))return;
+         if(t.LimePathPhase is 1 or 3&&t.LimeSearchStarted&&p.MsgId==t.Rules.SeaSearch.QuestionMsg()&&t.Rules.SeaSearch.FindTreasure()==wanted)return;
+-        int berth=t.LimePathPhase==4?32:29;
++        int berth=t.LimePathPhase switch {4=>32,5=>30,6=>11,_=>29};
+         int nav=t.Rules.Crew.ResolveRoleSpeaker(1);
+         var st=w.TownStatics[berth];int off=st.IsMajorPort?24:16;
+         int dock=t.Data.Texts.SailingLines.DockQuestion(w.GetPerson(nav).PersonalityId);
+-        Need(t.LimePathPhase is 2 or 4&&t.Bot.AtSea&&p.MsgId==dock&&p.PromptKindMatchesT29()&&
++        Need(t.LimePathPhase is 2 or 4 or 5 or 6&&t.Bot.AtSea&&p.MsgId==dock&&p.PromptKindMatchesT29()&&
+              p.Text?.Contains(st.Name,StringComparison.Ordinal)==true&&p.Speaker?.PersonId==nav&&
+              PassMap.PixelDistance(t.Bot.PlayerFleet.PosX,t.Bot.PlayerFleet.PosY,st.MapX+off,st.MapY+off)<=off+16,"unexpected positive prompt; only verified native search or selected berth");
+         foreach(var r in w.Towns[berth].ForceShares)
+             Need(!(r.ForceId!=3&&r.SharePercent==100&&SchemeRules.State(w,3,r.ForceId)==2),"hostile monopoly at selected berth");
++        if(berth==11)t.LisbonDockApproved=true;
+         Console.WriteLine($"[LIME-PATH] native T{berth} prompt t={t.Tick} n={t.Ops} AF={AF(t)}");
+     }
+     private static bool PromptKindMatchesT29(this PendingInput p)=>p.Screen==ScreenId.YesNoDialog&&p.Kind==PendingKind.YesNo;
+--- a/Flag19LimeRecovery.cs
++++ b/Flag19LimeRecovery.cs
+@@ -70,6 +70,7 @@
+             Need(t.CurrentTown==32&&t.IsInTownIdle()&&Held(t,Lime)&&Held(t,165)&&t.Rules.Deck.CompanionPool().Contains(26)&&!req.HasActive,"actual T32 street and receipts incomplete");
+             Console.WriteLine($"[LIME-RECOVERY] actual northern T32 street t={t.Tick} n={t.Ops} leg={cape.Ticks} gold={t.Gold}");
+             R54Probe.Snapshot(t,"Flag19 native Lime held and T32 northbound street");
++            if(Environment.GetEnvironmentVariable("FLAG19_NATIVE_LISBON")=="1") Flag19Lisbon.Run(t,sail);
+             throw new R54Stop("FLAG19 native Lime and northbound T32 only; did not start Europe");
+         }finally{t.LimePathActive=false;}
+     }
+--- /dev/null
++++ b/Flag19Lisbon.cs
+@@ -0,0 +1,81 @@
++using Uw4.Bot.Nav;
++using Uw4.Bot.Video;
++using Uw4.Core.Events;
++using Uw4.Core.Dialogue;
++using Uw4.Core.Sailing;
++using Uw4.Core.Rules;
++using Uw4.Core.Flow;
++
++namespace Gem01Runner;
++internal static class Flag19Lisbon
++{
++    static void Need(bool b,string s){if(!b)throw new R54Stop("FLAG19 Lisbon: "+s);}
++    static bool Held(TapeSession t,int i)=>(t.World.Items[i].Flags&4)!=0;
++    public static bool PierYes(TapeSession t)
++    {
++        var p=t.Session.Pending;
++        if(p.MsgId is not (54 or 958 or 951 or 957)||t.Bot.AtSea||t.World.CurrentFacilityId!=3)return false;
++        if(t.CurrentTown==30&&t.LimePathPhase==6)return p.MsgId is 54 or 958;
++        if(t.CurrentTown!=11||!t.LisbonChoiceApproved||!t.Session.EventRecordState(62).Completed)return false;
++        if(p.MsgId==54){
++            string price=new((p.Text??"").Select(x=>x is >= '０' and <= '９'?(char)('0'+x-'０'):x).Where(char.IsAsciiDigit).ToArray());
++            Need(int.TryParse(price,out int cost)&&cost>0&&cost<=4000,"real post-E62 supply cost unknown");
++            t.LisbonPierPaid=cost;
++        }
++        return true;
++    }
++    public static void Before(TapeSession t,TrialOp op)
++    {
++        var s=t.Session;var p=s.Pending;
++        if(p.Kind!=PendingKind.EventDialog&&p.Screen!=ScreenId.EventChoiceMenu)return;
++        var cue=s.PendingCues.LastOrDefault(x=>x.Kind is CueKind.Dialog or CueKind.KeyWait or CueKind.Popup or CueKind.Choice);
++        var line=s.Screen.DialogQueue.FirstOrDefault();
++        if(t.Bot.AtSea&&p.Screen==ScreenId.OceanSceneView&&p.Kind==PendingKind.EventDialog&&op.Action is AdvanceDialog&&line is {Kind:DialogKind.Say}){
++            int lookout=t.Rules.Crew.ResolveRoleSpeaker(7 /* native lookout role */);
++            int msg=OriginalDialogueTables.Lookup(OriginalDialogueTables.HarborSighted,t.World.GetPerson(lookout).PersonalityId);
++            var f=t.Bot.PlayerFleet;
++            bool matchedName=Enumerable.Range(0,Math.Min(t.World.Towns.Length,t.World.TownStatics.Length)).Any(port=>(t.World.Towns[port].TownFlags&2)!=0&&
++               line.ShownText.Contains(t.World.TownStatics[port].Name,StringComparison.Ordinal)&&
++               PassMap.PixelDistance(f.PosX,f.PosY,t.World.TownStatics[port].MapX,t.World.TownStatics[port].MapY)<850);
++            bool provenSight=line.SpeakerPersonId==lookout&&
++               (line.MsgId==msg&&msg is >=1515 and <=1521||line.MsgId==312&&matchedName);
++            Console.WriteLine($"[FLAG19-LISBON] native lookout actual={line.SpeakerPersonId}/{line.MsgId} expected={lookout}/{msg} match={provenSight} {line.ShownText} t={t.Tick}");
++            if(provenSight)return;
++        }
++        if(t.LimePathPhase==5&&t.CurrentTown==30&&!t.Bot.AtSea&&p.Kind==PendingKind.EventDialog&&
++           op.Action is AdvanceDialog&&cue?.Event==50&&
++           (cue.Kind==CueKind.Dialog&&cue.DialogSeq==line?.Seq||cue.Kind==CueKind.KeyWait&&cue.Index is 10 or 36&&line==null))return;
++        Need(t.LimePathPhase==6&&t.LisbonDockApproved&&t.CurrentTown==11&&cue?.Event==62,
++          $"unknown pending step t={t.Tick} {p.Screen}/{p.Kind} cue={cue?.Event}/{cue?.Index}/{cue?.Kind} line={line}");
++        if(p.Screen==ScreenId.EventChoiceMenu){
++            var row=p.MenuOptions?.SingleOrDefault(x=>x.Index==0&&x.Enabled);
++            Console.WriteLine("[FLAG19-LISBON] native E62 options "+string.Join(" | ",p.MenuOptions?.Select(x=>$"{x.Index}:{x.Text}")??[]));
++            Need(!t.LisbonChoiceApproved&&cue is {Index:22,Kind:CueKind.Choice}&&op.Action is ChooseMenuItem {Index:0}&&row?.Text=="付錢吧"&&t.Gold>=1000,"not the native 1,000 hiring option");
++            t.LisbonChoiceApproved=true;t.LisbonChoiceTick=t.Tick;t.LisbonChoiceGold=t.Gold;
++        }else Need(op.Action is AdvanceDialog,"not an ordinary native story advance");
++    }
++    public static void Run(TapeSession t,SailingEngine sail)
++    {
++        var s=t.Session;var w=t.World;
++        Need(t.IsInTownIdle()&&t.CurrentTown==32&&t.Tick==7412&&t.Ops==11780396&&Held(t,21)&&Held(t,165)&&t.Rules.Deck.CompanionPool().Contains(26)&&
++            !s.EventRecordState(62).Completed&&!t.Rules.Deck.CompanionPool().Contains(7)&&!t.Rules.Requests.HasActive,"unverified starting receipt");
++        t.Phase="北返里斯本 E62";t.Goal="正常補給經馬德拉，驗里斯本僱用傑拿斯";
++        t.LimePathDeadline=t.Tick+33*48;t.LimePathPhase=5;
++        t.LimePathActive=true;t.LisbonDockApproved=false;t.LisbonChoiceApproved=false;t.LisbonPierPaid=0;
++        try {
++           t.DepartManual(true,"綠角補給正常開往馬德拉");
++           var m=sail.SailToPort(30,SailMode.LookaheadSides,21,"新線綠角→馬德拉",maxRetreats:1);
++           Need(t.IsInTownIdle()&&t.CurrentTown==30&&Held(t,21)&&Held(t,165),"actual Madeira receipt missing");
++           Console.WriteLine($"[FLAG19-LISBON] actual T30 t={t.Tick} n={t.Ops} travel={m.Ticks} E50={s.EventRecordState(50).Completed}");
++           t.LimePathPhase=6;
++           t.DepartManual(true,"馬德拉補給正常往里斯本");
++           var l=sail.SailToPort(11,SailMode.LookaheadSides,15,"新線馬德拉→里斯本",maxRetreats:1);
++           Need(t.LisbonDockApproved&&t.LisbonChoiceApproved&&t.IsInTownIdle()&&t.CurrentTown==11&&s.EventRecordState(62).Completed&&
++              t.Rules.Deck.CompanionPool().Contains(7)&&w.GetPerson(7).ForceId==3&&Held(t,21)&&Held(t,165)&&t.Rules.Deck.CompanionPool().Contains(26)&&
++              t.Tick==t.LisbonChoiceTick+48&&t.Gold<=t.LisbonChoiceGold-1000&&t.Gold>=t.LisbonChoiceGold-1000-t.LisbonPierPaid,"real E62 ending/hire/cost/48-clock receipt not proven");
++           Console.WriteLine($"[FLAG19-LISBON] actual T11 E62 and P7 t={t.Tick} n={t.Ops} travelInclHire={l.Ticks} hireGold={t.LisbonChoiceGold-t.Gold} extraPierQuote={t.LisbonPierPaid}");
++           R54Probe.Snapshot(t,"Flag19 Lisbon real native E62 and P7");
++           throw new R54Stop("FLAG19 Lisbon and E62 receipt only, did not start Alexandria");
++        }finally{t.LimePathActive=false;}
++    }
++}
