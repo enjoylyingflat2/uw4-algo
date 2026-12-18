@@ -1,0 +1,23 @@
+# W29 晚麻六甲 E113｜原生招募收據止募，一次比較預檢
+
+**准備＋隔離編譯檢查，不是發車。** 根確認唯一實作席，策略與獨立審核 exact diff、同樹 manifest 及 build-only 無錯後，仍要根另行放行遊戲。雲端隔離目錄／Bot02 B；不改 Core、main、他隊檔或 W28。只在完全合格後才可用正常程式入口執行一局，不因斷線／沒施用再開。實作交接：Work through reversible blockers yourself. Test the change through the entry point the user uses, and say what you couldn't verify. 這階段只走同一入口的前驗與 build-only，不帶啟動引擎步驟。
+
+## 基準、同窗證據與未知
+
+- [本方 W29 結果与生成來源](../w29/RESULT.md) 53,721 / D1119+09、rs4e29a44e3b4189e8、14,189,444 ops、96.302 秒、七證＋E54＋E56＋首 Title，全程無帶，不等於官驗。種子503003，f65a9713691fa784f2ab7332ec59044dd190a08a、資料8f495a4803c97ec0fa1136b9、未改基線平面來源＋csproj SHA256 `f642af2ee8746d3fb45a8ae5d9181e94a2e4fca82238436d5fd26800d455f1db`（來源重建可參考 [我方既有前驗](../prep29/PREFLIGHT.md)）。該結果另有格式不同的 source manifest digest 08a3f2fe…，不能拿 manifest digest 冒作源整包。
+- [封存 W29 原始輸出](https://github.com/enjoylyingflat2/uw4-algo/blob/42e400db3ac7b76ba1758410c0d38ef37eece6e6/worklog/bot02/reset/w29/w29-503003.json.gz.b64) SHA256（解出的 stdout）3b2909ea26d9a840435b20e308964cc06ebc3532d0064150c8751ad4c2b2fb2c，解出第335–344行：T47 追回原鷲 #114、E264/#178、E113 t48637/n13999169／12,957,548金；[W19] 起航路 t48829、V20 真取得#185 t49436、#152 t50094、#153 t53280、首Title t53721。甲板動作文本「赴泗水」在實際同港拿魚翅後已是舊註，勿計第二趟。E113 到第一個航規印 **192刻**；只有本窗總數，無 W29 實際招募收據／完整修募分類，**不能報省192，也不能先說四天皆募員**。此前 KEEP5 t48637 total366 cap244 keep150 在恢復原僚艦前，不是本次招募前雙艦 roster。
+- [Bot01 R94 真獨立重現](https://github.com/enjoylyingflat2/uw4-algo/blob/973aef66f4c504c9d3c547176655e77ab79251f7/experiments/bot01/r94-t47-r91-receipt/R94_INDEPENDENT_PROOF.log)：同遊戲但不同過程，E113 t46003 起接原生q947修理120金、48刻保留；真1066 +29、1324金／48刻、q1214正常否、公開 Target166，真分144/10、16日正常出海。[對照結果](https://github.com/enjoylyingflat2/uw4-algo/blob/29b28507b21b6950d712a065e1402cae12d3ff57/experiments/bot01/r94-t47-r91-receipt/R94_RESULT.md) 是局部144刻、整局116刻，不是本隊保證。只採原生可見操作原理，不複製他隊原碼、前瞻亂數或猜我方配員。
+
+## 唯一可改的原生決策
+
+1. 同 W29 的 `CampaignSeaEastEnd` 在真 E113/E264/#178、正常 T47 街道、原離港標籤「離麻六甲→關島V20」且 t48637/n13999169 同前綴時，只把這一組原 `DepartManual(true,…)` 選擇性開收據止募。驗雙艦依序原旗 #9/29型、原僚 #8/27型及**原來裝在8上的** #114（不是 Held）、同 captain/角色/艙/帆/甲/砲、沒有額外艦或待處理故事。別處預設原行為。取不出 exact 前綴或本方法範圍可證身份，就依原路，紀錄未施用；不插原生偵察或動船員。保留既有 W26 E263、W29 V22 t/n/真換季、航法、後續 F17、行程、各證與劇情所有運行前置。
+2. 原修理判定、進船廠、q947 原先會答「是」及離開完全不改，也不禁止其真一天、金額或船工折扣。[原生 AutoRepairFleet](https://github.com/enjoylyingflat2/uw4-game/blob/f65a9713691fa784f2ab7332ec59044dd190a08a/src/Uw4.Core/Rules/ShipyardRules.cs#L184-L205) 確實扣真費並過48刻；舊日誌文字「0天」不是遊戲量測。只讀記其有無、每艦修前/後、扣金與 t；再在原唯一招募 session 以實際兩艦初員/原需員/容量計帳。不改招募入口、第一筆原「是」、任一原還需補員的「是」、薪費、角色、晚段招募或一般候補。
+3. [原生招募規則](https://github.com/enjoylyingflat2/uw4-game/blob/f65a9713691fa784f2ab7332ec59044dd190a08a/src/Uw4.Core/Rules/TavernCargoRules.cs#L577-L620) 每個真「是」有一次付招募價、公開原話1066「這輪招到幾人」和48刻；[GameSession.DialogLog](https://github.com/enjoylyingflat2/uw4-game/blob/f65a9713691fa784f2ab7332ec59044dd190a08a/src/Uw4.Core/Flow/GameSession.cs#L360-L363) 提供公開已顯示記錄，用 Seq／MsgId／ShownText 高水位對同一原生答案解析一次，不碰 shadow LastRecruited 作新決策。嚴格核對費額（原生提示與實帳）、只收本 session 單調的新1066、接受明確正整數和全形數字，無其他付費、錯欄、重覆、原生對白／日結混淆或時鐘偏差。只放行已正證的正常「剩床可續招」型（可先只收 q1214＋吻合原生文意；不可將 q1206、q1217 或其他 prompt 一概當同類，未能按釘版證明即 fallback）。若舊策略本就答否、仍不足、跳日、多收據、船位/設施/數字文本不符或不能核出實費，原應答完全不改；本局不另找招法。
+4. 只當**舊程式下一筆會答是**、原生真續募房間問題仍開著，初員加核准的各輪實收已 ≥ max(舊程式總需員+12，照原配員流程每艘的目標總和)，且每艘原目標能符合真需員/容量、不改整隊與足量補給，才送**這一筆正常否**。用 W29 精確來源核實原逐槽分配式（原 Sprint 是旗 min(cap,max(req+10,40))、僚 min(cap,max(req,10))）；以當下真槽計算，不硬寫他隊144/10。確認等候傳回正規 `CrewAllocView` 才走**原本**倒序清分和依槽分配，不新增轉員、船位改動或其他補救；此變因不是提前從戰艦保留水手。只差一筆正常否及由此自然少去的原招募回合。
+5. 答否後若出現額外時間／扣款／1066、真 [CrewAlloc](https://github.com/enjoylyingflat2/uw4-game/blob/f65a9713691fa784f2ab7332ec59044dd190a08a/src/Uw4.Core/Flow/FacilityFlows.cs#L514-L519) 的實際 Target、槽/船ID/容量/需員不符或不足、原配置未寫回、任一船不可正常出海、原滿補／至少16實際名目日不達、或將觸發原助理額外救場，立即記真斷點、停在發出救場操作前。原補給答法和條件不改，不跳過 54/958 等正常付費，不手設水糧。必須真 OceanSceneView/Action、合法出航、同原船裝/原隊員配置及真讀補給；用可見數據核前後，不用隱藏骰、改狀態、降低最低需員標準、改名義天數或鬆任何安全條件。未答過新「否」前所有不合都保留原流程；已派發新答後不能假裝 fallback 還原。
+
+## 精確比對／停損
+
+- 預檢產同一 Git 樹：只允許必需的本方呼叫範圍與招募收據判斷差異（盡量 CampaignSeaEastEnd／TapeSession），其餘 C#、SailingEngine、Core及資料驗請維持；兩次渲染穩定，提供原／新 generated source 雜湊、exact unified diff、隔離 build-only 0錯/0警告或清楚既有警告、證明非 gameplay。採錄入門同一程式選項的前驗與原生收據 parser/門檻小測；可以用現有公開正例與不足/缺Seq/重覆/錯房問/q947/日期混淆陰例，不另開任何測試引擎。列還不能預證的不是假資料，而是本方現場原生費、型號/人數/配員/實效。
+- 根另放行後至多一個全新雲端標題程序，以正常 W29 入口 seed503003 全程走，無帶研究、約1–3分鐘、硬180s。報完整原生日誌：t/n/錢、修理實費及t、每原生續招問和答、1066原句／本輪／累計、CrewAlloc真數與兩艦、滿補 t、第一合法海面 t、原路 V20/#185/#152/#153、V22換季守門符合否及首Title/rs/ops/牆鐘。分開 `未施用／已施用未完賽／已施用完賽`；不准重跑以追查缺欄。
+- 192窗不是可省天數；至少首次原招募和照舊真修理仍存在（若本窗全為四筆原招募，三筆上限144；如有真48修理，純算術試窗上限96，兩者都待實帳）。不更改原 V22 季風 guard 追成績。**只有原生七證、E54、E56、首Title全真且 t<53,721 才採用**；局部省48或144不等於全局快，不報官驗。若 no-op、停、時間較慢，保 W29，不重跑。
