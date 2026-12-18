@@ -1,0 +1,53 @@
+--- a/Program.cs
++++ b/Program.cs
+@@ -888,6 +888,11 @@
+      Need(active.Event==294&&choice is not null,$"no exact no-wait E294 choice: {p}");
+      A(new ChooseMenuItem(choice!.Index),label);continue;
+    }
++   if(active is {Event:294,Index:12 or 14 or 20 or 25 or 49,Kind:CueKind.Dialog}&&line!=null&&
++      active.DialogSeq==line.Seq&&line.SpeakerPersonId==Q().Crew.ResolveRoleSpeaker(1)&&line.MsgId is null){
++     A(new AdvanceDialog(),$"接受原生 E294/{active.Index} 職務對話");
++     continue;
++   }
+    Need(allowedOps.TryGetValue((active!.Event,active.Index),out var op)&&
+      (active.Kind==CueKind.KeyWait&&op.Item1=="1.0"&&line==null ||
+        active.Kind==CueKind.Dialog&&op.Item1=="2.0"&&line!=null&&active.DialogSeq==line.Seq&&
+@@ -930,7 +935,7 @@
+ }
+ string stop="unexpected";bool pass=false;
+ try{
+- Need(args.Length==4,"normal Seoul archive argument missing");
++ Need(args.Length==5,"normal Seoul archive and both immutable native suffixes required");
+  const string sha="f5eef266ddd9bf3318dc9f7866b67b5daaab43fda8789cbcdb30db42cbe89e66";
+  Need(Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(args[2]))).ToLowerInvariant()==sha,"Seoul archive sha mismatch");
+  var tape=TapeFile.Load(args[2]);
+@@ -955,15 +960,20 @@
+  Log($"PASS true-title replay to E145 n{driver.Ops}; gate11 open, #170 held, flag19 not set, t{W().WorldTick}");
+  flag7Ready=true;supply28Ready=true;CrewCheck(false);
+  uint begin=5212;
+- var greeting=s.Screen.DialogQueue.FirstOrDefault();
+- Need(Menu(ScreenId.TavernMenu,4)&&greeting?.MsgId==56&&greeting.Kind==DialogKind.Say&&!s.Screen.AwaitsAdvance,"unexpected E145 follow-up instead of usual greeting");
+- Dismiss(greeting!.ShownText);
+- Need(Menu(ScreenId.TavernMenu,4),"normal tavern leave unavailable");
+- A(new SelectTavernMenu(4),"離開京城酒館");Story(64);
+- Need(Street(),"no clean Seoul street after E145");
+- Need(Q().Town.IsFacilityOpen(57,11)&&Held(170)&&!HasFlag()&&(W().RuinStates[17]&1)==0,"opened Seoul ruin precondition false");
+- A(new EnterFacility(11),"進已開的京城城門"); Story(294,64);
+- Need(Street()&&(W().RuinStates[17]&1)!=0&&Done(64)&&HasFlag(),"ruin17/E64/flag19 receipt missing");
++
++ const string gateSha="9116df22d3b73e69cf1e03c37a366d1fa841370f213e227d4ee71235e57d03d9";
++ Need(Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(args[4]))).ToLowerInvariant()==gateSha,"gate suffix sha mismatch");
++ var gate=TapeFile.Load(args[4]);
++ Need(gate.Ops.Count==3&&gate.Ops[0].N==18800&&gate.Ops[^1].N==18802&&gate.End?.RuleSig=="77339693a01b26e5","wrong native gate anchor");
++ foreach(var src in gate.Ops){
++   var op=driver.Replay(src);bs.ObserveExternal(op.Act??op.K,op.Ok,op.Reason);
++   Need(src.N==op.N&&src.K==op.K&&src.Ok==op.Ok&&src.Tick==op.Tick&&src.Gold==op.Gold&&src.RuleSig==op.RuleSig&&src.FlowSig==op.FlowSig,$"gate replay mismatch at {src.N}");
++ }
++ Need(gate.End?.RuleSig==VideoTape.RuleSig(s)&&gate.End.FlowSig==VideoTape.FlowSig(s)&&town()==57&&W().WorldTick==5731&&Held(170)&&!HasFlag()&&
++    Done(145)&&Q().Town.IsFacilityOpen(57,11)&&(W().RuinStates[17]&1)==0&&s.Pending.Kind==PendingKind.EventDialog&&s.PendingCues.Any(c=>c.Event==294&&c.Index==12&&c.Kind==CueKind.Dialog),"wrong pending native E294");
++ Log($"VERIFIED t5731 E294 starting native role dialogue n{driver.Ops}");
++ Story(294,64);
++ Need(Street()&&(W().RuinStates[17]&1)!=0&&Done(64)&&HasFlag()&&Held(170)&&W().WorldTick==5731,"ruin17/E64/flag19 receipt missing or clock changed");
+  pass=true;
+  stop=$"FLAG19 native PASS t{W().WorldTick}, added {W().WorldTick-begin}t; stop at T57, NOT E127/full";
+ }
