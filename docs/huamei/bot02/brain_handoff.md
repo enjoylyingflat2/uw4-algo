@@ -27,6 +27,8 @@
 
 **下一步唯讀，不排新局。** [七證正常盲搜、委託與傳聞不可開圖反證](https://github.com/enjoylyingflat2/uw4-algo/blob/81562db50c338902a285554ae648e17a95846973/worklog/bot02/reset/r3/proof-rumor-gates.md) 已讀回。真的合圖證門不能以直接赴坐標或萊姆式傳聞替代；未動任何物品或亂數。[四勢力釘版劇情捷徑與真證據門，已結案](https://github.com/enjoylyingflat2/uw4-algo/blob/02687978c18ea4ad9aae6158bd3a40377bbc9eab/worklog/bot02/reset/r3/force-story-alternatives.md)：唯一直接退場 E49 已被索法拉條件鎖；無直接附庸腳本，E53 剿 F4下屬 P86 並非首領 P39。下一可驗提問是能否有真原生 F16 勝果讓勢力不重建、或真附我並過 E112（非僚艦/一勝/暫退），以 W29 同前綴 #151 t40617 起算，含整備/航行要≤t45203 才比原t46403省25日。[匹配兩端的先例庫已結案](https://github.com/enjoylyingflat2/uw4-algo/blob/95e274ecb07a2d7f879bb569a3ff5802e1e42563/worklog/bot02/reset/r3/f16-precedent-audit.md)：42個有兩端的報表行組＋R4原始八組（有重覆）即使用未印E112的退場時刻作寬鬆下界，仍以 W29/W21 的5,786最快，需≤4,586；R4 early 在後訪麻六甲起單段省303但全配對反慢262，不挪用。尚無此配對樣本，沒有新進程或新完賽；不鬆 W32、不回 W28 或 W30B。
 
+**剩餘正例與下輪可否證問題**：[短交接及驗收證據](https://github.com/enjoylyingflat2/uw4-algo/blob/2aaa5598ecff23d8d108a8f2f64ca9f6d93882ba/worklog/bot02/reset/r3/post-w32-strategy-evidence.md)。W11 在 T42已第一只本地加7、無T77折返，#184→#151 真省907刻，此策略已在W29。W12/W13雖先得#154早3,438，到同一#148卻反晚1,678／2,391，不再做同順序。只保兩個需陽性現場的條件：持已有他區證且順路港真可對有跨區股的 F12 發 K5（能真附我、索法拉E49），或在第一趟聖喬治前找到真5/5/2非北海貨箱來源並有E293/#176；兩條都無正例，不排查種或新局。正式成績仍W29無帶實測。根可照此分派下一個能提出真證據的工作。
+
 ### W30 A 一次通關但不採，無 B
 [結案與完整日誌索引](https://github.com/enjoylyingflat2/uw4-algo/blob/00aa7d2f0eea7950d591a104f295c2f0b08ce895/worklog/bot02/reset/w30a/RESULT.md)。到 T51 **首靠** t44924 已觀首都 T50=15，超出原富資『我已有股份的外港』12%門檻，故原程式自然再赴 T50，t45503才清、中途真撤退16刻；W29 T50=11 則留在T51寄信。這證明為何路線選擇改變，不證明首都該幾點股如何增加。T83 原清後只回5優於基準10，晚期在T50清完又回9，並非封死反買；B 結案無局。
 
