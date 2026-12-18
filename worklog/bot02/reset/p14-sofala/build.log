@@ -1,0 +1,15 @@
+  Determining projects to restore...
+  Restored <cloud-project>/p14-sofala-verified-run/Sprint.csproj (in 84 ms).
+<cloud-project>/p14-sofala-verified-run/CampaignMed.cs(581,37): warning CS8602: Dereference of a possibly null reference. [<cloud-project>/p14-sofala-verified-run/Sprint.csproj]
+<cloud-project>/p14-sofala-verified-run/CampaignMed.cs(689,43): error CS0122: 'FleetQueries' is inaccessible due to its protection level [<cloud-project>/p14-sofala-verified-run/Sprint.csproj]
+<cloud-project>/p14-sofala-verified-run/CampaignMed.cs(861,68): error CS0122: 'FleetQueries' is inaccessible due to its protection level [<cloud-project>/p14-sofala-verified-run/Sprint.csproj]
+
+Build FAILED.
+
+<cloud-project>/p14-sofala-verified-run/CampaignMed.cs(581,37): warning CS8602: Dereference of a possibly null reference. [<cloud-project>/p14-sofala-verified-run/Sprint.csproj]
+<cloud-project>/p14-sofala-verified-run/CampaignMed.cs(689,43): error CS0122: 'FleetQueries' is inaccessible due to its protection level [<cloud-project>/p14-sofala-verified-run/Sprint.csproj]
+<cloud-project>/p14-sofala-verified-run/CampaignMed.cs(861,68): error CS0122: 'FleetQueries' is inaccessible due to its protection level [<cloud-project>/p14-sofala-verified-run/Sprint.csproj]
+    1 Warning(s)
+    2 Error(s)
+
+Time Elapsed 00:00:04.67
