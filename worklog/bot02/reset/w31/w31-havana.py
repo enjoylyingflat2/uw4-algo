@@ -115,7 +115,7 @@ def edit_caribbean(s):
                     }
                 }
                 TapeSession.CommercialReceipt? receipt=null;
-                ts.InvestCommercial(20,"同步開發哈瓦那",r=>receipt=r);
+                ts.InvestCommercial(20,"同步開發哈瓦那",observed=>receipt=observed);
                 Rollover(ts.Tick);
                 if(receipt is { } r)
                 {
@@ -195,7 +195,7 @@ def edit_end(s):
             LogM($"[W31] E263 clock actual={ts.Tick} vs W29=46461, receipt-funded early exit={ts.W31EarlyDeparture}");
             if(ts.CurrentTown!=47||(!ts.W31EarlyDeparture&&ts.Tick!=46461)||!Held(ts,168)||!ts.Session.EventRecordState(112).Completed''')
 edits={'CampaignCaribbean.cs':edit_caribbean,'CampaignCaribbeanPart2.cs':edit_part2,'CampaignSeaEastEnd.cs':edit_end,'TapeSession.cs':edit_tape}
-want_cs={'CampaignCaribbean.cs': 'eeb01c4f37f75665dddadd3b42612c1016a6d52bcfbb5feaa6a042d9704afcf1', 'CampaignCaribbeanPart2.cs': '4e956f510160a4e97826f7128efa5cd49037c24a173e071deafd2a7c782315a4', 'CampaignSeaEastEnd.cs': '534213a3c59c182e68904c66ec4d90d329937e018e1b97404e63014bd39b0495', 'TapeSession.cs': 'f9be95b6172e9826f4192410aac4e8c697e931bed0796b216e4d123403ae6c2a'}
+want_cs={'CampaignCaribbean.cs': 'a286b0edb605d581e9ac179efb2f55f80e7dbc3249947156b92263f0393c3c5e', 'CampaignCaribbeanPart2.cs': '4e956f510160a4e97826f7128efa5cd49037c24a173e071deafd2a7c782315a4', 'CampaignSeaEastEnd.cs': '534213a3c59c182e68904c66ec4d90d329937e018e1b97404e63014bd39b0495', 'TapeSession.cs': 'f9be95b6172e9826f4192410aac4e8c697e931bed0796b216e4d123403ae6c2a'}
 def adjust(stage):
     for name,edit in edits.items():
         f=stage/name
