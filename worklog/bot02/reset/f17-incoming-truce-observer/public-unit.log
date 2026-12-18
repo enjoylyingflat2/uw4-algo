@@ -1,0 +1,27 @@
+1 original named live q382 True
+2 foreign q382 True
+3 name prefix insufficient True
+4 no weak contains True
+5 null and empty True
+6 three contiguous incoming rows, original No True
+7 another named q375 invalid True
+8 wrong incoming prompt or value True
+9 no q378 yet True
+10 wrong outcome q383 True
+11 preceding operation mismatch True
+12 next operation skip mismatch True
+13 any missing or wrong q375 True
+14 native four own K3 confirm lines True
+15 native q1305 format True
+16 outgoing town/faction checked via live logic; foreign not parser positive True
+17 different own letter type True
+18 receipt alone never proves name True
+19 unrecognized own question True
+20 exact expected payment and time True
+21 only displayed fee not debit True
+22 clock not finalized yet True
+23 support/monthly could confound True
+24 different length True
+25 time went backward True
+26 unique nearby same native delivery True
+27 refuse broad interpolation True

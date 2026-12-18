@@ -1,0 +1,218 @@
+--- a/TapeSession.cs
++++ b/TapeSession.cs
+@@ -55,6 +55,10 @@
+         Bot = BotSession.Attach(Session, data, $"gem01_title_seed_{seed}");
+         Driver = new TrialDriver(Session, new SessionExecutor(Session), signEveryStep: false);
+         _signEveryStep = signEveryStep;
++        _f17Observe=Environment.GetEnvironmentVariable("BOT02_F17_INCOMING_OBSERVE")=="1";
++        if(_f17Observe && (seed!=503003u || signEveryStep || !string.IsNullOrEmpty(outTapePath)
++            || commit!="f65a9713691fa784f2ab7332ec59044dd190a08a"))
++            throw new InvalidOperationException("[F17 OBS STOP] opt-in requires pinned normal no-tape/no-sign Title503003");
+ 
+         if (!string.IsNullOrEmpty(outTapePath))
+         {
+@@ -112,6 +116,8 @@
+         if (op.Action is SailStep ss && ss.FramePhase != null)
+             throw new InvalidOperationException("禁止指定 SailStep.FramePhase（違反 A 版規則）");
+ 
++        if(_f17Observe && _f17Terminal)
++            throw new InvalidOperationException("[F17 OBS STOP] terminal unwind refused before native input");
+         op=VisibleSteering.Map(this,op);
+         var r = Driver.Execute(op);
+         if (op.Kind is TrialOpKind.Submit or TrialOpKind.YesNo && r.Ok == false)
+@@ -122,9 +128,195 @@
+         bool sign = signOverride ?? _signEveryStep;
+         if (sign) r.RuleSig = Driver.SignNow();
+         _writer?.Write(r);
++        if(_f17Observe) F17After(op,r);
+ 
+         return r;
+     }
++
++    private readonly bool _f17Observe;
++    private bool _f17Terminal, _f17Armed, _f17Proof152;
++    private int _f17Epoch, _f17Dock54, _f17Leave54, _f17Dock59, _f17Send, _f17NamedNo, _f17Review, _f17Uncertain;
++    private long _f17DeliverySeq=-1;
++    private string _f17Them="",_f17Us="";
++    private F17Frame? _f17Last;
++    private F17Dispatch? _f17Dispatch;
++    private sealed record F17Frame(int N,uint T,int Town,bool Sea,int Arrival,int Dialog,int Rel,int? Prompt,
++        string PromptText,int? X,int? Y,int Water,int Food,int Days,long Gold,int PlayedCount,string View);
++    private sealed record F17Dispatch(int N,uint T,long G,long Seq);
++    private bool F17Held(int i) => (World.Items[i].Flags&DeckRules.PlayerHeldFlag)!=0;
++    private bool F17Fleet() => Bot.PlayerFleet.ShipInstanceIds.Take(2).Select(i=>(int)i).SequenceEqual(new[]{9,8})
++        && Bot.PlayerShips.Select(x=>(int)x.ShipTypeId).SequenceEqual(new[]{29,27})
++        && ShipyardRules.FigureheadOf(World.Ships[8])==114
++        && Bot.PlayerShips.All(s=>s.SailorCount>0 && s.Durability>0);
++    private F17Frame F17Take()
++    {
++        var screen=Session.Screen;
++        var ocean=screen.Ocean;
++        return new(Ops,Tick,CurrentTown,Bot.AtSea,Bot.ArrivalSerial,Session.DialogLog.Count,
++            SchemeRules.State(World,3,17),screen.YesNo?.MsgId,screen.YesNo?.Text??"",
++            ocean?.FleetX,ocean?.FleetY,
++            ocean?.Water??Bot.PlayerShips.Sum(s=>(int)s.Water),ocean?.Food??Bot.PlayerShips.Sum(s=>(int)s.Food),
++            ocean?.SailableDays??Rules.Pier.SailableDays(), Gold, Session.PlayedEvents.Count,
++            $"{screen.TopScreen}/{screen.BaseScreen}/{Session.Pending.Kind}");
++    }
++    private static string F17View(F17Frame f)
++        => $"n={f.N} t={f.T} T{f.Town} sea={f.Sea} HUDxy={f.X?.ToString()??"?"},{f.Y?.ToString()??"?"} W={f.Water} F={f.Food} days={f.Days} rel={f.Rel} view={f.View}";
++    private string F17Ships()
++        => string.Join("|",new[]{9,8}.Select(i=>$"{i}/type{World.Ships[i].ShipTypeId}/crew{World.Ships[i].SailorCount}/HP{World.Ships[i].Durability}/W{World.Ships[i].Water}/F{World.Ships[i].Food}/fig{ShipyardRules.FigureheadOf(World.Ships[i])}"));
++    private bool F17Street(int port) => CurrentTown==port && !Bot.AtSea && Session.Pending.Screen==ScreenId.TownSceneView
++        && Session.Pending.Kind==PendingKind.Action && Session.Screen.Event is null;
++    private bool F17NoE278() => !Session.EventRecordState(278).Completed && !Session.PlayedEvents.Contains(278);
++    private void F17Stop(string status)
++    {
++        _f17Terminal=true;
++        Console.WriteLine($"[F17 OBS TERMINAL] status={status} n={Ops} t={Tick} T{CurrentTown} #152={_f17Proof152} dock54={_f17Dock54} depart54={_f17Leave54} dock59={_f17Dock59} namedOriginalNo={_f17NamedNo} namedPaid={_f17Send} uncertain={_f17Uncertain} triage={(_f17Review>0?"NEEDS_OFFLINE_GEOMETRY":"NO_CANDIDATE")} untouchedE278={F17NoE278()} diagnosticOnly=True finish=False");
++        throw new InvalidOperationException($"[F17 OBS STOP] {status}; no next native input");
++    }
++    private void F17After(TrialOp op,TapeRecord r)
++    {
++        if (Ops<14001560)
++        {
++            if (Tick>49762) F17Stop("T49 start tick passed before pinned operation");
++            return;
++        }
++        if (!_f17Armed)
++        {
++            if (Ops!=14001560 || r.N!=Ops || Tick!=49762 || !F17Street(49) || !F17Fleet()
++                || !F17Held(159) || !Session.EventRecordState(141).Completed || F17Held(152)
++                || !F17NoE278()) F17Stop("T49 native starting anchor drift");
++            _f17Epoch=Session.WorldEpoch; _f17Armed=true;
++            _f17Them=Rules.Schemes.ForceName(17); _f17Us=Rules.Schemes.ForceName(3);
++            if (string.IsNullOrEmpty(_f17Them) || _f17Them==_f17Us) F17Stop("named F17 unavailable");
++            var start=F17Take(); _f17Last=start;
++            Console.WriteLine($"[F17 OBS START] {F17View(start)} #159=True E141=True F17={_f17Them} our={_f17Us} ships={F17Ships()}");
++            return;
++        }
++        var before=_f17Last!; var now=F17Take();
++        if (r.N!=now.N || now.N!=before.N+1 || now.N>14003356 || now.T<before.T || now.T>50553
++            || Session.WorldEpoch!=_f17Epoch || !F17Fleet() || !F17NoE278()
++            || now.Dialog<before.Dialog || now.Dialog-before.Dialog>128 || now.Arrival<before.Arrival || now.Arrival-before.Arrival>1)
++            F17Stop("operation/tick/epoch/fleet/bounded-public-window drift");
++        var dl=Session.DialogLog;
++        var rows=dl.Skip(before.Dialog).ToArray();
++        string t54=World.TownStatics[54].Name, t59=World.TownStatics[59].Name;
++        string act=$"{op.Kind}/{op.Action?.GetType().Name??"-"}";
++        if (now.Arrival>before.Arrival && !now.Sea && now.Town==54)
++        {
++            _f17Dock54++;
++            foreach(var d in rows.Where(d=>d.MsgId is >=70 and <=76 && d.Answer==true && d.ShownText.Contains(t54,StringComparison.Ordinal)))
++                Console.WriteLine($"[F17 OBS NATIVE] seq={d.Seq} q{d.MsgId} {d.ShownText} Answer=True");
++            Console.WriteLine($"[F17 OBS DOCK54] {F17View(now)} previous={F17View(before)} nativeDock={rows.Any(d=>d.MsgId is >=70 and <=76 && d.Answer==true && d.ShownText.Contains(t54,StringComparison.Ordinal))} ships={F17Ships()}");
++        }
++        if (!before.Sea && before.Town==54 && now.Sea && _f17Dock54==1)
++        {
++            _f17Leave54++;
++            foreach(var d in rows.Where(d=>d.MsgId==93 && d.ShownText.Contains(t54,StringComparison.Ordinal)))
++                Console.WriteLine($"[F17 OBS NATIVE] seq={d.Seq} q93 {d.ShownText}");
++            Console.WriteLine($"[F17 OBS DEPART54] {F17View(now)} previous={F17View(before)} q93={rows.Any(d=>d.MsgId==93 && d.ShownText.Contains(t54,StringComparison.Ordinal))} ships={F17Ships()}");
++        }
++        if (now.Arrival>before.Arrival && !now.Sea && now.Town==59)
++        {
++            _f17Dock59++;
++            bool receipt=rows.Any(d=>d.MsgId is >=70 and <=76 && d.Answer==true && d.ShownText.Contains(t59,StringComparison.Ordinal))
++                || (op.Kind==TrialOpKind.YesNo && op.Yes && before.Prompt is >=70 and <=76 && before.PromptText.Contains(t59,StringComparison.Ordinal));
++            if (!receipt) F17Stop("first T59 arrival not attributable to a named native dock");
++            foreach(var d in rows.Where(d=>d.MsgId is >=70 and <=76 && d.Answer==true && d.ShownText.Contains(t59,StringComparison.Ordinal)))
++                Console.WriteLine($"[F17 OBS NATIVE] seq={d.Seq} q{d.MsgId} {d.ShownText} Answer=True");
++            Console.WriteLine($"[F17 OBS DOCK59] {F17View(now)} previous={F17View(before)} nativeDock=True ships={F17Ships()}");
++        }
++        if (_f17Dock54>1 || _f17Leave54>1 || _f17Dock59>1) F17Stop("original docking/departure order drift");
++        if (!_f17Proof152 && now.N>=14002064)
++        {
++            if (now.N!=14002064 || now.T!=49914 || !F17Held(152) || now.Town!=49 || !now.Sea
++                || now.X!=33782 || now.Y!=8509) F17Stop("native #152 exact anchor drift");
++            _f17Proof152=true;
++            Console.WriteLine($"[F17 OBS PROOF152] {F17View(now)} ships={F17Ships()}");
++        }
++        if (now.Prompt==382 && F17PromptNamed(now.PromptText,_f17Them) && (before.Prompt!=382 || now.PromptText!=before.PromptText))
++            Console.WriteLine($"[F17 OBS PROMPT] q382 text={now.PromptText} {F17View(now)} beforeT54={_f17Dock54==0} ships={F17Ships()}");
++        bool sameOriginalConfirm=F17OwnConfirm(before.Prompt,before.PromptText,_f17Them)
++            && op.Kind==TrialOpKind.YesNo && op.Yes && op.Doing.StartsWith("杭州對F17停戰以便和平進大阪：確認寄出第 ",StringComparison.Ordinal)
++            && _f17Dock54==1 && _f17Leave54==0 && before.Town==54 && now.Town==54 && !before.Sea && !now.Sea;
++        for(int i=0;i<rows.Length;i++)
++        {
++            var q=rows[i]; var prev=before.Dialog+i>0?dl[before.Dialog+i-1]:null;
++            var next=i+1<rows.Length?rows[i+1]:null;
++            if(q.MsgId==382 && F17PromptNamed(q.ShownText,_f17Them))
++            {
++                bool exact=F17Incoming(q.Seq,q.Answer,q.ShownText,prev?.Seq??-1,prev?.MsgId,prev?.ShownText,
++                    next?.Seq??-1,next?.MsgId,_f17Them)
++                    && before.Prompt==382 && F17PromptNamed(before.PromptText,_f17Them) && before.Rel==2
++                    && q.Kind==Uw4.Core.Dialogue.DialogKind.YesNo && op.Kind==TrialOpKind.YesNo && !op.Yes;
++                if (exact) _f17NamedNo++; else _f17Uncertain++;
++                bool review=exact && _f17Dock54==0 && (_f17Proof152
++                    ? before.Sea && before.X.HasValue && before.Y.HasValue && before.Days>=12 : before.T<49914);
++                if(review) _f17Review++;
++                Console.WriteLine($"[F17 OBS INCOMING] seq={prev?.Seq}/{q.Seq}/{next?.Seq} q={prev?.MsgId}/382/{next?.MsgId} native-answer={q.Answer} exactOriginalNo={exact} needsOffline={review} {act} prior={F17View(before)} post={F17View(now)} text={q.ShownText}");
++                if(exact) Console.WriteLine($"[F17 OBS NATIVE] {prev!.Seq}:q375 {prev.ShownText} | {q.Seq}:q382 {q.ShownText} Answer=False | {next!.Seq}:q378 {next.ShownText}");
++            }
++            if(q.MsgId==1315 && sameOriginalConfirm)
++            {
++                int cnt=rows.Count(x=>x.MsgId==1315);
++                bool nativeYes=prev is { Kind:Uw4.Core.Dialogue.DialogKind.YesNo, Answer:true } &&
++                    F17OwnConfirm(prev.MsgId,prev.ShownText,_f17Them) && q.Seq==prev.Seq+1 && cnt==1;
++                if (_f17Dispatch is not null || !nativeYes) _f17Uncertain++;
++                else _f17Dispatch=new(now.N,before.T,before.Gold,q.Seq);
++                Console.WriteLine($"[F17 OBS OUTGOING] seq={prev?.Seq}/{q.Seq} q={prev?.MsgId}/1315 T54 nominalOwnNative={nativeYes} time={before.T}->{now.T} g={before.Gold}->{now.Gold} confirm={prev?.ShownText} sent={q.ShownText}");
++            }
++            if(q.MsgId==373)
++            {
++                _f17DeliverySeq=q.ShownText==$"親筆信已送到{_f17Them}。"?q.Seq:-1;
++                if(_f17DeliverySeq>=0) Console.WriteLine($"[F17 OBS NATIVE] n={now.N} t={now.T} seq={q.Seq} q373 {q.ShownText}");
++            }
++            if(q.MsgId is 384 or 385)
++            {
++                bool relevant=q.ShownText== (q.MsgId==384?$"{_f17Them}同意停戰了。":$"{_f17Them}拒絕了停戰的請求！");
++                if(relevant) Console.WriteLine($"[F17 OBS OUTCOME] nativeOutgoingPair={F17DeliveryPair(_f17DeliverySeq,q.Seq)} originalShipAddressNotProved=True seq={_f17DeliverySeq}/{q.Seq} q{q.MsgId} {q.ShownText} beforeRel={before.Rel} postRel={now.Rel} {F17View(now)}");
++                _f17DeliverySeq=-1;
++            }
++            if(q.MsgId==383 && (q.ShownText==$"{_f17Them}和{_f17Us}停戰了。" || q.ShownText==$"{_f17Us}和{_f17Them}停戰了。"))
++                Console.WriteLine($"[F17 OBS NATIVE] seq={q.Seq} q383 {q.ShownText} priorRel={before.Rel} {F17View(now)}");
++        }
++        if(_f17Dispatch is { } send)
++        {
++            bool same=send.N==now.N;
++            bool continuation=!same && now.N-send.N<=6 && !now.Sea && now.Town==54
++                && (op.Action is AdvanceDialog || op.Kind==TrialOpKind.Dismiss);
++            if((same || continuation) && F17MoneyTick(send.T,now.T,send.G,now.Gold))
++            {
++                _f17Send++; _f17Dispatch=null;
++                Console.WriteLine($"[F17 OBS PAID] seq={send.Seq} original-T54-native-K3=True t={send.T}->{now.T} treasury={send.G}->{now.Gold} n={send.N}->{now.N} paidN={_f17Send}");
++            }
++            else if(!(same||continuation) || now.T-send.T>=48 || (now.Gold!=send.G && now.Gold!=send.G-1000))
++            {
++                _f17Uncertain++; _f17Dispatch=null;
++                Console.WriteLine($"[F17 OBS UNPROVED-SEND] seq={send.Seq} exact 1000/48 not separated from other actions or month; {F17View(now)}");
++            }
++        }
++        if(before.Rel!=now.Rel)
++            Console.WriteLine($"[F17 OBS REL] {before.Rel}->{now.Rel} {act} {F17View(now)} dock54={_f17Dock54} leave54={_f17Leave54} paid={_f17Send}");
++        _f17Last=now;
++        if (_f17Dock59==1 && F17Street(59) && now.N<14003356)
++            F17Stop("first clean T59 street arrived before exact operation; stop before any Osaka facility");
++        if (now.N==14003356)
++        {
++            if(now.T!=50553 || !F17Street(59) || !_f17Proof152 || _f17Dock59!=1 || now.Rel!=0 || !F17NoE278())
++                F17Stop("actual first T59 E278-untouched endpoint drift");
++            if(_f17Dispatch!=null) _f17Uncertain++;
++            F17Stop("exact native first T59 before Osaka facility");
++        }
++    }
++
++    // F17-OBS-PURE-BEGIN
++    private static bool F17PromptNamed(string? text,string name) => name.Length>0 && text==$"{name}請求停戰，要接受嗎？";
++    private static bool F17Incoming(long qs,bool? ans,string? q,long ps,int? pi,string? p,long ns,int? ni,string f)
++        => ans==false && F17PromptNamed(q,f) && ps==qs-1 && pi==375 && p==$"收到{f}的親筆信。" && ns==qs+1 && ni==378;
++    private static bool F17OwnConfirm(int? q,string? p,string name)
++        => q is 1304 or 1305 or 1306 or 1307 && name.Length>0 && p!=null &&
++           p.StartsWith($"給{name}送",StringComparison.Ordinal) && p.Contains("停戰",StringComparison.Ordinal);
++    private static bool F17MoneyTick(uint a,uint b,long x,long y) => b>=a && b-a==48 && x-y==1000;
++    private static bool F17DeliveryPair(long seq,long result) => seq>=0 && result-seq is >=1 and <=3;
++    // F17-OBS-PURE-END
+ 
+     private bool IsOceanCameraResetting()
+         => Session.Pending.Screen == ScreenId.OceanSceneView

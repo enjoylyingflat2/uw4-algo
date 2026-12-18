@@ -1,0 +1,9 @@
+  Determining projects to restore...
+  Restored <CLOUD-WORKSPACE>/f17-incoming-observer-build/public-unit-only/PublicF17Tests.csproj (in 68 ms).
+  PublicF17Tests -> <CLOUD-WORKSPACE>/f17-incoming-observer-build/public-unit-only/bin/Release/net10.0/PublicF17Tests.dll
+
+Build succeeded.
+    0 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:03.47

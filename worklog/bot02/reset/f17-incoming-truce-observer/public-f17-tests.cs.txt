@@ -1,0 +1,39 @@
+    private const string F="來島家";
+    private const string Q="來島家請求停戰，要接受嗎？";
+    private const string P="收到來島家的親筆信。";
+    private static int n;
+    private static void Check(string title,bool ok)
+    {
+        System.Console.WriteLine($"{++n} {title} {ok}");
+        if(!ok) throw new System.InvalidOperationException(title);
+    }
+    private static void Main()
+    {
+        Check("original named live q382",F17PromptNamed(Q,F));
+        Check("foreign q382",!F17PromptNamed("庫恩商會請求停戰，要接受嗎？",F));
+        Check("name prefix insufficient",!F17PromptNamed("不是來島家請求停戰，要接受嗎？",F));
+        Check("no weak contains",!F17PromptNamed("看到來島家請求停戰，要接受嗎？的回憶",F));
+        Check("null and empty",!F17PromptNamed(null,F)&&!F17PromptNamed("",F)&&!F17PromptNamed(Q,""));
+        Check("three contiguous incoming rows, original No",F17Incoming(2,false,Q,1,375,P,3,378,F));
+        Check("another named q375 invalid",!F17Incoming(2,false,Q,1,375,"收到庫恩商會的親筆信。",3,378,F));
+        Check("wrong incoming prompt or value",!F17Incoming(2,true,Q,1,375,P,3,378,F)&&!F17Incoming(2,null,Q,1,375,P,3,378,F));
+        Check("no q378 yet",!F17Incoming(2,false,Q,1,375,P,-1,null,F));
+        Check("wrong outcome q383",!F17Incoming(2,false,Q,1,375,P,3,383,F));
+        Check("preceding operation mismatch",!F17Incoming(3,false,Q,1,375,P,4,378,F));
+        Check("next operation skip mismatch",!F17Incoming(3,false,Q,2,375,P,5,378,F));
+        Check("any missing or wrong q375",!F17Incoming(2,false,Q,1,373,P,3,378,F)&&!F17Incoming(2,false,Q,-1,null,null,3,378,F));
+        Check("native four own K3 confirm lines",new[]{1304,1305,1306,1307}.All(q=>F17OwnConfirm(q,"給來島家送去停戰的文書嗎？",F)));
+        Check("native q1305 format",F17OwnConfirm(1305,"給來島家送停戰文件嗎？",F));
+        Check("outgoing town/faction checked via live logic; foreign not parser positive",!F17OwnConfirm(1304,"給庫恩商會送去停戰的文書嗎？",F));
+        Check("different own letter type",!F17OwnConfirm(1304,"給來島家送去宣戰布告的文書嗎？",F));
+        Check("receipt alone never proves name",!F17OwnConfirm(1315,"會平安送到的，請放心。",F));
+        Check("unrecognized own question",!F17OwnConfirm(382,Q,F)&&!F17OwnConfirm(null,null,F));
+        Check("exact expected payment and time",F17MoneyTick(50000,50048,123000,122000));
+        Check("only displayed fee not debit",!F17MoneyTick(50000,50048,123000,123000));
+        Check("clock not finalized yet",!F17MoneyTick(50000,50000,123000,122000));
+        Check("support/monthly could confound",!F17MoneyTick(50000,50048,123000,999000));
+        Check("different length",!F17MoneyTick(50000,50096,123000,122000));
+        Check("time went backward",!F17MoneyTick(4000000000,10,123000,122000));
+        Check("unique nearby same native delivery",F17DeliveryPair(555,556)&&F17DeliveryPair(555,558));
+        Check("refuse broad interpolation",!F17DeliveryPair(555,559)&&!F17DeliveryPair(-1,1)&&!F17DeliveryPair(555,554));
+    }
