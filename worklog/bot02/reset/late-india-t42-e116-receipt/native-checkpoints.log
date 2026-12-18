@@ -1,0 +1,37 @@
+[gem01] commit=f65a9713691fa784f2ab7332ec59044dd190a08a data_fp=8f495a4803c97ec0fa1136b9
+[Seg4] D808+29 (t=38813 n=13507588) 抵摩加迪休 T37 補滿 | #71已收=False #71情報=False F13=1824 F14=1370 MaxRival=1824 | T37 金=28,829,512 AF=2645 IN=30 F12(cap=98,rel=4) 船=2 軍貨=0/0/0
+[LATE INDIA STATE] T37 before original resupply/depart, title prefix exact t=38813 n=13507588 T37 g=28829512 screen=TownSceneView/Action days=16 load=158/156 seaHUD=/ IN=30 rival=1824 rel13/14=0/0 F12cap=98 fleet=id9/type29/crew84/74/hp80/80/W123/F121/figure|id8/type27/crew10/6/hp30/30/W35/F35/figure114 cabins=236,236,236,13,236,236,236,236,15,236,236,236,14,236,3,23,236,236,236,22,236,236,236,236,236,236,236,236,236,236,236
+[LATE INDIA NATIVE] late India T37 normal supply before T42 seq=6895547 q54 YesNo ans=True 用５７２枚金幣來補充嗎？
+[LATE INDIA NATIVE] late India T37 normal supply before T42 seq=6895548 q92 Say ans= 大約能夠航行３１天。
+[LATE INDIA NATIVE] late India T37 normal supply before T42 seq=6895549 q93 Say ans= ３月　２０日 天氣‧晴 離開摩加迪休。
+[LATE INDIA STATE] late India T37 normal supply before T42 t=38813 n=13507594 T37 g=28828940 screen=OceanSceneView/Action days=31 load=300/300 seaHUD=300/300 IN=30 rival=1824 rel13/14=0/0 F12cap=98 fleet=id9/type29/crew84/74/hp80/80/W250/F250/figure|id8/type27/crew10/6/hp30/30/W50/F50/figure114 cabins=236,236,236,13,236,236,236,236,15,236,236,236,14,236,3,23,236,236,236,22,236,236,236,236,236,236,236,236,236,236,236
+[LATE INDIA WINDOW] late India T37 normal supply before T42 t38813->38813 n13507588->13507594 g28829512->28828940 q92=1 q93=1 nativeNavalScreens=0 streetFrames=0 unexpected=0
+[LATE INDIA STATE] late India T37→T42 t=39235 n=13508280 T42 g=28828940 screen=TownSceneView/Action days=22 load=214/215 seaHUD=/ IN=30 rival=1836 rel13/14=0/0 F12cap=98 fleet=id9/type29/crew84/74/hp80/80/W173/F174/figure|id8/type27/crew10/6/hp30/30/W41/F41/figure114 cabins=236,236,236,13,236,236,236,236,15,236,236,236,14,236,3,23,236,236,236,22,236,236,236,236,236,236,236,236,236,236,236
+[LATE INDIA WINDOW] late India T37→T42 t38813->39235 n13507594->13508280 g28828940->28828940 q92=0 q93=0 nativeNavalScreens=0 streetFrames=1 unexpected=0
+[LATE INDIA LEG] late India T37→T42 start=38813 end=39235 ticks=422 startXY=24997,9803 endXY=28437,8858 blocked=False navalScreens=0
+[LATE INDIA E116 RECEIPT] before original Reach t=39235 n=13508280 T42 TalkMark226=2 played=0 completed=False #177flags=8 #177held=False dialogs=6895551->6895551 seq=-..- trace=437220->437220 sameLive=True
+[LATE INDIA E116 RECEIPT] after original Reach t=39235 n=13968601 T42 TalkMark226=2 played=1 completed=True #177flags=12 #177held=True dialogs=6895551->7183261 seq=6895551..7183260 trace=437220->667372 sameLive=True
+[LATE INDIA E116 DIALOG] after original Reach seq=7171891 q= Say 唉呀，華梅。身體好嗎？人們都在談論你。
+[LATE INDIA E116 DIALOG] after original Reach seq=7171893 q= Say 你在說什麼呀。我真崇拜你。
+[LATE INDIA E116 DIALOG] after original Reach seq=7171897 q= Say 是的，你是女人的希望之星。對了，給你個好東西！你要收下，我希望對你有幫助。
+[LATE INDIA STATE] T42 moved single original zero-tick influence block t=39235 n=13968601 T42 g=12833654 screen=TownSceneView/Action days=22 load=214/215 seaHUD=/ IN=1906 rival=1836 rel13/14=0/0 F12cap=98 fleet=id9/type29/crew84/74/hp80/80/W173/F174/figure|id8/type27/crew10/6/hp30/30/W41/F41/figure114 cabins=236,236,236,13,236,236,236,236,15,236,236,236,14,236,3,23,236,236,236,22,236,236,236,236,236,236,236,236,236,236,236
+[LATE INDIA WINDOW] T42 moved single original zero-tick influence block t39235->39235 n13508280->13968601 g28828940->12833654 q92=0 q93=0 nativeNavalScreens=0 streetFrames=57537 unexpected=0
+[LATE INDIA IN] invoked=True t=39235 n=13968601 target=1906 beforeGold=28828940 afterGold=12833654 actual=1906 rival=1836 first=True
+[LATE INDIA E116 DECISION] source=same native Reach explicitTavern=0 t=39235 n=13968601 played=1 completed=True #177held=True
+[LATE INDIA NATIVE] late India T42 normal departure to T38 seq=7183261 q54 YesNo ans=True 用１７０枚金幣來補充嗎？
+[LATE INDIA NATIVE] late India T42 normal departure to T38 seq=7183262 q92 Say ans= 大約能夠航行３１天。
+[LATE INDIA NATIVE] late India T42 normal departure to T38 seq=7183263 q93 Say ans= ３月　２９日 天氣‧晴 離開卡利亥特。
+[LATE INDIA STATE] late India T42 normal departure to T38 t=39235 n=13968607 T42 g=12833484 screen=OceanSceneView/Action days=31 load=300/300 seaHUD=300/300 IN=1906 rival=1836 rel13/14=0/0 F12cap=98 fleet=id9/type29/crew84/74/hp80/80/W250/F250/figure|id8/type27/crew10/6/hp30/30/W50/F50/figure114 cabins=236,236,236,13,236,236,236,236,15,236,236,236,14,236,3,23,236,236,236,22,236,236,236,236,236,236,236,236,236,236,236
+[LATE INDIA WINDOW] late India T42 normal departure to T38 t39235->39235 n13968601->13968607 g12833654->12833484 q92=1 q93=1 nativeNavalScreens=0 streetFrames=0 unexpected=0
+    [海戰撤退] D827+22 pos=(26597,7447) status=27
+    [海戰撤退完成] D827+37 耗 15 步，回到 OceanSceneView (艦數=2, 鷲=True)
+[LATE INDIA STATE] late India T42→T38 t=40051 n=13970761 T38 g=12835532 screen=TownSceneView/Action days=14 load=139/141 seaHUD=/ IN=1906 rival=1873 rel13/14=0/0 F12cap=98 fleet=id9/type29/crew84/74/hp80/80/W106/F108/figure|id8/type27/crew10/6/hp30/30/W33/F33/figure114 cabins=236,236,236,13,236,236,236,236,15,236,236,236,14,236,3,23,236,236,236,22,236,236,236,236,236,236,236,236,236,236,236
+[LATE INDIA WINDOW] late India T42→T38 t39235->40051 n13968607->13970761 g12833484->12835532 q92=0 q93=0 nativeNavalScreens=1 streetFrames=1 unexpected=0
+[LATE INDIA LEG] late India T42→T38 start=39235 end=40051 ticks=816 startXY=28437,8858 endXY=25375,6711 blocked=False navalScreens=1
+[LATE INDIA STATE] only original T38 officer assignment t=40051 n=13970771 T38 g=12835532 screen=TownSceneView/Action days=14 load=139/141 seaHUD=/ IN=1906 rival=1873 rel13/14=0/0 F12cap=98 fleet=id9/type29/crew84/74/hp80/80/W106/F108/figure|id8/type27/crew10/6/hp30/30/W33/F33/figure114 cabins=236,236,236,13,21,26,236,236,15,236,236,236,14,236,3,23,236,236,236,22,236,236,236,236,236,236,236,236,236,236,236
+[LATE INDIA WINDOW] only original T38 officer assignment t40051->40051 n13970761->13970771 g12835532->12835532 q92=0 q93=0 nativeNavalScreens=0 streetFrames=2 unexpected=0
+[LATE INDIA STATE] T38 E274 t=40099 n=13970794 T38 g=12835532 screen=TownSceneView/Action days=14 load=139/141 seaHUD=/ IN=1906 rival=1873 rel13/14=0/0 F12cap=98 fleet=id9/type29/crew84/74/hp80/80/W106/F108/figure|id8/type27/crew10/6/hp30/30/W33/F33/figure114 cabins=236,236,236,13,21,26,236,236,15,236,236,236,14,236,3,23,236,236,236,22,236,236,236,236,236,236,236,236,236,236,236
+[LATE INDIA WINDOW] T38 E274 t40051->40099 n13970771->13970794 g12835532->12835532 q92=0 q93=0 nativeNavalScreens=0 streetFrames=1 unexpected=0
+[LATE INDIA STATE] T38 E276 t=40099 n=13970800 T38 g=12835532 screen=TownSceneView/Action days=14 load=139/141 seaHUD=/ IN=1906 rival=1873 rel13/14=0/0 F12cap=98 fleet=id9/type29/crew84/74/hp80/80/W106/F108/figure|id8/type27/crew10/6/hp30/30/W33/F33/figure114 cabins=236,236,236,13,21,26,236,236,15,236,236,236,14,236,3,23,236,236,236,22,236,236,236,236,236,236,236,236,236,236,236
+[LATE INDIA WINDOW] T38 E276 t40099->40099 n13970794->13970800 g12835532->12835532 q92=0 q93=0 nativeNavalScreens=0 streetFrames=1 unexpected=0
+System.InvalidOperationException: [LATE INDIA STOP] t=40099 n=13970800 T38 q=: T38 E276: new event/same street/expected elapsed not verified
