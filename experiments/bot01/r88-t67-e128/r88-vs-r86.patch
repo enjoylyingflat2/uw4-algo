@@ -1,0 +1,66 @@
+--- a/CampaignCaribbeanPart2.cs
++++ b/CampaignCaribbeanPart2.cs
+@@ -225,7 +225,7 @@
+ 
+         // 8. 南美繞航取 #187 → 伯南布哥合 #161 → 海搜第二證 #154！
+         ts.Phase = "南美與第二證#154";
+-        ts.Goal = "目標：南美繞航喀勞 V17 取 #187、伯南布哥 E128 合 #161、海搜新大陸第二證 #154";
++        ts.Goal = "目標：南美繞航喀勞 V17 取 #187、波多韋羅 E128 合 #161、海搜新大陸第二證 #154";
+         ts.DepartManual(true, "離哈瓦那赴伯南布哥");
+         var legT69a = sail.SailToPort(69, mode, 40, "哈瓦那→伯南布哥(T69)");
+         LogM($"抵伯南布哥補給(耗{legT69a.Ticks}刻)");
+@@ -248,16 +248,24 @@
+         LogM($"返 V7(耗{legV7b.Ticks}刻)");
+         var legV2b = sail.SailToVillage(2, mode, restIfAvailable: true, repairIfAvailable: true, maxDays: 25, label: "V7→返V2");
+         LogM($"返 V2(耗{legV2b.Ticks}刻)");
+-        var legT69b = sail.SailToPort(69, mode, 25, "V2→返伯南布哥T69(E128)");
+-        ts.VisitFacilityForEvent(3, "伯南布哥碼頭 E128 合 #161");
+-        if (!Held(ts, 161)) throw new InvalidOperationException($"伯南布哥 E128 未取得 #161！");
+-        LogM($"★伯南布哥 E128 取得 #161 新大陸地圖！(耗{legT69b.Ticks}刻)");
++        if (ts.Tick != 24070 || !Held(ts, 180) || !Held(ts, 187) || Held(ts, 161) || ts.Rules.Pier.SailableDays() != 31)
++            throw new InvalidOperationException("T67 guard: V2 baseline preconditions differ");
++        var legT69b = sail.SailToPort(67, mode, 30, "V2→波多韋羅T67(E128)");
++        if (ts.CurrentTown != 67 || ts.Tick >= 25653 || ts.Rules.Pier.SailableDays() < 2)
++            throw new InvalidOperationException($"T67 guard: arrival t={ts.Tick}, town={ts.CurrentTown}, supply={ts.Rules.Pier.SailableDays()}");
++        Console.WriteLine($"[T67] port reached tick={ts.Tick} crew={ts.Bot.PlayerShips.Sum(s=>s.SailorCount)} water={ts.Bot.PlayerShips.Sum(s=>s.Water)} food={ts.Bot.PlayerShips.Sum(s=>s.Food)}");
++        ts.VisitFacilityForEvent(3, "波多韋羅碼頭 E128 合 #161");
++        if (!Held(ts, 161)) throw new InvalidOperationException($"波多韋羅 E128 未取得 #161！");
++        LogM($"★波多韋羅 E128 取得 #161 新大陸地圖！(耗{legT69b.Ticks}刻)");
+ 
+         // 若船在南美有受風暴／暗礁微損，修滿再出發
+         if (ts.Bot.PlayerShips.Any(s => s.Durability < ts.Rules.Shipyard.MaxDurabilityOf(s)))
+             RepairAllAtShipyard(ts, "伯南布哥修船");
+ 
+-        ts.DepartManual(true, "離伯南布哥海搜第二證 #154");
++        if (!ts.Session.PlayedEvents.Contains(128))
++            throw new InvalidOperationException("T67 guard: E128 not confirmed");
++        ts.DepartManual(true, "離波多韋羅海搜第二證 #154");
++        Console.WriteLine($"[T67] after E128 and normal departure tick={ts.Tick} nominal_days={ts.Rules.Pier.SailableDays()} crew={ts.Bot.PlayerShips.Sum(s=>s.SailorCount)} water={ts.Bot.PlayerShips.Sum(s=>s.Water)} food={ts.Bot.PlayerShips.Sum(s=>s.Food)}");
+         var leg154 = sail.SailToSearchItem(154, mode, 45, "海搜新大陸第二證 #154");
+         if (!Held(ts, 154)) throw new InvalidOperationException("未取得第二證 #154！");
+         LogM($"★★★第二證 #154 水晶頭蓋骨入手！(2/7，舊線 D886+42，耗{leg154.Ticks}刻，剩續航={ts.Rules.Pier.SailableDays()}日)★★★");
+--- a/CampaignNorthProof.cs
++++ b/CampaignNorthProof.cs
+@@ -30,6 +30,12 @@
+         ts.Goal = "目標：橫渡大西洋順路發現布利斯特抵倫敦借出萊姆藥 E258，等待期間搜雙大寶 #69/#74";
+         if (ts.IsInTownIdle())
+             ts.DepartManual(true, "離港橫渡大西洋赴倫敦");
++        else if (ts.CurrentTown == 67)
++        {
++            Console.WriteLine($"[T67] after #154 t={ts.Tick} xy={ts.Bot.PlayerFleet.PosX},{ts.Bot.PlayerFleet.PosY} nominal_days={ts.Rules.Pier.SailableDays()} crew={ts.Bot.PlayerShips.Sum(s=>s.SailorCount)} water={ts.Bot.PlayerShips.Sum(s=>s.Water)} food={ts.Bot.PlayerShips.Sum(s=>s.Food)}");
++            if (ts.Rules.Pier.SailableDays() < 21 || ts.Bot.PlayerShips.Count() != 2 || ts.Bot.PlayerShips.Any(s=>s.SailorCount == 0))
++                throw new InvalidOperationException("T67 guard: no Atlantic departure with under 21 nominal days or absent crew");
++        }
+         else if (ts.Rules.Pier.SailableDays() < 26)
+         {
+             // #154 位於委內瑞拉/哥倫比亞外海 (10921,8998)：往東北順路最近港為牙買加 T64（絕不可繞西去委拉克路斯 T65！）
+@@ -46,6 +52,9 @@
+         {
+             var legV13 = sail.SailToVillage(13, mode, restIfAvailable: false, repairIfAvailable: true, maxDays: 38, label: "加勒比→亞速爾V13");
+             LogM($"過亞速爾 V13(耗{legV13.Ticks}刻, 續航={ts.Rules.Pier.SailableDays()}日)");
++            Console.WriteLine($"[T67] V13 tick={ts.Tick} crew={ts.Bot.PlayerShips.Sum(s=>s.SailorCount)} water={ts.Bot.PlayerShips.Sum(s=>s.Water)} food={ts.Bot.PlayerShips.Sum(s=>s.Food)}");
++            if (ts.Tick >= 26436 || ts.Rules.Pier.SailableDays() < 31 || ts.Bot.PlayerShips.Sum(s=>s.SailorCount) < 94)
++                throw new InvalidOperationException("T67 guard: not ahead with comparable crew and supplies at V13");
+         }
+         else
+         {
