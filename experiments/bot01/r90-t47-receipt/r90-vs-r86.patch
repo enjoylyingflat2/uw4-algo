@@ -1,0 +1,139 @@
+--- a/TapeSession.cs
++++ b/TapeSession.cs
+@@ -173,10 +173,16 @@
+     }
+ 
+     /// <summary>清除一般對話、事件對話、與月初地方艦隊月報確認（MsgId == 99）。</summary>
+-    public void ClearDialogs(Action<string>? onMonthReport = null, Func<IReadOnlyList<MenuChoice>, int>? onEventChoice = null)
++    public void ClearDialogs(Action<string>? onMonthReport = null, Func<IReadOnlyList<MenuChoice>, int>? onEventChoice = null,
++        Action<int,string>? onObservedLine = null)
+     {
++        HashSet<long>? seen = onObservedLine == null ? null : new();
+         for (int i = 0; i < 400; i++)
+         {
++            if (seen != null)
++                foreach (var d in Session.Screen.Dialogs)
++                    if (d.Line.MsgId is int id && seen.Add(d.Line.Seq))
++                        onObservedLine!(id,d.Line.ShownText);
+             if(Session.Pending.Screen==ScreenId.BootyCargoView){Submit(new CancelBootyCargo(),"放棄戰利品");continue;}
+             if (Session.Pending.Kind == PendingKind.EventDialog)
+             {
+@@ -551,6 +557,11 @@
+     /// <summary>進碼頭（可選是否自動補給）並手動出港。</summary>
+     public void DepartManual(bool acceptAutoSupply = true, string doing = "出港", bool sharkRollR86 = false)
+     {
++        bool r90=doing=="離麻六甲→關島V20" && CurrentTown==47 && Tick==46611 && Ops==13944217
++            && IsInTownIdle() && Session.EventRecordState(113).Completed && Session.EventRecordState(262).Completed
++            && (World.Items[178].Flags & DeckRules.PlayerHeldFlag)!=0;
++        bool r90Stopped=false;
++        int r90AdjustedTarget=0;
+         if (AutoRepairBeforeDepart && IsInTownIdle() && Rules.Town.IsFacilityOpen(CurrentTown, 2) && Gold > 5000
+             && Bot.PlayerShips.Any(s => s.Durability < s.MaxDurability * 92 / 100))
+         {
+@@ -584,6 +595,33 @@
+                     for (int d = 0; d < 6 && Session.Pending.Kind == PendingKind.YesNo; d++)
+                     {
+                         bool cont = d < 4 && (d == 0 || (totalCur + Rules.Tavern.LastRecruited < totalReq + 12));
++                        if(r90 && d==0 && cont && ships.Count==2 && ships.Zip(new[]{9,8}).All(x=>ReferenceEquals(x.First,World.Ships[x.Second]))
++                            && Rules.Ships.RequiredCrew(ships[0])==134 && Rules.Ships.RequiredCrew(ships[1])==6
++                            && Rules.Ships.MaxCrewCapacity(ships[0])>=144 && Rules.Ships.MaxCrewCapacity(ships[1])>=10
++                            && ShipyardRules.FigureheadOf(ships[1])==114)
++                        {
++                            var start=Tick; long gold=Gold;
++                            int receipts=0, observed=0;
++                            Answer(true,"續募水手");
++                            ClearDialogs(onObservedLine:(id,line)=>{
++                                if(id==1066) { receipts++; if(R90CrewReceipt.TryRead(line,out int n))observed=n; }
++                            });
++                            int price=World.Towns[47].EconomyDev/5+500;
++                            bool ready=receipts==1 && R90CrewReceipt.Enough(observed,totalCur,144,10,(int)(Tick-start),gold-Gold,price,Session.Pending.MsgId)
++                                && Session.Pending.Kind==PendingKind.YesNo;
++                            Console.WriteLine($"[R90] post-E113 native recruit receipt t={Tick} n={Ops} count={observed} receipts={receipts} before={totalCur} price={price} paid={gold-Gold} ready={ready} q={Session.Pending.MsgId}");
++                            if(ready)
++                            {
++                                r90AdjustedTarget=totalCur+observed;
++                                Answer(false,"同一正式招募：實際收據已夠分配144／10，停募");
++                                ClearDialogs();
++                                if(Session.Pending.Screen!=ScreenId.CrewAllocView||Session.Screen.CrewAlloc?.Target!=r90AdjustedTarget)
++                                    throw new InvalidOperationException("R90 native allocated pool did not match actual first recruitment receipt; no departure");
++                                r90Stopped=true;
++                                break;
++                            }
++                            continue; // only the original first hire was submitted; unchanged legacy fallback
++                        }
+                         Answer(cont, cont ? "續募水手" : "足夠停募");
+                         ClearDialogs();
+                         if (!cont) break;
+@@ -611,6 +649,16 @@
+                 }
+             }
+         }
++        if(r90Stopped)
++        {
++            var v=Bot.PlayerShips.ToArray();
++            bool passed=IsInTownIdle()&&v.Length==2&&v[0].SailorCount==144&&v[1].SailorCount==10
++                && v.All(x=>x.SailorCount>=Rules.Ships.RequiredCrew(x)&&x.Durability*10>=9*x.MaxDurability)
++                && Rules.Pier.SailableDays()>=16&&Session.EventRecordState(113).Completed
++                && (World.Items[178].Flags&DeckRules.PlayerHeldFlag)!=0;
++            Console.WriteLine($"[R90] pre-depart native allocation t={Tick} n={Ops} target={r90AdjustedTarget} stores={Rules.Pier.SailableDays()} passed={passed} crew={string.Join(',',v.Select(x=>x.SailorCount))} fatigue={Bot.PlayerFleet.Fatigue}");
++            if(!passed)throw new InvalidOperationException("R90 natural crew/hull/reserve/story mismatch; no departure");
++        }
+         Submit(new EnterFacility(3), $"{doing}：進碼頭");
+         ClearDialogs();
+         while (Session.Pending.Kind == PendingKind.YesNo && Session.Pending.MsgId is 54 or 958 or 951 or 957 or 961 or 962)
+@@ -686,6 +734,7 @@
+             ClearDialogs();
+             if(hopedR86)R86SharkRoll.Observed(this);
+         }
++        if(r90Stopped) Console.WriteLine($"[R90] normal departure t={Tick} n={Ops} screen={Session.Pending.Screen} stores={Rules.Pier.SailableDays()}");
+     }
+ 
+     /// <summary>進碼頭純補給後退回街道。</summary>
+--- /dev/null
++++ b/R90CrewReceipt.cs
+@@ -0,0 +1,22 @@
++namespace Gem01Runner;
++internal static class R90CrewReceipt
++{
++    internal static bool TryRead(string text, out int n)
++    {
++        n=0;
++        const string prefix="募集了", suffix="人。";
++        if(!text.StartsWith(prefix,StringComparison.Ordinal)||!text.EndsWith(suffix,StringComparison.Ordinal))return false;
++        var digits=text.AsSpan(prefix.Length,text.Length-prefix.Length-suffix.Length);
++        if(digits.Length is <1 or >3)return false;
++        foreach(char c in digits)
++        {
++            int d=c is >= '０' and <= '９'?c-'０':c is >= '0' and <= '9'?c-'0':-1;
++            if(d<0)return false;
++            n=10*n+d;
++        }
++        return n>0;
++    }
++    internal static bool Enough(int n,int crewBefore,int wantFlag,int wantEscort,int deltaTicks,long debit,int price,int? nextDialog)
++        => n>0&&n<=104&&crewBefore>=0&&deltaTicks==48&&price>0&&debit==price
++          &&nextDialog==1214&&crewBefore+n>=wantFlag+wantEscort;
++}
+--- /dev/null
++++ b/r90-fixture/Program.cs.txt
+@@ -0,0 +1,16 @@
++using Gem01Runner;
++int i=0;
++void Check(bool pass,string label) {
++    if(!pass)throw new InvalidOperationException(label);
++    Console.WriteLine($"PASS {++i} {label}");
++}
++Check(R90CrewReceipt.TryRead("募集了２６人。",out int n)&&n==26,"normal 1066 full-width receipt");
++Check(R90CrewReceipt.TryRead("募集了26人。",out n)&&n==26,"equivalent ASCII digits");
++Check(!R90CrewReceipt.TryRead("還剩餘２６人。",out _),"reject continuation text as receipt");
++Check(!R90CrewReceipt.TryRead("募集了０人。",out _),"reject zero crew");
++Check(!R90CrewReceipt.TryRead("募集了２６＋７人。",out _),"reject ambiguous digits");
++Check(R90CrewReceipt.Enough(26,137,144,10,48,1320,1320,1214),"one native receipt covers original 144/10");
++Check(!R90CrewReceipt.Enough(16,137,144,10,48,1320,1320,1214),"insufficient first receipt");
++Check(!R90CrewReceipt.Enough(26,137,144,10,48,1320,1320,1050),"reject non-continuation prompt");
++Check(!R90CrewReceipt.Enough(26,137,144,10,96,1320,1320,1214),"reject unexpected clock");
++Check(!R90CrewReceipt.Enough(26,137,144,10,48,0,1320,1214),"reject mismatching charge");
+--- /dev/null
++++ b/r90-fixture/R90Fixture.csproj.txt
+@@ -0,0 +1 @@
++<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net10.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable></PropertyGroup></Project>
