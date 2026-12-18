@@ -1,0 +1,106 @@
+--- a/CampaignSeaEastEnd.cs
++++ b/CampaignSeaEastEnd.cs
+@@ -1241,25 +1241,43 @@
+ 
+     private static void R78PrepareSailing(TapeSession ts)
+     {
+-        ts.Submit(new EnterFacility(3),"R78 雅加達保留大鷲配員");
+-        ts.ClearDialogs();
+-        while(ts.Session.Pending.Kind==PendingKind.YesNo && ts.Session.Pending.MsgId is 54 or 958 or 951 or 957 or 961 or 962)
+-        {ts.Answer(ts.Session.Pending.MsgId is not (961 or 962),"R78 原碼頭補給");ts.ClearDialogs();}
+-        ts.Submit(new SelectPierMenu(1),"R78 進船塢");ts.ClearDialogs();
+-        ts.Submit(new SelectDockMenu(0),"R78 開交換配員");ts.ClearDialogs();
+-        ts.Submit(new OpenDockCrewAlloc(),"R78 真員額");ts.ClearDialogs();
++        uint start=ts.Tick; long gold=ts.Gold;
++        if(!ts.IsInTownIdle() || ts.CurrentTown!=50 || ts.Bot.PlayerShips.Count()!=4)
++            throw new InvalidOperationException("R79 pre-recruit native street gate failed");
++        ts.Submit(new EnterFacility(4),"R79 雅加達把三輪原獵鯊招募前移");
++        ts.ClearDialogs();
++        if(ts.Session.Pending.Screen!=ScreenId.TavernMenu)throw new InvalidOperationException("R79 missing native tavern");
++        ts.Submit(new SelectTavernMenu(1),"R79 請全場");ts.ClearDialogs();
++        if(ts.Session.Pending.Kind==PendingKind.YesNo){ts.Answer(true,"R79 請酒付款");ts.ClearDialogs();}
++        ts.Submit(new SelectTavernMenu(2),"R79 開原生募集");ts.ClearDialogs();
++        for(int day=1;day<=3;day++)
++        {
++            if(ts.Session.Pending.Kind!=PendingKind.YesNo)throw new InvalidOperationException("R79 no native recruit offer");
++            long prev=ts.Gold;
++            ts.Answer(true,"R79 募集已分配的原三日");ts.ClearDialogs();
++            if(ts.Tick!=start+48*day || ts.Gold>=prev)throw new InvalidOperationException("R79 recruitment did not charge/advance exactly one day");
++            Console.WriteLine($"[R79] Jakarta recruit day={day} t={ts.Tick} totalNew={ts.Rules.Tavern.LastRecruited} deltaGold={prev-ts.Gold}");
++        }
++        if(ts.Session.Pending.Kind==PendingKind.YesNo){ts.Answer(false,"R79 三日用完不追加");ts.ClearDialogs();}
+         var crew=ts.Session.Screen.CrewAlloc;
+-        if(crew==null || crew.Target!=94 || ts.Bot.PlayerShips.Count()!=4)throw new InvalidOperationException("R78 crew gate failed");
+-        for(int i=0;i<4;i++)ts.Submit(new AdjustCrewAlloc(i,0),"R78 清暫配");
+-        int[] values={74,8,6,6};
+-        for(int i=0;i<4;i++)ts.Submit(new AdjustCrewAlloc(i,values[i]),"R78 四艦各達最低");
+-        ts.Submit(new ConfirmCrewAlloc(),"R78 確認員額");ts.ClearDialogs();
+-        if(ts.Session.Pending.Kind==PendingKind.YesNo){ts.Answer(true,"R78 確認配員");ts.ClearDialogs();}
++        var ships=ts.Bot.PlayerShips.ToList();
++        var values=ships.Select(s=>ts.Rules.Ships.RequiredCrew(s)).ToArray();
++        int sum=values.Sum(), remain=(crew?.Target??0)-sum;
++        if(crew==null || remain<0 || !values.SequenceEqual(new[]{74,6,79,79}))
++            throw new InvalidOperationException($"R79 insufficient legal departure crew; available={crew?.Target} minima={string.Join(',',values)}");
++        for(int i=0;i<4;i++)
++        {
++            int add=Math.Min(remain,ts.Rules.Ships.MaxCrewCapacity(ships[i])-values[i]);values[i]+=add;remain-=add;
++        }
++        for(int i=0;i<4;i++)ts.Submit(new AdjustCrewAlloc(i,0),"R79 清暫配");
++        for(int i=0;i<4;i++)ts.Submit(new AdjustCrewAlloc(i,values[i]),"R79 真四艦過最低");
++        ts.Submit(new ConfirmCrewAlloc(),"R79 確認員額");ts.ClearDialogs();
++        if(ts.Session.Pending.Kind==PendingKind.YesNo){ts.Answer(true,"R79 確認配員");ts.ClearDialogs();}
++        if(ts.Session.Pending.Screen==ScreenId.TavernMenu){ts.Submit(new SelectTavernMenu(4),"R79 離酒館");ts.ClearDialogs();}
+         if(!ts.Bot.PlayerShips.Select(s=>(int)s.SailorCount).SequenceEqual(values)
+-          ||ts.Bot.PlayerShips.Any(s=>s.SailorCount<ts.Rules.Ships.RequiredCrew(s)))
+-            throw new InvalidOperationException("R78 actual crew/requirements mismatch");
+-        ts.Submit(new SelectDockMenu(6),"R78 退船塢");ts.ClearDialogs();
+-        ts.Submit(new SelectPierMenu(3),"R78 離碼頭");ts.ClearDialogs();
++          ||ts.Bot.PlayerShips.Any(s=>s.SailorCount<ts.Rules.Ships.RequiredCrew(s)) || !ts.IsInTownIdle())
++            throw new InvalidOperationException("R79 actual crew/requirements mismatch");
++        Console.WriteLine($"[R79] Jakarta departure-ready t={ts.Tick} days={(ts.Tick-start)/48} paid={gold-ts.Gold} minimum={sum} actual={string.Join(',',values)}");
+     }
+ 
+     private static void HuntSharkAtMalaccaAndAceh(TapeSession ts, SailingEngine sail, SailMode mode, R2Options opt, int huntPortId = 80, Func<bool>? buyFin = null, IReadOnlyList<int>? prepared=null)
+@@ -1428,17 +1446,22 @@
+         ts.Submit(new SelectTavernMenu(2), "募水手");
+         ts.ClearDialogs();
+         int initCrew = ts.Bot.PlayerShips.Sum(s => s.SailorCount);
+-        for (int day = 0; day < 8 && ts.Session.Pending.Kind == PendingKind.YesNo; day++)
++        bool r79=prepared is {Count:2};
++        uint r79Start=ts.Tick; long r79Gold=ts.Gold; int rounds=0;
++        for (int day = 0; day < (r79?4:8) && ts.Session.Pending.Kind == PendingKind.YesNo; day++)
+         {
+             // 水手 260 人已遠超 5 艘船最低操船需求（砲擊依砲室與砲手能力而非水手數），可把續航從 ~48 日拉高至 ~68 日，徹底杜絕激戰後斷糧 CrewGoneMenu！
+-            bool cont = day == 0 || (initCrew + ts.Rules.Tavern.LastRecruited < 260);
++            bool cont = r79 ? day<3 && initCrew+ts.Rules.Tavern.LastRecruited<377 : day == 0 || (initCrew + ts.Rules.Tavern.LastRecruited < 260);
++            long prior=ts.Gold; uint tickBefore=ts.Tick;
+             ts.Answer(cont, cont ? "續募獵鯊水手" : "足夠停募");
+             ts.ClearDialogs();
+             if (!cont) break;
++            if(r79){rounds++; if(ts.Tick!=tickBefore+48 || ts.Gold>=prior)throw new InvalidOperationException("R79 Malacca recruit receipt mismatch"); Console.WriteLine($"[R79] Malacca recruit round={rounds} t={ts.Tick} totalNew={ts.Rules.Tavern.LastRecruited} deltaGold={prior-ts.Gold}");}
+         }
+         if (ts.Session.Pending.Screen == ScreenId.CrewAllocView)
+         {
+             int availCrew = ts.Session.Screen.CrewAlloc!.Target;
++            if(r79 && (rounds>3 || availCrew<377 || ts.Tick-r79Start!=rounds*48)) throw new InvalidOperationException($"R79 insufficient trained crew in 3 Malacca rounds: {availCrew}");
+             var ships = ts.Bot.PlayerShips.ToList();
+             for (int k = ships.Count - 1; k >= 0; k--)
+                 ts.Submit(new AdjustCrewAlloc(k, 0), $"獵鯊水手歸零船{k}");
+@@ -1446,7 +1469,8 @@
+             for (int k = 0; k < ships.Count; k++)
+             {
+                 int cap = ts.Rules.Ships.MaxCrewCapacity(ships[k]);
+-                int put = Math.Min(cap, rem / (ships.Count - k));
++                int put = r79 ? (k==0?169:104) : Math.Min(cap, rem / (ships.Count - k));
++                if(r79 && put>cap)throw new InvalidOperationException("R79 Malacca crew capacity mismatch");
+                 ts.Submit(new AdjustCrewAlloc(k, put), $"獵鯊水手船{k}={put}");
+                 rem -= put;
+             }
+@@ -1454,6 +1478,7 @@
+             ts.ClearDialogs();
+             if (ts.Session.Pending.Kind == PendingKind.YesNo) { ts.Answer(true, "確認"); ts.ClearDialogs(); }
+         }
++        if(r79){var v=ts.Bot.PlayerShips.Select(s=>(int)s.SailorCount).ToArray();if(!v.SequenceEqual(new[]{169,104,104}))throw new InvalidOperationException($"R79 Malacca actual crew mismatch {string.Join(',',v)}");Console.WriteLine($"[R79] Malacca battle ready t={ts.Tick} movedRecruitDays=3 ownDays={rounds} paid={r79Gold-ts.Gold} crew={string.Join(',',v)}");}
+         if (ts.Session.Pending.Screen == ScreenId.TavernMenu) { ts.Submit(new SelectTavernMenu(4), "離酒館"); ts.ClearDialogs(); }
+ 
+         var sailCrew = ts.Rules.Deck.CompanionPool()
