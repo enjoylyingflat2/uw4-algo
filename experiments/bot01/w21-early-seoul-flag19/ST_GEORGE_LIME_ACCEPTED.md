@@ -1,0 +1,7 @@
+# First St. George guild: Lime accepted — unfinished
+True Title/hero 3/503003; effective pinned f65; data fingerprint 8f495a4803c97ec0fa1136b9. Apply the preceding Lime offer patch, then flag19-lime35.patch with FLAG19_LIME_FORECAST=1. No Core/shared tree changes.
+
+- Native E140/P26 t6518 n11777770. Live RNG704607085, AF506, total754, all 69 slots free, no other rumor, eligible [9,21]. Four-plan check (direct, enter/exit, one or two shopkeeper conversations): no Lime forecast, so stopped before manipulating the menu.
+- Independent new true-title run tested exactly 35 actual ordinary Plaza shopkeeper interactions. Each predicted draw outcome matched; no gifts or side effects or game ticks. Plaza exit street E65 draw466 (no story event), before guild t6518 n11777842 with RNG358243989. Native generator forecast [8,1,7,0] then item index1.
+- Actual first guild t6518 n11777844: treasure row 9:#21 Lime with reward 17,000 (separate commodity request untouched). Actual detail/visible selection and native q2865 accepted t6518 n11777848. Funds still 54,103,958, #21 flag1 (rumor only), #191 flags12 (held). No Lime possession or cancellation, not a finished run.
+- Next one scoped native test: q2854 cancel only the exact Lime request; check map/rumor retained and debit; buy #165 if legitimately offered; sail to real lookout detection and receive actual #21. Then attempt Cape Verde return only with safe per-hull supplies, and only continue Europe after real results. No full time improvement claimed.
