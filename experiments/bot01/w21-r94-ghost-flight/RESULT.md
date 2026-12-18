@@ -1,0 +1,5 @@
+# E29 ghost: native enemy-flight result is not an actionable shortcut
+
+Read-only audit on pinned f65; no new replay or campaign. R94 took 582 ticks from ghost leg start to E29, including 398 combat ticks; #180 then arrived via the maintained normal itinerary at t19497.
+
+E29 accepts a native battle result3 at the story level; player retreat result2 does not qualify. But the normal live enemy boundary exit returns result3 only if its flagship's panic bit is set (Retreat.cs 59–73; NavalBattleFlow.cs ~674). E34 prepares F62/P197's single ghost type38 (Story.cs PrepareStoryMonster, Monster.cs, Contact.cs). Low-crew and low-hull surviving-ship panic both require type below 34 (Tail.cs 19–41), and random ambush figurehead confusion is disabled if type38 is present (Entry.cs 113/182–187). Contact with the ghost warps and does not enter ordinary boarding. No witnessed native way to panic this specific ghost; low hull, player exit, and ordinary capture are not substitutes. The late #180 award is E102; E299's dependency on completed E29 remains. Do not allocate another game run to this hypothesis.
