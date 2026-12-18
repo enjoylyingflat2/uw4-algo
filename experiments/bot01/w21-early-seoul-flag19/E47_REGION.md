@@ -1,0 +1,5 @@
+# E47 applies to the Africa region, not a single harbor
+
+Pinned f65 `EventEngine.Trigger.cs:72–76`: group5 ordinary town event, subtype2 uses major-region `TownQueries.RegionOf` and parameter2. Huamei E47 has no prior event prerequisite and its native script sets formal war with F12. Joined pinned town and sea-area data: T29, T32, T33, T34, T35, T36, T37, T72, T73, T74, T75. Skipping Sofala to use Cape Town as the first usual street still fires it. Cape Verde and St. George's are also not peaceful substitute refills. An old bot comment about Mogadishu is not the original scope.
+
+First-Sofala active war was confirmed in the actual t4384 test (CAPE_RESULT.md). Karibib V9 is a native supply village beyond the Cape on the old route, not a midway town. A physically feasible navy arrival there without entering an African town could postpone E47 until T32, not remove it. It must prove original supplies/hull and an actual safe itinerary, and there is no such recorded T42→V9 route at present. Do not claim saved time or restart the defeated no-war Sofala approach.
