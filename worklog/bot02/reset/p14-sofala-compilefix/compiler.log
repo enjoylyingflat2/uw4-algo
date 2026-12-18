@@ -1,0 +1,9 @@
+  Determining projects to restore...
+  Restored <cloud-project>/p14-sofala-compilecheck/Sprint.csproj (in 77 ms).
+  Sprint -> <cloud-project>/p14-sofala-compilecheck/bin/Release/net10.0/Sprint.dll
+
+Build succeeded.
+    0 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:04.46
