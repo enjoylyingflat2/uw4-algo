@@ -1,0 +1,114 @@
+--- a/MainCampaign.cs
++++ b/MainCampaign.cs
+@@ -174,6 +174,7 @@
+         }
+ 
+         Flag19Opening.Milestone(ts,"EAGLE");
++        if(Flag19Stores.Enabled)Flag19Stores.Run(ts);
+         LogM($"★分段 1A 完成！(舊線 D98+17 金 92,873)");
+     }
+ 
+--- /dev/null
++++ b/Flag19Stores.cs
+@@ -0,0 +1,101 @@
++using Uw4.Core.Dialogue;
++using Uw4.Core.Flow;
++using Uw4.Core.Prompts;
++using Uw4.Core.Rules;
++
++namespace Gem01Runner;
++
++internal static class Flag19Stores
++{
++    public static bool Enabled=>Flag19Opening.Enabled&&Environment.GetEnvironmentVariable("FLAG19_STORES_ONLY")=="1";
++    private static void Need(bool x,string why){if(!x)throw new R54Stop("FLAG19 STORES "+why);}
++    public static void Run(TapeSession t)
++    {
++        Need(t.CurrentTown==42&&t.IsInTownIdle()&&(t.World.EventFlags[0]&(1u<<19))!=0&&
++             t.Session.EventRecordState(101).Completed&&t.Session.EventRecordState(295).Completed,
++             "not the actual Calicut idle prefix with E64/eagle");
++        var w=t.World;var s=t.Session;
++        var ids=t.Bot.PlayerFleet.ShipInstanceIds.Where(i=>i<208).ToArray();
++        Need(ids.SequenceEqual(new byte[]{9,8})&&t.Rules.Town.IsFacilityOpen(42,2)&&
++             t.Rules.Town.IsFacilityOpen(42,3)&&(w.Towns[42].TownFlags&4)==0,"native shipyard/pier/ship scope");
++        var a=w.Ships[9];var b=w.Ships[8];
++        byte[] origRooms=a.RoomTypes.ToArray(),escortRooms=b.RoomTypes.ToArray();
++        var origRig=a.SailConfig.ToArray();var escortRig=b.SailConfig.ToArray();var roles=w.FlagshipCabinPersonIds.ToArray();
++        int c=a.CannonId,h=a.EquipmentFlags,eh=b.EquipmentFlags,ac=a.SailorCount,bc=b.SailorCount,ahp=a.Durability,bhp=b.Durability;
++        var aCargo=a.CargoSlots.Select(x=>x.CommodityId).ToArray();var bCargo=b.CargoSlots.Select(x=>x.CommodityId).ToArray();
++        Need(a.ShipTypeId==29&&b.ShipTypeId==27&&ac==84&&bc==10&&ShipyardRules.FigureheadOf(b)==114&&
++             origRooms.Length>26&&origRooms[25]==10&&origRooms[26]==10&&origRooms.Count(x=>x==9)==5&&escortRooms.Count(x=>x==9)==1&&
++             aCargo.All(x=>x==106),"original holds/crew/hulls not as scoped; no cargo moved");
++        uint begin=t.Tick; long gold=t.Gold;
++        t.Phase="原生卡利亥特補給改造";t.Goal="只驗實際船廠與逐艘水糧，不出海";
++        void Act(PlayerAction op,string why)=>Need(t.Submit(op,why).Ok,"rejected "+why);
++        bool Menu(ScreenId screen,int index)=>s.Pending is {Kind:PendingKind.Menu} p&&p.Screen==screen&&p.MenuOptions?.Any(x=>x.Enabled&&x.Index==index)==true;
++        bool paidNotice=false;
++        void Drain(params int[] allowed){
++           for(int i=0;i<40;i++){
++             var line=s.Screen.DialogQueue.FirstOrDefault();
++             if(line==null||line.Kind==DialogKind.YesNo)return;
++             Need(line.Kind==DialogKind.Say&&line.MsgId is int mid&&allowed.Contains(mid),$"unknown quote/notice {line}");
++             if(line.MsgId==1490)paidNotice=true;
++             if(s.Screen.AwaitsAdvance)Act(new AdvanceDialog(),line.ShownText);
++             else Need(t.Dismiss(line.ShownText).Ok,"ordinary message dismiss failed");
++           }
++           throw new R54Stop("FLAG19 STORES unexpected dialogue limit");
++        }
++        void Intact(){
++            Need(a.CannonId==c&&a.EquipmentFlags==h&&b.EquipmentFlags==eh&&a.Durability==ahp&&b.Durability==bhp&&
++                 a.SailConfig.SequenceEqual(origRig)&&b.SailConfig.SequenceEqual(escortRig)&&w.FlagshipCabinPersonIds.SequenceEqual(roles)&&
++                 a.SailorCount==ac&&b.SailorCount==bc&&b.RoomTypes.SequenceEqual(escortRooms)&&ShipyardRules.FigureheadOf(b)==114&&
++                 a.CargoSlots.Select(x=>x.CommodityId).SequenceEqual(aCargo)&&b.CargoSlots.Select(x=>x.CommodityId).SequenceEqual(bCargo),
++                 "protected crew, rig, hull, cargo, cannon or figurehead differs");
++        }
++        Act(new EnterFacility(2),"去真船廠");Drain(1489);
++        Need(Menu(ScreenId.ShipyardMenu,3),"native remodel not available");
++        Act(new SelectShipyardMenu(3),"開正常改造船表");Drain(1489);
++        var rows=t.Rules.Shipyard.RemodelableShips(42).ToList();
++        var row=rows.FindIndex(x=>x.ShipId==9);
++        Need(row>=0&&s.Screen.ShipSelect is {Kind:ShipSelectKind.Remodel} v&&
++             v.Rows.Count==rows.Count&&v.Rows.Any(x=>x.Index==row&&x.Enabled&&x.ShipTypeId==29),"public flagship remodel row missing");
++        Act(new SelectShipSlot(row),"選現役 29 型旗艦 #9");
++        Need(s.Screen.Remodel is {ShipId:9} d0&&d0.Rooms.SequenceEqual(origRooms.Select(x=>(int)x)),"draft does not show original #9");
++        var room=origRooms.ToArray();
++        foreach(int slot in new[]{25,26}){
++           for(int k=0;k<3&&s.Screen.Remodel?.Rooms[slot]!=9;k++){
++               Need(s.Screen.Remodel is {ShipId:9} d&&d.Rooms[slot] is 10 or 7 or 8,"unexpected legal room cycle");
++               Act(new RemodelAction(slot),$"本地船廠空艙 {slot} 輪選物資");
++           }
++           Need(s.Screen.Remodel?.Rooms[slot]==9,"no visible supply-room option");
++           room[slot]=9;
++        }
++        var draft=s.Screen.Remodel;
++        Need(draft is {ShipId:9,Cost:0,Days:2}&&draft.Rooms.SequenceEqual(room.Select(x=>(int)x))&&
++             draft.Sail.SequenceEqual(draft.OriginalSail)&&draft.Hull==draft.OriginalHull&&draft.CannonId==draft.OriginalCannonId,
++             $"wrong draft actual quote cost={draft?.Cost} days={draft?.Days}");
++        Console.WriteLine($"[STORES] native draft #9 rooms25+26 supply days={draft!.Days} gold={draft.Cost} t={t.Tick}");
++        Act(new ConfirmRemodel(),"確認僅兩個物資艙");Drain(1490);
++        Need(paidNotice&&s.Pending.Screen==ScreenId.ShipSelectView&&t.Tick==begin+96&&t.Gold==gold&&a.RoomTypes.SequenceEqual(room),
++             $"zero-cost 2-day finish missing: q1490={paidNotice} t={t.Tick} gold={t.Gold} menu={s.Pending.Screen}");
++        Intact();
++        Act(new SelectShipSlot(-1),"離開改造清單");Drain(1489,1490);
++        Need(Menu(ScreenId.ShipyardMenu,5),"no native shipyard leave");
++        Act(new SelectShipyardMenu(5),"離開造船廠");
++        Need(t.IsInTownIdle()&&w.SupplyWaterRatio==50,"street or normal 50/50 balance not ready");
++        uint stockTick=t.Tick;long cash=t.Gold;
++        int cost=t.Rules.Pier.WaterPrice(42)*Math.Max(0,400-a.Water-b.Water)+t.Rules.Pier.FoodPrice(42)*Math.Max(0,400-a.Food-b.Food);
++        Act(new EnterFacility(3),"真碼頭補至滿倉");
++        if(s.Pending.Kind==PendingKind.YesNo){
++          var q=s.Pending;
++          var digits=new string((q.Text??"").Select(x=>x is >= '０' and <= '９'?(char)('0'+x-'０'):x).Where(char.IsAsciiDigit).ToArray());
++          Need((q.MsgId==54&&int.TryParse(digits,out int fee)&&fee==cost&&cost>0)||(q.MsgId==958&&cost==0),"unexpected native refill fee");
++          Need(t.Answer(true,"接實際正常補給報價").Ok,"native supply confirmation rejected");
++        }
++        Drain(92,959,94,95);
++        Need(Menu(ScreenId.PierMenu,3)&&a.Water==350&&a.Food==350&&b.Water==50&&b.Food==50&&t.Tick==stockTick&&cash-t.Gold==cost,
++             $"per-hull receipt differs #9 {a.Water}/{a.Food}, #8 {b.Water}/{b.Food}, tick{t.Tick}, debit{cash-t.Gold}/{cost}");
++        Act(new SelectPierMenu(3),"離開碼頭不出海");
++        Need(t.IsInTownIdle()&&t.CurrentTown==42,"not actual native T42 street");
++        Intact();
++        Console.WriteLine($"[STORES] PASS T42 t={t.Tick} n={t.Ops} #9 W/F={a.Water}/{a.Food} #8 W/F={b.Water}/{b.Food} remodel96t/0 cash refill={cost}");
++        throw new R54Stop("FLAG19 STORES native fit and refill proven; no departure, no E47/old guard");
++    }
++}
