@@ -1,0 +1,111 @@
+--- a/CampaignNorthProof.cs
++++ b/CampaignNorthProof.cs
+@@ -233,9 +233,10 @@
+             ts.InvestCommercial(bags, "補倫敦商業度至4000解鎖洋槍");
+         }
+         if (r66) R66London.Mark(ts,"before original #90 trade");
+-        int boughtGuns = BuyCommodityQty(ts, 90, 5, "倫敦買5洋槍(#90)");
++        bool combined = !r66 && R98London.TryBuy(ts);
++        int boughtGuns = combined ? 5 : BuyCommodityQty(ts, 90, 5, "倫敦買5洋槍(#90)");
+         if (r66) R66London.Mark(ts,"after original #90 and before original #91 trade",new { boughtGuns });
+-        int boughtCannons = BuyCommodityQty(ts, 91, 2, "倫敦買2大砲(#91)");
++        int boughtCannons = combined ? 2 : BuyCommodityQty(ts, 91, 2, "倫敦買2大砲(#91)");
+         if (r66) R66London.Mark(ts,"after original #91 trade",new { boughtCannons });
+         LogM($"倫敦購軍貨完：洋槍(90)={CountCargo(ts, 90)} 大砲(91)={CountCargo(ts, 91)} (剛買 {boughtGuns}/{boughtCannons})");
+ 
+--- /dev/null
++++ b/R98London.cs
+@@ -0,0 +1,93 @@
++using Uw4.Bot.Video;
++using Uw4.Core.Flow;
++using Uw4.Core.Rules;
++
++namespace Gem01Runner;
++
++internal static class R98London
++{
++    private static readonly (int Id,int Qty)[] Goods = {(90,5),(91,2)};
++    private static readonly int[] Crew = {84,10,19,19};
++    internal static bool TryBuy(TapeSession t)
++    {
++        if(Environment.GetEnvironmentVariable("R98_LONDON_CART") != "1" || t.CurrentTown!=0) return false;
++        var w=t.World; var fleet=t.Bot.PlayerFleet; var ships=t.Bot.PlayerShips.ToArray();
++        int[] ids={9,8,18,19};
++        bool Peace() => SchemeRules.State(w,3,4)==0 && w.Forces[4].CapitalTownId==1
++            && w.Towns[0].ForceShares.All(s=>s.ForceId!=4) && w.Towns[0].ForceShares.Any(s=>s.ForceId==3 && s.SharePercent==96)
++            && !w.SchemeSlots.Any(x=>x.ForceA==3 && x.ForceB==4 && x.ExpireTick>t.Tick);
++        bool Hulls() => fleet.ShipInstanceIds.Where(i=>i!=208).Select(i=>(int)i).SequenceEqual(ids)
++            && ships.Select(s=>(int)s.SailorCount).SequenceEqual(Crew)
++            && ships.Select(s=>s.RoomTypes.Count(r=>r==10)).Sum()==14
++            && ships.All(s=>s.Durability==s.MaxDurability) && t.Rules.Pier.SailableDays()>=45;
++        bool ready=t.Tick==28813 && t.IsInTownIdle() && Peace() && Hulls()
++            && w.Towns[0].EconomyDev==5440 && t.Rules.Town.IsFacilityOpen(0,1)
++            && Goods.All(g=>CampaignNorthProof.CountCargo(t,g.Id)==0)
++            && t.Rules.Cart.GetBuyQuota(0,3)>=5 && t.Rules.Cart.GetBuyQuota(0,4)>=2;
++        Console.WriteLine($"[R98] t={t.Tick} gate={ready} quote quotas {t.Rules.Cart.GetBuyQuota(0,3)}/{t.Rules.Cart.GetBuyQuota(0,4)}");
++        if(!ready) return false;
++        uint start=t.Tick;
++        long funds=t.Gold;
++        string signature=VideoTape.RuleSig(t.Session);
++        void Act(PlayerAction a){t.Submit(a,"R98倫敦原生合併交易");t.ClearDialogs();}
++        bool Fallback(string reason)
++        {
++            if(t.Session.Pending.Screen==ScreenId.TradingView) Act(new CancelTrade());
++            if(t.Session.Pending.Screen==ScreenId.TradeMenu) Act(new SelectTradeMenu(3));
++            if(!t.IsInTownIdle()||t.Tick!=start||t.Gold!=funds||VideoTape.RuleSig(t.Session)!=signature)
++                throw new InvalidOperationException("R98 uncommitted cart altered non-cart state: "+reason);
++            Console.WriteLine("[R98] normal unpaid fallback "+reason);
++            return false;
++        }
++        Act(new EnterFacility(1));
++        if(t.Session.Pending.Screen!=ScreenId.TradeMenu) return Fallback("no native trade");
++        Act(new SelectTradeMenu(0));
++        var v=t.Session.Screen.Trading;
++        if(v==null || v.TotalIncome!=0 || v.TotalExpense!=0 ||
++            !v.Ships.Where(x=>x.HasShip).Select(x=>x.ShipId).SequenceEqual(ids) ||
++            Goods.Any(g=>v.Offers.Count(o=>o.CommodityId==g.Id && o.Price>0 && !o.DoublePrice && o.Remaining>=g.Qty)!=1))
++            return Fallback("required two actual rows/stock missing");
++        long total=0;
++        foreach(var g in Goods) {
++            int left=g.Qty;
++            for(int index=0; index<4 && left>0; index++) {
++                if(t.Session.Screen.Trading?.SelectedShipSlot!=index) Act(new SelectShip(index));
++                while(left>0) {
++                    var cart=t.Session.Screen.Trading;
++                    if(cart==null||cart.SelectedShipSlot!=index) return Fallback("unavailable ship selection");
++                    var free=cart.CargoSlots.FirstOrDefault(x=>x.IsRoom && x.CommodityId==null);
++                    if(free==null) break;
++                    var offer=cart.Offers.SingleOrDefault(o=>o.CommodityId==g.Id);
++                    if(offer==null || offer.Remaining<1 || offer.Price==0 || offer.DoublePrice) return Fallback("offer exhausted or price changed");
++                    long old=cart.TotalExpense;
++                    Act(new BuySpecialty(offer.OfferRow));
++                    var next=t.Session.Screen.Trading;
++                    if(next==null || next.TotalExpense!=old+offer.Price || !next.CargoSlots.Any(x=>x.CargoSlot==free.CargoSlot && x.IsNewPurchase && x.CommodityId==g.Id))
++                        return Fallback("unaccepted native cart slot");
++                    total+=offer.Price;
++                    left--;
++                }
++            }
++            if(left!=0) return Fallback("required count did not fit");
++        }
++        var bought=new List<int>();
++        for(int index=0;index<4;index++) {
++            if(t.Session.Screen.Trading?.SelectedShipSlot!=index) Act(new SelectShip(index));
++            var cart=t.Session.Screen.Trading;
++            if(cart==null || cart.SelectedShipSlot!=index || cart.TotalExpense!=total || cart.TotalIncome!=0)
++               return Fallback("native aggregate cart did not match");
++            bought.AddRange(cart.CargoSlots.Where(x=>x.IsRoom&&x.IsNewPurchase&&x.CommodityId.HasValue).Select(x=>x.CommodityId!.Value));
++        }
++        if(bought.Count!=7 || Goods.Any(g=>bought.Count(i=>i==g.Id)!=g.Qty) || funds-total<150000 || t.Tick!=start || t.Gold!=funds || !Peace() || !Hulls())
++            return Fallback("merchandise, funds or treaty gates did not remain exact");
++        Console.WriteLine($"[R98] true cart 5 guns + 2 cannon expense={total} t={start}");
++        Act(new ConfirmTrade());
++        if(t.Session.Pending.Kind==PendingKind.YesNo) { t.Answer(true,"R98同意原生交易結算");t.ClearDialogs(); }
++        if(t.Session.Pending.Screen==ScreenId.TradeMenu) Act(new SelectTradeMenu(3));
++        if(!t.IsInTownIdle() || t.Tick!=start+48 || t.Gold>=funds || !Peace() || !Hulls() ||
++            Goods.Any(g=>CampaignNorthProof.CountCargo(t,g.Id)!=g.Qty))
++            throw new InvalidOperationException("R98 normal single trade receipt did not prove 5/2, same fleet/treaty and exactly one elapsed day");
++        Console.WriteLine($"[R98] verified native combined receipt t={start}->{t.Tick} paid={funds-t.Gold}");
++        return true;
++    }
++}
