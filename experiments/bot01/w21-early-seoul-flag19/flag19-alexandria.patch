@@ -1,0 +1,179 @@
+--- a/Flag19Genoa.cs
++++ b/Flag19Genoa.cs
+@@ -15,7 +15,7 @@
+     {
+         var p=t.Session.Pending;
+         if(p.MsgId is not (54 or 958 or 951 or 957)||t.Bot.AtSea||t.World.CurrentFacilityId!=3)return false;
+-        bool known=t.LimePathPhase==7&&t.CurrentTown is 11 or 13||t.LimePathPhase==8&&t.CurrentTown is 13 or 15;
++        bool known=t.LimePathPhase==7&&t.CurrentTown is 11 or 13||t.LimePathPhase==8&&t.CurrentTown is 13 or 15||t.LimePathPhase==9&&t.CurrentTown is 15 or 25;
+         return known&&(p.MsgId!=54||Price(p) is >0 and <=4000);
+     }
+     public static void Before(TapeSession t,TrialOp op)
+@@ -87,6 +87,7 @@
+             t.Gold<gold&&t.Gold>=gold-price&&t.Tick==time,"#136/P17/native receipt incomplete");
+         Console.WriteLine($"[FLAG19-GENOA] #136 actually bought for {gold-t.Gold}, t={t.Tick} n={t.Ops}");
+         R54Probe.Snapshot(t,"Flag19 native Genoa #136 and Seville P17");
++        if(Environment.GetEnvironmentVariable("FLAG19_NATIVE_ALEX")=="1")Flag19Alex.Run(t,sail);
+         throw new R54Stop("FLAG19 Genoa paid #136 only; did not start Alexandria voyage");
+     }
+ }
+--- a/Flag19ToLime.cs
++++ b/Flag19ToLime.cs
+@@ -43,7 +43,7 @@
+         string action=op.Action?.GetType().Name??"";
+         Need(!action.Contains("Retreat",StringComparison.OrdinalIgnoreCase)&&!action.Contains("Battle",StringComparison.OrdinalIgnoreCase),"battle input rejected");
+         if(t.LimePathPhase is 5 or 6) Flag19Lisbon.Before(t,op);
+-        if(t.LimePathPhase is 7 or 8) Flag19Genoa.Before(t,op);
++        if(t.LimePathPhase is 7 or 8 or 9) Flag19Genoa.Before(t,op);
+         int wanted=t.LimePathPhase==3?21:51;
+         if(op.Action is OpenExplore){
+             Need(t.LimePathPhase is 1 or 3&&t.Rules.SeaSearch.FindTreasure()==wanted&&(w.Items[wanted].Flags&3)==1,
+@@ -56,13 +56,13 @@
+         int supplyTown=t.LimePathPhase==3?29:32;
+         if(p.MsgId is 54 or 958&&t.CurrentTown==supplyTown&&!t.Bot.AtSea&&w.CurrentFacilityId==3)return;
+         if(t.LimePathPhase is 5 or 6&&Flag19Lisbon.PierYes(t))return;
+-        if(t.LimePathPhase is 7 or 8&&Flag19Genoa.PierYes(t))return;
++        if(t.LimePathPhase is 7 or 8 or 9&&Flag19Genoa.PierYes(t))return;
+         if(t.LimePathPhase is 1 or 3&&t.LimeSearchStarted&&p.MsgId==t.Rules.SeaSearch.QuestionMsg()&&t.Rules.SeaSearch.FindTreasure()==wanted)return;
+-        int berth=t.LimePathPhase switch {4=>32,5=>30,6=>11,7=>13,8=>15,_=>29};
++        int berth=t.LimePathPhase switch {4=>32,5=>30,6=>11,7=>13,8=>15,9=>25,_=>29};
+         int nav=t.Rules.Crew.ResolveRoleSpeaker(1);
+         var st=w.TownStatics[berth];int off=st.IsMajorPort?24:16;
+         int dock=t.Data.Texts.SailingLines.DockQuestion(w.GetPerson(nav).PersonalityId);
+-        Need(t.LimePathPhase is 2 or 4 or 5 or 6 or 7 or 8&&t.Bot.AtSea&&p.MsgId==dock&&p.PromptKindMatchesT29()&&
++        Need(t.LimePathPhase is 2 or 4 or 5 or 6 or 7 or 8 or 9&&t.Bot.AtSea&&p.MsgId==dock&&p.PromptKindMatchesT29()&&
+              p.Text?.Contains(st.Name,StringComparison.Ordinal)==true&&p.Speaker?.PersonId==nav&&
+              PassMap.PixelDistance(t.Bot.PlayerFleet.PosX,t.Bot.PlayerFleet.PosY,st.MapX+off,st.MapY+off)<=off+16,"unexpected positive prompt; only verified native search or selected berth");
+         foreach(var r in w.Towns[berth].ForceShares)
+--- /dev/null
++++ b/Flag19Alex.cs
+@@ -0,0 +1,129 @@
++using Uw4.Core.Dialogue;
++using Uw4.Core.Events;
++using Uw4.Core.Flow;
++using Uw4.Core.Rules;
++
++namespace Gem01Runner;
++internal static class Flag19Alex
++{
++    static void Need(bool b,string why){if(!b)throw new R54Stop("FLAG19 Alexandria "+why);}
++    static bool Held(TapeSession t,int i)=>(t.World.Items[i].Flags&4)!=0;
++    static int Price(PendingInput p)=>int.TryParse(new string((p.Text??"").Select(x=>x is >= '０' and <= '９'?(char)('0'+x-'０'):x).Where(char.IsAsciiDigit).ToArray()),out int cost)?cost:-1;
++    public static void Run(TapeSession t,SailingEngine sail)
++    {
++        const int Town=25, Maid=223, Gift=136, Prize=175;
++        var s=t.Session;var w=t.World;
++        Need(t.IsInTownIdle()&&t.CurrentTown==15&&t.Tick==8503&&t.Ops==11783088&&Held(t,21)&&Held(t,165)&&Held(t,Gift)&&!s.EventRecordState(120).Completed,
++             "Genoa actual native baseline mismatch");
++        t.LimePathActive=true;t.LimePathPhase=9;t.LimePathDeadline=t.Tick+36*48;
++        t.Phase="亞歷山卓 E221/E120/E121";t.Goal="實際取得第一件地中海證物材料 #175，保留萊姆";
++        try {
++            Flag19ToLime.Guard(t);
++            t.DepartManual(true,"熱那亞正常補給離港，直航亞歷山卓");
++            var leg=sail.SailToPort(Town,SailMode.LookaheadSides,28,"熱那亞→亞歷山卓",maxRetreats:1);
++            Flag19ToLime.Guard(t);
++            Need(t.IsInTownIdle()&&t.CurrentTown==Town&&Held(t,21)&&Held(t,165)&&Held(t,Gift),"actual berth/possessions not proved");
++            Console.WriteLine($"[FLAG19-ALEX] real T25 t={t.Tick} n={t.Ops} travel={leg.Ticks}");
++        }finally{t.LimePathActive=false;}
++        uint arrived=t.Tick;
++        int Mark()=>w.GetPerson(Maid).TalkMark;
++        bool First(){
++            int win=26,best=0;
++            for(int f=0;f<24;f++)if(w.Forces[f].CapitalTownId!=98&&w.Forces[f].SeaAreaInfluence[1]>best){best=w.Forces[f].SeaAreaInfluence[1];win=f;}
++            return win==3;
++        }
++        bool Row(ScreenId k,int i)=>s.Pending.Screen==k&&s.Pending.MenuOptions?.Any(z=>z.Index==i&&z.Enabled)==true;
++        void A(PlayerAction a,string label)=>Need(t.Submit(a,label).Ok&&t.Tick==arrived&&t.CurrentTown==Town&&Held(t,21)&&Held(t,165),"normal action or invariant: "+label);
++        void Notes(Func<int,bool> allow){
++            for(int k=0;k<25&&s.Screen.DialogQueue.FirstOrDefault() is { } line;k++){
++                if(line.Kind==DialogKind.YesNo)return;
++                Need(line.Kind==DialogKind.Say&&line.MsgId is int n&&allow(n)&&s.Pending.Kind!=PendingKind.EventDialog,$"unexpected native note {line}");
++                if(s.Screen.AwaitsAdvance)A(new AdvanceDialog(),line.ShownText);
++                else Need(t.Dismiss(line.ShownText).Ok,"cannot close note");
++            }
++        }
++        bool Greeting(int q)=>q is 55 or 56 or 57 or 58 or 59 or 60 or 61 or 62 or 63 or 65 or 66 or 972 or 973 or 974 or 975 or 979 or 981 or
++          >=982 and <=990 or 992 or 1019 or 1027 or 1156 or >=1167 and <=1169;
++        bool TreatLine(int q)=>Greeting(q)||q is 977 or >=1012 and <=1041 or 1067 or 1068 or 1138 or >=1196 and <=1202;
++        void EnterTavern(){
++            Need(t.IsInTownIdle()&&t.Rules.Town.IsFacilityOpen(Town,4),"tavern not available");
++            A(new EnterFacility(4),"normal T25 tavern");
++            if(s.Pending.Kind==PendingKind.EventDialog){
++               var cue=s.PendingCues.LastOrDefault(x=>x.Kind==CueKind.Dialog);
++               var line=s.Screen.DialogQueue.FirstOrDefault();
++               Need(cue is {Event:268,Index:0}&&cue.DialogSeq==line?.Seq&&line?.SpeakerPersonId==111&&
++                    line.ShownText=="伊斯坦堡的同業公會正在找你呢。","not the exact native E268 regional announcement");
++               A(new AdvanceDialog(),"正常閱讀伊斯坦堡公會通知");
++               Need(s.EventRecordState(268).Completed,"E268 did not settle normally");
++               Console.WriteLine($"[FLAG19-ALEX] E268 actual invitation t={t.Tick} influence={w.Forces[3].SeaAreaInfluence[1]} n={t.Ops}");
++            }
++            Notes(Greeting);
++        }
++        void LeaveTavern(){
++            Need(Row(ScreenId.TavernMenu,4),"no native tavern exit");
++            A(new SelectTavernMenu(4),"離開酒館");Notes(Greeting);
++            Need(t.IsInTownIdle(),"not native street after tavern");
++        }
++        void Story(int eventNum,int facility){
++            Need(t.IsInTownIdle()&&t.Rules.Town.IsFacilityOpen(Town,facility),"correct native facility is not available");
++            A(new EnterFacility(facility),$"進設施 {facility} 播 E{eventNum}");
++            for(int n=0;n<100;n++){
++                var p=s.Pending;var line=s.Screen.DialogQueue.FirstOrDefault();
++                if(p.Kind==PendingKind.EventDialog){
++                    var cue=s.PendingCues.LastOrDefault(x=>x.Kind is CueKind.Dialog or CueKind.KeyWait or CueKind.Popup or CueKind.Choice);
++                    Need(cue?.Event==eventNum&&(cue.Kind==CueKind.Dialog&&cue.DialogSeq==line?.Seq||
++                         cue.Kind==CueKind.Popup&&cue.DialogSeq==line?.Seq&&line is {MsgId:366}||
++                         cue.Kind==CueKind.KeyWait&&line==null),$"E{eventNum} unexpected cue {cue} line {line}");
++                    A(new AdvanceDialog(),$"原生劇情 E{eventNum}/{cue!.Index}");continue;
++                }
++                Need(p.Screen!=ScreenId.EventChoiceMenu&&p.Kind!=PendingKind.YesNo,"unexpected event choice/prompt");
++                if(p.Screen==ScreenId.TavernMenu){Notes(Greeting);LeaveTavern();break;}
++                if(p.Screen==ScreenId.GuildMenu){Notes(x=>x==67);Need(Row(ScreenId.GuildMenu,5),"guild did not expose leave");A(new SelectGuildMenu(5),"正常離開公會");break;}
++                if(t.IsInTownIdle())break;
++                throw new R54Stop($"FLAG19 Alexandria E{eventNum} unhandled visible terminal {p.Screen}/{p.Kind} {line}");
++            }
++            Need(t.IsInTownIdle()&&s.EventRecordState(eventNum).Completed,$"E{eventNum} did not finish at street");
++            Console.WriteLine($"[FLAG19-ALEX] E{eventNum} real completion t={t.Tick} n={t.Ops}");
++        }
++        Need(!t.Rules.Requests.HasActive&&TownQueries.RegionOf(w,Town)==1&&
++           t.Rules.Town.IsFacilityOpen(Town,4)&&t.Rules.Town.IsFacilityOpen(Town,5),"no safe guild/maid path");
++        while(Mark()<2){
++            int mark=Mark();Need(mark is 0 or 1&&Held(t,Gift)&&!s.EventRecordState(221).Completed,"unexpected maid state");
++            long before=t.Gold;bool rich=t.Rules.Tavern.IsRich(Town);
++            EnterTavern();Need(Row(ScreenId.TavernMenu,0),"one drink not enabled");
++            A(new SelectTavernMenu(0),"正常喝一杯找內莉");Notes(Greeting);
++            Need(s.Pending is {Kind:PendingKind.YesNo,MsgId:64} ask&&ask.Speaker?.PersonId==Maid,"not native Nelly second drink");
++            Need(t.Answer(true,"答應內莉再喝一杯").Ok,"native second drink failed");Notes(Greeting);
++            if(mark==1){
++                Need(s.Pending is {Kind:PendingKind.YesNo,MsgId:991} gift&&gift.Speaker?.PersonId==Maid&&Held(t,Gift),"not genuine Nelly gift prompt");
++                Need(t.Answer(true,"送內莉彩色玻璃小花").Ok,"native gift rejected");Notes(Greeting);
++            }
++            Need(Mark()==mark+1&&t.Gold==before-(rich?30:15)&&t.Tick==arrived&&Held(t,Gift)==(mark==0),"gift/drink debit, clock or item did not settle");
++            LeaveTavern();
++            Console.WriteLine($"[FLAG19-ALEX] Nelly Mark={Mark()} #136={Held(t,Gift)} t={t.Tick} n={t.Ops}");
++        }
++        if(!t.Rules.Town.IsFacilityOpen(Town,9))Story(221,4);
++        Need(t.Rules.Town.IsFacilityOpen(Town,9),"ruins not opened");
++        int startAF=w.Forces[3].SeaAreaInfluence[1],cost=w.Towns[Town].EconomyDev/25+100;
++        int tries=0;long startGold=t.Gold;
++        while(!First()){
++            int before=w.Forces[3].SeaAreaInfluence[1];long cash=t.Gold;var previous=s.PlayedEvents.ToArray();
++            Need(++tries<=85000&&startGold-t.Gold+cost<=30_000_000,"finite influence budget");
++            EnterTavern();Need(Row(ScreenId.TavernMenu,1),"treat unavailable");
++            A(new SelectTavernMenu(1),"正常請全場喝酒提高地中海勢力");Notes(TreatLine);
++            Need(s.Pending is {Kind:PendingKind.YesNo,MsgId:>=1004 and <=1011} bill&&Price(bill)==cost,"unexpected treat quote");
++            Need(t.Answer(true,"付正常請酒金額").Ok,"treat rejected");Notes(TreatLine);
++            Need(t.Gold==cash-cost&&w.Forces[3].SeaAreaInfluence[1]-before is 0 or 1&&t.Tick==arrived,"treat cost/clock/influence divergence");
++            LeaveTavern();Need(s.PlayedEvents.SequenceEqual(previous)||s.PlayedEvents.SequenceEqual(previous.Append(268))&&s.EventRecordState(268).Completed,
++                "unexpected event after treat");
++            if(tries%5000==0)Console.WriteLine($"[FLAG19-ALEX] ordinary paid rounds={tries}, influence={w.Forces[3].SeaAreaInfluence[1]}");
++        }
++        Console.WriteLine($"[FLAG19-ALEX] Mediterranean rank first t={t.Tick} influence {startAF}→{w.Forces[3].SeaAreaInfluence[1]} rounds={tries} spend={startGold-t.Gold}");
++        Need(!Held(t,Prize),"#175 already held before native ruin");
++        Story(120,9);Need(Held(t,Prize),"native E120 did not give #175");
++        Story(121,5);Need(Held(t,Prize)&&Held(t,21)&&Held(t,165)&&Mark()==2&&!Held(t,Gift),"final actual event/holding gate");
++        R54Probe.Snapshot(t,"Flag19 Alexandria actual E221/E120/E121 held #175");
++        Console.WriteLine($"[FLAG19-ALEX] actual #175 held E120/E121 t={t.Tick} n={t.Ops} gold={t.Gold}");
++        throw new R54Stop("FLAG19 Alexandria E120/E121 and actual #175 only; no #149");
++    }
++}
