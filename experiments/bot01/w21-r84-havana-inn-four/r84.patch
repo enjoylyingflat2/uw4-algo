@@ -1,0 +1,25 @@
+--- /workspace/scratch/b6df09ed1b5f/uw4-recovery-20261217-lean/bot01-w11r4-33/w21-r71-t50-capital-buff/CampaignCaribbeanPart2.cs	2026-12-18 00:42:56.900795940 +0800
++++ CampaignCaribbeanPart2.cs	2026-12-18 13:11:57.257986144 +0800
+@@ -125,6 +125,14 @@
+         // 5. 哈瓦那出港→離港半徑外→返靠哈瓦那觸發 E34（每次約 10% 機率）→ 砲沉幽靈船過 E29！
+ 
+         var priorWest=ts.Phase; var wTick=ts.Tick;
++        uint rngBeforeNativeInn=ts.World.RngState;
++        Console.WriteLine($"[R84] native story readback E297 record={ts.Session.EventRecordState(297).Completed} played={ts.Session.PlayedEvents.Contains(297)} E28 record={ts.Session.EventRecordState(28).Completed} played={ts.Session.PlayedEvents.Contains(28)} #172={Held(ts,172)}");
++        if(ts.CurrentTown!=61 || ts.Tick!=18785 || ts.Ops!=13411392 ||
++           !ts.IsInTownIdle() || !Held(ts,172) || ts.Session.PlayedEvents.Contains(29) ||
++           !appointed.SequenceEqual(new List<int>{24,23,26}) ||
++           !ts.Bot.PlayerFleet.ShipInstanceIds.Take(4).SequenceEqual(new byte[]{9,15,16,17}))
++           throw new InvalidOperationException("R84 exact pre-ghost location/fleet/staff/plot equipment missing");
++        Console.WriteLine($"[R84] before legal inn cycles t={ts.Tick} n={ts.Ops} rng={rngBeforeNativeInn} rule={VideoTape.RuleSig(ts.Session)}");
+         ts.Phase="推骰";
+         int nwInns=int.Parse(Environment.GetEnvironmentVariable("R3WEST_E29")??"0");
+         for(int runWest=0;runWest<nwInns;runWest++){
+@@ -133,6 +141,7 @@
+         }
+         ts.Phase=priorWest; if(ts.Tick!=wTick)throw new Exception("inn changed time");
+         LogM($"[R3WEST] Havana visits={nwInns} delta={ts.Tick-wTick}");
++        Console.WriteLine($"[R84] after legal inn cycles t={ts.Tick} n={ts.Ops} rng={ts.World.RngState} changed={ts.World.RngState!=rngBeforeNativeInn} gold={ts.Gold}");
+         int dockTries = 0;
+         while (!ts.Session.PlayedEvents.Contains(29) && dockTries < 90)
+         {
