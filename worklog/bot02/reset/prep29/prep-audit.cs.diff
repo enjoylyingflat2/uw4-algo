@@ -1,0 +1,148 @@
+--- a/TapeSession.cs
++++ b/TapeSession.cs
+@@ -105,6 +105,96 @@
+         }
+     }
+ 
++    // Observations are session-local, cannot reach the native input or world setters.
++    private W29PrepObservation? _prepObservation;
++    internal void W29PrepOpen()
++    {
++        if(Tick!=46461||Ops!=13991548||CurrentTown!=47||!IsInTownIdle())
++        {
++            Console.WriteLine($"[PREP29] excluded start: not exact E263 street t={Tick} n={Ops} town={CurrentTown}; no trial decision changed");
++            return;
++        }
++        _prepObservation=new W29PrepObservation(this);
++        _prepObservation.Mark("yard/escort", "START exact E263");
++    }
++    internal void W29PrepMark(string phase,string label) => _prepObservation?.Mark(phase,label);
++    internal void W29PrepClose()
++    {
++        var audit=_prepObservation;
++        audit?.Mark("CLOSED", CurrentTown==84&&Tick==47553&&Ops==13994751&&IsInTownIdle()
++            ? "END first exact T84 street" : "END not exact first T84 street; no measurement verdict");
++        _prepObservation=null;
++    }
++    private sealed class W29PrepObservation
++    {
++        private readonly TapeSession _ts;
++        private string _phase="";
++        private const int LineCap=240;
++        private int _lines;
++        private bool _truncated, _fault;
++        public W29PrepObservation(TapeSession ts) => _ts=ts;
++        public sealed record Sample(uint T,int N,long Gold,int LogCount,string Ui,string Roster,string Quote,string Crew);
++        private static string ListFmt(IEnumerable<int> items)=>string.Join(',',items);
++        private string Roster()=>string.Join(';',_ts.Bot.PlayerFleet.ShipInstanceIds
++            .Select((id,slot)=>(id,slot)).Where(x=>x.id!=Uw4Constants.NO_SHIP&&x.id<_ts.World.Ships.Length)
++            .Select(x=>{var v=_ts.World.Ships[x.id];return $"{x.slot}:id{x.id}/type{v.ShipTypeId}/crew{v.SailorCount}/HP{v.Durability}/w{v.Water}/f{v.Food}";}));
++        private static string Text(string? value)=>(value??"").Replace("\r"," ").Replace("\n"," ").Replace("\t"," ");
++        private static string Refits(RemodelView? v) => v==null?"-":
++            $"id{v.ShipId}/type{v.ShipTypeId}/price{v.Cost}/days{v.Days}/hull{v.OriginalHull}->{v.Hull}/sail[{ListFmt(v.OriginalSail)}]->[{ListFmt(v.Sail)}]/cannon{v.OriginalCannonId}->{v.CannonId}/rooms[{ListFmt(v.OriginalRooms)}]->[{ListFmt(v.Rooms)}]";
++        private static string Allocation(CrewAllocView? v) => v==null?"-":
++            $"target{v.Target}/total{v.Total}/rows["+string.Join(';',v.Rows.Select(x=>$"slot{x.Slot}:id{x.ShipId}/{x.Count}of{x.Capacity}/need{x.ReqCrew}/initial{x.InitialCount}"))+"]";
++        public void Mark(string phase,string label)
++        {
++            _phase=phase;
++            try
++            {
++                Console.WriteLine($"[PREP29] {label} phase={_phase} n={_ts.Ops} t={_ts.Tick} g={_ts.Gold} town={_ts.CurrentTown} UI={_ts.Session.Pending.Screen}/{_ts.Session.Pending.Kind} roster={Roster()} details={_lines} truncated={_truncated} invalid={_fault}");
++            }
++            catch(Exception ex) { _fault=true; Console.WriteLine($"[PREP29] observation invalid: {ex.GetType().Name}; original inputs continue"); }
++        }
++        private Sample Take()
++        {
++            var screen=_ts.Session.Screen;
++            var p=_ts.Session.Pending;
++            return new Sample(_ts.Tick,_ts.Ops,_ts.Gold,_ts.Session.DialogLog.Count,
++                $"{p.Screen}/{p.Kind}/msg={p.MsgId}: {Text(screen.YesNo?.Text)}",Roster(),Refits(screen.Remodel),Allocation(screen.CrewAlloc));
++        }
++        public Sample? Before()
++        {
++            if(_fault||_truncated||_phase=="transit")return null;
++            try { return Take(); }
++            catch(Exception ex) { _fault=true;Console.WriteLine($"[PREP29] observation invalid: {ex.GetType().Name}; original inputs continue");return null; }
++        }
++        public void After(Sample a,TrialOp op,TapeRecord record)
++        {
++            try
++            {
++                var b=Take();
++                var lines=_ts.Session.DialogLog.Skip(a.LogCount)
++                    .Where(x=>x.Answer.HasValue||x.MsgId is 54 or 1066 or 1466 or 1467 or 1485 or 1490)
++                    .Select(x=>$"{x.Seq}/{x.MsgId}/{x.Answer}:{Text(x.ShownText)}").ToArray();
++                string kind=op.Action?.GetType().Name??op.Kind.ToString();
++                bool explicitUi=kind is "ConfirmRemodel" or "RemodelAction" or "SelectShipSlot" or "SelectCannon"
++                    or "SelectTavernMenu" or "ConfirmCrewAlloc" or "AdjustCrewAlloc";
++                if(!explicitUi&&a.T==b.T&&a.Gold==b.Gold&&a.Quote==b.Quote&&a.Crew==b.Crew&&a.Roster==b.Roster&&lines.Length==0)
++                    return;
++                if(_lines>=LineCap)
++                {
++                    _truncated=true;
++                    Console.WriteLine($"[PREP29] detail cap {LineCap} reached at n={b.N} t={b.T}; no completeness claim; original inputs continue");
++                    return;
++                }
++                _lines++;
++                Console.WriteLine($"[PREP29] {_phase} n={a.N}->{b.N} t={a.T}->{b.T} g={a.Gold}->{b.Gold} action={kind} originalLabel={Text(op.Doing)} ok={record.Ok} UI=[{a.Ui}]->[{b.Ui}]");
++                if(a.Quote!="-"||b.Quote!="-")Console.WriteLine($"[PREP29]   native-refit {a.Quote} -> {b.Quote}");
++                if(a.Crew!="-"||b.Crew!="-")Console.WriteLine($"[PREP29]   native-allocation {a.Crew} -> {b.Crew}");
++                if(a.Roster!=b.Roster||kind is "ConfirmCrewAlloc" or "SelectTavernMenu")Console.WriteLine($"[PREP29]   actual-roster {a.Roster} -> {b.Roster}");
++                foreach(string line in lines)Console.WriteLine($"[PREP29]   native-public {line}");
++            }
++            catch(Exception ex) { _fault=true; Console.WriteLine($"[PREP29] observation invalid: {ex.GetType().Name}; original inputs continue"); }
++        }
++    }
++
+     public TapeRecord Exec(TrialOp op, bool? signOverride = null)
+     {
+         if (op.Action is SelectAutoSailTarget)
+@@ -113,7 +203,10 @@
+             throw new InvalidOperationException("禁止指定 SailStep.FramePhase（違反 A 版規則）");
+ 
+         op=VisibleSteering.Map(this,op);
++        var audit=_prepObservation;
++        var beforeAudit=audit?.Before();
+         var r = Driver.Execute(op);
++        if(beforeAudit!=null)audit!.After(beforeAudit,op,r);
+         if (op.Kind is TrialOpKind.Submit or TrialOpKind.YesNo && r.Ok == false)
+             throw new InvalidOperationException($"操作被拒 n={r.N} {op.Kind} {op.Action}: {r.Reason} | screen={VideoTape.FlowSig(Session)}");
+ 
+--- a/CampaignSeaEastEnd.cs
++++ b/CampaignSeaEastEnd.cs
+@@ -906,6 +906,7 @@
+                ||(ts.World.Towns[84].TownFlags&2)==0||Pct(ts.World,84,3)<=0||!ts.Rules.Town.IsFacilityOpen(84,1)
+                ||ts.World.Towns[84].EconomyDev<500)
+                 throw new InvalidOperationException("[W26] original E263 gate or normal Surabaya shop/stock access absent");
++            ts.W29PrepOpen();
+ 
+         // 防呆：若東亞 F17(來島家) 在長期外海遠征期間重新宣戰(rel17=2)，於麻六甲離港前順寄 4 封停戰信（航行關島/馬尼拉/#152 30 天重疊＝0 額外等待，徹底杜絕大阪 T59 100% 攻城戰斷糧！）
+         if (ts.World.Forces[17].CapitalTownId != 98 && SchemeRules.State(ts.World, 3, 17) == 2 && ts.Rules.Town.IsFacilityOpen(ts.CurrentTown, 5) && ts.Gold > 6000)
+@@ -1303,6 +1304,7 @@
+         ts.Submit(new SelectPierMenu(3), "離碼頭");
+         ts.ClearDialogs();
+ 
++        ts.W29PrepMark("main-recruit", "before original hunt tavern and first crew assignment");
+         ts.Submit(new EnterFacility(4), "獵鯊募水手：進酒館");
+         ts.ClearDialogs();
+         ts.Submit(new SelectTavernMenu(1), "請全場");
+@@ -1365,6 +1367,7 @@
+                 seatedSailSlots.Add(flagGunSlots[0]);
+             }
+         }
++        ts.W29PrepMark("supply", "before original pier supply and any automatic supplemental crew");
+         ts.SupplyAtPier("獵鯊滿補");
+ 
+         if (ts.World.Forces[16].CapitalTownId != 98 && SchemeRules.State(ts.World, 3, 16) == 2)
+@@ -1373,8 +1376,11 @@
+                 ts.RestAtInn("等F16停戰落地再出港獵鯊");
+         }
+         int targetHuntPort = (ts.World.Towns[huntPortId].TownFlags & 2) != 0 ? huntPortId : 80;
++        ts.W29PrepMark("depart", "before original port departure and any automatic supplemental crew");
+         ts.DepartManual(true, $"離麻六甲赴T{targetHuntPort}觸發鯊魚E105");
++        ts.W29PrepMark("transit", "original voyage start, suppress per-action trace in transit");
+         sail.SailToPort(targetHuntPort, mode, 15, $"麻六甲→T{targetHuntPort}");
++        ts.W29PrepClose();
+ 
+         int tries = 0;
+         sail.FightSharkOnEncounter = true;
