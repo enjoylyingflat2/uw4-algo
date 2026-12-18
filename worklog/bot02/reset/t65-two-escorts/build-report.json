@@ -1,0 +1,58 @@
+{
+  "mode": "compile and pure helper tests only",
+  "start": "2026-12-18T09:17:42.424767+00:00",
+  "core": "f65a9713691fa784f2ab7332ec59044dd190a08a",
+  "data_fp": "8f495a4803c97ec0fa1136b9",
+  "baseline": "326ff6aa2bd69958c3f7960fa789ea7fc52268d422b3b5ebec4a6cd03ce6e53e",
+  "diff": "ca456a6eeb92f040b9ee5540dbbc4dd9a01886f86b153dc120e3d8b2767a6095",
+  "native_game_launched": false,
+  "rendered_sha": "a1845088c473f04e62013259ae2f5377f472f2e161ddcf07d5c1be6e15a0f3d2",
+  "sdk": "10.0.100",
+  "compiler.log": {
+    "cmd": [
+      "dotnet",
+      "build",
+      "Sprint.csproj",
+      "-p:GameRoot=<cloud-project>/verified-package/uw4-game",
+      "-c",
+      "Release",
+      "-p:NuGetAudit=false",
+      "-p:UseSharedCompilation=false",
+      "--disable-build-servers"
+    ],
+    "start": "2026-12-18T09:17:42.660367+00:00",
+    "elapsed_s": 5.435766,
+    "exit": 0,
+    "sha256": "9fb057f0a4cfeb66c5099064dc28065497403e5e37c89cd4b452a89b457b8594"
+  },
+  "SprintAssembly_sha256": "92d1137ccad68f8c90631d415654a88fe72c73d12ee8c8b6abce6db760282616",
+  "unit_source_sha256": "779f90d30d7c5f00bff86315b2e78483a0b1de96245f3f17c30e8cd607487037",
+  "unit-compiler.log": {
+    "cmd": [
+      "dotnet",
+      "build",
+      "PublicT65Tests.csproj",
+      "-c",
+      "Release",
+      "-p:NuGetAudit=false",
+      "-p:UseSharedCompilation=false",
+      "--disable-build-servers"
+    ],
+    "start": "2026-12-18T09:17:48.098302+00:00",
+    "elapsed_s": 3.602316,
+    "exit": 0,
+    "sha256": "1fa1619fe2a93142ec40e689123c26fd6591ea9cda8c9bf7eaa76d59708501bb"
+  },
+  "public-unit.log": {
+    "cmd": [
+      "dotnet",
+      "<cloud-project>/t65-two-escorts-build/public-unit-only/bin/Release/net10.0/PublicT65Tests.dll"
+    ],
+    "start": "2026-12-18T09:17:51.700929+00:00",
+    "elapsed_s": 0.03266,
+    "exit": 0,
+    "sha256": "f6b6cd693f269cbd2e263def72f6b2ed592d5767ef07aa82da9d7fb25cf1e59d"
+  },
+  "end": "2026-12-18T09:17:51.733841+00:00",
+  "wall_s": 9.309101
+}
