@@ -1,0 +1,10 @@
+[E113-RECEIPT] scoped=True entry t=48637 n=13999169 T47 g=12957548 ships=2 gear=type29/capt3/hull100/room[0,0,0,1,2,2,2,3,4,7,8,8,19,13,5,6,8,8,9,20,14,15,9,9,21,10,10,9,16,17,22]/sail[13,13,13]/armor15/figure/special13/cannon1|type27/capt236/hull30/room[24,0,24,1,24,2,2,3,4,10,10,24,12,13,5,6,9,24,24,24,24,24,24,24,24,24,24,24,24,24,24]/sail[0,3,0]/armor0/figure114/special0/cannon0/officials[236,236,236,13,21,26,25,236,15,236,17,236,236,236,3,23,236,236,236,22,236,20,236,236,236,236,236,236,236,236,236] roster=type29/crew128/hp100/100/W200/F200|type27/crew9/hp30/30/W50/F50
+[E113-RECEIPT] native q947 absent t=48637 n=13999169 g=12957548 roster=type29/crew128/hp100/100/W200/F200|type27/crew9/hp30/30/W50/F50
+[E113-RECEIPT] native recruit initial t=48637 n=13999172 quote-q1053 q=1332 initial=128,9 need=134,6 caps=244,21 wants=144,10 account=True
+[E113-RECEIPT] round=1 q1053 要花１３３２金幣來募集水手。 answer=True t=48637->48685 n=13999176 fee=1332/1332 receipts=7190996:募集了２７人。 count=27 verifiedCum=27 account=True
+[E113-RECEIPT] apply original q1214 (old Yes -> No) t=48685 n=13999176 g=12956216 seq>7190996 displayed=還剩餘１０１人的房間。再募集嗎？ actual pool=164 need+12=152 targets=144,10
+[E113-RECEIPT] round=2 q1214 還剩餘１０１人的房間。再募集嗎？ answer=False t=48685->48685 n=13999177 fee=0/1332 receipts= count=0 verifiedCum=27 account=True
+[E113-RECEIPT] original crew view t=48685 n=13999177 target=164 new=27 rows=9/128/134/244|8/9/6/21
+[E113-RECEIPT] wrote original crew t=48685 n=13999183 g=12956216 type29/crew144/hp100/100/W200/F200|type27/crew10/hp30/30/W50/F50
+[E113-RECEIPT] native full resupply t=48685 n=13999185 cost=0 W250 F250 days=16 type29/crew144/hp100/100/W200/F200|type27/crew10/hp30/30/W50/F50
+[E113-RECEIPT] depart applied=True t=48685 n=13999189 g=12956216 screen=OceanSceneView/Action days=16 type29/crew144/hp100/100/W200/F200|type27/crew10/hp30/30/W50/F50
