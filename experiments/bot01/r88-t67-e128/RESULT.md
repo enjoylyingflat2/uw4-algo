@@ -1,0 +1,10 @@
+# R88: Portobelo pier consolidation — rejected, unfinished
+
+One cloud experiment from true Title with seed 503003, f65a9713691fa784f2ab7332ec59044dd190a08a, data 8f495a4803c97ec0fa1136b9; normal inputs, no Core change. Source diff in this directory. Build 0 errors, 3 known warnings. One runtime 99.07s, exit 2. R86 is untouched and remains the best full campaign at D1093+3; this is not a tape.
+
+* Same R86 through #187, V4, V7 and V2. No V7 skip. Left V2 at t24070 with 31 nominal supply days.
+* Reached actual T67 TownScene at (11137,8954), t25550 / D532+14, 13,426,351 operations, **1480 ticks** from V2. Main ship #9 had water 0 / food 0 / 84 crew; escort #8 had water 4 / food 8 / 10 crew. Displayed endurance **0 days**. Guard required ≥2 days for that arrival and stopped as designed.
+* Native E128 dispatcher remains a supported candidate analytically (Hero 3 trigger param 6/subcondition2/facility 3, #180/#187, no date or coordinate restriction), but it was **not** executed in this candidate. No new #154, no V13 observation, no finish.
+* R86 reached V13 at t26436 with 31 nominal days. Even if T67 could instantly refill and reach V13 with the optimistic static comparison (783 ticks post-refill), the projected t26333 only gains 103 ticks before considering winds, and requires solving arrival reserve. This is not a credible ≥150-tick gain. No retry or deleting guard.
+
+Next bounded read-only assignment: examine the other side of the actual R86 #154 segment, **E127 (Veracruz T65) to initial outward T69**, which includes two Havana visits and fresh ghost-battle ship work. Build a same-endpoint event/ship ledger at first outward V2: isolate hard E29/E34/E298/#172 predicates, recruiting P21, build-ready timestamps, ship IDs and minimum stocks, then establish whether one existing mandatory Havana visit can do the ghost launch/prep without a separate stop while preserving natural dialogue and P21. The old generic “ghost earlier” idea stays closed unless a newly evidenced exact built/crewed fleet reaches the first Havana checkpoint. Do not run another campaign for paperwork or reuse R88.
