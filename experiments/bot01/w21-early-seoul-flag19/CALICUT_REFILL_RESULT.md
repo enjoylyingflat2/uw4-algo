@@ -1,0 +1,7 @@
+# Native Calicut fit and per-hull refill — measured only on land
+
+Same true 503003 Flag19 prefix; f65 verified source / data fingerprint. Actual two empty cargo rooms of flagship #9 became supply rooms at T42, leaving cannon, hull, rig, crew84 and roles unchanged; escort #8 crew10 retained #114. Original native quote days2/cost0; actual t3747→3843 (+96) and no gold for refit. Ordinary pier supply then **paid 382** for actual W/F **#9 350/350, #8 50/50**, clock still t3843, n11638153, idle Calicut street. No departure, no E47 guard or R54 action.
+
+Live hull power front30/main20/mizzen110/lateen134, initial sail angle36/helm11/fatigue30. Read-only regular-wind screen over ~9788.7 centerline pixels to Karibib finds ~1129.9 nominal, 1246.5 steady adverse-window estimate plus 96 explicit maneuver buffer, under 1485 provisional elapsed cap. One known climate layer, offsets0–20/gust0–1, legal linked angles. This is a screening result, NOT a guarantee or measured path; must still use a bounded native real voyage, per-hull reserves and stop-before-battle/war/wrong-event checks. No savings claimed.
+
+The next justified experiment can depart only after the same actual fit/refill and true native nonhostile state and follow the screened route without any African town; record V9's actual village and stores before refill. Stop at first depleted reserve/unsafe state, don't prolong or switch to a hostile path. PB unchanged.
