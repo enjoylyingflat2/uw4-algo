@@ -1,0 +1,51 @@
+    private static void Main()
+    {
+        int tests=0;
+        void Check(string name,bool ok) { if(!ok) throw new Exception(name); tests++; Console.WriteLine($"{tests:D2} PASS {name}"); }
+        Check("exact T37 anchor",LateIndiaAnchor(38813,13507588,503003,true,true,true));
+        Check("one tick drift",!LateIndiaAnchor(38814,13507588,503003,true,true,true));
+        Check("one input drift",!LateIndiaAnchor(38813,13507589,503003,true,true,true));
+        Check("different seed",!LateIndiaAnchor(38813,13507588,503004,true,true,true));
+        Check("wrong scene",!LateIndiaAnchor(38813,13507588,503003,false,true,true));
+        Check("missing fourth proof",!LateIndiaAnchor(38813,13507588,503003,true,false,true));
+        Check("old Indian map",!LateIndiaAnchor(38813,13507588,503003,true,true,false));
+        Check("ordinary supply",!LateIndiaUnexpectedDialog(54,true,false));
+        Check("native bailout marked",LateIndiaUnexpectedDialog(29,null,false));
+        Check("under-crewed marked",LateIndiaUnexpectedDialog(30,true,false));
+        Check("rejected ordinary repair not a payment",!LateIndiaUnexpectedDialog(947,false,false));
+        Check("paid repair marked",LateIndiaUnexpectedDialog(947,true,false));
+        Check("unplanned support marked",LateIndiaUnexpectedDialog(1523,false,false));
+        Check("native recruit quote paid",LateIndiaUnexpectedDialog(1050,true,false));
+        Check("native recruit quote rejected",!LateIndiaUnexpectedDialog(1056,false,false));
+        Check("native recruited receipt",LateIndiaUnexpectedDialog(1066,null,false));
+        Check("native continuation quote shows moved path",LateIndiaUnexpectedDialog(1214,null,false));
+        Check("unplanned inn",LateIndiaUnexpectedDialog(1387,true,false));
+        Check("the one native inn",!LateIndiaUnexpectedDialog(1387,true,true));
+        Check("multi-inn not exception",LateIndiaUnexpectedDialog(1390,true,true));
+        Check("native full departure",LateIndiaDepartureGate(true,true,1,1,0,300,300,300,300));
+        Check("departure advanced",!LateIndiaDepartureGate(false,true,1,1,0,300,300,300,300));
+        Check("not Ocean",!LateIndiaDepartureGate(true,false,1,1,0,300,300,300,300));
+        Check("no q92",!LateIndiaDepartureGate(true,true,0,1,0,300,300,300,300));
+        Check("duplicate q93",!LateIndiaDepartureGate(true,true,1,2,0,300,300,300,300));
+        Check("native battle before departing",!LateIndiaDepartureGate(true,true,1,1,1,300,300,300,300));
+        Check("water short",!LateIndiaDepartureGate(true,true,1,1,0,299,300,300,300));
+        Check("food short",!LateIndiaDepartureGate(true,true,1,1,0,300,299,300,300));
+        Check("unproved full target",!LateIndiaDepartureGate(true,true,1,1,0,300,300,0,300));
+        Check("one true night",LateIndiaNight(48,1,1,0,0));
+        Check("extra night",!LateIndiaNight(96,1,1,0,0));
+        Check("no confirmed lodging",!LateIndiaNight(48,0,1,0,0));
+        Check("no native sleep narration",!LateIndiaNight(48,1,0,0,0));
+        Check("inn unexpected departure",!LateIndiaNight(48,1,1,1,0));
+        Check("inn battle",!LateIndiaNight(48,1,1,0,1));
+        Check("proof bound inclusive",LateIndiaProofGate(40425,true,true,true));
+        Check("proof late by one tick",!LateIndiaProofGate(40426,true,true,true));
+        Check("proof missing",!LateIndiaProofGate(40425,false,true,true));
+        Check("not normal open ocean",!LateIndiaProofGate(40425,true,false,true));
+        Check("proof diverted",!LateIndiaProofGate(40425,true,true,false));
+        Check("terminal bound inclusive",LateIndiaTerminalGate(41040,true,true,true));
+        Check("terminal late by one tick",!LateIndiaTerminalGate(41041,true,true,true));
+        Check("terminal not first T47 street",!LateIndiaTerminalGate(41040,false,true,true));
+        Check("terminal changed fleet",!LateIndiaTerminalGate(41040,true,false,true));
+        Check("terminal past Southeast Asia start",!LateIndiaTerminalGate(41040,true,true,false));
+        Console.WriteLine($"Pure public guard checks: {tests}/45");
+    }
