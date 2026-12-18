@@ -1,0 +1,8 @@
+# Can an Istanbul roe pickup remove the late Malacca shark detour?
+Read-only Astra 6.2 comparison: independent R94 (973aef66), R86 (fa815e13), pinned f65. No new campaign.
+
+E265 accepts fish roe #20 for the same Malacca ruin gate as E263 (fish fin #21). Native specialty is Istanbul T22, EconomyDev threshold 4500 (title 5000), but locked flag1 and initial share zero: no actual early purchase quote. Both specialties depend on item #4. Native random midnight situation19 can spawn type36 shark; normal victory can grant #4 with P25/P20 (both active by first Basra t3024). The nominal nested draw is 1/300 conditional on an eligible midnight, not a demonstrated spawn, victory, or route. Any early fight has to happen before first T22 t9330 without interrupting the E106–E93 deadline.
+
+Actual R94 E263/Malacca phase to E113 bookkeeping is 2,004 ticks: prep720 + last T47 departure to E105 375 + battle602 + winner to T84 purchase91 + T84 to T47/E113 216. Treating prep and battle as relocated rather than saved grants at most 682 ticks of potentially removable footprint **under that assumption**; to net 500 still requires no more than 182 added ticks for all other work. R86 independently ran the same late mechanism with 2,230 ticks.
+
+At opening Istanbul the only proven main hulls are 29/27; additional hulls at Havana t17983/18079 come after T22. No early adequate combat fit or ≤182 overhead evidence. One roe crate fits arithmetic spare capacity on paper, but late London explicitly sells all cargo before loading twelve military crates. Legal retention through earlier phases/refits and true native receipt must be proven. No recommendation to run this or claim day savings; keep the result as a dependency note.
