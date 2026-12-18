@@ -94,7 +94,7 @@
 +    }
 +}
 --- /dev/null
-+++ b/fixture/Program.cs
++++ b/lime-parity-fixture/Program.cs.txt
 @@ -0,0 +1,35 @@
 +using System.Text.Json;
 +using Gem01Runner;
@@ -132,11 +132,11 @@
 +Check(LimeParityPreview.Find(state+1,pool,true,true) is null,"reject unproved scan sequence");
 +Check(LimeParityPreview.Find(29u,pool,true,true) is {Clicks:0},"recognize direct Lime; parity adapter still requires one click");
 --- /dev/null
-+++ b/fixture/LimeParityFixture.csproj
++++ b/lime-parity-fixture/LimeParityFixture.csproj.txt
 @@ -0,0 +1 @@
 +<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net10.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable></PropertyGroup></Project>
 --- /dev/null
-+++ b/fixture/r86-native-lime.log
++++ b/lime-parity-fixture/r86-native-lime.log
 @@ -0,0 +1,13 @@
 +[R54-LIME] t=6542 n=12634227 third preflight {"gate":true,"cancelled":6,"free":69,"town":29,"inTown":true,"area":2,"af":506,"total":711,"villages":false,"dormant":true,"flags21":0,"flags191":8,"rows":"","active":false,"pool":[{"id":9,"price":6700,"rumor":false},{"id":21,"price":10000,"rumor":false}],"forecast":{"Input":3077430065,"Rolls":[9,5,4,0],"Chosen":9,"Index":0}}
 +[R54-LIME] t=6542 n=12634228 phase ordinary Plaza enter {"state":2577994032,"expectedRng":2577994032,"screen":"PlazaMenu","expectedScreen":"PlazaMenu","screenOK":true,"sameClock":true,"gold":53766822,"expectedGold":53766822,"sameGold":true,"sameItems":true,"changedItems":[],"eventCount":16,"expectedEventCount":16,"sameEvents":true,"newEvents":[],"sameArea":true,"cleanGuild":true,"forecast":{"Input":2577994032,"Rolls":[0,13,5,0],"Chosen":21,"Index":1}}
