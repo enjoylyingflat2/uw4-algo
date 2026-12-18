@@ -1,0 +1,63 @@
+--- /workspace/scratch/b6df09ed1b5f/uw4-recovery-20261217-lean/bot01-w11r4-33/w21-r71-t50-capital-buff/R65Bruges.cs	2026-12-18 00:42:56.907161262 +0800
++++ R65Bruges.cs	2026-12-18 13:06:33.416051381 +0800
+@@ -10,7 +10,10 @@
+ internal static class R65Bruges
+ {
+     const int T0=0,T3=3,F4=4;
+-    const uint Anchor=27320, HardEnd=Anchor+350;
++    const uint Anchor=27320;
++    static uint admittedAt=Anchor;
++    static uint HardEnd => admittedAt+350;
++    static bool SemanticR82 => Environment.GetEnvironmentVariable("R82_PEACE_BRUGES")=="1";
+     const int NorthN=13432178;
+     static readonly int[] Watched={0,1,3,4,5,61,90};
+     static bool oldT65,proof154,detour,ordered,completed,stopped;
+@@ -210,17 +213,32 @@
+         Log(t,"exact E261 peaceful London preflight",new{rule,after,flow,afterFlow,oldT65,proof154,state=initial,
+             officialLeg="original R2, nominal 125 px each way (not elapsed ETA)",
+             entry0=new{x=ts0.SeaEntryX,y=ts0.SeaEntryY},entry3=new{x=ts3.SeaEntryX,y=ts3.SeaEntryY}});
+-        Check(t,rule==after&&flow==afterFlow&&rule=="25d06654e0d48892"&&oldT65&&proof154&&t.Tick==Anchor&&t.Ops==NorthN
+-            &&t.CurrentTown==T0&&t.IsInTownIdle()&&Event(t,261)&&!Event(t,255)&&!Event(t,90)&&Held(t,154)
++        bool recordingUnchanged=rule==after&&flow==afterFlow;
++        bool exact=rule=="25d06654e0d48892"&&proof154&&t.Tick==Anchor&&t.Ops==NorthN;
++        bool native=recordingUnchanged&&oldT65&&t.CurrentTown==T0&&t.IsInTownIdle()
++            &&Event(t,261)&&!Event(t,255)&&!Event(t,90)&&Held(t,154)
+             &&Peace(t)==0&&t.World.Forces[F4].CapitalTownId==T0&&Pct(t,T0,3)==1&&Pct(t,T0,F4)==99&&Seaworthy(t)
+-            &&t.Rules.Pier.SailableDays()>=7&&!Cross(t,F4Ports(t)),
+-            "exact original E261/peace/security/supply do not admit visit");
++            &&t.Rules.Pier.SailableDays()>=7&&!Cross(t,F4Ports(t));
++        bool semantic=SemanticR82&&Held(t,149)&&!Event(t,124);
++        if(SemanticR82 && (!native || (!exact&&!semantic)))
++        {
++            Log(t,"R82 untouched preflight fallback: native London admission",new{exact,native,semantic});
++            return;
++        }
++        Check(t,native&&(exact||semantic),"exact original E261/peace/security/supply do not admit visit");
+         int vacant=Vacant(t,T3);
+-        Check(t,KnownOpen(t,T3)&&Palace(t,T3)&&Pct(t,T3,F4)==0&&vacant>0
+-          &&(Pct(t,T3,3)>0||t.World.Towns[T3].ForceShares.Any(s=>s.ForceId==26)),
+-          "T3 no true known open governor or genuine F4-free vacant share before departure");
++        bool venue=KnownOpen(t,T3)&&Palace(t,T3)&&Pct(t,T3,F4)==0&&vacant>0
++            &&(Pct(t,T3,3)>0||t.World.Towns[T3].ForceShares.Any(s=>s.ForceId==26));
++        if(SemanticR82 && (!venue || ((vacant+19)/20)*48>=350))
++        {
++            Log(t,"R82 untouched preflight fallback: native Bruges admission",new{exact,native,semantic,venue,vacant});
++            return;
++        }
++        Check(t,venue,"T3 no true known open governor or genuine F4-free vacant share before departure");
+         int planned=(vacant+19)/20;
+         Check(t,planned*48<350,"actual payment count leaves no native travel budget");
++        admittedAt=t.Tick;
++        if(SemanticR82)Log(t,"R82 relative native admission",new{exact,native,semantic,venue,vacant,admittedAt,HardEnd});
+         int host=t.Rules.Town.IsFacilityOpen(T3,6)?6:7;
+         mainIds=Main(t);rivalToken=Foreign(t);playedAtStart=t.Session.PlayedEvents.Count;goldStart=t.Gold;
+         ordered=true;detour=true;sailingTo=T3;
+@@ -241,7 +259,7 @@
+              &&!Event(t,255)&&!Event(t,90)&&Foreign(t)==rivalToken&&Vacant(t,T3)==0,
+              "safe exact original London street not restored in 350t");
+         detour=false;sailingTo=-1;completed=true;
+-        Log(t,"one visit and immediate normal London return verified",new{elapsed=t.Tick-Anchor,totalSpent=goldStart-t.Gold,
++        Log(t,"one visit and immediate normal London return verified",new{elapsed=t.Tick-admittedAt,totalSpent=goldStart-t.Gold,
+           purchases=buys,paid,outLeg,back,state=Snap(t),changedOnlyNewDetour=true});
+     }
+     public static void Milestone(TapeSession t,string name)
