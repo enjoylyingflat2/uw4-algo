@@ -1,0 +1,203 @@
+--- a/TapeSession.cs
++++ b/TapeSession.cs
+@@ -54,8 +54,12 @@
+         Session = HeadlessVideo.StartAtTitle(data, seed);
+         Bot = BotSession.Attach(Session, data, $"gem01_title_seed_{seed}");
+         Driver = new TrialDriver(Session, new SessionExecutor(Session), signEveryStep: false);
+         _signEveryStep = signEveryStep;
++        _t83Observe = T83Enabled(Environment.GetEnvironmentVariable("BOT02_T83_OBSERVE"));
++        if(_t83Observe && (seed!=503003 || !string.IsNullOrEmpty(outTapePath) || signEveryStep ||
++            commit!="f65a9713691fa784f2ab7332ec59044dd190a08a"))
++            throw new InvalidOperationException("[T83 OBS STOP] opt-in requires normal Title503003, pinned f65 and no tape/signing");
+ 
+         if (!string.IsNullOrEmpty(outTapePath))
+         {
+             Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(outTapePath))!);
+@@ -106,8 +110,11 @@
+     }
+ 
+     public TapeRecord Exec(TrialOp op, bool? signOverride = null)
+     {
++        // Existing staff restore finally blocks cannot emit a native input after diagnostic stop.
++        if(T83RejectNext(_t83Observe,_t83Terminal))
++            throw new InvalidOperationException("[T83 OBS STOP] terminal unwind refused before native input");
+         if (op.Action is SelectAutoSailTarget)
+             throw new InvalidOperationException("禁止使用 SelectAutoSailTarget（違反 A 版規則）");
+         if (op.Action is SailStep ss && ss.FramePhase != null)
+             throw new InvalidOperationException("禁止指定 SailStep.FramePhase（違反 A 版規則）");
+@@ -121,11 +128,175 @@
+         r.Day = r.Tick / 48;
+         bool sign = signOverride ?? _signEveryStep;
+         if (sign) r.RuleSig = Driver.SignNow();
+         _writer?.Write(r);
++        if(_t83Observe) ObserveT83After(op,r);
+ 
+         return r;
+     }
++
++    // Only an opt-in diagnostic in the normal title, not a route or a new native input.
++    private const int T83N50=13988418, T83N84=13989068, T83StartN=13989461, T83EndN=13989944;
++    private const uint T83T50=42763, T83T84=43490, T83StartT=43886, T83EndT=44238;
++    private readonly bool _t83Observe;
++    private int _t83Phase, _t83Epoch, _t83N, _t83DialogAt, _t83FirstN, _t83FirstPercent;
++    private uint _t83T, _t83FirstT;
++    private string _t83FirstCause="none", _t83TownName="", _t83ForceName="", _t83PlayerName="";
++    private T83Visible? _t83Last;
++    private T83Q[] _t83Previous=Array.Empty<T83Q>();
++    private bool _t83PreviousUnchanged, _t83PreviousComplete;
++    private bool _t83Terminal;
++    private sealed record T83Visible(string Shares,int F16,int Player,int MD);
++
++    // Exact chart subset: Core ScreenStateBuilder.BuildTownInfo 184–198 and 239–240.
++    // Keep zero-percent-with-a-real-ID, skip only NoForce; emit no other chart fields.
++    private T83Visible T83ReadVisible()
++    {
++        if (!Rules.Town.IsTownDiscovered(83))
++            T83Stop("unavailable-chart","unknown",-1);
++        var t=World.Towns[83];
++        var rows=t.ForceShares.Take(3).Where(s=>s.ForceId!=Uw4Constants.NO_FORCE).ToArray();
++        return new T83Visible(string.Join("|",rows.Select(s=>$"{s.ForceId}:{s.SharePercent}")),
++            rows.Where(s=>s.ForceId==16).Sum(s=>(int)s.SharePercent),
++            rows.Where(s=>s.ForceId==World.PlayerForceId).Sum(s=>(int)s.SharePercent),
++            t.MilitaryDev);
++    }
++
++    private void T83Stop(string status,string cause,int pct)
++    {
++        _t83Terminal=true;
++        Console.WriteLine($"[T83 OBS TERMINAL] status={status} cause={cause} n={Ops} t={Tick} port={CurrentTown} F16={pct} first={_t83FirstN}/{_t83FirstT}/{_t83FirstPercent}/{_t83FirstCause} diagnosticOnly=True finish=False");
++        throw new InvalidOperationException($"[T83 OBS STOP] {status}; no next native input");
++    }
++
++    private void ObserveT83After(TrialOp op,TapeRecord r)
++    {
++        int n=Ops;
++        uint tick=Tick;
++        if(_t83Phase==0 && n<T83N50 && tick<=T83T50) return;
++        int town=CurrentTown;
++        if (_t83Terminal)
++            throw new InvalidOperationException("[T83 OBS STOP] already stopped");
++        if (_t83Phase<3)
++        {
++            (int gn,uint gt,int tp)=_t83Phase switch
++            {
++                0=>(T83N50,T83T50,50), 1=>(T83N84,T83T84,84), _=>(T83StartN,T83StartT,83)
++            };
++            int gate=T83Checkpoint(n,tick,town,gn,gt,tp);
++            if(gate==0) return;
++            if(gate<0 || r.N!=n || !r.Ok || Session.Screen.Title is not null || World.ProtagonistId!=3)
++                T83Stop("anchor-drift","unknown",-1);
++            if(_t83Phase==0) _t83Epoch=Session.WorldEpoch;
++            if(Session.WorldEpoch!=_t83Epoch) T83Stop("world-epoch-drift","unknown",-1);
++            _t83Phase++;
++            Console.WriteLine($"[T83 OBS ANCHOR] n={n} t={tick} port={town} view={Session.Pending.Screen}/{Session.Pending.Kind} native={op.Kind}/{op.Action?.GetType().Name} exact=True");
++            if(_t83Phase<3) return;
++            if(!Rules.Town.IsTownDiscovered(83)) T83Stop("unavailable-chart","unknown",-1);
++            var first=T83ReadVisible();
++            if(first.F16!=0) T83Stop("nonzero-at-anchor","unknown",first.F16);
++            _t83TownName=World.TownStatics[83].Name;
++            _t83ForceName=Data.Texts.ForceDisplayName(World,16);
++            _t83PlayerName=Data.Texts.ForceDisplayName(World,World.PlayerForceId);
++            if(string.IsNullOrWhiteSpace(_t83TownName)||string.IsNullOrWhiteSpace(_t83ForceName)||string.IsNullOrWhiteSpace(_t83PlayerName))
++                T83Stop("public-names-unavailable","unknown",first.F16);
++            _t83N=n; _t83T=tick; _t83DialogAt=Session.DialogLog.Count; _t83Last=first;
++            Console.WriteLine($"[T83 OBS START] n={n} t={tick} c=T83({_t83TownName}) F16={_t83ForceName} chartRows={first.Shares} MD={first.MD}");
++            return;
++        }
++
++        // At drift/out-of-window do not consume any additional game inputs or chart/dialog values.
++        if(!T83InWindow(_t83N,n,_t83T,tick,r.N,Session.WorldEpoch==_t83Epoch) || _t83Last is null ||
++           !Rules.Town.IsTownDiscovered(83))
++            T83Stop("bounded-window-drift","unknown",-1);
++        if(!T83EndCompatible(n,tick,town)) T83Stop("end-anchor-drift","unknown",-1);
++        var old=_t83Last!;
++        var now=T83ReadVisible();
++        var ds=Session.DialogLog;
++        int from=_t83DialogAt, added=ds.Count-from;
++        if(added<0) T83Stop("dialog-sequence-drift","unknown",now.F16);
++        const int nativePerOp=96;
++        int take=Math.Min(added,nativePerOp);
++        var messages=new List<T83Q>(Math.Min(take,12));
++        for(int k=from;k<from+take;k++)
++        {
++            var q=ds[k];
++            if(!T83Relevant(q.MsgId)) continue;
++            messages.Add(new T83Q(q.Seq,q.MsgId!.Value,q.ShownText));
++        }
++        bool complete=take==added;
++        var fresh=messages.ToArray();
++        Console.WriteLine($"[T83 OBS STEP] n={n} t={tick} class={op.Kind}/{op.Action?.GetType().Name??"-"} ok={r.Ok} view={Session.Pending.Screen}/{Session.Pending.Kind} port={town} dialogs={added} scanned={take} full={complete}");
++        foreach(var q in fresh)
++            Console.WriteLine($"[T83 OBS NATIVE] n={n} t={tick} seq={q.Seq} q={q.Id} {q.Text.Replace('\r',' ').Replace('\n',' ')}");
++        if(old.Shares!=now.Shares)
++            Console.WriteLine($"[T83 OBS SHARES] n={n} t={tick} c=T83 {old.Shares}→{now.Shares}");
++        if(old.MD!=now.MD)
++            Console.WriteLine($"[T83 OBS MD] n={n} t={tick} c=T83 {old.MD}→{now.MD}");
++
++        // Adjacent evidence is deliberately narrow: previous returned op did not change chart
++        // shares/MD; current is accepted zero-clock Dismiss/AdvanceDialog; Seq must be adjacent.
++        bool dialogOnly=op.Kind==TrialOpKind.Dismiss || (op.Kind==TrialOpKind.Submit && op.Action is AdvanceDialog);
++        bool allowAdjacent=T83Adjacent(_t83PreviousUnchanged,_t83PreviousComplete,complete,dialogOnly,r.Ok,tick==_t83T);
++        string cause="no-positive-change";
++        if(now.F16>old.F16)
++        {
++            cause=T83Classify(now.F16-old.F16,old.Player-now.Player,_t83TownName,_t83ForceName,_t83PlayerName,
++                fresh,complete,_t83Previous,allowAdjacent);
++            if(_t83FirstN==0)
++            {
++                _t83FirstN=n; _t83FirstT=tick; _t83FirstPercent=now.F16; _t83FirstCause=cause;
++            }
++            Console.WriteLine($"[T83 OBS DELTA] n={n} t={tick} F16={old.F16}→{now.F16} player={old.Player}→{now.Player} cause={cause} noFleetModeInference=True");
++        }
++        _t83Previous=fresh; _t83PreviousComplete=complete;
++        _t83PreviousUnchanged=old.Shares==now.Shares && old.MD==now.MD;
++        _t83N=n; _t83T=tick; _t83Last=now; _t83DialogAt=ds.Count;
++
++        // A positive fragment below 10% is retained as such; no new control to chase labels.
++        // At the first >=10% or the pinned original endpoint, stop before another Exec input.
++        if(now.F16>=10)
++            T83Stop("first-at-least-10",cause,now.F16);
++        if(n==T83EndN) T83Stop("original-window-ended",cause,now.F16);
++    }
++
++    // T83-OBS-PURE-BEGIN
++    private sealed record T83Q(long Seq,int Id,string Text);
++    private static bool T83Enabled(string? value)=>value=="1";
++    private static bool T83RejectNext(bool enabled,bool terminal)=>enabled && terminal;
++    private static bool T83EndCompatible(int n,uint t,int town)=>n!=13989944 || (t==44238 && town==53);
++    private static int T83Checkpoint(int n,uint t,int town,int wantN,uint wantT,int wantTown)
++        => n<wantN && t<=wantT ? 0 : n==wantN && t==wantT && town==wantTown ? 1 : -1;
++    private static bool T83InWindow(int prevN,int n,uint prevT,uint t,int recordN,bool same)
++        => same && n==prevN+1 && n==recordN && n<=13989944 && t>=prevT && t<=44238;
++    private static bool T83Relevant(int? q)=>q is 95 or 96 or 97 or 98 or 100 or 102 or 103 or 358;
++    private static bool T83Adjacent(bool previousUnchanged,bool previousComplete,bool complete,bool dialogOnly,bool ok,bool zeroTime)
++        => previousUnchanged && previousComplete && complete && dialogOnly && ok && zeroTime;
++    private static string T83Classify(int gain,int playerLoss,string town,string force,string player,
++        T83Q[] current,bool complete,T83Q[] previous,bool allowAdjacent)
++    {
++        if(gain<=0 || !complete || string.IsNullOrWhiteSpace(town) || string.IsNullOrWhiteSpace(force)
++            || string.IsNullOrWhiteSpace(player)) return "unattributed";
++        bool Named(T83Q q,string name)=>q.Text.Contains(name,StringComparison.Ordinal);
++        bool NamedStart(T83Q q)=>(q.Id is 100 or 358)&&Named(q,town)&&Named(q,force);
++        bool NamedSuccess(T83Q q)=>(q.Id is 97 or 98)&&Named(q,town);
++        bool Ordered(T83Q x,T83Q y)=>y.Seq==x.Seq+1;
++        if(current.Length==2 && NamedStart(current[0]) && NamedSuccess(current[1]) && Ordered(current[0],current[1]))
++            return "native-siege-same-op";
++        if(allowAdjacent && previous.Length==1 && current.Length==1 && NamedStart(previous[0]) &&
++            NamedSuccess(current[0]) && Ordered(previous[0],current[0]))
++            return "native-siege-adjacent-dialog";
++        if(gain<=2 && playerLoss>=0 && (current.Length is 1 or 2) &&
++            current[0].Id==102&&Named(current[0],town)&&Named(current[0],force))
++        {
++            if(playerLoss==0 && current.Length==1) return "native-market-same-op";
++            if(playerLoss>0 && playerLoss<=gain && current.Length==2 &&
++                current[1].Id==103 && Named(current[1],player) && Ordered(current[0],current[1]))
++                return "native-market-same-op";
++        }
++        return "unattributed";
++    }
++    // T83-OBS-PURE-END
+ 
+     private bool IsOceanCameraResetting()
+         => Session.Pending.Screen == ScreenId.OceanSceneView
+         && World.PlayerFleetStatus != SeaHazardRules.Aurora
