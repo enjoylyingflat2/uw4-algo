@@ -1,0 +1,153 @@
+--- a/R54Lime.cs
++++ b/R54Lime.cs
+@@ -63,16 +63,30 @@
+         Log(t,"third preflight",new {gate,cancelled,free,town=t.CurrentTown, inTown=t.IsInTownIdle(), area=TownQueries.RegionOf(w,Town),
+           af=influence,total=all,villages,dormant=Dormant(t),flags21=w.Items[Lime].Flags,flags191=w.Items[Map].Flags,rows=RequestList(t),active=req.HasActive,
+           pool=pool.Select(i=>new {id=i,price=Price(t,i),rumor=(w.Items[i].Flags&1)!=0}).ToArray(), forecast=Preview(w.RngState,pool)});
+-        const uint Before=3077430065u,Entered=2577994032u,Clicked=3478432042u,Exited=177589061u;
++        const uint Before=3077430065u;
++        uint Entered=2577994032u, Clicked=3478432042u, Exited=177589061u;
++        int expectedGift=300, expectedChatter=0, expectedStreet=709;
++        bool parity=Environment.GetEnvironmentVariable("R88_LIME_PARITY")=="1";
+         Require(gate&&w.RngState==Before&&t.Ops==12634227&&pool.SequenceEqual(new[]{9,21})&&Preview(Before,pool).Chosen==9,
+             "精確第三輪前置不符；未動廣場或公會");
+         var plaza=new PlazaRules(t.Rules);
+         var initial=plaza.Shops(Town);
+-        var first=initial.SingleOrDefault();
+-        Require(t.Rules.Town.IsFacilityOpen(Town,0)&&!plaza.ShouldAkobAppear(Town)
+-           &&first is {Index:0,CommodityId:19,Name:"珍品店"}&&!Trend(t,19)
+-           &&Advance(Before)==Entered&&Advance(Advance(Entered))==Clicked&&Advance(Clicked)==Exited&&Preview(Exited,pool).Chosen==Lime,
+-           "普通唯一珍品店或源碼預覽前置不符；未動廣場");
++        var first=initial.Count()==1 ? initial.Single() : null;
++        bool ordinaryShop=t.Rules.Town.IsFacilityOpen(Town,0)&&!plaza.ShouldAkobAppear(Town)
++           &&first is {Index:0,CommodityId:19,Name:"珍品店"}&&!Trend(t,19);
++        if(parity)
++        {
++            var plan=LimeParityPreview.Find(w.RngState,pool,gate,ordinaryShop);
++            if(plan is not { Clicks:1 })
++                throw new R54Stop("R88 parity: no single safe shop plan; did not enter plaza or guild");
++            (Entered,Clicked,Exited,expectedGift,expectedChatter,expectedStreet) =
++                (plan.Entered,plan.Clicked,plan.Exited,plan.Gift,plan.Chatter,plan.Street);
++            Log(t,"R88 pure parity plan",plan);
++        }
++        else
++            Require(ordinaryShop
++               &&Advance(Before)==Entered&&Advance(Advance(Entered))==Clicked&&Advance(Clicked)==Exited&&Preview(Exited,pool).Chosen==Lime,
++               "普通唯一珍品店或源碼預覽前置不符；未動廣場");
+         long gold=t.Gold;
+         var eventIds=t.Session.PlayedEvents.ToArray();
+         var itemState=w.Items.Select(i=>(i.Flags,i.HomeTownId)).ToArray();
+@@ -104,16 +118,17 @@
+         uint simulate=w.RngState;
+         int gift=Next(ref simulate,10000), chatter=Next(ref simulate,4);
+         Require(shop is {Index:0,CommodityId:19,Name:"珍品店"}&&t.Session.Pending.MenuOptions?.Any(x=>x.Index==0&&x.Enabled)==true
+-          &&!Trend(t,shop.CommodityId)&&gift==300&&simulate==Clicked,
++          &&!Trend(t,shop.CommodityId)&&gift==expectedGift&&(!parity||chatter==expectedChatter)&&simulate==Clicked,
+           "真畫面不是已核唯一異類珍品店／有贈物風險；未點店");
+         t.Submit(new ChooseMenuItem(0),"R54 唯一一次普通廣場珍品店主閒談");
+         int[] dialog=t.Session.Screen.Dialogs.Where(d=>d.Line.MsgId.HasValue).Select(d=>d.Line.MsgId!.Value).ToArray();
++        if(parity) Require(dialog.SequenceEqual(new[]{730}),"R88 parity: native dialog differs from archived normal chatter");
+         t.ClearDialogs();
+         Log(t,"one actual shop click",new {id=shop!.Index,shop.Name,shop.CommodityId,gift,chatter,dialog});
+         Check("one ordinary storekeeper click",Clicked,ScreenId.PlazaMenu);
+         simulate=w.RngState;
+         int street=Next(ref simulate,1000);
+-        Require(street==709&&simulate==Exited,"退出前 E65 無事件預覽不符");
++        Require(street==expectedStreet&&simulate==Exited,"退出前 E65 無事件預覽不符");
+         Act(t,new ChooseMenuItem(PlazaView.LeaveIndex),"R54 正常離開廣場回街");
+         Check("ordinary Plaza exit after E65 scan",Exited,ScreenId.TownSceneView);
+         var after=Preview(w.RngState,pool);
+--- /dev/null
++++ b/LimeParityPreview.cs
+@@ -0,0 +1,33 @@
++namespace Gem01Runner;
++
++// Pure forecast; this class cannot access or mutate a game session.
++internal static class LimeParityPreview
++{
++    internal record Plan(int Clicks, uint Entered, uint Clicked, uint Exited, int Gift, int Chatter, int Street);
++    private static uint Step(uint state) => unchecked(state * 214013u + 2531011u);
++    private static int Roll(uint state, int max) => (int)((state >> 16) & 32767u) % max;
++    private static int Quest(uint state, IReadOnlyList<int> pool)
++    {
++        state = Step(Step(Step(Step(state))));
++        return Roll(state, 7) == 0 && pool.Count > 0 ? pool[Roll(Step(state), pool.Count)] : -1;
++    }
++
++    // 569 and 709 are the only street scan values observed by the parity run.
++    // Until original E65 behavior is proved for other values, do not speculate.
++    internal static Plan? Find(uint state, IReadOnlyList<int> pool, bool cleanGuild, bool ordinaryShop)
++    {
++        if (!cleanGuild || pool.Count == 0 || !pool.Contains(21)) return null;
++        if (Quest(state, pool) == 21) return new(0, 0, 0, state, -1, -1, -1);
++        if (!ordinaryShop) return null;
++        uint entered = Step(state);
++        if (Roll(entered, 1000) != 569) return null;
++        uint giftState = Step(entered);
++        int gift = Roll(giftState, 10000);
++        if (gift == 0) return null;
++        uint clicked = Step(giftState);
++        uint exited = Step(clicked);
++        int street = Roll(exited, 1000);
++        if (street != 709 || Quest(exited, pool) != 21) return null;
++        return new(1, entered, clicked, exited, gift, Roll(clicked, 4), street);
++    }
++}
+--- /dev/null
++++ b/fixture/Program.cs
+@@ -0,0 +1,35 @@
++using System.Text.Json;
++using Gem01Runner;
++int pass = 0;
++void Check(bool condition, string label) {
++    if (!condition) throw new InvalidOperationException(label);
++    Console.WriteLine($"PASS {++pass} {label}");
++}
++string[] lines = File.ReadAllLines(args.Single());
++JsonElement Row(string label) {
++    string line = lines.Single(s=>s.Contains(label,StringComparison.Ordinal));
++    return JsonSerializer.Deserialize<JsonElement>(line[line.IndexOf('{')..]);
++}
++var before = Row("third preflight");
++var state = before.GetProperty("forecast").GetProperty("Input").GetUInt32();
++int[] pool = before.GetProperty("pool").EnumerateArray().Select(x=>x.GetProperty("id").GetInt32()).ToArray();
++var accepted = Row("native 9:21 accepted");
++var cancelled = Row("rumor retained");
++var plan = LimeParityPreview.Find(state, pool, true, true);
++Check(plan is {Clicks:1} && plan.Entered==Row("phase ordinary Plaza enter").GetProperty("state").GetUInt32()
++      && plan.Clicked==Row("phase one ordinary storekeeper click").GetProperty("state").GetUInt32()
++      && plan.Exited==Row("phase ordinary Plaza exit").GetProperty("state").GetUInt32(), "archived three native transitions");
++var click=Row("one actual shop click");
++Check(plan is {Gift:300,Chatter:0,Street:709} && click.GetProperty("dialog")[0].GetInt32()==730, "ordinary chatter; no gift; no story");
++Check(Row("native guild actual").GetProperty("rows").GetString()!.Split(',')[0]=="9:21" &&
++      Row("native quest info").GetProperty("item").GetInt32()==21 &&
++      Row("n=12634236 native yes").GetProperty("msg").GetInt32()==2865 &&
++      Row("n=12634239 native yes").GetProperty("msg").GetInt32()==2854 &&
++      accepted.GetProperty("mapFlags").GetInt32()==12 && cancelled.GetProperty("lime").GetInt32()==1 &&
++      accepted.GetProperty("gold").GetInt64()-cancelled.GetProperty("gold").GetInt64()==40200, "archived native guild acceptance/cancellation evidence");
++Check(LimeParityPreview.Find(state,pool,false,true) is null,"reject occupied guild state");
++Check(LimeParityPreview.Find(state,pool,true,false) is null,"reject unusable ordinary shop");
++Check(LimeParityPreview.Find(2458247728u,pool,true,true) is null,"reject zero gift roll even with valid entry scan");
++Check(LimeParityPreview.Find(state,new[]{9},true,true) is null,"reject pool without Lime");
++Check(LimeParityPreview.Find(state+1,pool,true,true) is null,"reject unproved scan sequence");
++Check(LimeParityPreview.Find(29u,pool,true,true) is {Clicks:0},"recognize direct Lime; parity adapter still requires one click");
+--- /dev/null
++++ b/fixture/LimeParityFixture.csproj
+@@ -0,0 +1 @@
++<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net10.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable></PropertyGroup></Project>
+--- /dev/null
++++ b/fixture/r86-native-lime.log
+@@ -0,0 +1,13 @@
++[R54-LIME] t=6542 n=12634227 third preflight {"gate":true,"cancelled":6,"free":69,"town":29,"inTown":true,"area":2,"af":506,"total":711,"villages":false,"dormant":true,"flags21":0,"flags191":8,"rows":"","active":false,"pool":[{"id":9,"price":6700,"rumor":false},{"id":21,"price":10000,"rumor":false}],"forecast":{"Input":3077430065,"Rolls":[9,5,4,0],"Chosen":9,"Index":0}}
++[R54-LIME] t=6542 n=12634228 phase ordinary Plaza enter {"state":2577994032,"expectedRng":2577994032,"screen":"PlazaMenu","expectedScreen":"PlazaMenu","screenOK":true,"sameClock":true,"gold":53766822,"expectedGold":53766822,"sameGold":true,"sameItems":true,"changedItems":[],"eventCount":16,"expectedEventCount":16,"sameEvents":true,"newEvents":[],"sameArea":true,"cleanGuild":true,"forecast":{"Input":2577994032,"Rolls":[0,13,5,0],"Chosen":21,"Index":1}}
++[R54-LIME] t=6542 n=12634230 one actual shop click {"id":0,"Name":"\u73CD\u54C1\u5E97","CommodityId":19,"gift":300,"chatter":0,"dialog":[730]}
++[R54-LIME] t=6542 n=12634230 phase one ordinary storekeeper click {"state":3478432042,"expectedRng":3478432042,"screen":"PlazaMenu","expectedScreen":"PlazaMenu","screenOK":true,"sameClock":true,"gold":53766822,"expectedGold":53766822,"sameGold":true,"sameItems":true,"changedItems":[],"eventCount":16,"expectedEventCount":16,"sameEvents":true,"newEvents":[],"sameArea":true,"cleanGuild":true,"forecast":{"Input":3478432042,"Rolls":[9,2,3,1],"Chosen":-1,"Index":null}}
++[R54-LIME] t=6542 n=12634231 phase ordinary Plaza exit after E65 scan {"state":177589061,"expectedRng":177589061,"screen":"TownSceneView","expectedScreen":"TownSceneView","screenOK":true,"sameClock":true,"gold":53766822,"expectedGold":53766822,"sameGold":true,"sameItems":true,"changedItems":[],"eventCount":16,"expectedEventCount":16,"sameEvents":true,"newEvents":[],"sameArea":true,"cleanGuild":true,"forecast":{"Input":177589061,"Rolls":[2,14,1,0],"Chosen":21,"Index":1}}
++[R54-LIME] t=6542 n=12634231 forecast ready after verified E65 street scan {"clicks":1,"street":709,"forecast":{"Input":177589061,"Rolls":[2,14,1,0],"Chosen":21,"Index":1}}
++[R54-LIME] t=6542 n=12634233 native guild actual {"shown":true,"rows":"9:21,4:209,7:165","screen":"GuildMenu","rng":1684470842}
++[R54-LIME] t=6542 n=12634234 native quest list {"index":0,"labels":["\u5C0B\u627E\u5BF6\u7269\u3000\uFF11\uFF17\uFF10\uFF10\uFF10","\u8B77\u9001\u3000\uFF16\uFF10\uFF10\uFF10\uFF10","\u904B\u9001\u5BF6\u7269\u3000\uFF12\uFF18\uFF18\uFF10\uFF10","\u53D6\u6D88"]}
++[R54-LIME] t=6542 n=12634235 native quest info {"pool":0,"item":21,"panel":{"PoolIndex":0,"Kind":9,"KindName":"\u5C0B\u627E\u5BF6\u7269","IssuerTownName":"\u8056\u55AC\u6CBB","Reward":17000,"RewardText":"\uFF11\uFF17\uFF10\uFF10\uFF10","Description":"\u5C0B\u627E\u840A\u59C6\u7684\u6EF4\u6C41\u3002"}}
++[R54-LIME] t=6542 n=12634236 native yes {"msg":2865,"text":"\u840A\u59C6\u7684\u6EF4\u6C41\u9019\u7A2E\u5BF6\u7269\u597D\u50CF\u57CB\u5728\u67D0\u500B\u5730\u65B9\u3002\u600E\u9EBC\u6A23\uFF1F\u9858\u610F\u5E6B\u6211\u627E\u56DE\u4F86\u55CE\uFF1F"}
++[R54-LIME] t=6542 n=12634238 native 9:21 accepted {"mapFlags":12,"lime":1,"gold":53766822}
++[R54-LIME] t=6542 n=12634239 native yes {"msg":2854,"text":"\u8981\u4EA4\u51FA\u9055\u7D04\u91D1\uFF14\uFF10\uFF12\uFF10\uFF10\u679A\u91D1\u5E63\u3002"}
++[R54-LIME] t=6542 n=12634240 native #21 rumor retained after ordinary cancellation {"lime":1,"gold":53726622}
