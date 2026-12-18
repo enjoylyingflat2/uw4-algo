@@ -1,0 +1,43 @@
+--- a/Program.cs
++++ b/Program.cs
+@@ -879,6 +879,12 @@
+ void Story(params int[] expected){
+  for(int n=0;n<120;n++){
+   var p=s.Pending;var sc=s.Screen;var line=sc.DialogQueue.FirstOrDefault();
++  if(expected.Contains(294)&&town()==57&&W().CurrentFacilityId==11&&Done(294)&&
++     sc.AwaitsAdvance&&line is {Kind:DialogKind.Say,MsgId:297 or 298 or 302}){
++    Need(line.MsgId!=297||line.ShownText.Contains("武寧王陵"),"wrong native ruin description");
++    A(new AdvanceDialog(),$"正常確認京城王陵訊息 q{line.MsgId}");
++    continue;
++  }
+   if(p.Kind==PendingKind.EventDialog||p.Screen==ScreenId.EventChoiceMenu) {
+    var active=s.PendingCues.LastOrDefault(c=>c.Kind is CueKind.Dialog or CueKind.KeyWait or CueKind.Popup or CueKind.Choice);
+    Need(active!=null&&expected.Contains(active.Event),$"unexpected story prompt {active?.Event} {p.Screen}");
+@@ -935,7 +941,7 @@
+ }
+ string stop="unexpected";bool pass=false;
+ try{
+- Need(args.Length==5,"normal Seoul archive and both immutable native suffixes required");
++ Need(args.Length==6,"normal title plus all immutable native suffixes required");
+  const string sha="f5eef266ddd9bf3318dc9f7866b67b5daaab43fda8789cbcdb30db42cbe89e66";
+  Need(Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(args[2]))).ToLowerInvariant()==sha,"Seoul archive sha mismatch");
+  var tape=TapeFile.Load(args[2]);
+@@ -972,6 +978,18 @@
+  Need(gate.End?.RuleSig==VideoTape.RuleSig(s)&&gate.End.FlowSig==VideoTape.FlowSig(s)&&town()==57&&W().WorldTick==5731&&Held(170)&&!HasFlag()&&
+     Done(145)&&Q().Town.IsFacilityOpen(57,11)&&(W().RuinStates[17]&1)==0&&s.Pending.Kind==PendingKind.EventDialog&&s.PendingCues.Any(c=>c.Event==294&&c.Index==12&&c.Kind==CueKind.Dialog),"wrong pending native E294");
+  Log($"VERIFIED t5731 E294 starting native role dialogue n{driver.Ops}");
++ const string roleSha="2e22c51b8528a87102baf3120077516816470f8032b960862c003b3018d3f3f5";
++ Need(Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(args[5]))).ToLowerInvariant()==roleSha,"E294 chosen-path suffix hash mismatch");
++ var role=TapeFile.Load(args[5]);
++ Need(role.Ops.Count==10&&role.Ops[0].N==18803&&role.Ops[^1].N==18812&&role.End?.RuleSig=="f89bc912c75e3f2a","wrong immutable ruin discovery anchor");
++ foreach(var src in role.Ops){
++    var op=driver.Replay(src);bs.ObserveExternal(op.Act??op.K,op.Ok,op.Reason);
++    Need(src.N==op.N&&src.K==op.K&&src.Ok==op.Ok&&src.Tick==op.Tick&&src.Gold==op.Gold&&src.RuleSig==op.RuleSig&&src.FlowSig==op.FlowSig,$"E294 replay mismatch n{src.N}");
++ }
++ Need(role.End?.RuleSig==VideoTape.RuleSig(s)&&role.End.FlowSig==VideoTape.FlowSig(s)&&town()==57&&W().WorldTick==5731&&
++    Done(294)&&W().CurrentFacilityId==11&&!HasFlag()&&s.Screen.DialogQueue.FirstOrDefault()?.MsgId==297,"native discovery receipt not ready");
++ Log($"VERIFIED actual ruin discovery prompt n{driver.Ops} t5731; about to acknowledge");
++
+  Story(294,64);
+  Need(Street()&&(W().RuinStates[17]&1)!=0&&Done(64)&&HasFlag()&&Held(170)&&W().WorldTick==5731,"ruin17/E64/flag19 receipt missing or clock changed");
+  pass=true;
