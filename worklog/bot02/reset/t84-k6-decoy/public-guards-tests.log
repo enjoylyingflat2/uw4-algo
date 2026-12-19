@@ -1,0 +1,68 @@
+#1 OK native named q1105
+#2 OK reject wrong town q1105
+#3 OK native named q1106
+#4 OK reject wrong town q1106
+#5 OK native named q1107
+#6 OK reject wrong town q1107
+#7 OK native named q1108
+#8 OK reject wrong town q1108
+#9 OK native named q1109
+#10 OK reject wrong town q1109
+#11 OK native named q1110
+#12 OK reject wrong town q1110
+#13 OK native named q1111
+#14 OK reject wrong town q1111
+#15 OK native named q1112
+#16 OK reject wrong town q1112
+#17 OK non-named low-confirm denied
+#18 OK right name wrong q denied
+#19 OK no generic confirm
+#20 OK native q390 named
+#21 OK q390 other force
+#22 OK native q391 named
+#23 OK q391 other port
+#24 OK settlement group optional native head 2807
+#25 OK settlement group optional native head 2808
+#26 OK settlement group optional native head 2809
+#27 OK settlement group optional native head 2810
+#28 OK settlement group optional native head 2811
+#29 OK settlement group optional native head 2812
+#30 OK settlement group optional native head 2813
+#31 OK settlement group optional dispatch 2814
+#32 OK settlement group optional dispatch 2815
+#33 OK settlement group optional dispatch 2816
+#34 OK settlement group optional dispatch 2817
+#35 OK reject other-town head
+#36 OK reject repeat head
+#37 OK reject head after dispatch
+#38 OK reject repeat dispatch
+#39 OK reject native failure as bridge
+#40 OK unrelated dialog breaks grouping
+#41 OK native send 48t and 1000g
+#42 OK native send wrong tick
+#43 OK native send wrong money
+#44 OK bad backward clock
+#45 OK original native q54 resupply
+#46 OK original native q93 departure
+#47 OK normal dock q76 accepted
+#48 OK normal retreat display
+#49 OK no pay repair
+#50 OK paid repair
+#51 OK extra recruit receipt
+#52 OK extra war letter
+#53 OK extra scheme receipt
+#54 OK assistance 1522
+#55 OK assistance 1523
+#56 OK assistance 1524
+#57 OK assistance 1525
+#58 OK assistance 1526
+#59 OK assistance 1527
+#60 OK assistance 1528
+#61 OK assistance 1529
+#62 OK no extra CrewAlloc
+#63 OK no mutiny handler
+#64 OK normal Naval
+#65 OK normal Ocean
+#66 OK normal Street
+#67 OK normal pub UI is not new scheme
+PASS 67 extracted pure guards (no game libraries or game invocation)

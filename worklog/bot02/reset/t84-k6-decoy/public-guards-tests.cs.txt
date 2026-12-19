@@ -1,0 +1,80 @@
+using System.Text.Json;
+enum ScreenId { PlanMenu, LetterMenu, InnMenu, InnDaysMenu, CrewAllocView, BootyCargoView, MutinyMenu, DuelView, BoardingView, GameOverView, NavalBattleView, OceanSceneView, TownSceneView, TavernMenu, YesNoDialog }
+static class Checks
+{
+    private static bool Named390(string? s,string f)=>f.Length>0 && s==$"{f}收到了假情報。";
+    private static bool Named391(string? s,string p)=>p.Length>0 && s==$"誘導{p}好像成功了。";
+    private static bool Bridge(int? q,string? text,string p,bool heard,bool left)
+        => q is >=2807 and <=2813 && !heard && !left && text?.Contains(p,StringComparison.Ordinal)==true
+            || q is >=2814 and <=2817 && !left;
+    private static bool ExactPayment(uint start,uint end,long a,long b)=>end>=start && end-start==48 && a-b==1000;
+    private static bool ExactAsk(int? id,string? s,string f,string p) => id switch
+    {
+        1105 or 1106 => s==$"是把{f}的艦隊引到{p}吧？",
+        1107 => s==$"是把{f}的艦隊帶到{p}吧？",
+        1108 => s==$"把{f}的艦隊帶到{p}就可以了吧？",
+        1109 => s==$"把{f}的艦隊叫到{p}就可以了吧？",
+        1110 or 1112 => s==$"是把{f}的艦隊叫到{p}吧？",
+        1111 => s==$"是讓{f}的艦隊到{p}吧？",
+        _ => false
+    };
+    private static bool BadLaterReceipt(int? q,bool? yes) => q is 29 or 1066 or 1315 or 1387 or 1388 or 1390 or >=1129 and <=1137 or >=1522 and <=1529
+        || yes==true && q is (947 or >=1050 and <=1056);
+    private static bool BadLaterScreen(ScreenId screen)
+        => screen is ScreenId.PlanMenu or ScreenId.LetterMenu or ScreenId.InnMenu or ScreenId.InnDaysMenu
+            or ScreenId.CrewAllocView or ScreenId.BootyCargoView or ScreenId.MutinyMenu
+            or ScreenId.DuelView or ScreenId.BoardingView or ScreenId.GameOverView;
+
+    public static void Main(string[] args)
+    {
+        const string f="庫恩商會",p="巴鄰旁";
+        using var doc=JsonDocument.Parse(File.ReadAllBytes(args[0]));
+        string Message(int q,params string[] fills) {
+            var s=doc.RootElement.GetProperty("messages").GetProperty(q.ToString()).GetString()!;
+            foreach(var fill in fills) s=s.Remove(s.IndexOf("%s",StringComparison.Ordinal),2).Insert(s.IndexOf("%s",StringComparison.Ordinal),fill);
+            return s;
+        }
+        int n=0;
+        void Check(string label,bool ok){ if(!ok)throw new Exception(label); Console.WriteLine($"#{++n} OK {label}");}
+        foreach(int id in Enumerable.Range(1105,8)){
+            Check($"native named q{id}",ExactAsk(id,Message(id,f,p),f,p));
+            Check($"reject wrong town q{id}",!ExactAsk(id,Message(id,f,"泗水"),f,p));
+        }
+        Check("non-named low-confirm denied",!ExactAsk(1188,Message(1188),f,p));
+        Check("right name wrong q denied",!ExactAsk(1113,Message(1105,f,p),f,p));
+        Check("no generic confirm",!ExactAsk(null,null,f,p));
+        Check("native q390 named",Named390(Message(390,f),f));
+        Check("q390 other force",!Named390(Message(390,"來島家"),f));
+        Check("native q391 named",Named391(Message(391,p),p));
+        Check("q391 other port",!Named391(Message(391,"泗水"),p));
+        for(int x=2807;x<=2813;x++) Check($"settlement group optional native head {x}",Bridge(x,Message(x,p),p,false,false));
+        for(int x=2814;x<=2817;x++) Check($"settlement group optional dispatch {x}",Bridge(x,Message(x),p,true,false));
+        Check("reject other-town head",!Bridge(2808,Message(2808,"泗水"),p,false,false));
+        Check("reject repeat head",!Bridge(2809,Message(2809,p),p,true,false));
+        Check("reject head after dispatch",!Bridge(2809,Message(2809,p),p,false,true));
+        Check("reject repeat dispatch",!Bridge(2815,Message(2815),p,true,true));
+        Check("reject native failure as bridge",!Bridge(2818,Message(2818),p,true,false));
+        Check("unrelated dialog breaks grouping",!Bridge(100,null,p,false,false));
+        Check("native send 48t and 1000g",ExactPayment(43490,43538,13417410,13416410));
+        Check("native send wrong tick",!ExactPayment(43490,43539,13417410,13416410));
+        Check("native send wrong money",!ExactPayment(43490,43538,13417410,13416409));
+        Check("bad backward clock",!ExactPayment(43490,0,1000,0));
+        Check("original native q54 resupply",!BadLaterReceipt(54,true));
+        Check("original native q93 departure",!BadLaterReceipt(93,null));
+        Check("normal dock q76 accepted",!BadLaterReceipt(76,true));
+        Check("normal retreat display",!BadLaterReceipt(2020,null));
+        Check("no pay repair",!BadLaterReceipt(947,false));
+        Check("paid repair",BadLaterReceipt(947,true));
+        Check("extra recruit receipt",BadLaterReceipt(1066,null));
+        Check("extra war letter",BadLaterReceipt(1315,null));
+        Check("extra scheme receipt",BadLaterReceipt(1137,null));
+        for(int x=1522;x<=1529;x++) Check($"assistance {x}",BadLaterReceipt(x,false));
+        Check("no extra CrewAlloc",BadLaterScreen(ScreenId.CrewAllocView));
+        Check("no mutiny handler",BadLaterScreen(ScreenId.MutinyMenu));
+        Check("normal Naval",!BadLaterScreen(ScreenId.NavalBattleView));
+        Check("normal Ocean",!BadLaterScreen(ScreenId.OceanSceneView));
+        Check("normal Street",!BadLaterScreen(ScreenId.TownSceneView));
+        Check("normal pub UI is not new scheme",!BadLaterScreen(ScreenId.TavernMenu));
+        Console.WriteLine($"PASS {n} extracted pure guards (no game libraries or game invocation)");
+    }
+}
