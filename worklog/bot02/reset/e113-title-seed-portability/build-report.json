@@ -1,0 +1,30 @@
+{
+  "mode": "build and pure helpers only, game_launched=false",
+  "sdk": "10.0.100",
+  "core": "f65a9713691fa784f2ab7332ec59044dd190a08a",
+  "data_fp": "8f495a4803c97ec0fa1136b9",
+  "base_manifest_sha256": "326ff6aa2bd69958c3f7960fa789ea7fc52268d422b3b5ebec4a6cd03ce6e53e",
+  "patch_sha256": "2a9e701eb61f1442d8922b04e0f05b85faef9147e0ac132dffcec8a7148590b4",
+  "tests_sha256": "3e9b0b921a094342ffceef866be8a62bddb348a9a5a94071369a003834ec3d69",
+  "candidate_manifest_sha256": "208569783b571fc583629d6f1268bf7a1a3d8cf48e7ae3fc765799ddb3b5089b",
+  "sprint_dll_sha256": "08d47813431dd10a6957a13dcd75eb784d73607bccc7c38da3191266586138b6",
+  "sample_receipt_sha256": {
+    "sample-gen.log": "3995aa0fbdc2d12c00fa2948d86c67bffd7fa50c3f5dccea2dd3b7f2e57a8bcc",
+    "fixtures.log": "2419f5b09cd5d6392fda4fe7d2eb1502b11606b7353363f10e09c99ceba936d3",
+    "sample-replay.log": "5e518c29b3e518d864c5aa673261e6dc578890649162f895359c7bbcb5cb47b9"
+  },
+  "compile": {
+    "elapsed_s": 5.72247,
+    "sha256": "afe27b3f6e1485d702d0e77100938777a10429fb2bb184107b90b10dde9f381d"
+  },
+  "pure_compile": {
+    "elapsed_s": 3.805889,
+    "sha256": "176595e5aa14028e97749904771323b5e43eddf80ce999f86e3b17d3a5b8590b"
+  },
+  "pure": {
+    "elapsed_s": 0.033163,
+    "sha256": "cb5be8e4e539edf25938a9e99839c4f4f4eb1991ef917c66ed9e15adf65f7b19"
+  },
+  "pure_pass_count": 61,
+  "elapsed_s": 9.568815
+}
