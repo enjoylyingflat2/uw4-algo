@@ -139,7 +139,7 @@
          var e113Fleet = scoped ? Bot.PlayerShips.ToArray() : Array.Empty<Ship>();
          string gear = scoped ? E113Gear(e113Fleet) : "";
          bool applied = false;
-@@ -659,9 +661,12 @@
+@@ -659,6 +661,9 @@
                          && e113Wants.Zip(need,(want,min) => want >= min && want > 0).All(ok => ok)
                          && totalReq == need.Sum() && totalCur == initial.Sum();
                      if (scoped) Console.WriteLine($"[E113-RECEIPT] native recruit initial t={Tick} n={Ops} quote-q{Session.Pending.MsgId} q={quote} initial={string.Join(',',initial)} need={string.Join(',',need)} caps={string.Join(',',caps)} wants={string.Join(',',e113Wants)} account={account}");
@@ -148,11 +148,7 @@
 +                        World.CurrentFacilityId == 4, "cannot establish original native first recruitment quote");
                      for (int d = 0; d < 6 && Session.Pending.Kind == PendingKind.YesNo; d++)
                      {
--                        bool cont = d < 4 && (d == 0 || (totalCur + Rules.Tavern.LastRecruited < totalReq + 12));
-+                        bool cont = d < 4 && (d == 0 || (totalCur + (scoped ? credited : Rules.Tavern.LastRecruited) < totalReq + 12));
-                         int? msg = scoped ? Session.Pending.MsgId : null;
-                         string? shown = scoped ? Session.Screen.YesNo?.Text : null;
-                         uint before = scoped ? Tick : 0;
+                         bool cont = d < 4 && (d == 0 || (totalCur + Rules.Tavern.LastRecruited < totalReq + 12));
 @@ -677,6 +682,11 @@
                              provedPool = totalCur + credited;
                              Console.WriteLine($"[E113-RECEIPT] apply original q{msg} (old Yes -> No) t={before} n={Ops} g={beforeGold} seq>{seq} displayed={shown} actual pool={provedPool} need+12={totalReq+12} targets={string.Join(',',e113Wants)}");
