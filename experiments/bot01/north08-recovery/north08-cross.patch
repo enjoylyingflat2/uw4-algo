@@ -1,0 +1,303 @@
+--- a/CampaignNorthLime.cs
++++ b/CampaignNorthLime.cs
+@@ -151,6 +151,57 @@
+         if(Held(ts,21))ts.VisitFacilityForEvent(5,"R3倫敦公會再入");
+         if(Held(ts,21)||!ts.Session.EventRecordState(257).Completed)throw new Exception("E257 loan failed");
+         LogM($"[R3WEST] first loan D{ts.Day}");
++        if(Environment.GetEnvironmentVariable("NORTH08")=="1"){
++            int sh(int town,int faction)=>ts.World.Towns[town].ForceShares.Where(q=>q.ForceId==faction).Sum(q=>q.SharePercent);
++            int vac(int town)=>100-ts.World.Towns[town].ForceShares.Where(q=>q.ForceId<26).Sum(q=>q.SharePercent);
++            int war()=>SchemeRules.State(ts.World,3,4);
++            void gate(bool c,string msg){if(!c)throw new InvalidOperationException($"NORTH08 {msg} t={ts.Tick}");}
++            ts.SendDiplomacyLetter(4,4,1,"London declare");
++            CampaignCaribbean.WithHuameiAsStaff(ts,()=>{
++                int n=0;
++                for(int d=0;d<25;d++){
++                    if(war()==2 && vac(0)>0){ts.SignContract(Math.Min(20,vac(0)+sh(0,4)),"London sign");break;}
++                    if(n<3 && ts.Rules.Schemes.PlanMenu(0).Contains(8) && ts.Rules.Schemes.PlanTowns(4,0).Contains(0) && CampaignCaribbean.CanPlanToday(ts,0) && ts.Rules.Schemes.FreePlayerSlot()>=0 && ts.SendTavernBadmouth(4,0,1,"London K8")==1){n++;continue;}
++                    ts.RestAtInn("London settlement");
++                }
++            });
++            gate(sh(0,3)>0 && war()==2,"London foothold");
++            CampaignCaribbean.WartimeBuyOutPort(ts,0,4,40000);
++            Console.WriteLine($"[NORTH08] London t={ts.Tick} share={sh(0,3)}");
++            MainCampaign.SeatOfficer(ts,3,14,"Huamei staff"); 
++            for(int i=0;i<3;i++)ts.SendDiplomacyLetter(3,4,1,"London truce");
++            for(int i=0;i<3;i++){if(!CampaignCaribbean.CanPlanToday(ts,0))break;ts.SendTavernBadmouth(4,1,1,"Bristol vacancy");}
++            MainCampaign.SellAllCargo(ts,"clear cargo");
++            CampaignNorthProof.EnsureCargoCapacityFor12MilitaryGoods(ts);
++            gate(ts.World.Towns[0].EconomyDev>=4000,"London eco");
++            CampaignNorthProof.BuyCommodityQty(ts,90,5,"guns");
++            CampaignNorthProof.BuyCommodityQty(ts,91,2,"cannon");
++            ts.VisitFacilityForEvent(5,"repay");gate(ts.Session.EventRecordState(261).Completed,"repay");
++            ts.VisitFacilityForEvent(11,"ruin gate",o=>o.First(x=>x.Text.Contains("死")||x.Text.Contains("裝")).Index);
++            if(!Held(ts,174)&&ts.Rules.Town.IsFacilityOpen(0,9))ts.VisitFacilityForEvent(9,"London ruin");
++            gate(Held(ts,174)&&war()==0&&vac(1)>0,"Bristol entry");
++            ts.SupplyAtPier("Bristol supply");
++            gate(ts.Rules.Pier.SailableDays()>=7 && ts.Bot.PlayerShips.All(q=>q.SailorCount>=ts.Rules.Ships.RequiredCrew(q)&&10*q.Durability>=9*q.MaxDurability),"ship safety");
++            ts.SendDiplomacyLetter(4,4,1,"Bristol rewar");
++            gate(ts.World.SchemeSlots.Any(q=>q.ForceA==3&&q.ForceB==4&&q.Kind==4&&q.ExpireTick>=ts.Tick+300),"letter receipt");
++            ts.DepartManual(true,"Bristol passage");var b=sail.SailToPort(1,mode,25,"Bristol",maxRetreats:3);
++            gate(!b.AbortedByBlockade&&ts.IsInTownIdle()&&ts.CurrentTown==1&&war()==0&&vac(1)>0,"Bristol berth");
++            ts.SignContract(Math.Min(20,vac(1)),"Bristol sign");
++            CampaignCaribbean.WithHuameiAsStaff(ts,()=>{
++                int n=0;uint stop=ts.Tick+1056;
++                while(ts.Tick<stop&&ts.World.Forces[4].CapitalTownId!=98){
++                    if(war()==2&&sh(1,4)>4)CampaignCaribbean.WartimeBuyOutPort(ts,1,4,40000);
++                    if(ts.World.Forces[4].CapitalTownId==98)break;
++                    int t=Enumerable.Range(0,ts.World.Towns.Length).FirstOrDefault(p=>(ts.World.Towns[p].TownFlags&2)!=0 && sh(p,4)>0 && ts.World.SchemeSlots.Count(q=>q.ForceA==3&&q.ForceB==4&&q.Kind==8&&q.TargetTownId==p&&q.ExpireTick>ts.Tick)<3,-1);
++                    if(n<5&&t>=0&&ts.Rules.Schemes.PlanMenu(1).Contains(8)&&ts.Rules.Schemes.PlanTowns(4,1).Contains(t)&&CampaignCaribbean.CanPlanToday(ts,1)&&ts.Rules.Schemes.FreePlayerSlot()>=0&&ts.SendTavernBadmouth(4,t,1,"Bristol K8")==1){n++;continue;}
++                    ts.RestAtInn("Bristol settlement");
++                }
++            });
++            gate(ts.World.Forces[4].CapitalTownId==98,"F4");
++            Console.WriteLine($"[NORTH08] F4 dissolved t={ts.Tick}");CampaignNorthProof.ProveFirstPassNorth(ts,sail,mode);
++            CampaignNorthProof.ProveCrossWithMilitaryCargo(ts,sail,mode);
++            throw new InvalidOperationException("CROSS08 bounded Havana");
++        }
+         ts.DepartManual(true,"R3借出後直航新大陸");
+         if(Environment.GetEnvironmentVariable("R3WEST_CROSS")!="1"){
+             sail.SailToPort(32,mode,35,"R3綠角補給");
+--- a/CampaignNorthProof.cs
++++ b/CampaignNorthProof.cs
+@@ -601,6 +601,210 @@
+         R65Bruges.Milestone(ts,"E124 / #148 / Oslo");
+     }
+ 
++    internal static void ProveFirstPassNorth(TapeSession ts,SailingEngine sail,SailMode mode)
++    {
++        void LogM(string msg)=>Console.WriteLine($"[NORTH08] t={ts.Tick} T{ts.CurrentTown} {msg}");
++        if(ts.World.Forces[4].CapitalTownId!=98 || !Held(ts,174) || CountCargo(ts,90)!=5 || CountCargo(ts,91)!=2)
++            throw new InvalidOperationException("NORTH08 initial north proof or cargo missing");
++        // 回到倫敦 T0
++        if (ts.CurrentTown != 0)
++        {
++            ts.DepartManual(true, "返倫敦過E124與購洋槍大砲");
++            sail.SailToPort(0, mode, 45, "→倫敦(T0)");
++        }
++        // 確保北海第一（大於 F5 等所有活躍勢力）
++        EnsureNorthSeaFirst(ts);
++        ts.VisitFacilityForEvent(3, "倫敦碼頭 E124");
++        if (!ts.Session.EventRecordState(124).Completed)
++        {
++            // 若因月初勢力剛結算需確認第一，補投倫敦並重訪碼頭
++            EnsureNorthSeaFirst(ts, forceBoost: true);
++            ts.VisitFacilityForEvent(3, "補勢力後倫敦碼頭 E124");
++        }
++        if (!ts.Session.EventRecordState(124).Completed)
++            throw new InvalidOperationException($"倫敦碼頭未觸發 E124！(NS3={ts.World.Forces[3].SeaAreaInfluence[0]}, F5={ts.World.Forces[5].SeaAreaInfluence[0]})");
++        LogM($"E124 checked t={ts.Tick} influence={ts.World.Forces[3].SeaAreaInfluence[0]}/{ts.World.Forces[5].SeaAreaInfluence[0]}");
++
++        // 阿姆斯特丹(T2)：酒館 E125 (#181) → 碼頭 E126 (#155)
++        ts.DepartManual(true, "離倫敦→阿姆斯特丹 E125/E126");
++        var legAms = sail.SailToPort(2, mode, 15, "倫敦→阿姆斯特丹(T2)");
++        ts.VisitFacilityForEvent(4, "阿姆斯特丹酒館 E125 (#181)");
++        ts.VisitFacilityForEvent(3, "阿姆斯特丹碼頭 E126 (#155)");
++        if (!Held(ts, 155))
++            throw new InvalidOperationException($"阿姆斯特丹未合出 #155！(E125={ts.Session.EventRecordState(125).Completed}, E126={ts.Session.EventRecordState(126).Completed})");
++        LogM($"★阿姆斯特丹 E125/E126 完成！取得 #155 北海地圖！(耗{legAms.Ticks}刻)");
++
++        // 若還沒買到 5 洋槍，順路查布魯日(T3)
++        if (CountCargo(ts, 90) < 5)
++        {
++            ts.DepartManual(true, "往布魯日補洋槍");
++            sail.SailToPort(3, mode, 15, "阿姆斯特丹→布魯日(T3)");
++            if (Pct(ts.World, 3, 3) == 0 && EmptyPct(ts.World, 3) > 0) ts.SignContract(1, "布魯日簽1%買洋槍");
++            if (Pct(ts.World, 3, 3) > 0) BuyCommodityQty(ts, 90, 5 - CountCargo(ts, 90), "布魯日補洋槍(#90)");
++            LogM($"布魯日補洋槍後：洋槍(90)={CountCargo(ts, 90)}");
++        }
++
++
++        if(CountCargo(ts,93)<5){
++            ts.DepartManual(true,"北海地圖後先至奧斯陸");
++            sail.SailToPort(8,mode,22,"取得甲冑");
++            if(Pct(ts.World,8,3)==0 && EmptyPct(ts.World,8)>0)
++                ts.SignContract(Math.Min(20,EmptyPct(ts.World,8)),"採購甲冑取得合約");
++            if(Pct(ts.World,8,3)>0) BuyCommodityQty(ts,93,5-CountCargo(ts,93),"購足甲冑");
++        }
++        bool complete5=CountCargo(ts,93)>=5 && CountCargo(ts,90)>=5 && CountCargo(ts,91)>=2;
++        LogM($"[R3WEST] armor={(complete5?"full":"missing")} #93={CountCargo(ts,93)}");
++        if(complete5)ts.DepartManual(true,"軍貨已滿直搜#148");
++        else{
++        // 哥本哈根(T9)：補買 2 大砲(若倫敦沒買到)，先順路海上發現奧斯陸 T8（若未發現），再對滿股的奧斯陸(T8)預發 3 封壞話開空股（趁我們去波羅的海撈 #148 剛好 10 天結算！）
++        ts.DepartManual(true, "赴哥本哈根發奧斯陸壞話並往波羅的海搜 #148");
++        if ((ts.World.Towns[8].TownFlags & 2) == 0)
++        {
++            sail.SailToPort(8, mode, 20, "順路海上發現奧斯陸T8(不入港)", acceptDock: false);
++            LogM("已海上發現奧斯陸 T8");
++        }
++        var legCop2 = sail.SailToPort(9, mode, 20, "→哥本哈根(T9)");
++        if (CountCargo(ts, 91) < 2)
++        {
++            if (Pct(ts.World, 9, 3) == 0 && EmptyPct(ts.World, 9) > 0) ts.SignContract(1, "哥本哈根簽1%買大砲");
++            if (Pct(ts.World, 9, 3) > 0) BuyCommodityQty(ts, 91, 2 - CountCargo(ts, 91), "哥本哈根補2大砲(#91)");
++        }
++        int osloOwner = DominantEnemyAt(ts.World, 8);
++        if (Pct(ts.World, 8, 3) < 16 && EmptyPct(ts.World, 8) < 16 && osloOwner >= 0)
++        {
++            int osloSent = 0;
++            CampaignCaribbean.WithHuameiAsStaff(ts, () =>
++            {
++                for (int d = 0; d < 14 && osloSent < 5; d++)
++                {
++                    if (CampaignCaribbean.CanPlanToday(ts, 9) && ts.Rules.Schemes.FreePlayerSlot() >= 0)
++                    {
++                        int s = ts.SendTavernBadmouth(osloOwner, 8, 1, $"哥本哈根對奧斯陸T8(F{osloOwner})發壞話開16%空({osloSent + 1})");
++                        if (s > 0) { osloSent += s; continue; }
++                    }
++                    if (osloSent >= 4) break;
++                    ts.RestAtInn("等哥本哈根門值發奧斯陸壞話");
++                }
++            });
++            CampaignCaribbean.SeatBestSpareInStaffRoom(ts);
++            LogM($"哥本哈根已對奧斯陸 T8(F{osloOwner}) 預發 {osloSent} 封壞話(耗{legCop2.Ticks}刻)");
++        }
++
++        // 海搜北海第三證 #148 狩獵神烏爾的弓箭！
++        ts.DepartManual(true, "離哥本哈根進波羅的海搜第三證 #148");
++        }
++        var leg148 = sail.SailToSearchItem(148, mode, 30, "海搜北海第三證 #148");
++        if (!Held(ts, 148)) throw new InvalidOperationException("未取得北海第三證 #148！");
++        LogM($"★★★第三證 #148 狩獵神烏爾的弓箭入手！(3/7，舊線 D1071+31，耗{leg148.Ticks}刻)★★★");
++
++        if(complete5)return;
++        // 返程順靠奧斯陸(T8) 買 5 甲冑(#93)！
++        var legOslo = sail.SailToPort(8, mode, 25, "#148→順靠奧斯陸(T8)買5甲冑");
++        // 若預發壞話還沒結算，就地宿幾天（最多 10 天）等開空股！
++        if (Pct(ts.World, 8, 3) == 0 && EmptyPct(ts.World, 8) == 0)
++        {
++            CampaignCaribbean.WithHuameiAsStaff(ts, () =>
++            {
++                for (int d = 0; d < 14 && EmptyPct(ts.World, 8) == 0; d++)
++                {
++                    int owner = DominantEnemyAt(ts.World, 8);
++                    if (!ts.World.SchemeSlots.Any(s => s.ForceA == 3 && s.TargetTownId == 8 && s.Kind == 8)
++                        && owner >= 0 && CampaignCaribbean.CanPlanToday(ts, 8) && ts.Rules.Schemes.FreePlayerSlot() >= 0)
++                    {
++                        ts.SendTavernBadmouth(owner, 8, 1, "奧斯陸補發壞話開空");
++                        continue;
++                    }
++                    ts.RestAtInn("奧斯陸等壞話結算開空股買甲冑");
++                }
++            });
++            CampaignCaribbean.SeatBestSpareInStaffRoom(ts);
++        }
++        // 在奧斯陸買滿可用空股（需約 ≥16% 佔有率才夠當月正常配額買齊 5 箱甲冑！），若還差幾箱則就地補發壞話加股立刻解鎖配額！
++        if (EmptyPct(ts.World, 8) > 0)
++            CampaignMed.BuyAllEmptySharesCheapest(ts, 8, reserveGold: 80000);
++        if (Pct(ts.World, 8, 3) > 0)
++            BuyCommodityQty(ts, 93, 5 - CountCargo(ts, 93), "奧斯陸買甲冑(#93)");
++        if (CountCargo(ts, 93) < 5)
++        {
++            CampaignCaribbean.WithHuameiAsStaff(ts, () =>
++            {
++                for (int d = 0; d < 25 && CountCargo(ts, 93) < 5; d++)
++                {
++                    if (EmptyPct(ts.World, 8) > 0)
++                    {
++                        CampaignMed.BuyAllEmptySharesCheapest(ts, 8, reserveGold: 50000);
++                        BuyCommodityQty(ts, 93, 5 - CountCargo(ts, 93), "奧斯陸增股後補買甲冑(#93)");
++                        if (CountCargo(ts, 93) >= 5) break;
++                    }
++                    int owner = DominantEnemyAt(ts.World, 8);
++                    int inF = ts.World.SchemeSlots.Count(s => s.ForceA == 3 && s.TargetTownId == 8 && s.Kind == 8);
++                    if (inF < 3 && owner >= 0 && CampaignCaribbean.CanPlanToday(ts, 8) && ts.Rules.Schemes.FreePlayerSlot() >= 0)
++                    {
++                        ts.SendTavernBadmouth(owner, 8, 1, "奧斯陸補發壞話拉高佔有率解鎖5甲冑");
++                        continue;
++                    }
++                    ts.RestAtInn($"奧斯陸等壞話結算增股買齊5甲冑(現{CountCargo(ts, 93)}/5,股{Pct(ts.World, 8, 3)}%)");
++                }
++            });
++            CampaignCaribbean.SeatBestSpareInStaffRoom(ts);
++        }
++        if (CountCargo(ts, 93) < 5)
++            throw new InvalidOperationException($"奧斯陸僅買到 {CountCargo(ts, 93)}/5 甲冑！(我股={Pct(ts.World, 8, 3)}%)");
++
++        LogM($"★★★分段 3 完成！(3/7證 #149/#154/#148，F4已滅，軍貨 甲冑={CountCargo(ts, 93)} 洋槍={CountCargo(ts, 90)} 大砲={CountCargo(ts, 91)}，耗奧斯陸{legOslo.Ticks}刻)★★★");
++    }
++
++    internal static void ProveCrossWithMilitaryCargo(TapeSession ts,SailingEngine sail,SailMode mode)
++    {
++        if(!Held(ts,148)||!Held(ts,149)||ts.Session.Pending.Screen!=ScreenId.OceanSceneView)
++            throw new InvalidOperationException("CROSS08 missing confirmed North Sea departure");
++        string Hulls()=>string.Join(",",ts.World.Fleets[ts.World.PlayerFleetId].ShipInstanceIds.Where(q=>q!=208).OrderBy(q=>q));
++        string starting=Hulls();
++        void Check(string point)
++        {
++            var f=ts.Bot.PlayerShips.ToArray();
++            int gun=CountCargo(ts,90), cannon=CountCargo(ts,91), armor=CountCargo(ts,93);
++            Console.WriteLine($"[CROSS08] {point} t={ts.Tick} port={ts.CurrentTown} #148={Held(ts,148)} #149={Held(ts,149)} ships={Hulls()} cargo={gun}/{cannon}/{armor} reserves={ts.Rules.Pier.SailableDays()} crew={string.Join(",",f.Select(q=>q.SailorCount))} health={string.Join(",",f.Select(q=>q.Durability))}");
++            if(f.Length!=4||Hulls()!=starting||gun!=5||cannon!=2||armor!=5||
++               f.Any(q=>q.SailorCount<ts.Rules.Ships.RequiredCrew(q)||q.Durability*10<q.MaxDurability*9||
++                 q.Water<=0||q.Food<=0))
++                throw new InvalidOperationException("CROSS08 cargo or safety guard");
++        }
++        void Berth(int town,int max,string label)
++        {
++            var leg=sail.SailToPort(town,mode,max,label,maxRetreats:3, hardMaxTicks:max*48);
++            if(leg.AbortedByBlockade||!ts.IsInTownIdle()||ts.CurrentTown!=town)
++                throw new InvalidOperationException("CROSS08 berth failed "+label);
++            Check(label);
++        }
++        void Supply()
++        {
++            ts.SupplyAtPier("軍貨航程正常滿補");
++            Check("supplied");
++        }
++        Check("certificate departure");
++        Berth(0,25,"北海證→倫敦");
++        Supply();
++        if(ts.Rules.Pier.SailableDays()<28)
++        {
++            if(ts.Rules.Pier.SailableDays()<20) throw new InvalidOperationException("CROSS08 London supply insufficient even for staging");
++            ts.DepartManual(true,"倫敦往綠角補給");
++            Berth(32,Math.Min(25,ts.Rules.Pier.SailableDays()-5),"倫敦→綠角");
++            Supply();
++            if(ts.Rules.Pier.SailableDays()<28) throw new InvalidOperationException("CROSS08 Cape Verde supply insufficient");
++        }
++        int budget=Math.Min(36,ts.Rules.Pier.SailableDays()-5);
++        ts.DepartManual(true,"軍貨跨洋原生出港");
++        Berth(71,budget,"跨洋→卡恩內");
++        ts.DrinkInTavern("卡恩內喝一杯認 F18");
++        ts.DrinkInTavern("卡恩內喝一杯認 F19(P54)");
++        ts.TreatTavern("卡恩內請全場聞 #54");
++        Supply();
++        if(ts.Rules.Pier.SailableDays()<20) throw new InvalidOperationException("CROSS08 Cayenne supply insufficient");
++        ts.DepartManual(true,"轉哈瓦那去驗正常船塢");
++        Berth(61,Math.Min(25,ts.Rules.Pier.SailableDays()-5),"卡恩內→哈瓦那");
++    }
++
+     private static void EnsureNorthSeaFirst(TapeSession ts, bool forceBoost = false)
+     {
+         int myInf = ts.World.Forces[3].SeaAreaInfluence[0];
+@@ -626,7 +830,7 @@
+     }
+ 
+     /// <summary>確保艦隊總貨艙數 ≥ 12（以 1 艘 7 型 + 1 艘 27 型 = 4 貨艙，加買 2 艘 3 型船改 5 貨 2 補 = +10 貨艙共 14 貨艙，不減旗艦航速！）。</summary>
+-    private static void EnsureCargoCapacityFor12MilitaryGoods(TapeSession ts, bool r66=false)
++    internal static void EnsureCargoCapacityFor12MilitaryGoods(TapeSession ts, bool r66=false)
+     {
+         int curHolds = ts.Bot.PlayerShips.Sum(s => s.RoomTypes.Count(r => r == 10));
+         if (curHolds >= 12) return;
+--- a/SailingEngine.cs
++++ b/SailingEngine.cs
+@@ -448,7 +448,8 @@
+         string? label = null,
+         bool acceptDock = true,
+         bool useDirectBurstTurnSail = true,
+-        int maxRetreats = 0)
++        int maxRetreats = 0,
++        int? hardMaxTicks = null)
+     {
+         var (cx, cy, dockR) = PortTarget(targetTownId);
+         var st = W.TownStatics[targetTownId];
+@@ -484,7 +485,7 @@
+         int escapeRetry = 0;
+         // 新版 Core 無帆角死區，逆風航段略慢，自動放寬 1.8 倍（最低 55 天）避免假超時
+         maxDays = Math.Max(maxDays, Math.Max(55, (int)Math.Ceiling(maxDays * 1.8)));
+-        uint deadlineTick = _ts.Tick + (uint)(maxDays * 48);
++        uint deadlineTick = _ts.Tick + (uint)Math.Min(maxDays * 48, hardMaxTicks ?? int.MaxValue);
+ 
+         while (_ts.Tick <= deadlineTick)
+         {
