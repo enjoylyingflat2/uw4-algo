@@ -54,7 +54,16 @@ scope=between(stage/'R2Options.cs','// E113-PORTABILITY-PURE-BEGIN','// E113-POR
 helpers=between(stage/'TapeSession.cs','    // E113-RECEIPT-PURE-BEGIN','    // E113-RECEIPT-PURE-END')
 assert helpers == between(base/'TapeSession.cs','    // E113-RECEIPT-PURE-BEGIN','    // E113-RECEIPT-PURE-END')
 (unit/'Pure.csproj').write_text('<Project Sdk="Microsoft.NET.Sdk"><PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net10.0</TargetFramework><ImplicitUsings>enable</ImplicitUsings><Nullable>enable</Nullable></PropertyGroup></Project>\n')
-(unit/'Program.cs').write_text(scope+'\ninternal static class PureTests\n{\n'+helpers+tests.read_text()+'}\n')
+# Compile the actual old proposal rather than duplicating the logic in the test.
+# Only its existing game-rule property read is substituted with a pure test parameter.
+def scoped_proposal(p):
+    lines = p.read_text().splitlines()
+    k = next(i for i,v in enumerate(lines) if v.strip() == 'int? msg = scoped ? Session.Pending.MsgId : null;')
+    return lines[k-1].strip()
+original_proposal = scoped_proposal(base/'TapeSession.cs')
+assert scoped_proposal(stage/'TapeSession.cs') == original_proposal, "adopted old proposal changed"
+old_function = 'private static bool SealedOldProposal(int d, int totalCur, int totalReq, int shadow) { ' + original_proposal.replace('Rules.Tavern.LastRecruited','shadow') + ' return cont; }\n'
+(unit/'Program.cs').write_text(scope+'\ninternal static class PureTests\n{\n'+helpers+old_function+tests.read_text()+'}\n')
 unit_build = run(['dotnet','build','Pure.csproj']+flags,unit,'unit-compiler.log')
 test = run(['dotnet',str(unit/'bin/Release/net10.0/Pure.dll')],unit,'pure.log')
 assert not git('status','--porcelain','--untracked-files=no')
