@@ -1,0 +1,191 @@
+--- a/Program.cs
++++ b/Program.cs
+@@ -10,10 +10,11 @@
+ {
+     public static int Main(string[] args)
+     {
+-        if (args.Length < 3 || args.Length > 4 || (args.Length==4 && args[3]!="--notape") || args[0] is not ("r2" or "verify"))
+-            throw new ArgumentException("r2|verify <gameRoot> <runDir> [--notape]");
+-        string cmd=args[0], gameRoot=Path.GetFullPath(args[1]), outDir=Path.GetFullPath(args[2]);
+-        if (cmd=="r2" && File.Exists(Path.Combine(outDir,"run.tape.jsonl")))
++        if (args.Length != 5 || args[0] != "r2" || args[3] != "--notape")
++            throw new ArgumentException("r2 <gameRoot> <runDir> --notape --seed=503003|--seed=503005");
++        uint seed = E113Portability.TitleSeed(args[4]);
++        string gameRoot=Path.GetFullPath(args[1]), outDir=Path.GetFullPath(args[2]);
++        if (File.Exists(Path.Combine(outDir,"run.tape.jsonl")))
+             throw new IOException("請指定新的輸出目錄以保留舊操作帶");
+         string commit = GitHead(gameRoot);
+         var data = BotSession.GameData.Load(gameRoot);
+@@ -22,8 +23,7 @@
+         if (fp != "8f495a4803c97ec0fa1136b9")
+             throw new InvalidOperationException($"資料指紋不符：{fp}");
+ 
+-        if (cmd!="r2" || !args.Contains("--notape")) throw new Exception("expected no-tape run");
+-        return CampaignRound2.RunFull(data,commit,outDir,R2Options.Research(!args.Contains("--notape")));
++        return CampaignRound2.RunFull(data,commit,outDir,R2Options.Research(false,seed));
+     }
+ 
+     private static string GitHead(string dir)
+--- a/R2Options.cs
++++ b/R2Options.cs
+@@ -43,11 +43,37 @@
+     public int F16WarChestCap { get; init; } = 440000;
+     public bool SharkDual3Gun { get; init; } = true;
+ 
+-    public static R2Options Research(bool tape) => new()
++    public static R2Options Research(bool tape, uint seed) => new()
+     {
+-        Seed = 503003, Round2 = true, WriteTape = tape, SignEveryStep = false,
++        Seed = seed, Round2 = true, WriteTape = tape, SignEveryStep = false,
+         UseV4Opening = true, SkipDuplicateLondonStop = true, SinglePassIndia = true,
+         SimultaneousDualFleets = true, Sell86After64 = true, F16First = true,
+         GulfIndia = true, F16CostFactor = 0.88, F16WarChestMin = 340000, F16WarChestCap = 440000
+     };
+ }
++
++// E113-PORTABILITY-PURE-BEGIN
++internal static class E113Portability
++{
++    internal static uint TitleSeed(string arg) => arg switch
++    {
++        "--seed=503003" => 503003u,
++        "--seed=503005" => 503005u,
++        _ => throw new ArgumentException("seed must be exactly --seed=503003 or --seed=503005")
++    };
++
++    internal static bool Fresh(int plays, bool completed, bool locked) => plays == 0 && !completed && !locked;
++    internal static bool PlayedOnce(int plays, bool completed, bool locked) => plays == 1 && completed && locked;
++
++    internal static bool W26Ready(int town, bool idle, bool item168, bool e112, bool e263, int f16Capital,
++        bool fiveProofs, bool item4, bool t84Discovered, int ownT84, bool t84TradeOpen, int t84Economy)
++        => town == 47 && idle && item168 && e112 && e263 && f16Capital == 98
++        && fiveProofs && !item4 && t84Discovered && ownT84 > 0 && t84TradeOpen && t84Economy >= 500;
++
++    internal static bool CallerReady(bool e113, bool e264, bool item178) => e113 && e264 && item178;
++
++    internal const string DepartureLabel = "離麻六甲→關島V20";
++    internal static bool DepartureReady(bool requested, bool autoSupply, string label, int town, bool idle, bool originalFleet)
++        => requested && autoSupply && label == DepartureLabel && town == 47 && idle && originalFleet;
++}
++// E113-PORTABILITY-PURE-END
+--- a/CampaignSeaEastEnd.cs
++++ b/CampaignSeaEastEnd.cs
+@@ -13,6 +13,16 @@
+ 
+     public static bool ExecuteSeg5(TapeSession ts, SailingEngine sail, SailMode mode, R2Options opt)
+     {
++        bool NativePlayedOnce(int id)
++        {
++            var state = ts.Session.EventRecordState(id);
++            return E113Portability.PlayedOnce(ts.Session.PlayedEvents.Count(e => e == id), state.Completed, state.Locked);
++        }
++        var preE113 = ts.Session.EventRecordState(113);
++        if (!E113Portability.Fresh(ts.Session.PlayedEvents.Count(e => e == 113), preE113.Completed, preE113.Locked))
++            throw new InvalidOperationException("[E113-PORTABILITY STOP] E113 not fresh before Seg5");
++        Console.WriteLine($"[E113-PORTABILITY] same-session E113 baseline zero t={ts.Tick} n={ts.Ops}");
++
+         void LogM(string tag)
+         {
+             int pCnt = Enumerable.Range(148, 7).Count(id => Held(ts, id));
+@@ -900,12 +910,13 @@
+                 throw new InvalidOperationException($"麻六甲未觸發 E263！(SEA={ts.World.Forces[3].SeaAreaInfluence[4]})");
+             LogM("★★★麻六甲 E263 完成（SEA 已滿且無敵艦干擾！）立即組艦獵鯊！★★★");
+             LogM($"[W26] original E263 hook t={ts.Tick} n={ts.Ops} E112={ts.Session.EventRecordState(112).Completed} E263={ts.Session.EventRecordState(263).Completed} F16cap={ts.World.Forces[16].CapitalTownId} #168={Held(ts,168)} T84Known={(ts.World.Towns[84].TownFlags&2)!=0} T84own={Pct(ts.World,84,3)} T84eco={ts.World.Towns[84].EconomyDev}");
+-            if(ts.CurrentTown!=47||ts.Tick!=46461||!Held(ts,168)||!ts.Session.EventRecordState(112).Completed
+-               ||!ts.Session.EventRecordState(263).Completed||ts.World.Forces[16].CapitalTownId!=98
+-               ||new[]{149,154,148,150,151}.Any(i=>!Held(ts,i))||Held(ts,4)
+-               ||(ts.World.Towns[84].TownFlags&2)==0||Pct(ts.World,84,3)<=0||!ts.Rules.Town.IsFacilityOpen(84,1)
+-               ||ts.World.Towns[84].EconomyDev<500)
+-                throw new InvalidOperationException("[W26] original E263 gate or normal Surabaya shop/stock access absent");
++            if (!E113Portability.W26Ready(ts.CurrentTown,ts.IsInTownIdle(),Held(ts,168),NativePlayedOnce(112),
++                NativePlayedOnce(263),ts.World.Forces[16].CapitalTownId,
++                new[]{149,154,148,150,151}.All(i=>Held(ts,i)),Held(ts,4),
++                (ts.World.Towns[84].TownFlags&2)!=0,Pct(ts.World,84,3),ts.Rules.Town.IsFacilityOpen(84,1),
++                ts.World.Towns[84].EconomyDev))
++                throw new InvalidOperationException("[W26] live E112/E263/five proofs or normal Surabaya shop/stock access absent");
++            Console.WriteLine($"[E113-PORTABILITY] W26 live E112/E263 once each, five proofs, T47/T84 unified gate t={ts.Tick} n={ts.Ops}");
+ 
+         // 防呆：若東亞 F17(來島家) 在長期外海遠征期間重新宣戰(rel17=2)，於麻六甲離港前順寄 4 封停戰信（航行關島/馬尼拉/#152 30 天重疊＝0 額外等待，徹底杜絕大阪 T59 100% 攻城戰斷糧！）
+         if (ts.World.Forces[17].CapitalTownId != 98 && SchemeRules.State(ts.World, 3, 17) == 2 && ts.Rules.Town.IsFacilityOpen(ts.CurrentTown, 5) && ts.Gold > 6000)
+@@ -974,8 +985,12 @@
+         LogM("★麻六甲 E113 完成！啟程赴關島 V20 (#185) → 馬尼拉 E114 (#159) → 海搜第六證 #152！");
+ 
+         // 關島 V20 (E300 #185) → 馬尼拉(T49) 碼頭 E114(#159) + 廣場 E110/E141 → 海搜第六證 #152 (6/7)！
+-        ts.DepartManual(true, "離麻六甲→關島V20", malaccaGuamReceipt: opt.Seed == 503003 &&
+-            ts.Session.EventRecordState(113).Completed && ts.Session.EventRecordState(264).Completed && Held(ts, 178));
++        // E113 may already have played via an earlier ordinary T47 pier operation.
++        // Require precisely one completed native play in this same session; do not order it after #178.
++        if (!E113Portability.CallerReady(NativePlayedOnce(113),NativePlayedOnce(264),Held(ts,178)))
++            throw new InvalidOperationException("[E113-PORTABILITY STOP] native E113/E264 once and real #178 are required before departure");
++        Console.WriteLine($"[E113-PORTABILITY] original T47 caller E113/E264 once each #178 true t={ts.Tick} n={ts.Ops}");
++        ts.DepartManual(true, "離麻六甲→關島V20", malaccaGuamReceipt:true);
+         sail.SailToVillage(20, mode, restIfAvailable: true, repairIfAvailable: false, maxDays: 60, label: "麻六甲→關島V20(E300 #185)");
+         if (!Held(ts, 185)) throw new InvalidOperationException("關島 V20 未取得 #185！");
+         LogM("★關島 V20 取得 #185！");
+--- a/TapeSession.cs
++++ b/TapeSession.cs
+@@ -596,9 +596,11 @@
+     /// <summary>進碼頭（可選是否自動補給）並手動出港。</summary>
+     public void DepartManual(bool acceptAutoSupply = true, string doing = "出港", bool malaccaGuamReceipt = false)
+     {
+-        const string e113Label = "離麻六甲→關島V20";
+-        bool scoped = malaccaGuamReceipt && acceptAutoSupply && doing == e113Label && CurrentTown == 47 &&
+-            Tick == 48637 && Ops == 13999169 && IsInTownIdle() && E113OriginalFleet();
++        const string e113Label = E113Portability.DepartureLabel;
++        bool scoped = malaccaGuamReceipt && E113Portability.DepartureReady(malaccaGuamReceipt,acceptAutoSupply,doing,
++            CurrentTown,IsInTownIdle(),E113OriginalFleet());
++        if (malaccaGuamReceipt || doing == e113Label)
++            E113Need(scoped, "one original T47 idle departure with actual 9/29 + 8/27 and #114 required");
+         var e113Fleet = scoped ? Bot.PlayerShips.ToArray() : Array.Empty<Ship>();
+         string gear = scoped ? E113Gear(e113Fleet) : "";
+         bool applied = false;
+@@ -659,9 +661,12 @@
+                         && e113Wants.Zip(need,(want,min) => want >= min && want > 0).All(ok => ok)
+                         && totalReq == need.Sum() && totalCur == initial.Sum();
+                     if (scoped) Console.WriteLine($"[E113-RECEIPT] native recruit initial t={Tick} n={Ops} quote-q{Session.Pending.MsgId} q={quote} initial={string.Join(',',initial)} need={string.Join(',',need)} caps={string.Join(',',caps)} wants={string.Join(',',e113Wants)} account={account}");
++                    if (scoped) E113Need(account && Session.Pending.Kind == PendingKind.YesNo &&
++                        Session.Pending.Screen == ScreenId.YesNoDialog && Session.Screen.YesNo?.MsgId == Session.Pending.MsgId &&
++                        World.CurrentFacilityId == 4, "cannot establish original native first recruitment quote");
+                     for (int d = 0; d < 6 && Session.Pending.Kind == PendingKind.YesNo; d++)
+                     {
+-                        bool cont = d < 4 && (d == 0 || (totalCur + Rules.Tavern.LastRecruited < totalReq + 12));
++                        bool cont = d < 4 && (d == 0 || (totalCur + (scoped ? credited : Rules.Tavern.LastRecruited) < totalReq + 12));
+                         int? msg = scoped ? Session.Pending.MsgId : null;
+                         string? shown = scoped ? Session.Screen.YesNo?.Text : null;
+                         uint before = scoped ? Tick : 0;
+@@ -677,6 +682,11 @@
+                             provedPool = totalCur + credited;
+                             Console.WriteLine($"[E113-RECEIPT] apply original q{msg} (old Yes -> No) t={before} n={Ops} g={beforeGold} seq>{seq} displayed={shown} actual pool={provedPool} need+12={totalReq+12} targets={string.Join(',',e113Wants)}");
+                         }
++                        if (scoped && d > 0 && !applied)
++                            E113Need(account && cont && msg == 1214 && Session.Pending.Screen == ScreenId.YesNoDialog &&
++                                Session.Screen.YesNo?.MsgId == msg && World.CurrentFacilityId == 4 &&
++                                E113NaturalNumber(shown,"還剩餘","人的房間。再募集嗎？") == caps.Sum()-totalCur-credited,
++                                "no supported, evidenced q1214 continuation or early-stop; not applicable");
+                         Answer(cont, cont ? "續募水手" : "足夠停募");
+                         if (!applied) ClearDialogs();
+                         if (scoped)
+@@ -698,6 +708,7 @@
+                                 else account = false;
+                             }
+                             Console.WriteLine($"[E113-RECEIPT] round={d+1} q{msg} {shown} answer={cont} t={before}->{Tick} n={Ops} fee={beforeGold-Gold}/{quote} receipts={string.Join("|",receipts.Select(x => $"{x.Seq}:{x.ShownText}"))} count={count} verifiedCum={credited} account={account}");
++                            E113Need(!cont || account, "native receipt/debit/+48 evidence diverged; never send another recruitment answer");
+                         }
+                         if (applied)
+                         {
+@@ -718,6 +729,7 @@
+                         }
+                         if (!cont) break;
+                     }
++                    if (scoped) E113Need(applied, "original early-stop not evidenced; no fallback recruitment");
+                     while (Session.Pending.Kind == PendingKind.YesNo) { Answer(false, "停募水手"); ClearDialogs(); }
+                     if (Session.Pending.Screen == ScreenId.CrewAllocView)
+                     {
+@@ -763,6 +775,7 @@
+                 }
+             }
+         }
++        if (scoped) E113Need(applied, "native quote/early-stop not exercised; not applicable before leaving T47");
+         if (applied) E113Need(IsInTownIdle() && CurrentTown == 47 && Tick == atNo && Gold == goldAtNo
+             && E113OriginalFleet() && E113Gear(e113Fleet) == gear && e113Fleet.Select(x => (int)x.SailorCount).SequenceEqual(e113Wants),
+             "leaving tavern diverged before original full resupply");
