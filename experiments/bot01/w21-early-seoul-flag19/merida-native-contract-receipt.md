@@ -1,0 +1,5 @@
+# Merida prewar buy-in completed
+
+Continuation of 93e3eb932d8fb3032e88bc137b71e3fb824d9b35, true title 503003/f65. Repeated native Merida arrival t11175/n11891484. Used actual Governor facility 7, public index 0, native InvestmentPad and exact one-share price. At q1354 (speaker P147), validated actual debit and holdings then acknowledged normally in a separate in-town phase. Full receipt: t11223/n11891490 (D233+39), paid 641, +48 ticks, player 0→1%, F19 stays 54%, still neutral, #172 still held, 340 ticks to letter expiry11563. No additional letters and no hostile shares reduced. R94 remains fastest complete research run.
+
+Next: close native PalaceMenu and refill only through native Pier; explore T70 along the water-screened around-coast route, strict unchanged hull, enemy and expiry guards. Only if actually safe and with useful remaining time, get first native local share, then wait for genuine delivery from a safe berth before measuring a single wartime cut. No direct route through land; no origin reset/state edits. T70 → T67 optional only after real passage time and reconciling F19 fleet presence.
