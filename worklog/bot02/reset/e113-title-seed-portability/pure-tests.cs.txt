@@ -7,6 +7,19 @@
         }
 
         PortabilityCases();
+
+        const string controlRoom = "還剩餘１０１人的房間。再募集嗎？";
+        bool oldYes = SealedOldProposal(1,137,140,0);
+        Check(SealedOldProposal(0,137,140,0), "503003 normal first q1053 is Yes");
+        Check(oldYes, "503003 original q1214 proposal is genuinely Yes");
+        bool canOverride = E113CanStopRecruiting(oldYes,true,1214,controlRoom,137,27,140,265,154);
+        Check(canOverride && !(oldYes && !canOverride), "503003 137 + 27 / room101 branch sends native q1214 No");
+        Check(!E113CanStopRecruiting(oldYes,false,1214,controlRoom,137,27,140,265,154),
+              "503003 without proved receipt must not override");
+        bool wrongProposal = SealedOldProposal(1,137,140,27);
+        Check(!wrongProposal && !E113CanStopRecruiting(wrongProposal,true,1214,controlRoom,137,27,140,265,154),
+              "regression: treating real credited 27 as the old shadow would erase the required Yes proposal");
+
         Check(E113RecruitQuote(1054, "要花１３２４金幣來募集水手。") == 1324, "public initial recruiting fee / full-width");
         Check(E113RecruitQuote(947, "花１２０枚金幣就可以完全修理。要修理嗎？") == 0, "reject q947 repair as recruiting");
         Check(E113RecruitQuote(1050, "要用1,324金幣募集水手。") == 0, "reject ambiguous numeric formatting");
