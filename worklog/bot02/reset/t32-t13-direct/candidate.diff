@@ -1,0 +1,140 @@
+--- a/CampaignMed.cs
++++ b/CampaignMed.cs
+@@ -9,6 +9,12 @@
+ 
+ public static class CampaignMed
+ {
++    internal static bool SeviTimeBudget(uint tick, int sailingTicks) => tick >= 7038 && tick <= 7577 && sailingTicks > 0 && (long)tick+sailingTicks <= 7577;
++
++    internal static bool SeviFullStocks(int ratio,int rooms0,int rooms1,int w0,int f0,int w1,int f1)
++        => ratio==50 && rooms0==5 && rooms1==1 && w0==250 && f0==250 && w1==50 && f1==50;
++    private static void EndSeviShort() => throw new InvalidOperationException("[T32-T13 SHORT COMPLETE; STOP BEFORE T15]");
++
+     public static void ExecuteSeg1B(TapeSession ts, SailingEngine sail, SailMode mode, R2Options opt)
+     {
+         void LogM(string tag)
+@@ -111,37 +117,78 @@
+         var legCV = sail.SailToPort(32, mode, 30, "聖喬治→綠角");
+         LogM($"抵綠角補給(耗{legCV.Ticks}刻)");
+ 
+-        ts.DepartManual(true, "離綠角→馬德拉");
+-        var legMad = sail.SailToPort(30, mode, 30, "綠角→馬德拉");
+-        LogM($"抵馬德拉(耗{legMad.Ticks}刻)");
+-
+-        ts.DepartManual(true, "離馬德拉→里斯本");
+-        var legLis = sail.SailToPort(11, mode, 25, "馬德拉→里斯本");
+-        LogM($"抵里斯本(耗{legLis.Ticks}刻) 日期={Uw4.Core.Time.Calendar.At(ts.Tick).MonthIndex + 1}/{Uw4.Core.Time.Calendar.At(ts.Tick).DayInMonth + 1}");
+-        // 里斯本：E62 收 P7 傑拿斯（碼頭或酒館/街道，進酒館/碼頭觸發）、E175 旅館拿 #83（需月中 >=15 日，若不到 15 日先繼續或等？先看抵達日期！）、公會買 #125
+-        ts.VisitFacilityForEvent(4, "里斯本酒館試 E62");
+-        if (!ts.Rules.Deck.CompanionPool().Contains(7))
+-            ts.VisitFacilityForEvent(3, "里斯本碼頭試 E62");
+-        if (!ts.Rules.Deck.CompanionPool().Contains(7))
+-            ts.VisitFacilityForEvent(2, "里斯本造船廠試 E62");
+-        if (!ts.Rules.Deck.CompanionPool().Contains(7))
+-            ts.VisitFacilityForEvent(0, "里斯本廣場試 E62");
+-        ts.VisitFacilityForEvent(8, "里斯本旅館 E175 取 #83");
+-        ts.BuyGuildItem(125, "六分儀#125");
+-        LogM($"里斯本完成 E62={ts.Session.EventRecordState(62).Completed} P7={ts.Rules.Deck.CompanionPool().Contains(7)} E175={ts.Session.EventRecordState(175).Completed} #83={Held(ts, 83)} #125={Held(ts, 125)}");
+-
+-        // 3. 里斯本(T11) → 塞爾維亞(T13 E58 收 P17、買 #124) → 休達(T12 買空股卡位) → 熱那亞(T15 買 #136)
++        // One candidate, no choices sampled; same title prefix and unchanged downstream.
++        void Need(bool ok, string why) {
++            if (!ok) throw new InvalidOperationException($"[T32-T13 STOP] t={ts.Tick} n={ts.Ops} town={ts.CurrentTown} {why}");
++        }
++        bool TownAt(int t) => ts.IsInTownIdle() && ts.CurrentTown == t && ts.Session.Screen.TownInfo?.TownId == t;
++        bool AtSea() => ts.Session.Pending.Screen == ScreenId.OceanSceneView && ts.Session.Pending.Kind == PendingKind.Action
++            && ts.Session.Screen.Ocean != null;
++        var ships = ts.Bot.PlayerShips.ToArray();
++        var ids = ts.Bot.PlayerFleet.ShipInstanceIds.ToArray();
++        bool GearOk() => ts.Bot.PlayerFleet.ShipInstanceIds.SequenceEqual(ids) && ships.Length == 2 &&
++            ts.Bot.PlayerShips.SequenceEqual(ships) && ships[0].ShipTypeId == 29 && ships[1].ShipTypeId == 27 &&
++            ships[0].RoomTypes.Count(x=>x==9)==5 && ships[1].RoomTypes.Count(x=>x==9)==1 &&
++            ShipyardRules.FigureheadOf(ships[1])==114;
++        string Hulls() => string.Join("|",ships.Select(s=>$"{s.ShipTypeId}:W{s.Water}/F{s.Food},crew{s.SailorCount},hp{s.Durability}/{s.MaxDurability}"));
++        // These four native ship-info fields equal an actual full 50:50 spread, not the arrival HUD's aggregate.
++        bool Full() => GearOk() && SeviFullStocks(ts.World.SupplyWaterRatio,ships[0].RoomTypes.Count(x=>x==9),
++            ships[1].RoomTypes.Count(x=>x==9),ships[0].Water,ships[0].Food,ships[1].Water,ships[1].Food) &&
++            ships.All(s=>s.SailorCount>=ts.Rules.Ships.RequiredCrew(s));
++        bool Has(int p) => ts.Rules.Deck.CompanionPool().Contains(p);
++        Need(TownAt(32) && ts.Tick==7038 && ts.Ops==12647470 && ts.Gold==53529281 && ts.Rules.Pier.SailableDays()==15 &&
++            GearOk() && Has(14) && Has(26) && !Has(7) && !Has(17) && !Held(ts,124) && !Held(ts,125),"different start");
++        uint? fixedTownClock = ts.Tick;
++        string service = "T32";
++        int leaves = 0;
++        ts.SeviCheck = (op) => {
++            Need(ts.Tick<=7577 && (!fixedTownClock.HasValue || ts.Tick==fixedTownClock.Value),"cutoff/time advanced during port service");
++            Need(op.Action is not (EnterFacility { FacilityId: 2 or 8 } or SelectInnMenu or SelectInnDaysMenu or SelectShipyardMenu or
++                SelectTavernMenu { Index: 2 }),"would repair, recruit or lodge");
++            if (service!="voyage") Need(op.Action is not SelectPierMenu { Index:3 },"would leave pier to enter rescue");
++            if (service=="voyage") Need(ts.Session.Pending.Screen is not (ScreenId.NavalBattleView or ScreenId.BoardingView or ScreenId.DuelView),"new battle/retreat");
++            if (op.Kind==TrialOpKind.YesNo && ts.Session.Pending.MsgId==947) Need(false,"repair dialog");
++            if (op.Action is SelectPierMenu { Index:0 }) Need(++leaves==1,"departure retry");
++            if (op.Action is SelectDepartMenu { Index:0 }) Need(Full(),"not full/legal before departure: "+Hulls());
++            if (op.Action is SailStep s) Need(SeviTimeBudget(ts.Tick, s.Ticks),"next step exceeds t7577");
++        };
++        int departureLog=ts.Session.DialogLog.Count;
++        ts.DepartManual(true,"離綠角→塞爾維亞直航");
++        Need(leaves==1 && AtSea() && ts.Tick==7038 && Full(),"T32 did not depart on time with original full loads");
++        var firstReceipt=ts.Session.DialogLog.Skip(departureLog).Where(l=>l.MsgId is 54 or 958 or 92)
++            .Select(l=>$"{l.MsgId}:{l.Answer}:{l.ShownText}").ToArray();
++        Need(ts.Session.DialogLog.Skip(departureLog).Any(l=>l.MsgId is 54 or 958 && l.Answer==true),"missing T32 native full supply acceptance");
++        var crewOut=ships.Select(x=>x.SailorCount).ToArray();
++        Console.WriteLine($"[T32-T13] T32 native Ocean t={ts.Tick} n={ts.Ops} {Hulls()} receipts={string.Join('|',firstReceipt)}");
++        fixedTownClock=null;
++        service="voyage";
+         ts.Phase = "地中海雙寶與第一證";
+         ts.Goal = "目標：取 #136、開 #106/#102 雙寶變現 57 萬、和平買股登地中海第一、過休達 E93 搜 #149";
+-        ts.DepartManual(true, "離里斯本→塞爾維亞");
+-        var legSev = sail.SailToPort(13, mode, 15, "里斯本→塞爾維亞");
+-        LogM($"抵塞爾維亞(耗{legSev.Ticks}刻)");
+-        if (!ts.Rules.Deck.CompanionPool().Contains(17))
+-            ts.VisitFacilityForEvent(4, "塞爾維亞酒館試 E58");
++        var legSev=sail.SailToPort(13,mode,15,"綠角→塞爾維亞直航");
++        Need(TownAt(13) && ts.Tick<=7577 && ts.Tick-7038==legSev.Ticks && GearOk() &&
++            ships.Select(x=>x.SailorCount).SequenceEqual(crewOut) && !Has(7) && !Held(ts,125),"not genuine same-fleet T13 berth");
++        Console.WriteLine($"[T32-T13] T13 normal berth t={ts.Tick} n={ts.Ops} leg={legSev.Ticks} {Hulls()}");
++        fixedTownClock=ts.Tick; service="T13";
++        if (!Has(17)) ts.VisitFacilityForEvent(4, "塞爾維亞酒館試 E58");
++        Need(TownAt(13) && Has(17) && ts.Session.EventRecordState(58).Completed && !Held(ts,124),"missing E58/P17 or #124 already held");
++        Need(!ts.Rules.Requests.HasActive,"foreign active commission before #124");
++        int buyLog=ts.Session.DialogLog.Count; long beforeBuy=ts.Gold;
+         ts.BuyGuildItem(124, "測量儀#124");
+-        LogM($"塞爾維亞完成 E58={ts.Session.EventRecordState(58).Completed} P17={ts.Rules.Deck.CompanionPool().Contains(17)} #124={Held(ts, 124)}");
+-
++        var buy=ts.Session.DialogLog.Skip(buyLog).ToArray();
++        var payments=buy.Where(l=>l.MsgId==1260 && l.Answer==true).ToArray();
++        bool paid=payments.Length==1 && buy.Any(l=>l.Seq>payments[0].Seq && l.MsgId is 1261 or 1271) && ts.Gold<beforeBuy;
++        Need(paid && Held(ts,124) && !ts.Rules.Requests.HasActive && !Has(7) && !Held(ts,125) && ts.Tick==fixedTownClock && TownAt(13),
++            "no paid native #124 (ordinary commission/cancel/buy allowed)");
++        Console.WriteLine($"[T32-T13] E58=True P17=True paid #124 t={ts.Tick} n={ts.Ops} treasury={beforeBuy}->{ts.Gold} buy={string.Join('|',buy.Where(l=>l.MsgId is 1260 or 1261 or 1271).Select(l=>$"{l.MsgId}:{l.ShownText}"))}");
++        leaves=0; departureLog=ts.Session.DialogLog.Count;
+         ts.DepartManual(true, "離塞爾維亞→熱那亞");
++        var supplies=ts.Session.DialogLog.Skip(departureLog).ToArray();
++        Need(leaves==1 && AtSea() && ts.Tick==fixedTownClock && ts.Tick<=7577 && Full() &&
++            ships.Select(x=>x.SailorCount).SequenceEqual(crewOut) && supplies.Any(l=>l.MsgId is 54 or 958 && l.Answer==true) &&
++            supplies.Any(l=>l.MsgId==92) && ts.Rules.Pier.SailableDays()>=31,"no T13 native full/legal departure by cutoff");
++        Console.WriteLine($"[T32-T13] actual T13 Ocean t={ts.Tick} n={ts.Ops} elapsed={ts.Tick-7038} g={ts.Gold} {Hulls()} days={ts.Rules.Pier.SailableDays()} supply={string.Join('|',supplies.Where(l=>l.MsgId is 54 or 958 or 92).Select(l=>$"{l.MsgId}:{l.Answer}:{l.ShownText}"))}");
++        ts.SeviCheck=null;
++        EndSeviShort();
+         var legGen = sail.SailToPort(15, mode, 25, "塞爾維亞→熱那亞");
+         LogM($"抵熱那亞(耗{legGen.Ticks}刻)");
+         ts.BuyGuildItem(136, "天鵝絨披肩#136");
+--- a/TapeSession.cs
++++ b/TapeSession.cs
+@@ -105,6 +105,8 @@
+         }
+     }
+ 
++    internal Action<TrialOp>? SeviCheck { get; set; }
++
+     public TapeRecord Exec(TrialOp op, bool? signOverride = null)
+     {
+         if (op.Action is SelectAutoSailTarget)
+@@ -112,6 +114,7 @@
+         if (op.Action is SailStep ss && ss.FramePhase != null)
+             throw new InvalidOperationException("禁止指定 SailStep.FramePhase（違反 A 版規則）");
+ 
++        SeviCheck?.Invoke(op);
+         op=VisibleSteering.Map(this,op);
+         var r = Driver.Execute(op);
+         if (op.Kind is TrialOpKind.Submit or TrialOpKind.YesNo && r.Ok == false)
