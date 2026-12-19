@@ -1,4 +1,13 @@
 # Bot02｜李華梅 B 新策略交接
+
+## 2026-12-19 23:29 台灣續接｜冷啟動與下次開局門檻
+
+- **目前實績**：李華梅／seed 503003，E113 53,612 刻（1,116 天 44 刻），七證、E54、E56、首次回標題；無正式驗帶。比嚴格破千缺 5,613 刻。此核對沒有新遊戲程序或新成績。
+- **純原始碼復原**：[W21 restore 9f3f3191](https://github.com/enjoylyingflat2/uw4-algo/blob/9f3f31911816a7fb4d4f8b33b45354a623b1f3f0/worklog/bot02/reset/restore-w21-source.py) → [W26 的 `--source-only`](https://github.com/enjoylyingflat2/uw4-algo/blob/c93ff4a5bfa6a40f4d618b88747f45d58a1dab67/worklog/bot02/reset/w26-t84-hunt.py#L53-L59)，用 [R5 end 固定來源](https://github.com/enjoylyingflat2/uw4-algo/blob/e6d826466e28a1278740392030287e2ec14fcbc5/worklog/bot02/reset/r5/end.py) → 對隔離來源套 [W29 現存差異](https://github.com/enjoylyingflat2/uw4-algo/blob/a52cda93697a2a6ee4f4df7d09b6c1404afe79d9/worklog/bot02/reset/w29/w29-korff-wind.diff)，不要叫 W29 啟動器（會開局） → [E113 固定差異及 gate](https://github.com/enjoylyingflat2/uw4-algo/tree/563aedde26992f2951c3bf9671566af742f02452/worklog/bot02/reset/t47-e113-receipt)。舊 W29 的 08a3f2… 只計 C#；E113 預檢含專案檔，W29 輸入指紋 f642af2e…、E113 最終 326ff6aa…。本次只查來源，沒有重建。
+- **冷啟動缺口**：[釘版 Core 與 .NET 10、驗收指令](https://github.com/enjoylyingflat2/uw4-algo/blob/4e63d68754dc84c00b148e73143a28afaddad4ed/docs/DEV_GUIDE.md#L9-L69)。原 E113 gate 需要三份驗收紀錄；先前可復原的包缺真正的 `acceptance/sample-gen.log`，不能以舊 fixture/replay 證據代填。下一次有實作接手時依 DEV_GUIDE 重新產生並存下真紀錄，再照原 gate 核對，不放寬或假稱舊版已驗收。[正常開局環境](https://github.com/enjoylyingflat2/uw4-algo/blob/05cce7f94eb64e39e5a96117e6bbb12c505b1eef/worklog/bot02/reset/f17-incoming-truce-observer/PREFLIGHT.md#L27) 僅沿用基準參數，不開額外觀察旗標。
+- **下一個玩法門檻**：E127→真 #154 基準 7,660 刻，若分擔 2,405 刻須 ≤5,255。至少要先見到同版原生操作可大幅縮短哈瓦那 #180 與航用船恢復，或 V17 #187→合法 E128 的完整工序，且另一半保留；光換港口或北海局部提早不夠。不為探路重跑已關閉變體。
+- **當前席位原則**：進度看實際執行、退場原因和可接手工作，不把整點核對與靜態審查寫成遊戲執行。交件立即核對；沒有具體新輸入時明列停候，勿假派或空跑。
+
 更新 2026-12-18 18:00 台灣。只用 `bot02/huamei-b`，停用舊逐段操作及還原流程，舊帶封存，**不從第四證繼續、不覆蓋歷史**。策略、實作、獨立審計與三位隔離方案席均明確指定 GPT‑6.3 Astra。程式、執行摘要與復原指令必須在本分支有可讀版本；不碰 main、遊戲、桌面或 Actions。
 
 ## 現有最快：E113 收據止募，D1116+44
