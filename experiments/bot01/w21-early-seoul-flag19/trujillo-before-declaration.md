@@ -1,0 +1,5 @@
+# Second harbor before the declaration arrives
+
+B research prefix starting at title 503003 / effective f65, no Core changes. Repeated exact Merida t11223/n11891490 and one-share contract. Normal exit, pier, full stocks and manual departure. Strict screened 945px route around the coast, actual 164 ticks. A genuine T70 port prompt at t11387/n11891976 and street/discovery at n11891977 (D237+11). Hulls 80 and 30 unchanged, no battle or retreat; F19 independent and neutral with 41%, other shares zero and 59% vacant. Facilities 0,1,3,4,7,8; #172 and queued war letter retained. There are 176 ticks left to expiry11563.
+
+Astra 6.2 found a specific test: in neutral T70 fill the vacancy with chunks 20/20/19, each normal purchase one game day, then use at most one night at the docked city's inn to reach settlement instead of gambling on the next sea leg. Record debit, 48-tick pacing and unchanged F19 each neutral step; then verify relationship changes, and measure actual decrease on a separate wartime purchase. Pure arrival does not prove investment, elimination or new best time.
