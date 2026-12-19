@@ -1,0 +1,5 @@
+data fingerprint 8f495a4803c97ec0fa1136b9 commit f65a9713691fa784f2ab7332ec59044dd190a08a
+opening done ops=48 town=54 day=0 rng=<omitted>
+plaza screen=PlazaMenu pending=PlazaMenu
+clicks done 3000, seg ops 6000, total 6050, gold=40000 rng=<omitted> tick=0
+tail ops 600, day=9, town=, top=OceanSceneView
