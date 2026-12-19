@@ -1,0 +1,25 @@
+{
+  "assertionsWithoutRaw": 32,
+  "assertionsWithFullDecodedRaw": 52,
+  "cliEntryJSAdapter": "matched direct output; no OS process",
+  "results": [
+    {
+      "id": "North-Sea already observed",
+      "decision": "observed-overlap",
+      "envelopeTicks": 576,
+      "newSavings": null,
+      "first": "already overlaps; exact mail resolve time and per-action costs not observed"
+    },
+    {
+      "id": "Caribbean T65 last mail",
+      "decision": "insufficient",
+      "first": "itemized normal work receipt with debit/event, pre/post t,n and exact duration"
+    },
+    {
+      "id": "Caribbean seed splice",
+      "decision": "reject",
+      "code": "cross-run",
+      "first": "all mail, work, local conditions and outcomes must be from the same title run"
+    }
+  ]
+}
