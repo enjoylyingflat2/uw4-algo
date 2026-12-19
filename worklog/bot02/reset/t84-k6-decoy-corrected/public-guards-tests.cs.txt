@@ -1,0 +1,165 @@
+using System.Text.Json;
+enum ScreenId { PlanMenu, LetterMenu, InnMenu, InnDaysMenu, CrewAllocView, BootyCargoView, MutinyMenu, DuelView, BoardingView, GameOverView, NavalBattleView, OceanSceneView, TownSceneView, TavernMenu, YesNoDialog }
+static class Checks
+{
+    private static uint? UniqueEligibleMidnight(uint before,uint after)
+    {
+        if(after<before) return null;
+        ulong first=((ulong)before+47)/48*48;
+        return first is >=43920 and <=44112 && first<=after && first+48>after ? (uint)first : null;
+    }
+    private static bool MissingAtDeadline(bool paid,bool settled,uint after)=>paid&&!settled&&after>44112;
+    private static bool BadLaterQuestion(bool yesNo,int? q)
+        => yesNo && q is (29 or 947 or >=1050 and <=1056 or >=1522 and <=1529);
+    private static (string Town,long Open,int? OpenQ,long End,int? EndQ)? ProtectedCapitulation(
+        IEnumerable<(long Seq,int? Q,string Text,bool Say)> lines,string force,string t84,string? previouslyClearT83)
+    {
+        string? target=null;
+        long start=-1;
+        int? startQ=null;
+        foreach(var l in lines)
+        {
+            if(!l.Say) continue;
+            if(l.Q is 100 or 101 or 358)
+            {
+                bool Named(string t)=>l.Q switch
+                {
+                    100 => l.Text==$"{t}城正在砲擊{force}艦隊。",
+                    358 => l.Text==$"{t}城市正受到{force}艦隊的攻擊！",
+                    _ => false
+                };
+                target=Named(t84)?t84:previouslyClearT83 is {} t && Named(t)?t:null;
+                start=target is null?-1:l.Seq;
+                startQ=l.Q;
+            }
+            if(l.Q is >=95 and <=98)
+            {
+                bool matched=target is not null && l.Seq>start && (l.Q switch
+                {
+                    97 => l.Text==$"佔領了{target}城……。",
+                    98 => l.Text==$"{target}城投降了……。",
+                    _ => false
+                });
+                if(matched) return (target!,start,startQ,l.Seq,l.Q);
+                target=null;
+            }
+        }
+        return null;
+    }
+    private static bool Named390(string? s,string f)=>f.Length>0 && s==$"{f}收到了假情報。";
+    private static bool Named391(string? s,string p)=>p.Length>0 && s==$"誘導{p}好像成功了。";
+    private static bool Bridge(int? q,string? text,string p,bool heard,bool left)
+        => q is >=2807 and <=2813 && !heard && !left && text?.Contains(p,StringComparison.Ordinal)==true
+            || q is >=2814 and <=2817 && !left;
+    private static bool ExactPayment(uint start,uint end,long a,long b)=>end>=start && end-start==48 && a-b==1000;
+    private static bool ExactAsk(int? id,string? s,string f,string p) => id switch
+    {
+        1105 or 1106 => s==$"是把{f}的艦隊引到{p}吧？",
+        1107 => s==$"是把{f}的艦隊帶到{p}吧？",
+        1108 => s==$"把{f}的艦隊帶到{p}就可以了吧？",
+        1109 => s==$"把{f}的艦隊叫到{p}就可以了吧？",
+        1110 or 1112 => s==$"是把{f}的艦隊叫到{p}吧？",
+        1111 => s==$"是讓{f}的艦隊到{p}吧？",
+        _ => false
+    };
+    private static bool BadLaterReceipt(int? q,bool? yes) => q is 29 or 1066 or 1315 or 1387 or 1388 or 1390 or >=1129 and <=1137 or >=1522 and <=1529
+        || yes==true && q is (947 or >=1050 and <=1056);
+    private static bool BadLaterScreen(ScreenId screen)
+        => screen is ScreenId.PlanMenu or ScreenId.LetterMenu or ScreenId.InnMenu or ScreenId.InnDaysMenu
+            or ScreenId.CrewAllocView or ScreenId.BootyCargoView or ScreenId.MutinyMenu
+            or ScreenId.DuelView or ScreenId.BoardingView or ScreenId.GameOverView;
+    public static void Main(string[] args)
+    {
+        const string f="庫恩商會",p="巴鄰旁";
+        using var doc=JsonDocument.Parse(File.ReadAllBytes(args[0]));
+        string Message(int q,params string[] fills) {
+            var s=doc.RootElement.GetProperty("messages").GetProperty(q.ToString()).GetString()!;
+            foreach(var fill in fills) s=s.Remove(s.IndexOf("%s",StringComparison.Ordinal),2).Insert(s.IndexOf("%s",StringComparison.Ordinal),fill);
+            return s;
+        }
+        int n=0;
+        void Check(string label,bool ok){ if(!ok)throw new Exception(label); Console.WriteLine($"#{++n} OK {label}");}
+        foreach(int id in Enumerable.Range(1105,8)){
+            Check($"native named q{id}",ExactAsk(id,Message(id,f,p),f,p));
+            Check($"reject wrong town q{id}",!ExactAsk(id,Message(id,f,"泗水"),f,p));
+        }
+        Check("non-named low-confirm denied",!ExactAsk(1188,Message(1188),f,p));
+        Check("right name wrong q denied",!ExactAsk(1113,Message(1105,f,p),f,p));
+        Check("no generic confirm",!ExactAsk(null,null,f,p));
+        Check("native q390 named",Named390(Message(390,f),f));
+        Check("q390 other force",!Named390(Message(390,"來島家"),f));
+        Check("native q391 named",Named391(Message(391,p),p));
+        Check("q391 other port",!Named391(Message(391,"泗水"),p));
+        for(int x=2807;x<=2813;x++) Check($"settlement group optional native head {x}",Bridge(x,Message(x,p),p,false,false));
+        for(int x=2814;x<=2817;x++) Check($"settlement group optional dispatch {x}",Bridge(x,Message(x),p,true,false));
+        Check("reject other-town head",!Bridge(2808,Message(2808,"泗水"),p,false,false));
+        Check("reject repeat head",!Bridge(2809,Message(2809,p),p,true,false));
+        Check("reject head after dispatch",!Bridge(2809,Message(2809,p),p,false,true));
+        Check("reject repeat dispatch",!Bridge(2815,Message(2815),p,true,true));
+        Check("reject native failure as bridge",!Bridge(2818,Message(2818),p,true,false));
+        Check("unrelated dialog breaks grouping",!Bridge(100,null,p,false,false));
+        Check("native send 48t and 1000g",ExactPayment(43490,43538,13417410,13416410));
+        Check("native send wrong tick",!ExactPayment(43490,43539,13417410,13416410));
+        Check("native send wrong money",!ExactPayment(43490,43538,13417410,13416409));
+        Check("bad backward clock",!ExactPayment(43490,0,1000,0));
+        Check("original native q54 resupply",!BadLaterReceipt(54,true));
+        Check("original native q93 departure",!BadLaterReceipt(93,null));
+        Check("normal dock q76 accepted",!BadLaterReceipt(76,true));
+        Check("normal retreat display",!BadLaterReceipt(2020,null));
+        Check("no pay repair",!BadLaterReceipt(947,false));
+        Check("paid repair",BadLaterReceipt(947,true));
+        Check("extra recruit receipt",BadLaterReceipt(1066,null));
+        Check("extra war letter",BadLaterReceipt(1315,null));
+        Check("extra scheme receipt",BadLaterReceipt(1137,null));
+        for(int x=1522;x<=1529;x++) Check($"assistance {x}",BadLaterReceipt(x,false));
+        Check("no extra CrewAlloc",BadLaterScreen(ScreenId.CrewAllocView));
+        Check("no mutiny handler",BadLaterScreen(ScreenId.MutinyMenu));
+        Check("normal Naval",!BadLaterScreen(ScreenId.NavalBattleView));
+        Check("normal Ocean",!BadLaterScreen(ScreenId.OceanSceneView));
+        Check("normal Street",!BadLaterScreen(ScreenId.TownSceneView));
+        Check("normal pub UI is not new scheme",!BadLaterScreen(ScreenId.TavernMenu));
+        Check("before earliest midnight is not time evidence",UniqueEligibleMidnight(43918,43919)==null);
+        Check("first crossing includes eligible midnight",UniqueEligibleMidnight(43919,43920)==43920);
+        Check("first midnight may log without elapsed tick",UniqueEligibleMidnight(43920,43920)==43920);
+        Check("first midnight remains unique if returned slightly after",UniqueEligibleMidnight(43919,43925)==43920);
+        Check("starting at first midnight remains attributable",UniqueEligibleMidnight(43920,43921)==43920);
+        Check("same-day eligible clock still is not a midnight",UniqueEligibleMidnight(43921,43925)==null);
+        Check("first day interior cannot reuse previous midnight",UniqueEligibleMidnight(43923,43923)==null);
+        Check("crossing second midnight",UniqueEligibleMidnight(43925,43968)==43968);
+        Check("two eligible midnights are ambiguous",UniqueEligibleMidnight(43919,43968)==null);
+        Check("old and new midnight inclusive is ambiguous",UniqueEligibleMidnight(43920,43968)==null);
+        Check("crossing two dawns including one outside eligibility is ambiguous",UniqueEligibleMidnight(43872,43920)==null);
+        Check("last eligible midnight exact",UniqueEligibleMidnight(44112,44112)==44112);
+        Check("last eligible midnight plus delayed return",UniqueEligibleMidnight(44111,44125)==44112);
+        Check("two midnights including one past eligibility ambiguous",UniqueEligibleMidnight(44111,44160)==null);
+        Check("outside last eligible midnight rejected",UniqueEligibleMidnight(44159,44160)==null);
+        Check("closed exact backwards guard",UniqueEligibleMidnight(44112,44111)==null);
+        Check("closed uint limit cannot wrap",UniqueEligibleMidnight(uint.MaxValue,uint.MaxValue)==null);
+        Check("expiry leaves actual endpoint midnight eligible",!MissingAtDeadline(true,false,44112));
+        Check("first returned tick after expiry without named settlement stops",MissingAtDeadline(true,false,44113));
+        Check("named settlement processed before deadline check allows return",!MissingAtDeadline(true,true,44113));
+        Check("no expiry before paid send",!MissingAtDeadline(false,false,44120));
+        Check("auto-repair yes/no blocked before answer",BadLaterQuestion(true,947));
+        Check("ordinary paid-supply q54 remains allowed",!BadLaterQuestion(true,54));
+        Check("non-YesNo repair ID is merely observation",!BadLaterQuestion(false,947));
+        for(int q=1050;q<=1056;q++) Check($"recruit q{q} blocked before answer",BadLaterQuestion(true,q));
+        Check("neighbouring 1049 not new veto",!BadLaterQuestion(true,1049));
+        Check("neighbouring 1057 not new veto",!BadLaterQuestion(true,1057));
+        for(int q=1522;q<=1529;q++) Check($"preserved assistance q{q}",BadLaterQuestion(true,q));
+        Check("preserved missing crew q29",BadLaterQuestion(true,29));
+        const string t84="泗水", t83="汶萊";
+        (long Seq,int? Q,string Text,bool Say) D(long seq,int q,params string[] wh)=> (seq,q,Message(q,wh),true);
+        Check("native named q100 -> q98 protected T84 track",ProtectedCapitulation([D(1,100,t84,f),D(2,98,t84)],f,t84,null) is { Town:t84, Open:1, End:2 });
+        Check("native named q100 -> q98 protected already-clear T83",ProtectedCapitulation([D(1,100,t83,f),D(2,98,t83)],f,t84,t83) is { Town:t83 });
+        Check("T83 not cleared at preceding boundary not claimed",ProtectedCapitulation([D(1,100,t83,f),D(2,98,t83)],f,t84,null)==null);
+        Check("q358/q97 on same protected town is also victory",ProtectedCapitulation([D(1,358,t84,f),D(3,97,t84)],f,t84,t83) is { OpenQ:358, EndQ:97 });
+        Check("same attack from different force not attributed",ProtectedCapitulation([D(1,100,t84,"來島家"),D(2,98,t84)],f,t84,t83)==null);
+        Check("different port result does not pair",ProtectedCapitulation([D(1,100,t84,f),D(2,98,t83)],f,t84,t83)==null);
+        Check("another port attack cannot be attributed to protected port",ProtectedCapitulation([D(1,100,t84,f),D(2,100,p,f),D(3,98,t84)],f,t84,t83)==null);
+        Check("native failed attack is not capitulation",ProtectedCapitulation([D(1,100,t84,f),D(2,96),D(3,98,t84)],f,t84,t83)==null);
+        Check("an unaffiliated q98 alone is not causation",ProtectedCapitulation([D(2,98,t84)],f,t84,t83)==null);
+        Check("same op may have between-dialog lines",ProtectedCapitulation([D(1,100,t84,f),D(2,390,f),D(3,98,t84)],f,t84,t83) is { Open:1,End:3 });
+        Check("not native Say cannot launch a battle pair",ProtectedCapitulation([(1,100,Message(100,t84,f),false),D(2,98,t84)],f,t84,t83)==null);
+        Console.WriteLine($"PASS {n} extracted pure guards (no game libraries or game invocation)");
+    }
+}

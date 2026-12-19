@@ -1,0 +1,18 @@
+{
+  "format": "K6-preparation-build-only",
+  "core": "f65a9713691fa784f2ab7332ec59044dd190a08a",
+  "data_fingerprint": "8f495a4803c97ec0fa1136b9",
+  "e113_manifest": "326ff6aa2bd69958c3f7960fa789ea7fc52268d422b3b5ebec4a6cd03ce6e53e",
+  "candidate_manifest": "cbf6df2c80a02c55741db32e9c3921262c056c7f34f817649d88caa363af1872",
+  "project_sha256": "a8c93139ff7d4ae3cffd74fdac587dbb73e109567868f7cdb1e50ae78bace66e",
+  "delta_sha256": "0c5923b5cefc8821206a76a397bd10f98a8a1ad1c6c69105196eee7a4a792fec",
+  "sdk": "10.0.100",
+  "dll_sha256": "6b113525c6f957e14956b62708f395ba12daf0200cc0cc551b3689007320f921",
+  "compile_log_sha256": "0549a578590c60c5decdc48d221adfb0ae2f854bb6c31908ac5c19f46c56abee",
+  "wall_seconds": 4.734,
+  "game": false,
+  "title": false,
+  "fixtures": false,
+  "replay": false,
+  "dual_render_same": true
+}

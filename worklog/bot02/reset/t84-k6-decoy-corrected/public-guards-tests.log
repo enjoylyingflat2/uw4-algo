@@ -1,0 +1,121 @@
+#1 OK native named q1105
+#2 OK reject wrong town q1105
+#3 OK native named q1106
+#4 OK reject wrong town q1106
+#5 OK native named q1107
+#6 OK reject wrong town q1107
+#7 OK native named q1108
+#8 OK reject wrong town q1108
+#9 OK native named q1109
+#10 OK reject wrong town q1109
+#11 OK native named q1110
+#12 OK reject wrong town q1110
+#13 OK native named q1111
+#14 OK reject wrong town q1111
+#15 OK native named q1112
+#16 OK reject wrong town q1112
+#17 OK non-named low-confirm denied
+#18 OK right name wrong q denied
+#19 OK no generic confirm
+#20 OK native q390 named
+#21 OK q390 other force
+#22 OK native q391 named
+#23 OK q391 other port
+#24 OK settlement group optional native head 2807
+#25 OK settlement group optional native head 2808
+#26 OK settlement group optional native head 2809
+#27 OK settlement group optional native head 2810
+#28 OK settlement group optional native head 2811
+#29 OK settlement group optional native head 2812
+#30 OK settlement group optional native head 2813
+#31 OK settlement group optional dispatch 2814
+#32 OK settlement group optional dispatch 2815
+#33 OK settlement group optional dispatch 2816
+#34 OK settlement group optional dispatch 2817
+#35 OK reject other-town head
+#36 OK reject repeat head
+#37 OK reject head after dispatch
+#38 OK reject repeat dispatch
+#39 OK reject native failure as bridge
+#40 OK unrelated dialog breaks grouping
+#41 OK native send 48t and 1000g
+#42 OK native send wrong tick
+#43 OK native send wrong money
+#44 OK bad backward clock
+#45 OK original native q54 resupply
+#46 OK original native q93 departure
+#47 OK normal dock q76 accepted
+#48 OK normal retreat display
+#49 OK no pay repair
+#50 OK paid repair
+#51 OK extra recruit receipt
+#52 OK extra war letter
+#53 OK extra scheme receipt
+#54 OK assistance 1522
+#55 OK assistance 1523
+#56 OK assistance 1524
+#57 OK assistance 1525
+#58 OK assistance 1526
+#59 OK assistance 1527
+#60 OK assistance 1528
+#61 OK assistance 1529
+#62 OK no extra CrewAlloc
+#63 OK no mutiny handler
+#64 OK normal Naval
+#65 OK normal Ocean
+#66 OK normal Street
+#67 OK normal pub UI is not new scheme
+#68 OK before earliest midnight is not time evidence
+#69 OK first crossing includes eligible midnight
+#70 OK first midnight may log without elapsed tick
+#71 OK first midnight remains unique if returned slightly after
+#72 OK starting at first midnight remains attributable
+#73 OK same-day eligible clock still is not a midnight
+#74 OK first day interior cannot reuse previous midnight
+#75 OK crossing second midnight
+#76 OK two eligible midnights are ambiguous
+#77 OK old and new midnight inclusive is ambiguous
+#78 OK crossing two dawns including one outside eligibility is ambiguous
+#79 OK last eligible midnight exact
+#80 OK last eligible midnight plus delayed return
+#81 OK two midnights including one past eligibility ambiguous
+#82 OK outside last eligible midnight rejected
+#83 OK closed exact backwards guard
+#84 OK closed uint limit cannot wrap
+#85 OK expiry leaves actual endpoint midnight eligible
+#86 OK first returned tick after expiry without named settlement stops
+#87 OK named settlement processed before deadline check allows return
+#88 OK no expiry before paid send
+#89 OK auto-repair yes/no blocked before answer
+#90 OK ordinary paid-supply q54 remains allowed
+#91 OK non-YesNo repair ID is merely observation
+#92 OK recruit q1050 blocked before answer
+#93 OK recruit q1051 blocked before answer
+#94 OK recruit q1052 blocked before answer
+#95 OK recruit q1053 blocked before answer
+#96 OK recruit q1054 blocked before answer
+#97 OK recruit q1055 blocked before answer
+#98 OK recruit q1056 blocked before answer
+#99 OK neighbouring 1049 not new veto
+#100 OK neighbouring 1057 not new veto
+#101 OK preserved assistance q1522
+#102 OK preserved assistance q1523
+#103 OK preserved assistance q1524
+#104 OK preserved assistance q1525
+#105 OK preserved assistance q1526
+#106 OK preserved assistance q1527
+#107 OK preserved assistance q1528
+#108 OK preserved assistance q1529
+#109 OK preserved missing crew q29
+#110 OK native named q100 -> q98 protected T84 track
+#111 OK native named q100 -> q98 protected already-clear T83
+#112 OK T83 not cleared at preceding boundary not claimed
+#113 OK q358/q97 on same protected town is also victory
+#114 OK same attack from different force not attributed
+#115 OK different port result does not pair
+#116 OK another port attack cannot be attributed to protected port
+#117 OK native failed attack is not capitulation
+#118 OK an unaffiliated q98 alone is not causation
+#119 OK same op may have between-dialog lines
+#120 OK not native Say cannot launch a battle pair
+PASS 120 extracted pure guards (no game libraries or game invocation)
