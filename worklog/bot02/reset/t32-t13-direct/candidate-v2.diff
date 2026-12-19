@@ -1,0 +1,251 @@
+--- a/CampaignMed.cs
++++ b/CampaignMed.cs
+@@ -9,6 +9,220 @@
+ 
+ public static class CampaignMed
+ {
++    private enum SeviStage { Depart32, Voyage, Dock13, E58, Buy124, Depart13 }
++
++    internal static bool SeviTimeBudget(uint tick, int sailingTicks)
++        => tick >= 7038 && tick <= 7577 && sailingTicks > 0 && (long)tick+sailingTicks <= 7577;
++
++    internal static bool SeviFullStocks(int ratio,int r0,int r1,int w0,int f0,int w1,int f1)
++        => ratio==50 && r0==5 && r1==1 && w0==250 && f0==250 && w1==50 && f1==50;
++
++    // Local state supplied only from exact current native screen and preceding accepted prompt/action.
++    private static bool SeviYesNo(SeviStage stage, int msg, bool yes, bool namedT13, bool normalDock,
++        bool pier, bool primarySupplySeen, bool commission124, bool active124, bool shelf124)
++        => stage switch {
++            SeviStage.Voyage => yes ? msg is >=70 and <=76 && normalDock && namedT13 : msg is >=70 and <=76 && normalDock && !namedT13,
++            SeviStage.Depart32 or SeviStage.Dock13 or SeviStage.Depart13 => yes && pier &&
++                ((msg is 54 or 958 && !primarySupplySeen) || (msg is 951 or 957 && primarySupplySeen)),
++            SeviStage.Buy124 => yes && (msg==2863 && commission124 || msg==2854 && active124 || msg==1260 && shelf124),
++            _ => false
++        };
++
++    private static void RunSeviShort(TapeSession ts, SailingEngine sail, SailMode mode)
++    {
++        void Need(bool ok, string why)
++        {
++            if (!ok) throw new InvalidOperationException($"[T32-T13 STOP] t={ts.Tick} n={ts.Ops} town={ts.CurrentTown} " +
++                $"{ts.Session.Pending.Screen}/{ts.Session.Pending.Kind}/q{ts.Session.Pending.MsgId} {why}");
++        }
++        bool TownAt(int t) => ts.IsInTownIdle() && ts.CurrentTown == t && ts.Session.Screen.TownInfo?.TownId == t;
++        bool AtSea() => ts.Session.Pending.Screen == ScreenId.OceanSceneView && ts.Session.Pending.Kind == PendingKind.Action
++            && ts.Session.Screen.Ocean != null;
++        bool Has(int p) => ts.Rules.Deck.CompanionPool().Contains(p);
++        var ships = ts.Bot.PlayerShips.ToArray();
++        var ids = ts.Bot.PlayerFleet.ShipInstanceIds.ToArray();
++        bool GearOk() => ts.Bot.PlayerFleet.ShipInstanceIds.SequenceEqual(ids) && ships.Length == 2 &&
++            ts.Bot.PlayerShips.SequenceEqual(ships) && ships[0].ShipTypeId == 29 && ships[1].ShipTypeId == 27 &&
++            ships[0].RoomTypes.Count(x=>x==9)==5 && ships[1].RoomTypes.Count(x=>x==9)==1 &&
++            ShipyardRules.FigureheadOf(ships[1])==114;
++        bool Full() => GearOk() && SeviFullStocks(ts.World.SupplyWaterRatio, ships[0].RoomTypes.Count(x=>x==9),
++            ships[1].RoomTypes.Count(x=>x==9), ships[0].Water, ships[0].Food, ships[1].Water, ships[1].Food) &&
++            ships.All(s=>s.SailorCount>=ts.Rules.Ships.RequiredCrew(s));
++        string Hulls() => string.Join("|",ships.Select(s=>$"{s.ShipTypeId}:W{s.Water}/F{s.Food},crew{s.SailorCount},hp{s.Durability}/{s.MaxDurability}"));
++        string TownName(int t) => ts.World.TownStatics[t].Name;
++        bool NamedPortExit(int t, int from) => ts.Session.DialogLog.Skip(from).Any(l=>l.MsgId==93
++            && (l.ShownText ?? "").TrimEnd().EndsWith($"離開{TownName(t)}。", StringComparison.Ordinal));
++        bool ExactDock(int q, string name, string text) => q switch {
++            70 or 71 or 75 => text == $"在{name}停靠嗎？",
++            72 or 73 => text == $"停靠在{name}嗎？",
++            74 => text == $"停靠{name}港嗎？",
++            76 => text == $"停靠{name}嗎？",
++            _ => false
++        };
++        Need(TownAt(32) && ts.Tick==7038 && ts.Ops==12647470 && ts.Gold==53529281 && ts.Rules.Pier.SailableDays()==15 &&
++            GearOk() && Has(14) && Has(26) && !Has(7) && !Has(17) && !Held(ts,124) && !Held(ts,125),"different start");
++        uint? fixedClock = ts.Tick;
++        SeviStage stage = SeviStage.Depart32;
++        int leaves=0, primary=0, secondary=0;
++        bool alreadyFullAtT13Pier=false;
++        int? acceptedSlot=null;
++        bool accepted=false, cancelled=false, selected124=false, shelfConfirmed=false, paid=false;
++        int berthLog=-1;
++        ts.SeviCheck = (op) => {
++            var p=ts.Session.Pending; var v=ts.Session.Screen; var a=op.Action;
++            Need(ts.Tick<=7577 && (!fixedClock.HasValue || ts.Tick==fixedClock.Value), "cutoff/time advanced during zero-time port service");
++            bool e58Stage=stage is SeviStage.Dock13 or SeviStage.E58;
++            bool KnownE58() => e58Stage && v.Event is { Active:true, Choice:null } ev &&
++                ev.Cues.LastOrDefault() is { Event:58, Kind:Uw4.Core.Events.CueKind.Dialog or Uw4.Core.Events.CueKind.Popup or Uw4.Core.Events.CueKind.KeyWait };
++            if (p.Screen==ScreenId.EventChoiceMenu || v.TopScreen==ScreenId.EventChoiceMenu)
++                Need(false,"unexpected event choice");
++            if (op.Kind==TrialOpKind.YesNo)
++            {
++                int q=p.MsgId ?? -1;
++                Need(p.Kind==PendingKind.YesNo && p.Screen==ScreenId.YesNoDialog && v.YesNo?.MsgId==q && v.Event==null,
++                    "not a native yes/no prompt");
++                string text=v.YesNo!.Text;
++                bool t13=ExactDock(q,TownName(13),text);
++                bool knownOtherDock=stage==SeviStage.Voyage && !op.Yes && !t13 &&
++                    (ts.World.TownStatics.Any(t=>ExactDock(q,t.Name,text)) ||
++                        ts.Rules.Villages.Villages.Any(village=>ExactDock(q,village.Name,text)));
++                bool dock=stage==SeviStage.Voyage && v.Ocean!=null && (t13 || knownOtherDock);
++                bool port=ts.World.CurrentFacilityId==3 && ts.CurrentTown==(stage==SeviStage.Depart32 ? 32 : 13);
++                bool guild=stage==SeviStage.Buy124 && ts.World.CurrentFacilityId==5 && ts.CurrentTown==13;
++                string item=ts.Data.Texts.ItemName(124);
++                bool offer=guild && acceptedSlot.HasValue && !accepted && !cancelled && !ts.Rules.Requests.HasActive &&
++                    ts.Rules.Requests.Slots[acceptedSlot.Value].Kind==7 && ts.Rules.Requests.Slots[acceptedSlot.Value].ItemId==124 &&
++                    text.Contains(item,StringComparison.Ordinal);
++                bool sameActive=guild && accepted && !cancelled && ts.Rules.Requests.HasActive &&
++                    ts.Rules.Requests.Active is { Kind:7, ItemId:124 } active && active.IssuerTownId==13;
++                Need(SeviYesNo(stage,q,op.Yes,t13,dock,port,primary>0,offer,sameActive,
++                    guild && shelfConfirmed && !paid && !ts.Rules.Requests.HasActive),"unapproved native yes/no");
++                if (q is 54 or 958) primary++;
++                if (q is 951 or 957) Need(++secondary==1,"repeated re-spread prompt");
++                if (q==2863) accepted=true;
++                if (q==2854) cancelled=true;
++                if (q==1260) paid=true;
++                if (t13 && op.Yes) { stage=SeviStage.Dock13; fixedClock=ts.Tick; berthLog=ts.Session.DialogLog.Count; primary=secondary=0; }
++                return;
++            }
++            if (p.Kind==PendingKind.EventDialog && a is AdvanceDialog)
++            {
++                int? msg=v.Dialogs.FirstOrDefault()?.Line.MsgId;
++                bool discovery=stage==SeviStage.Voyage && v.Event==null && v.Ocean!=null &&
++                    msg is 312 or >=1515 and <=1521 or >=1538 and <=1545;
++                Need(KnownE58() || discovery,"unknown interactive dialogue");
++                return;
++            }
++            if (op.Kind==TrialOpKind.Dismiss)
++            {
++                int? msg=v.Dialogs.FirstOrDefault()?.Line.MsgId;
++                Need(v.Dialogs.Count>0 && (KnownE58() || v.Event==null &&
++                    (stage==SeviStage.Voyage ? msg is 312 or >=1515 and <=1521 or >=1538 and <=1545 :
++                     p.Screen is ScreenId.PierMenu or ScreenId.DepartMenu or ScreenId.OceanSceneView or ScreenId.TownSceneView
++                     or ScreenId.TavernMenu or ScreenId.GuildMenu or ScreenId.GuildRequestMenu or ScreenId.RequestInfoView
++                     or ScreenId.ItemSelectView or ScreenId.ItemInfoView or ScreenId.YesNoDialog)),"unexpected dialogue screen");
++                return;
++            }
++            if (stage==SeviStage.Voyage)
++            {
++                Need(AtSea() && v.Event==null && (a is ToggleHalfSail or SteerRudder or SteerToward or SteerWheel or HoldControls or TurnSail ||
++                    a is SailStep { BattleFrames:null, FramePhase:null } s && SeviTimeBudget(ts.Tick,s.Ticks)),"nonordinary voyage input or tick cutoff");
++                return;
++            }
++            bool depart=stage is SeviStage.Depart32 or SeviStage.Depart13;
++            if (depart)
++            {
++                int town=stage==SeviStage.Depart32 ? 32 : 13;
++                bool normal=a is EnterFacility { FacilityId:3 } && TownAt(town)
++                    || a is SelectPierMenu { Index:0 } && p.Kind==PendingKind.Menu && p.Screen==ScreenId.PierMenu &&
++                        ts.CurrentTown==town && ts.World.CurrentFacilityId==3 && leaves==0 && Full()
++                    || a is SelectDepartMenu { Index:0 } && p.Kind==PendingKind.Menu && p.Screen==ScreenId.DepartMenu &&
++                        ts.CurrentTown==town && ts.World.CurrentFacilityId==3 && leaves==1 && Full();
++                Need(normal,"departure would repair, recruit, retry, or was not full/legal");
++                if (a is EnterFacility { FacilityId:3 } && stage==SeviStage.Depart13 && primary==0) alreadyFullAtT13Pier=Full();
++                if (a is SelectPierMenu) leaves++;
++                return;
++            }
++            if (stage==SeviStage.Dock13)
++            {
++                Need(a is SelectPierMenu { Index:3 } && p.Kind==PendingKind.Menu && p.Screen==ScreenId.PierMenu &&
++                    ts.CurrentTown==13 && ts.World.CurrentFacilityId==3 && Full(),"unexpected arrival action");
++                return;
++            }
++            if (stage==SeviStage.E58)
++            {
++                Need(a is EnterFacility { FacilityId:4 } && TownAt(13) ||
++                    a is LeaveFacility && p.Kind==PendingKind.Menu && p.Screen==ScreenId.TavernMenu &&
++                    ts.CurrentTown==13 && ts.World.CurrentFacilityId==4,"unexpected E58 facility action");
++                return;
++            }
++            Need(stage==SeviStage.Buy124 && ts.CurrentTown==13,"not original T13 guild");
++            var rq=ts.Rules.Requests;
++            bool inGuild=ts.World.CurrentFacilityId==5;
++            bool menu= inGuild && p.Kind==PendingKind.Menu && p.Screen==ScreenId.GuildMenu;
++            bool enabled(int i) => p.MenuOptions?.Any(o=>o.Index==i && o.Enabled)==true;
++            bool buyAction = a switch {
++                EnterFacility { FacilityId:5 } => TownAt(13),
++                SelectGuildMenu g => menu && enabled(g.Index) && (g.Index is 0 or 3 or 5 ||
++                    g.Index==4 && accepted && !cancelled && rq.HasActive && rq.Active is { Kind:7, ItemId:124, IssuerTownId:13 }),
++                SelectItemSlot { ItemId:124 } => inGuild && p.Screen==ScreenId.ItemSelectView && p.Kind==PendingKind.Item &&
++                    v.ItemSelect?.Items.Any(i=>i.ItemId==124)==true && !paid,
++                ConfirmItemInfo => inGuild && p.Screen==ScreenId.ItemInfoView && p.Kind==PendingKind.Item && p.InfoItemId==124 && v.ItemSelect?.Info?.ItemId==124 &&
++                    selected124 && !shelfConfirmed && !rq.HasActive && !Held(ts,124),
++                CancelItemSelect => inGuild && p.Screen==ScreenId.ItemSelectView && p.Kind==PendingKind.Item,
++                ChooseMenuItem c => inGuild && p.Kind==PendingKind.Menu && (p.Screen==ScreenId.GuildRequestMenu && enabled(c.Index) ||
++                    p.Screen==ScreenId.RequestInfoView && enabled(c.Index) && (c.Index==1 ||
++                        c.Index==0 && !acceptedSlot.HasValue && !rq.HasActive && v.Panel is RequestInfoPanel { Info:{ Kind:7 } info } &&
++                        info.PoolIndex>=0 && info.PoolIndex<rq.Slots.Length && rq.Slots[info.PoolIndex] is { Kind:7, ItemId:124, IssuerTownId:13 })),
++                _ => false
++            };
++            Need(buyAction,"unapproved #124 guild menu/action");
++            if (a is ChooseMenuItem { Index:0 } && p.Screen==ScreenId.RequestInfoView)
++                acceptedSlot=((RequestInfoPanel)v.Panel!).Info.PoolIndex;
++            if (a is SelectItemSlot { ItemId:124 }) selected124=true;
++            if (a is ConfirmItemInfo) shelfConfirmed=true;
++        };
++        int log32=ts.Session.DialogLog.Count;
++        ts.DepartManual(true,"離綠角→塞爾維亞直航");
++        Need(leaves==1 && AtSea() && ts.Tick==7038 && Full() && primary==1 && NamedPortExit(32,log32),
++            "no true T32 departure with native supplies");
++        var crew=ships.Select(s=>s.SailorCount).ToArray();
++        string Receipts(int from) => string.Join('|',ts.Session.DialogLog.Skip(from).Where(l=>l.MsgId is 54 or 958 or 951 or 957 or 92 or 93)
++            .Select(l=>$"{l.MsgId}:{l.Answer}:{l.ShownText}"));
++        Console.WriteLine($"[T32-T13] T32 native Ocean t={ts.Tick} n={ts.Ops} {Hulls()} receipts={Receipts(log32)}");
++        fixedClock=null;
++        stage=SeviStage.Voyage;
++        var leg=sail.SailToPort(13,mode,15,"綠角→塞爾維亞直航");
++        Need(TownAt(13) && stage==SeviStage.Dock13 && berthLog>=0 && ts.Tick<=7577 && ts.Tick==fixedClock &&
++            ts.Tick-7038==leg.Ticks && GearOk() && ships.Select(s=>s.SailorCount).SequenceEqual(crew) && !Has(7) && !Held(ts,125),
++            "not genuine same-fleet T13 berth");
++        Console.WriteLine($"[T32-T13] T13 normal berth t={ts.Tick} n={ts.Ops} leg={leg.Ticks} {Hulls()}");
++        stage=SeviStage.E58;
++        if (!Has(17)) ts.VisitFacilityForEvent(4,"塞爾維亞酒館試 E58");
++        Need(TownAt(13) && Has(17) && ts.Session.EventRecordState(58).Completed && !Held(ts,124) &&
++            !ts.Rules.Requests.HasActive && ts.Tick==fixedClock,"no E58/P17 or unexpected commission/held item");
++        stage=SeviStage.Buy124;
++        int buyLog=ts.Session.DialogLog.Count; long beforeBuy=ts.Gold;
++        ts.BuyGuildItem(124,"測量儀#124");
++        var buy=ts.Session.DialogLog.Skip(buyLog).ToArray();
++        var answer=buy.SingleOrDefault(l=>l.MsgId==1260 && l.Answer==true);
++        Need(paid && answer!=null && buy.Any(l=>l.Seq>answer.Seq && l.MsgId is 1261 or 1271) &&
++            Held(ts,124) && !ts.Rules.Requests.HasActive && !Has(7) && !Held(ts,125) &&
++            ts.Gold<beforeBuy && ts.Tick==fixedClock && TownAt(13) &&
++            (!accepted && !cancelled || accepted && cancelled && buy.Count(l=>l.MsgId==2863 && l.Answer==true)==1 &&
++                buy.Count(l=>l.MsgId==2854 && l.Answer==true)==1),"no native #124 purchase");
++        Console.WriteLine($"[T32-T13] E58=True P17=True paid #124 t={ts.Tick} n={ts.Ops} treasury={beforeBuy}->{ts.Gold} buy={string.Join('|',buy.Where(l=>l.MsgId is 2863 or 2854 or 1260 or 1261 or 1271).Select(l=>$"{l.MsgId}:{l.ShownText}"))}");
++        leaves=0;
++        stage=SeviStage.Depart13;
++        int departLog=ts.Session.DialogLog.Count;
++        ts.DepartManual(true,"離塞爾維亞→熱那亞");
++        Need(leaves==1 && AtSea() && ts.Tick==fixedClock && ts.Tick<=7577 && Full() && (primary==1 || primary==0 && alreadyFullAtT13Pier) &&
++            ships.Select(s=>s.SailorCount).SequenceEqual(crew) && NamedPortExit(13,departLog) &&
++            ts.Session.DialogLog.Skip(departLog).Any(l=>l.MsgId==92) && ts.Rules.Pier.SailableDays()>=31,"no T13 native full/legal departure by cutoff");
++        Console.WriteLine($"[T32-T13] actual T13 Ocean t={ts.Tick} n={ts.Ops} elapsed={ts.Tick-7038} g={ts.Gold} {Hulls()} days={ts.Rules.Pier.SailableDays()} supplyMode={(primary==1 ? "native same-visit refill" : "already full, no top-up asked")} supply={Receipts(berthLog)}");
++        throw new InvalidOperationException("[T32-T13 SHORT COMPLETE; STOP BEFORE T15]");
++    }
++
+     public static void ExecuteSeg1B(TapeSession ts, SailingEngine sail, SailMode mode, R2Options opt)
+     {
+         void LogM(string tag)
+@@ -111,6 +325,8 @@
+         var legCV = sail.SailToPort(32, mode, 30, "聖喬治→綠角");
+         LogM($"抵綠角補給(耗{legCV.Ticks}刻)");
+ 
++        if (Environment.GetEnvironmentVariable("UW4_SHORT_T32_T13")=="1") RunSeviShort(ts,sail,mode);
++
+         ts.DepartManual(true, "離綠角→馬德拉");
+         var legMad = sail.SailToPort(30, mode, 30, "綠角→馬德拉");
+         LogM($"抵馬德拉(耗{legMad.Ticks}刻)");
+--- a/TapeSession.cs
++++ b/TapeSession.cs
+@@ -105,6 +105,8 @@
+         }
+     }
+ 
++    internal Action<TrialOp>? SeviCheck { get; set; }
++
+     public TapeRecord Exec(TrialOp op, bool? signOverride = null)
+     {
+         if (op.Action is SelectAutoSailTarget)
+@@ -113,6 +115,7 @@
+             throw new InvalidOperationException("禁止指定 SailStep.FramePhase（違反 A 版規則）");
+ 
+         op=VisibleSteering.Map(this,op);
++        SeviCheck?.Invoke(op);
+         var r = Driver.Execute(op);
+         if (op.Kind is TrialOpKind.Submit or TrialOpKind.YesNo && r.Ok == false)
+             throw new InvalidOperationException($"操作被拒 n={r.N} {op.Kind} {op.Action}: {r.Reason} | screen={VideoTape.FlowSig(Session)}");
