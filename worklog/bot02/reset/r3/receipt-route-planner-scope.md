@@ -20,3 +20,7 @@
 [Bot01 新局](https://github.com/enjoylyingflat2/uw4-algo/blob/b9eec1445bec8bb25085fd2720367b6c7e6e8d34/experiments/bot01/w21-early-seoul-flag19/stjohn-intact-dock-e51.md) 真 T71→T63 434刻，t10514/n11890249，雨4→正常27，原船80/30，真 E51 i2 第一語後停。未答選項、未離 T63／到 T65，無 E127、無完賽；前局 905 的 T65 不轉接。外隊入口缺 #149，仍不等價。
 
 [釘版 E51 i70/72/85](https://github.com/enjoylyingflat2/uw4-game/blob/f65a9713691fa784f2ab7332ec59044dd190a08a/data/event_all_scripts_3.json#L53) 的第一選項為F3–F18同盟、共同對象F19，並非使F18立刻對F19交戰、真退或真附玩家；第二項反跟F18交戰。i85 兩路共同清 P72/#40 的停用位，當局未達，不報作已活化。原線第一T61亦同小海域19、通用故事選第一項，沒有目前資料能證「改選同盟」是新策略。真正不同的受／拒援助要在另有理由的同版正常航段上，先見具名 F18・F19 同場真援助問句，而且足以使F18真開戰、替換一段主艦義務；沒有既實同場樣本就不為此開雙局。維持 WAIT E127，不開、不改碼。
+
+## 09:30｜已續至首哈瓦那 E63 加入提示，仍未到 E127
+
+[Bot01新局](https://github.com/enjoylyingflat2/uw4-algo/blob/3b39c4b5963cbd483fcd4a2f1e0e249e2e6a8491/experiments/bot01/w21-early-seoul-flag19/havana-before-storm-e63-prompt.md) 同局真 E51已過，從 T63 t10514 到 T61 t10729 耗215刻；雙艦80/30，F19仍中立，首T61走到E63 i46 原生q367、n11890677停。f65 [Join](https://github.com/enjoylyingflat2/uw4-game/blob/f65a9713691fa784f2ab7332ec59044dd190a08a/src/Uw4.Core/Events/EventWorldEffects.cs#L134-L161) 先寫人物勢力才生成此加入提示，但此局沒實讀 CompanionPool、未完成E63、未看船廠或操作一筆買船。此次T71→T63→T61共649刻；本方既有首 T71→T61 報表588刻，日期/已持證不同，兩者不能視為同等航窗。仍沒有 E127、真#172/E298或整局；首次適格收據不變。未寫程序、不開遊戲。
