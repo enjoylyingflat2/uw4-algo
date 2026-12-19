@@ -1,0 +1,87 @@
+    public static void Main()
+    {
+        static void Check(bool actual, string name)
+        {
+            if (!actual) throw new Exception($"FAIL {name}");
+            Console.WriteLine($"PASS {name}");
+        }
+
+        PortabilityCases();
+        Check(E113RecruitQuote(1054, "要花１３２４金幣來募集水手。") == 1324, "public initial recruiting fee / full-width");
+        Check(E113RecruitQuote(947, "花１２０枚金幣就可以完全修理。要修理嗎？") == 0, "reject q947 repair as recruiting");
+        Check(E113RecruitQuote(1050, "要用1,324金幣募集水手。") == 0, "reject ambiguous numeric formatting");
+        Check(E113ReceiptNumber(1066,"募集了２９人。",1,48,1324,1324,true)==29, "native published 1066 count");
+        Check(E113ReceiptNumber(1066,"募集了29人。",1,48,1324,1324,true)==29, "ASCII rendering");
+        Check(E113ReceiptNumber(1066,"募集了０人。",1,48,1324,1324,true)==0, "zero or malformed receipt disallowed");
+        Check(E113ReceiptNumber(1066,"募集了２９人。",2,48,1324,1324,true)==0, "reject duplicate receipts");
+        Check(E113ReceiptNumber(1066,"募集了２９人。",1,48,1324,1324,false)==0, "reject missing/foreign/nonsequential dialogue");
+        Check(E113ReceiptNumber(1066,"募集了２９人。",1,47,1324,1324,true)==0, "reject non-48 clock");
+        Check(E113ReceiptNumber(1066,"募集了２９人。",1,48,1444,1324,true)==0, "reject extra debit/repair or ambiguous settlement");
+        const string room = "還剩餘６４人的房間。再募集嗎？";
+        Check(E113CanStopRecruiting(true,true,1214,room,137,29,144,230,154), "normal room and enough for both original targets and need+12");
+        Check(!E113CanStopRecruiting(false,true,1214,room,137,29,144,230,154), "already no stays original");
+        Check(!E113CanStopRecruiting(true,true,1206,"必要人數還差６４人。再募集嗎？",137,29,144,230,154), "q1206 deficit isn't room");
+        Check(!E113CanStopRecruiting(true,true,1217,room,137,29,144,230,154), "unchosen variant of room remains original");
+        Check(!E113CanStopRecruiting(true,true,1214,"還剩餘６５人的房間。再募集嗎？",137,29,144,230,154), "real remaining room must balance");
+        Check(!E113CanStopRecruiting(true,true,1214,room,137,29,155,230,154), "need plus 12 must be met");
+        Check(!E113CanStopRecruiting(true,true,1214,room,137,29,144,230,167), "sum of two original targets must be met");
+        Check(!E113CanStopRecruiting(true,false,1214,room,137,29,144,230,154), "cannot replace uncertain receipt history");
+    }
+
+    public static void PortabilityCases()
+    {
+        static void Check(bool ok, string name)
+        {
+            if (!ok) throw new Exception("FAIL " + name);
+            Console.WriteLine("PASS " + name);
+        }
+        static bool Rejected(string value)
+        {
+            try { _ = E113Portability.TitleSeed(value); return false; }
+            catch (ArgumentException) { return true; }
+        }
+        Check(E113Portability.TitleSeed("--seed=503003") == 503003u, "explicit control seed");
+        Check(E113Portability.TitleSeed("--seed=503005") == 503005u, "explicit challenger seed");
+        foreach (var value in new[]{"","503003","--seed=503004","--seed=0503003","--seed=503005 ","--seed=+503005","--seed=503003,503005","--seed=4294967295"})
+            Check(Rejected(value), $"strict seed reject '{value}'");
+        Check(E113Portability.Fresh(0,false,false), "fresh native event baseline");
+        Check(!E113Portability.Fresh(1,false,false), "earlier native playback not fresh");
+        Check(!E113Portability.Fresh(0,true,false), "completed-only state not fresh");
+        Check(!E113Portability.Fresh(0,false,true), "locked state not fresh");
+        Check(E113Portability.PlayedOnce(1,true,true), "one same-session playback completed and locked");
+        Check(!E113Portability.PlayedOnce(0,true,true), "state bits alone do not prove native playback");
+        Check(!E113Portability.PlayedOnce(1,false,true), "incomplete native script rejected");
+        Check(!E113Portability.PlayedOnce(1,true,false), "unlocked native script rejected");
+        Check(!E113Portability.PlayedOnce(2,true,true), "double playback rejected");
+
+        static bool W26(int t=47,bool idle=true,bool key=true,bool e112=true,bool e263=true,int cap=98,
+            bool proofs=true,bool fry=false,bool known=true,int share=1,bool trade=true,int economy=500)
+            => E113Portability.W26Ready(t,idle,key,e112,e263,cap,proofs,fry,known,share,trade,economy);
+        Check(W26(), "all true W26 prerequisites");
+        Check(!W26(t:84), "wrong W26 port");
+        Check(!W26(idle:false), "W26 state still pending");
+        Check(!W26(key:false), "missing #168");
+        Check(!W26(e112:false), "E112 missing");
+        Check(!W26(e263:false), "E263 missing");
+        Check(!W26(cap:84), "F16 still active");
+        Check(!W26(proofs:false), "five genuine earlier proofs required");
+        Check(!W26(fry:true), "already held #4");
+        Check(!W26(known:false), "T84 not discovered");
+        Check(!W26(share:0), "T84 no share");
+        Check(!W26(trade:false), "T84 trading shut");
+        Check(!W26(economy:499), "T84 beneath 500");
+
+        Check(E113Portability.CallerReady(true,true,true), "native E113/E264 plus real #178");
+        Check(!E113Portability.CallerReady(false,true,true), "E113 absent");
+        Check(!E113Portability.CallerReady(true,false,true), "E264 absent");
+        Check(!E113Portability.CallerReady(true,true,false), "real #178 absent");
+        static bool Depart(bool requested=true,bool auto=true,string label="離麻六甲→關島V20",int t=47,bool idle=true,bool fleet=true)
+            => E113Portability.DepartureReady(requested,auto,label,t,idle,fleet);
+        Check(Depart(), "original T47 departure");
+        Check(!Depart(requested:false), "unrelated departure");
+        Check(!Depart(auto:false), "no normal autosupply");
+        Check(!Depart(label:"別處"), "wrong departure label");
+        Check(!Depart(t:49), "wrong departure town");
+        Check(!Depart(idle:false), "not idle");
+        Check(!Depart(fleet:false), "original hull/figurehead absent");
+    }
