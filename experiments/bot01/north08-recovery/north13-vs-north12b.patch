@@ -1,0 +1,27 @@
+--- a/CampaignCaribbeanPart2.cs
++++ b/CampaignCaribbeanPart2.cs
+@@ -305,7 +305,8 @@
+             Need(original.All(id=>ts.World.Ships[id].SailorCount>=ts.Rules.Ships.RequiredCrew(ts.World.Ships[id])),"post-fight crew shortage");
+             ts.SupplyAtPier("鬼船戰後滿補軍貨編隊");
+             LogM($"[NORTH12] ghost and cargo rejoin OK fleet={string.Join(',',Active())} crew={string.Join(',',original.Select(id=>ts.World.Ships[id].SailorCount))} cargo=5/2/5");
+-            throw new InvalidOperationException("NORTH12 bounded after ghost and cargo rejoin");
++            if(Environment.GetEnvironmentVariable("NORTH13_154")!="1")
++                throw new InvalidOperationException("NORTH12 bounded after ghost and cargo rejoin");
+         }
+         // 8. 南美繞航取 #187 → 伯南布哥合 #161 → 海搜第二證 #154！
+         ts.Phase = "南美與第二證#154";
+@@ -345,6 +346,14 @@
+         var leg154 = sail.SailToSearchItem(154, mode, 45, "海搜新大陸第二證 #154");
+         if (!Held(ts, 154)) throw new InvalidOperationException("未取得第二證 #154！");
+         LogM($"★★★第二證 #154 水晶頭蓋骨入手！(2/7，舊線 D886+42，耗{leg154.Ticks}刻，剩續航={ts.Rules.Pier.SailableDays()}日)★★★");
++        if(north12)
++        {
++            VerifyLots(lots);
++            Need(Active().SequenceEqual(original) && Held(ts,148) && Held(ts,149) &&
++                ts.Session.EventRecordState(261).Completed && ts.World.Forces[4].CapitalTownId==98,"St George prerequisites");
++            LogM("[NORTH13] #148/#149/#154 and 12 military crates verified");
++            throw new InvalidOperationException("NORTH13 bounded after #154");
++        }
+ 
+     }
+ 
