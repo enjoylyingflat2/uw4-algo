@@ -1,0 +1,190 @@
+--- a/CampaignRound2.cs
++++ b/CampaignRound2.cs
+@@ -55,7 +55,8 @@
+             {
+                 Console.WriteLine($"[F19-11] t={ts.Tick} T{ts.CurrentTown} cap={ts.World.Forces[19].CapitalTownId} E127={ts.Session.EventRecordState(127).Completed} cargo={CampaignNorthProof.CountCargo(ts,90)}/{CampaignNorthProof.CountCargo(ts,91)}/{CampaignNorthProof.CountCargo(ts,93)}");
+                 if(Environment.GetEnvironmentVariable("NORTH11_POSTF19_DOCK")=="1") CampaignCaribbeanPart2.ProveLoadedDockRoundtrip(ts);
+-                throw new InvalidOperationException("F19-11 bounded after Caribbean segment");
++                if(Environment.GetEnvironmentVariable("NORTH12_GHOST")!="1")
++                    throw new InvalidOperationException("F19-11 bounded after Caribbean segment");
+             }
+ 
+             CampaignCaribbeanPart2.ExecuteSeg2B2(ts, sail, mode, opt);
+--- a/CampaignCaribbeanPart2.cs
++++ b/CampaignCaribbeanPart2.cs
+@@ -21,6 +21,19 @@
+         ts.Goal = "目標：哈瓦那組 5 艦擊沉幽靈船過 E29/E299/E102(#180)，成立加勒比第一地方艦隊 #63";
+ 
+         // 1. 記錄原 27 型僚艦（帶大鷲像 #114）的 ShipId，調水手至旗艦後寄放哈瓦那船塢！
++        bool north12=Environment.GetEnvironmentVariable("NORTH12_GHOST")=="1";
++        int[] cargoWing=north12 ? new[]{15,16} : Array.Empty<int>();
++        int[] original=north12 ? new[]{9,8,15,16} : Array.Empty<int>();
++        int[] Active()=>ts.Bot.PlayerFleet.ShipInstanceIds.Where(id=>id!=208).Select(id=>(int)id).ToArray();
++        string Lots(int id)=>System.Text.Json.JsonSerializer.Serialize(ts.World.Ships[id].CargoSlots
++            .Where(x=>x.CommodityId is 90 or 91 or 93).OrderBy(x=>x.CommodityId).ThenBy(x=>x.Grade).ThenBy(x=>x.BuyPrice));
++        void Need(bool ok,string why){if(!ok)throw new InvalidOperationException("NORTH12 "+why);}
++        void VerifyLots(Dictionary<int,string> lot){foreach(var id in lot.Keys)Need(Lots(id)==lot[id],$"military cargo changed id={id} actual={Lots(id)} expected={lot[id]}");}
++        if(north12) Need(ts.CurrentTown==61 && ts.IsInTownIdle() && ts.World.Forces[19].CapitalTownId==98 &&
++            ts.Session.EventRecordState(127).Completed && ts.Session.EventRecordState(298).Completed &&
++            Active().SequenceEqual(original) && CampaignNorthProof.CountCargo(ts,90)==5 &&
++            CampaignNorthProof.CountCargo(ts,91)==2 && CampaignNorthProof.CountCargo(ts,93)==5,"Havana prerequisites");
++        var lots=original.ToDictionary(id=>id,Lots);
+         int[] prepaid=R57Veracruz.EndTransitAtHavana(ts);
+         int escortShipId = ts.Bot.PlayerFleet.ShipInstanceIds[1];
+         if (ShipyardRules.FigureheadOf(ts.World.Ships[escortShipId]) != 114)
+@@ -33,6 +46,22 @@
+         ts.ClearDialogs();
+         ts.Submit(new SelectDockMenu(0), "船隻交換／水手分配");
+         ts.ClearDialogs();
++        if(north12)
++        {
++            foreach(int id in cargoWing.Reverse())
++            {
++                var slot=ts.Session.Screen.DockShipSwap!.FleetSlots.Single(q=>q?.ShipId==id)!.Slot;
++                ts.Submit(new DockShipSwapOp("fleet_to_dock",slot),"寄放軍貨船 "+id);
++                ts.ClearDialogs();
++            }
++            ts.Submit(new ConfirmDockShipSwap(),"確認寄放軍貨船");
++            ts.ClearDialogs();
++            Need(ts.Session.Pending.Screen==ScreenId.PierDockMenu && Active().SequenceEqual(original.Take(2))
++                && cargoWing.All(id=>ts.World.Ships[id].DockedTownId==61),"cargo wing was not stored");
++            VerifyLots(lots);
++            ts.Submit(new SelectDockMenu(0),"再開船隻交換");
++            ts.ClearDialogs();
++        }
+         ts.Submit(new OpenDockCrewAlloc(), "開啟水手分配");
+         ts.ClearDialogs();
+         int totalInitCrew = ts.Bot.PlayerShips.Sum(s => s.SailorCount);
+@@ -68,6 +97,7 @@
+ 
+         int[] pendingRefits=Enumerable.Range(0,curFleetCnt).Where(k=>!R57Veracruz.PaidRefit(ts.Bot.PlayerFleet.ShipInstanceIds[k])).ToArray();
+         RemodelShipsRooms(ts, pendingRefits, new[] { (10, 8), (17, 8) }, $"{pendingRefits.Length}船改雙砲室打幽靈船");
++        if(north12) VerifyLots(lots);
+         // ★Wave 8：若哈瓦那造船廠有售曲射砲 #1 (射程 98!) 且資金寬裕，給 5 艦換裝曲射砲，拉 64px 遠距無傷砲沉幽靈船，4 艘 3 型船 100% 存活！
+         bool ghostCulverin = TryEquipCulverinAtHavana(ts, curFleetCnt);
+         LogM($"{curFleetCnt}船改雙砲室完成 (曲射砲#1={ghostCulverin})");
+@@ -124,24 +154,39 @@
+ 
+         // 5. 哈瓦那出港→離港半徑外→返靠哈瓦那觸發 E34（每次約 10% 機率）→ 砲沉幽靈船過 E29！
+ 
+-        var priorWest=ts.Phase; var wTick=ts.Tick;
+-        uint rngBeforeNativeInn=ts.World.RngState;
+-        Console.WriteLine($"[R84] native story readback E297 record={ts.Session.EventRecordState(297).Completed} played={ts.Session.PlayedEvents.Contains(297)} E28 record={ts.Session.EventRecordState(28).Completed} played={ts.Session.PlayedEvents.Contains(28)} #172={Held(ts,172)}");
+-        if(ts.CurrentTown!=61 || ts.Tick!=18785 || ts.Ops!=13411392 ||
+-           !ts.IsInTownIdle() || !Held(ts,172) || ts.Session.PlayedEvents.Contains(29) ||
+-           !appointed.SequenceEqual(new List<int>{24,23,26}) ||
+-           !ts.Bot.PlayerFleet.ShipInstanceIds.Take(4).SequenceEqual(new byte[]{9,15,16,17}))
+-           throw new InvalidOperationException("R84 exact pre-ghost location/fleet/staff/plot equipment missing");
+-        Console.WriteLine($"[R84] before legal inn cycles t={ts.Tick} n={ts.Ops} rng={rngBeforeNativeInn} rule={VideoTape.RuleSig(ts.Session)}");
+-        ts.Phase="推骰";
+-        int nwInns=int.Parse(Environment.GetEnvironmentVariable("R3WEST_E29")??"0");
+-        for(int runWest=0;runWest<nwInns;runWest++){
+-            ts.Submit(new EnterFacility(8),"哈瓦那旅館入");ts.ClearDialogs();
+-            if(!ts.IsInTownIdle()){ts.Submit(new LeaveFacility(),"哈瓦那旅館出");ts.ClearDialogs();}
+-        }
+-        ts.Phase=priorWest; if(ts.Tick!=wTick)throw new Exception("inn changed time");
+-        LogM($"[R3WEST] Havana visits={nwInns} delta={ts.Tick-wTick}");
+-        Console.WriteLine($"[R84] after legal inn cycles t={ts.Tick} n={ts.Ops} rng={ts.World.RngState} changed={ts.World.RngState!=rngBeforeNativeInn} gold={ts.Gold}");
++        if(north12)
++        {
++            Need(ts.CurrentTown==61 && ts.IsInTownIdle() && Held(ts,172) &&
++                !ts.Session.PlayedEvents.Contains(29) && appointed.SequenceEqual(new[]{24,23,26}) &&
++                Active().SequenceEqual(new[]{9}.Concat(combatIds)) &&
++                combatIds.All(id=>ts.World.Ships[id].ShipTypeId==3) &&
++                ts.Bot.PlayerShips.All(ship=>ship.Durability==ship.MaxDurability &&
++                    ship.SailorCount>=ts.Rules.Ships.RequiredCrew(ship)) &&
++                ts.Rules.Pier.SailableDays()>=15,"not ready for native Havana engagement");
++            VerifyLots(lots);
++            LogM("[NORTH12] native battle prep validated; no R84 checkpoint-specific inn cycle");
++        }
++        else
++        {
++            var priorWest=ts.Phase; var wTick=ts.Tick;
++            uint rngBeforeNativeInn=ts.World.RngState;
++            Console.WriteLine($"[R84] native story readback E297 record={ts.Session.EventRecordState(297).Completed} played={ts.Session.PlayedEvents.Contains(297)} E28 record={ts.Session.EventRecordState(28).Completed} played={ts.Session.PlayedEvents.Contains(28)} #172={Held(ts,172)}");
++            if(ts.CurrentTown!=61 || ts.Tick!=18785 || ts.Ops!=13411392 ||
++               !ts.IsInTownIdle() || !Held(ts,172) || ts.Session.PlayedEvents.Contains(29) ||
++               !appointed.SequenceEqual(new List<int>{24,23,26}) ||
++               !ts.Bot.PlayerFleet.ShipInstanceIds.Take(4).SequenceEqual(new byte[]{9,15,16,17}))
++               throw new InvalidOperationException("R84 exact pre-ghost location/fleet/staff/plot equipment missing");
++            Console.WriteLine($"[R84] before legal inn cycles t={ts.Tick} n={ts.Ops} rng={rngBeforeNativeInn} rule={VideoTape.RuleSig(ts.Session)}");
++            ts.Phase="推骰";
++            int nwInns=int.Parse(Environment.GetEnvironmentVariable("R3WEST_E29")??"0");
++            for(int runWest=0;runWest<nwInns;runWest++){
++                ts.Submit(new EnterFacility(8),"哈瓦那旅館入");ts.ClearDialogs();
++                if(!ts.IsInTownIdle()){ts.Submit(new LeaveFacility(),"哈瓦那旅館出");ts.ClearDialogs();}
++            }
++            ts.Phase=priorWest; if(ts.Tick!=wTick)throw new Exception("inn changed time");
++            LogM($"[R3WEST] Havana visits={nwInns} delta={ts.Tick-wTick}");
++            Console.WriteLine($"[R84] after legal inn cycles t={ts.Tick} n={ts.Ops} rng={ts.World.RngState} changed={ts.World.RngState!=rngBeforeNativeInn} gold={ts.Gold}");
++        }
+         int dockTries = 0;
+         while (!ts.Session.PlayedEvents.Contains(29) && dockTries < 90)
+         {
+@@ -205,13 +250,43 @@
+             ts.Submit(new DockShipSwapOp("fleet_to_dock", k), $"寄放3型船槽{k}");
+             ts.ClearDialogs();
+         }
+-        var dockCard27 = ts.Session.Screen.DockShipSwap!.DockSlots.Single(a => a.ShipId == escortShipId);
+-        ts.Submit(new DockShipSwapOp("dock_to_fleet", dockCard27.Slot), "領回27型(帶大鷲像#114)");
+-        ts.ClearDialogs();
+-        ts.Submit(new OpenDockCrewAlloc(), "調回輕隊水手40/10");
+-        ts.ClearDialogs();
+-        ts.Submit(new AdjustCrewAlloc(0, 40), "旗艦40水手");
+-        ts.Submit(new AdjustCrewAlloc(1, 10), "27型10水手");
++        if(north12)
++        {
++            foreach(int id in original.Skip(1))
++            {
++                int? slot=null;
++                for(int page=0;page<20;page++)
++                {
++                    var view=ts.Session.Screen.DockShipSwap!;
++                    slot=view.DockSlots.SingleOrDefault(q=>q.ShipId==id)?.Slot;
++                    if(slot.HasValue||!view.CanScrollDown)break;
++                    ts.Submit(new DockShipSwapOp("scroll_down"),"檢視船塢頁");
++                    ts.ClearDialogs();
++                }
++                Need(slot.HasValue,"not visible in dock: "+id);
++                ts.Submit(new DockShipSwapOp("dock_to_fleet",slot!.Value),"領回船 "+id);
++                ts.ClearDialogs();
++            }
++            ts.Submit(new OpenDockCrewAlloc(),"配置返航艦隊");
++            ts.ClearDialogs();
++            Need(Active().SequenceEqual(original),"restored hull IDs/order");
++            int[] req=original.Select(id=>ts.Rules.Ships.RequiredCrew(ts.World.Ships[id])).ToArray();
++            int[] alloc=new[]{ Math.Max(84,req[0]), Math.Max(10,req[1]), Math.Max(27,req[2]), Math.Max(27,req[3]) };
++            int avail=ts.Session.Screen.CrewAlloc!.Target;
++            Need(alloc.Sum()<=avail,$"crew pool {avail}, need {string.Join(',',alloc)}");
++            for(int k=0;k<alloc.Length;k++)
++                ts.Submit(new AdjustCrewAlloc(k,alloc[k]),"返航配員 "+k);
++        }
++        else
++        {
++            var dockCard27 = ts.Session.Screen.DockShipSwap!.DockSlots.Single(a => a.ShipId == escortShipId);
++            ts.Submit(new DockShipSwapOp("dock_to_fleet", dockCard27.Slot), "領回27型(帶大鷲像#114)");
++            ts.ClearDialogs();
++            ts.Submit(new OpenDockCrewAlloc(), "調回輕隊水手40/10");
++            ts.ClearDialogs();
++            ts.Submit(new AdjustCrewAlloc(0, 40), "旗艦40水手");
++            ts.Submit(new AdjustCrewAlloc(1, 10), "27型10水手");
++        }
+         ts.Submit(new ConfirmCrewAlloc(), "確認40/10水手");
+         ts.ClearDialogs();
+         if (ts.Session.Pending.Kind == PendingKind.YesNo) { ts.Answer(true, "解僱多餘水手"); ts.ClearDialogs(); }
+@@ -223,6 +298,15 @@
+         ts.ClearDialogs();
+         R54Probe.Snapshot(ts,"Havana natural post-ghost fleet split");
+ 
++        if(north12)
++        {
++            VerifyLots(lots);
++            Need(Active().SequenceEqual(original) && Held(ts,180),"post-fight cargo fleet/knife");
++            Need(original.All(id=>ts.World.Ships[id].SailorCount>=ts.Rules.Ships.RequiredCrew(ts.World.Ships[id])),"post-fight crew shortage");
++            ts.SupplyAtPier("鬼船戰後滿補軍貨編隊");
++            LogM($"[NORTH12] ghost and cargo rejoin OK fleet={string.Join(',',Active())} crew={string.Join(',',original.Select(id=>ts.World.Ships[id].SailorCount))} cargo=5/2/5");
++            throw new InvalidOperationException("NORTH12 bounded after ghost and cargo rejoin");
++        }
+         // 8. 南美繞航取 #187 → 伯南布哥合 #161 → 海搜第二證 #154！
+         ts.Phase = "南美與第二證#154";
+         ts.Goal = "目標：南美繞航喀勞 V17 取 #187、伯南布哥 E128 合 #161、海搜新大陸第二證 #154";
