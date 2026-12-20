@@ -1,0 +1,18 @@
+--- a/SailingEngine.cs
++++ b/SailingEngine.cs
+@@ -1013,7 +1013,14 @@
+         if (curWpD < bestWpDist - 4) { bestWpDist = curWpD; noProgTicks = 0; }
+         else noProgTicks++;
+ 
+-        if (stuckTicks >= 6 || noProgTicks >= 28)
++        bool southLeg = label is "伯南布哥→里約V2" or "里約V2→蒙特維多V7" or
++            "蒙特維多V7→法耳巴拉索V4" or "V4→喀勞V17(E301 #187)" or "喀勞V17→返V4" or
++            "V4→返V7" or "V7→返V2" or "海搜新大陸第二證 #154";
++        bool timedRefresh = southLeg && int.TryParse(Environment.GetEnvironmentVariable("R99_REPLAN"),out int cadence)
++            && cadence>=96 && _ts.Tick % cadence == 0
++            && PassMap.PixelDistance(fxNow,fyNow,goalX,goalY)>=800;
++        if (timedRefresh) Console.WriteLine($"[R99] t={_ts.Tick} {label} refresh at ({fxNow},{fyNow})");
++        if (stuckTicks >= 6 || noProgTicks >= 28 || timedRefresh)
+         {
+             path = FindWindOptimalPath(fxNow, fyNow, goalX, goalY, mode != SailMode.BaselineHold);
+             wpIdx = path.Count > 1 ? 1 : 0;
