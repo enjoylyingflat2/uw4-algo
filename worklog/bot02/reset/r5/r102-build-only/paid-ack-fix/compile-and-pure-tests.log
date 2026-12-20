@@ -1,0 +1,27 @@
+  Sprint -> <isolated-build-dir>/repro-1/Sprint.dll
+
+Build succeeded.
+    0 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:05.51
+
+  Sprint -> <isolated-build-dir>/repro-2/Sprint.dll
+
+Build succeeded.
+    0 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:04.27
+
+  Determining projects to restore...
+  Restored <isolated-build-dir>/pure/Guard.csproj (in 90 ms).
+  Guard -> <isolated-build-dir>/pure/bin/Release/net10.0/Guard.dll
+
+Build succeeded.
+    0 Warning(s)
+    0 Error(s)
+
+Time Elapsed 00:00:03.31
+
+PASS 47 pure public-acknowledgement guard assertions; no simulator loaded

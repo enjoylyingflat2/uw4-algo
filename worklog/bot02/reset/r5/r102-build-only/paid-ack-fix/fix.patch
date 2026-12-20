@@ -1,0 +1,137 @@
+--- a/R102T52.cs
++++ b/R102T52.cs
+@@ -18,7 +18,7 @@
+     private sealed class Probe
+     {
+         internal bool Armed, Released;
+-        internal int Paid, PairStage;
++        internal int Paid, PairStage, NamedNotices, NamedSuccess, NamedFailure;
+         internal long Seq = -1, NoticeSeq = -1;
+     }
+     private static readonly ConditionalWeakTable<TapeSession, Probe> States = new();
+@@ -28,13 +28,22 @@
+     private static InvalidOperationException Halt(TapeSession ts, string reason)
+     {
+         Console.WriteLine($"[R102-STOP] {reason} t={ts.Tick} n={ts.Ops} T{ts.CurrentTown} " +
+-            $"screen={ts.Session.Pending.Screen} q={ts.Session.Pending.MsgId} 未完賽");
++            $"screen={ts.Session.Pending.Screen} q={ts.Session.Pending.MsgId} " +
++            $"{SettlementSummary(States.TryGetValue(ts,out var p) ? p : null)} 未完賽");
+         return new InvalidOperationException($"R102 {reason}");
+     }
+ 
+     private static bool Named(string? s) => s is not null &&
+         s.Contains(ForceName, StringComparison.Ordinal) && s.Contains(TownName, StringComparison.Ordinal) &&
+         s.Contains("壞話", StringComparison.Ordinal);
++
++    private static string SettlementSummary(Probe? p)
++    {
++        int notices = p?.NamedNotices ?? 0, success = p?.NamedSuccess ?? 0, failure = p?.NamedFailure ?? 0;
++        return $"namedNotices={notices} namedSuccess={success} namedFailure={failure} " +
++               $"namedUnpaired={notices-success-failure} namedOutcome={(success+failure==0 ? "unknown" : "observed")} " +
++               "letterIdentity=unattributed publicShareDelta=unobserved";
++    }
+ 
+     // Drain only visible stock notes specific to this menu stage. No generic answer/dismiss sweep.
+     private static int Notes(TapeSession ts, Func<int, bool> allow)
+@@ -116,11 +125,10 @@
+                 ts.Session.Screen.YesNo is not { } yesNo || yesNo.MsgId != pending.MsgId ||
+                 !Named(yesNo.Text))
+                 throw Halt(ts, "missing named native q1121–1128; never answer unnamed/low estimate");
+-            Console.WriteLine($"[R102-COMMIT] letter={i+1} q{yesNo.MsgId} '{yesNo.Text}' t={ts.Tick} n={ts.Ops} gold={gold}");
+-            ts.Answer(true, "R102 confirm named native T52→F16/T50 K8");
+-            int acknowledgments = Notes(ts, q => OriginalDialogueTables.PlanCommitDone.Contains(q));
+-            if (acknowledgments != 1 || ts.Tick != tick + 48 || gold - ts.Gold != 1000)
+-                throw Halt(ts, $"missing exact ordinary one-day/1000g debit; before={tick}/{gold}, after={ts.Tick}/{ts.Gold}");
++            if (ts.Session.Screen is not { BaseScreen:ScreenId.SelectTownView, TopScreen:ScreenId.YesNoDialog,
++                    Event:null, DialogQueue.Count:0, TownInfo.TownId:52 })
++                throw Halt(ts, "named confirmation does not cover the original T52 town selector");
++            PaidAnswerThenOneAdvance(ts, yesNo, i+1);
+             probe.Paid++;
+             int leave = Row(ts, ScreenId.TavernMenu, x => x.Index == 4 && x.Text == "離開酒館", "native tavern exit");
+             ts.Submit(new SelectTavernMenu(leave), "R102 leave T52 tavern");
+@@ -134,6 +142,52 @@
+         probe.Released = true;
+     }
+ 
++    private static R102PaidAck.At At(TapeSession ts) => new(ts.Tick,ts.Ops,ts.Gold,ts.CurrentTown);
++
++    private static R102PaidAck.Line Line(DialogLine? d)
++        => d is null ? default : new(d.Seq,d.MsgId,d.SpeakerPersonId,d.ShownText,d.Kind==DialogKind.Say,d.Answer);
++
++    // Only this already-paid call may advance a non-story EventDialog. The ordinary notes helper remains closed.
++    private static void PaidAnswerThenOneAdvance(TapeSession ts, YesNoView yesNo, int letter)
++    {
++        var session = ts.Session;
++        var log = session.DialogLog;
++        var prior = new R102PaidAck.Prior(At(ts),log.LastOrDefault()?.Seq ?? -1,log.Count,
++            yesNo.MsgId!.Value,yesNo.Speaker.PersonId,yesNo.Text);
++        Console.WriteLine($"[R102-COMMIT] letter={letter} q{prior.Q} '{prior.Text}' t={ts.Tick} n={ts.Ops} gold={ts.Gold}");
++        ts.Answer(true, "R102 confirm named native T52→F16/T50 K8");
++        var screen = session.Screen;
++        var pending = session.Pending;
++        var fresh = session.DialogLog.Skip(prior.LogCount).ToArray();
++        var head = screen.DialogQueue.FirstOrDefault();
++        var front = new R102PaidAck.BeforeAdvance(At(ts),ReferenceEquals(session,ts.Session),screen.AwaitsAdvance,
++            pending.Kind==PendingKind.EventDialog,screen.BaseScreen==ScreenId.SelectTownView,
++            screen.TopScreen==ScreenId.SelectTownView,pending.Screen==ScreenId.SelectTownView,
++            screen.Event is not null || screen.Title is not null || screen.TownInfo?.TownId!=52,
++            screen.YesNo is not null,screen.DialogQueue.Count,fresh.Length,
++            fresh.FirstOrDefault()?.Kind==DialogKind.YesNo ? Line(fresh[0]) : default,
++            Line(head),Line(fresh.ElementAtOrDefault(1)),
++            head?.MsgId is int q && OriginalDialogueTables.PlanCommitDone.Contains(q) &&
++                head.ShownText==ts.Data.Texts.TemplateOrPlaceholder(q));
++        if (!R102PaidAck.MayAdvance(prior,front))
++            throw Halt(ts,$"unverified just-paid native acknowledgement; no Advance (q{head?.MsgId}, seq={head?.Seq})");
++        Console.WriteLine($"[R102-PAID-CUE] letter={letter} q{front.Front.Q} seq={front.Front.Seq} t={ts.Tick} n={ts.Ops} preDayDebit=1000");
++        ts.Submit(new AdvanceDialog(), "R102 read the one just-paid native acknowledgement");
++        screen = session.Screen;
++        pending = session.Pending;
++        var after = session.DialogLog.Skip(prior.LogCount).ToArray();
++        var completed = new R102PaidAck.AfterAdvance(At(ts),ReferenceEquals(session,ts.Session),
++            pending.Kind==PendingKind.Menu && pending.Screen==ScreenId.TavernMenu &&
++                screen.BaseScreen==ScreenId.TavernMenu && screen.TopScreen==ScreenId.TavernMenu &&
++                screen.Menu is not null && screen.TownInfo?.TownId==52,
++            screen.AwaitsAdvance,screen.Event is not null || screen.Title is not null,screen.YesNo is not null,
++            screen.DialogQueue.Count,
++            after.Length==2 && Line(after[0])==front.Answer && Line(after[1])==front.LoggedCue,
++            after.Length);
++        if (!R102PaidAck.IsComplete(prior,completed))
++            throw Halt(ts,$"wrong native state after one paid acknowledgement; no second Advance (t={ts.Tick}, debit={prior.Stamp.Gold-ts.Gold})");
++    }
++
+     internal static void BeforeInput(TapeSession ts, Uw4.Bot.Video.TrialOp op)
+     {
+         if (States.TryGetValue(ts, out var probe) && probe.Released && ts.CurrentTown == 52 && !ts.Bot.AtSea &&
+@@ -170,7 +224,7 @@
+             ts.Session.EventRecordState(263).Completed)
+             throw Halt(ts, "missing same-run native T51 E112/cap98 <=46211 before E263");
+         Console.WriteLine($"[R102-CHECKPOINT] t={ts.Tick} n={ts.Ops} T51 native E112 true cap=98 E263=false " +
+-            $"letters={p.Paid} includedTicks=96 namedResultOnly=true 未完賽");
++            $"letters={p.Paid} includedTicks=96 {SettlementSummary(p)} 未完賽");
+         return true;
+     }
+ 
+@@ -186,7 +240,10 @@
+                 p.PairStage = Named(line.ShownText) ? 1 : 0;
+                 p.NoticeSeq = line.Seq;
+                 if (p.PairStage == 1)
++                {
++                    p.NamedNotices++;
+                     Console.WriteLine($"[R102-NOTICE] t={ts.Tick} n={ts.Ops} seq={line.Seq} q398 '{line.ShownText}'");
++                }
+             }
+             else if (p.PairStage != 0)
+             {
+@@ -196,9 +253,12 @@
+                 else
+                 {
+                     if ((p.PairStage == 3 && q == 399) || (p.PairStage == 4 && q == 400))
++                    {
++                        if (q == 399) p.NamedSuccess++; else p.NamedFailure++;
+                         Console.WriteLine($"[R102-SETTLEMENT] t={ts.Tick} n={ts.Ops} q398seq={p.NoticeSeq} q{q} " +
+                             $"seq={line.Seq} nativeOutcome={(q == 399 ? "success" : "failure")} " +
+                             "letterIdentity=unattributed publicShareDelta=unobserved");
++                    }
+                     p.PairStage = 0;
+                 }
+             }
