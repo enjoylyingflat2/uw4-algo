@@ -1,5 +1,7 @@
 # Gemini 網頁版＋Bridge 測試紀錄（12/15）
 
+> **這是歷史紀錄，不是用法，不要照著做。** 站長規定一律用 Neon 高；現在的用法只看 `C:\Users\Pinchia\.claude\skills\gemini-web\SKILL.md`。
+
 | 時間 | 送法 | 讀的檔 | 結果 | Bridge 有沒有讀檔 |
 |---|---|---|---|---|
 | 15:02 | 任務檔上傳＋自動加「【必須遵守】上網」 | `_gem/brain/00_開工任務書.md`（8KB） | ✅ 正確 | 有（read_file） |
