@@ -1,0 +1,65 @@
+--- a/CampaignNorthProof.cs
++++ b/CampaignNorthProof.cs
+@@ -775,6 +775,13 @@
+             var leg=sail.SailToPort(town,mode,max,label,maxRetreats:3, hardMaxTicks:max*48);
+             if(leg.AbortedByBlockade||!ts.IsInTownIdle()||ts.CurrentTown!=town)
+                 throw new InvalidOperationException("CROSS08 berth failed "+label);
++            if(town==71)
++            {
++                bool yard=ts.Rules.Town.IsFacilityOpen(71,2);
++                Console.WriteLine($"[CROSS10] Cayenne yard={yard} t={ts.Tick}");
++                if(yard&&ts.Bot.PlayerShips.Any(q=>q.Durability*10<q.MaxDurability*9))
++                    CampaignCaribbeanPart2.RepairAllAtShipyard(ts,"卡恩內正常修船");
++            }
+             Check(label);
+         }
+         void Supply()
+@@ -785,6 +792,13 @@
+         Check("certificate departure");
+         Berth(0,25,"北海證→倫敦");
+         Supply();
++        if(Environment.GetEnvironmentVariable("NORTH10_REST")=="1")
++        {
++            uint t=ts.Tick;
++            ts.RestAtInn("跨洋改次日正常出港");
++            Console.WriteLine($"[CROSS10] departure delay t={t}->{ts.Tick}");
++            Supply();
++        }
+         if(ts.Rules.Pier.SailableDays()<28)
+         {
+             if(ts.Rules.Pier.SailableDays()<20) throw new InvalidOperationException("CROSS08 London supply insufficient even for staging");
+@@ -794,8 +808,10 @@
+             if(ts.Rules.Pier.SailableDays()<28) throw new InvalidOperationException("CROSS08 Cape Verde supply insufficient");
+         }
+         int budget=Math.Min(36,ts.Rules.Pier.SailableDays()-5);
++        ts.ObserveCrossHull=true;
+         ts.DepartManual(true,"軍貨跨洋原生出港");
+         Berth(71,budget,"跨洋→卡恩內");
++        ts.ObserveCrossHull=false;
+         ts.DrinkInTavern("卡恩內喝一杯認 F18");
+         ts.DrinkInTavern("卡恩內喝一杯認 F19(P54)");
+         ts.TreatTavern("卡恩內請全場聞 #54");
+--- a/TapeSession.cs
++++ b/TapeSession.cs
+@@ -107,6 +107,7 @@
+ 
+     internal R54Probe? Probe54 { get; set; }
+ 
++    internal bool ObserveCrossHull { get; set; }
+     public TapeRecord Exec(TrialOp op, bool? signOverride = null)
+     {
+         uint observeTick = Probe54!=null?Tick:0;
+@@ -120,7 +121,13 @@
+         R65Bruges.Before(this,op);
+         uint r65Before=Tick;
+         var r68Marker=R68West.Before(this,op);
++        int hp8=ObserveCrossHull?World.Ships[8].Durability:-1;
++        var weather10=ObserveCrossHull?Session.Screen.Ocean?.WeatherType:null;
++        var state10=World.PlayerFleetStatus;
++        var screen10=Session.Pending.Screen;
+         var r = Driver.Execute(op);
++        if(hp8>=0 && hp8!=World.Ships[8].Durability)
++            Console.WriteLine($"[HULL10] t={r65Before}->{Tick} op={op.Kind}/{op.Action} hull8={hp8}->{World.Ships[8].Durability} weather={weather10}->{Session.Screen.Ocean?.WeatherType} fleet={state10}->{World.PlayerFleetStatus} screen={screen10}->{Session.Pending.Screen} pos={Bot.PlayerFleet.PosX},{Bot.PlayerFleet.PosY}");
+         R65Bruges.After(this,r65Before,op,r);
+         R68West.After(this,r65Before,op,r.Ok,r68Marker);
+         if (op.Kind is TrialOpKind.Submit or TrialOpKind.YesNo && r.Ok == false)
