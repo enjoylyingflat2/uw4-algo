@@ -1,0 +1,304 @@
+{
+  "mode": "fixture",
+  "run": {
+    "id": "S",
+    "epoch": "title-S",
+    "core": "f65a9713691fa784f2ab7332ec59044dd190a08a",
+    "data": "8f495a4803c97ec0fa1136b9",
+    "hero": 3,
+    "source": "fixture:title"
+  },
+  "requirements": {
+    "entrySource": "fixture:known-entry",
+    "terminalSource": "fixture:known-terminal",
+    "entryTravel": [
+      {
+        "label": "旗艦",
+        "HP": 80
+      },
+      {
+        "label": "僚艦",
+        "HP": 30
+      }
+    ],
+    "entryF19": {
+      "shownPolicy": "普通",
+      "shownPorts": [
+        [
+          "委拉克路斯",
+          54
+        ]
+      ]
+    },
+    "terminalTravel": [
+      {
+        "label": "旗艦",
+        "HP": 80,
+        "supplies": 200
+      },
+      {
+        "label": "僚艦",
+        "HP": 30,
+        "supplies": 50
+      }
+    ]
+  },
+  "receipts": [
+    {
+      "kind": "title",
+      "runId": "S",
+      "epoch": "title-S",
+      "t": 0,
+      "op": 1,
+      "medium": "public-action",
+      "source": "fixture:title",
+      "surface": "title-start",
+      "action": "normal-new-game",
+      "shownHero": "李華梅"
+    },
+    {
+      "kind": "scene",
+      "runId": "S",
+      "epoch": "title-S",
+      "t": 9500,
+      "op": 10,
+      "medium": "ui",
+      "source": "fixture:scene",
+      "scene": "loan",
+      "port": "倫敦",
+      "facility": 5,
+      "firstCaption": "借給了萊姆的滴汁。",
+      "lastCaption": "那麼，一個月之後讓我謝謝你。不要忘了來拿。謝謝！",
+      "afterPublicScene": {
+        "runId": "S",
+        "epoch": "title-S",
+        "t": 9500,
+        "op": 10,
+        "surface": "town",
+        "port": "倫敦",
+        "source": "fixture:scene-exit"
+      }
+    },
+    {
+      "kind": "entry",
+      "runId": "S",
+      "epoch": "title-S",
+      "t": 10000,
+      "op": 20,
+      "medium": "ui",
+      "source": "fixture:entry",
+      "port": "卡恩內",
+      "surface": "town",
+      "publicReview": {
+        "runId": "S",
+        "epoch": "title-S",
+        "t": 10000,
+        "op": 20,
+        "fromOp": 16,
+        "throughOp": 20,
+        "viewOnly": true,
+        "source": "fixture:view-action-span"
+      },
+      "parts": {
+        "items": {
+          "source": "fixture:owned-items",
+          "surface": "owned-items",
+          "runId": "S",
+          "epoch": "title-S",
+          "t": 10000,
+          "op": 16,
+          "labels": [
+            "肯畢西斯的王冠"
+          ],
+          "complete": true
+        },
+        "travel": {
+          "source": "fixture:public-fleet-summary",
+          "surface": "public-fleet-summary",
+          "runId": "S",
+          "epoch": "title-S",
+          "t": 10000,
+          "op": 17,
+          "shown": [
+            {
+              "label": "旗艦",
+              "HP": 80
+            },
+            {
+              "label": "僚艦",
+              "HP": 30
+            }
+          ]
+        },
+        "f19": {
+          "source": "fixture:public-f19-summary",
+          "surface": "public-f19-summary",
+          "runId": "S",
+          "epoch": "title-S",
+          "t": 10000,
+          "op": 18,
+          "shown": {
+            "shownPolicy": "普通",
+            "shownPorts": [
+              [
+                "委拉克路斯",
+                54
+              ]
+            ]
+          }
+        }
+      }
+    },
+    {
+      "kind": "scene",
+      "runId": "S",
+      "epoch": "title-S",
+      "t": 11100,
+      "op": 30,
+      "medium": "ui",
+      "source": "fixture:scene",
+      "scene": "guild",
+      "port": "哈瓦那",
+      "facility": 5,
+      "firstCaption": "最近從這裡通過的艦隊一個接一個地被來歷不明的船撞沉了。",
+      "lastCaption": "對不起，是件危險的工作。拜託了。",
+      "afterPublicScene": {
+        "runId": "S",
+        "epoch": "title-S",
+        "t": 11100,
+        "op": 30,
+        "surface": "town",
+        "port": "哈瓦那",
+        "source": "fixture:scene-exit"
+      }
+    },
+    {
+      "kind": "force",
+      "runId": "S",
+      "epoch": "title-S",
+      "t": 12599,
+      "op": 40,
+      "medium": "ui",
+      "source": "fixture:force",
+      "surface": "route-map-force-card",
+      "faction": "埃斯康特軍",
+      "player": "李家",
+      "relation": "勢力下"
+    },
+    {
+      "kind": "item172",
+      "runId": "S",
+      "epoch": "title-S",
+      "t": 12600,
+      "op": 50,
+      "medium": "ui",
+      "source": "fixture:item172",
+      "port": "委拉克路斯",
+      "surface": "owned-items",
+      "items": [
+        "去古代城市遺跡的地圖"
+      ]
+    },
+    {
+      "kind": "scene",
+      "runId": "S",
+      "epoch": "title-S",
+      "t": 12600,
+      "op": 60,
+      "medium": "ui",
+      "source": "fixture:scene",
+      "scene": "governor",
+      "port": "委拉克路斯",
+      "facility": 7,
+      "firstCaption": "聽說埃斯康特企圖利用政變從西班牙本國獨立出去。多虧你們防患於未然。",
+      "lastCaption": "新大陸的西部嗎……這可糟了。",
+      "afterPublicScene": {
+        "runId": "S",
+        "epoch": "title-S",
+        "t": 12600,
+        "op": 60,
+        "surface": "town",
+        "port": "委拉克路斯",
+        "source": "fixture:scene-exit"
+      }
+    },
+    {
+      "kind": "terminal",
+      "runId": "S",
+      "epoch": "title-S",
+      "t": 13850,
+      "op": 70,
+      "medium": "ui",
+      "source": "fixture:terminal",
+      "port": "哈瓦那",
+      "surface": "town",
+      "publicReview": {
+        "runId": "S",
+        "epoch": "title-S",
+        "t": 13850,
+        "op": 70,
+        "fromOp": 66,
+        "throughOp": 70,
+        "viewOnly": true,
+        "source": "fixture:view-action-span"
+      },
+      "parts": {
+        "items": {
+          "source": "fixture:owned-items",
+          "surface": "owned-items",
+          "runId": "S",
+          "epoch": "title-S",
+          "t": 13850,
+          "op": 66,
+          "labels": [
+            "肯畢西斯的王冠",
+            "去古代城市遺跡的地圖"
+          ],
+          "complete": true
+        },
+        "travel": {
+          "source": "fixture:public-fleet-summary",
+          "surface": "public-fleet-summary",
+          "runId": "S",
+          "epoch": "title-S",
+          "t": 13850,
+          "op": 67,
+          "shown": [
+            {
+              "label": "旗艦",
+              "HP": 80,
+              "supplies": 200
+            },
+            {
+              "label": "僚艦",
+              "HP": 30,
+              "supplies": 50
+            }
+          ]
+        },
+        "crew": {
+          "source": "fixture:crew-roster",
+          "surface": "crew-roster",
+          "runId": "S",
+          "epoch": "title-S",
+          "t": 13850,
+          "op": 68,
+          "labels": [
+            "查理‧約翰‧洛雪弗"
+          ]
+        },
+        "influence": {
+          "source": "fixture:route-map-force-card",
+          "surface": "route-map-force-card",
+          "runId": "S",
+          "epoch": "title-S",
+          "t": 13850,
+          "op": 69,
+          "region": "新大陸",
+          "force": "李家",
+          "value": 2000
+        }
+      }
+    }
+  ]
+}
