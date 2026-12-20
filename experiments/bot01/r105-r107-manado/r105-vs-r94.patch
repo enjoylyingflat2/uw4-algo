@@ -1,0 +1,60 @@
+--- a/CampaignSeaEastEnd.cs
++++ b/CampaignSeaEastEnd.cs
+@@ -247,7 +247,7 @@
+         {
+             // ★Wave 11E+12H 百萬富豪「保留大鷲像 #114 +25% 航速 → 一氣滅 F16 → 再無敵艦和平獵鯊拿 #178」神速線（零 5A、零停戰、零等待！）：
+             // 按地理順路 T51 → T50(買#168) → T84 → T83 → T53 → T52 → (T93若F16有股)，消除 T50↔T51 折返且沿途進港預開 100% 滿港缺口＋免費融殘港！
+-            foreach (int pId in new[] { 51, 50, 84, 83, 93, 53, 52 })
++            foreach (int pId in Environment.GetEnvironmentVariable("R105_T93")!=null ? new[] {50} : new[] { 51, 50, 84, 83, 93, 53, 52 })
+             {
+                 if (pId == 93 && Pct(ts.World, 93, 16) <= 0) continue;
+                 if (pId == 50 && Held(ts, 168) && (ts.World.Towns[pId].TownFlags & 2) != 0) continue;
+@@ -541,6 +541,7 @@
+                 if (pId == 84) TryBuySharkFinAtSurabaya();
+             }
+ 
++            bool r105Visited=false;
+             bool TrySailAndClearPort(int pId)
+             {
+                 if (ts.CurrentTown != pId)
+@@ -564,6 +565,40 @@
+                 BuyOutF16Complete(pId, reserveGold: 32000);
+                 LogM($"清港 T{pId}({ts.World.TownStatics[pId].Name}) 完 | F16=[{string.Join(',', AllF16Ports().Select(p => $"T{p}:{Pct(ts.World, p, 16)}%"))}]");
+                 R56Surabaya.PortCleared(ts,pId,AllF16Ports());
++                string? r102=Environment.GetEnvironmentVariable("R102_REMOTE");
++                if ((r102=="51" && pId==51 || r102=="52" && pId==52) &&
++                    ts.CurrentTown==pId && ts.IsInTownIdle() &&
++                    ts.World.Forces[16].CapitalTownId==50 && SchemeRules.State(ts.World,3,16)==2 &&
++                    Pct(ts.World,pId,16)==0 && Pct(ts.World,50,16) is >0 and <=12 &&
++                    Pct(ts.World,50,3)>0 && (ts.World.Towns[50].TownFlags&2)!=0 && ts.Gold>=250000)
++                {
++                    var before=ts.Tick;
++                    CampaignCaribbean.WithHuameiAsStaff(ts,()=>{
++                        for(int i=0;i<2;i++)
++                        {
++                            if(!CampaignCaribbean.CanPlanToday(ts,pId)||ts.Rules.Schemes.FreePlayerSlot()<0)break;
++                            if(ts.World.SchemeSlots.Count(q=>q.Kind==8&&q.ForceA==3&&q.ForceB==16&&q.TargetTownId==50)>=2)break;
++                            int accepted=ts.SendTavernBadmouth(16,50,1,"在東線續航期間先消化雅加達首都殘股");
++                            if(accepted<=0)break;
++                            Console.WriteLine($"[R102] native letter t={ts.Tick} T{pId}→T50 F16={Pct(ts.World,50,16)}%");
++                        }
++                    });
++                    CampaignCaribbean.SeatBestSpareInStaffRoom(ts);
++                    Console.WriteLine($"[R102] departure check T{pId} t={ts.Tick} direct cost={ts.Tick-before} letters={ts.World.SchemeSlots.Count(q=>q.Kind==8&&q.ForceA==3&&q.ForceB==16&&q.TargetTownId==50)} T50={Pct(ts.World,50,16)}%");
++                }
++                string? early93=Environment.GetEnvironmentVariable("R105_T93");
++                if (!r105Visited && ((early93=="83" && pId==83) || (early93=="52" && pId==52))
++                    && ts.CurrentTown==pId && ts.IsInTownIdle() && ts.World.Forces[16].CapitalTownId==50
++                    && SchemeRules.State(ts.World,3,16)==2 && Pct(ts.World,93,16) is >0 and <=12)
++                {
++                    r105Visited=true;
++                    int before=(int)ts.Tick;
++                    bool landed=TrySailAndClearPort(93);
++                    LogM($"[R105] T{pId}→T93 elapsed={ts.Tick-before} landed={landed} discovered={(ts.World.Towns[93].TownFlags&2)!=0} F16={Pct(ts.World,93,16)}");
++                    if (!landed || !ts.IsInTownIdle() || ts.CurrentTown!=93 ||
++                        (ts.World.Towns[93].TownFlags&2)==0 || Pct(ts.World,93,16)>0)
++                        throw new InvalidOperationException("R105 actual Manado clearance not complete");
++                }
+                 return true;
+             }
+ 
