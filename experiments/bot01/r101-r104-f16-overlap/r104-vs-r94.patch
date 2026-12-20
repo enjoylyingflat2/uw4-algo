@@ -1,0 +1,31 @@
+--- a/CampaignSeaEastEnd.cs
++++ b/CampaignSeaEastEnd.cs
+@@ -564,6 +564,28 @@
+                 BuyOutF16Complete(pId, reserveGold: 32000);
+                 LogM($"清港 T{pId}({ts.World.TownStatics[pId].Name}) 完 | F16=[{string.Join(',', AllF16Ports().Select(p => $"T{p}:{Pct(ts.World, p, 16)}%"))}]");
+                 R56Surabaya.PortCleared(ts,pId,AllF16Ports());
++                string? r104=Environment.GetEnvironmentVariable("R104_REMOTE");
++                if (r104 is "pair" or "four" && pId==52 &&
++                    ts.CurrentTown==pId && ts.IsInTownIdle() &&
++                    ts.World.Forces[16].CapitalTownId==50 && SchemeRules.State(ts.World,3,16)==2 &&
++                    Pct(ts.World,pId,16)==0 && Pct(ts.World,50,16) is >0 and <=12 &&
++                    Pct(ts.World,50,3)>0 && (ts.World.Towns[50].TownFlags&2)!=0 && ts.Gold>=250000)
++                {
++                    var before=ts.Tick;
++                    CampaignCaribbean.WithHuameiAsStaff(ts,()=>{
++                        int[] targets=r104=="pair" ? new[]{50,83} : new[]{50,83,50,83};
++                        foreach(int target in targets)
++                        {
++                            if(!CampaignCaribbean.CanPlanToday(ts,pId)||ts.Rules.Schemes.FreePlayerSlot()<0)break;
++                            if(ts.World.SchemeSlots.Count(q=>q.Kind==8&&q.ForceA==3&&q.ForceB==16&&q.TargetTownId==target)>=2)break;
++                            int accepted=ts.SendTavernBadmouth(16,target,1,"在東線續航期間先消化雅加達首都殘股");
++                            if(accepted<=0)break;
++                            Console.WriteLine($"[R104] native letter t={ts.Tick} T{pId}→T{target} F16={Pct(ts.World,target,16)}%");
++                        }
++                    });
++                    CampaignCaribbean.SeatBestSpareInStaffRoom(ts);
++                    Console.WriteLine($"[R104] departure check T{pId} t={ts.Tick} direct cost={ts.Tick-before} letters={ts.World.SchemeSlots.Count(q=>q.Kind==8&&q.ForceA==3&&q.ForceB==16&&q.TargetTownId==50)} T50={Pct(ts.World,50,16)}%");
++                }
+                 return true;
+             }
+ 
