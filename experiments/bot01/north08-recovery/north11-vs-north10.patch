@@ -1,0 +1,131 @@
+--- a/CampaignNorthLime.cs
++++ b/CampaignNorthLime.cs
+@@ -230,6 +230,12 @@
+             gate(ts.World.Forces[4].CapitalTownId==98,"F4");
+             Console.WriteLine($"[NORTH08] F4 dissolved t={ts.Tick}");CampaignNorthProof.ProveFirstPassNorth(ts,sail,mode);
+             CampaignNorthProof.ProveCrossWithMilitaryCargo(ts,sail,mode);
++            if(Environment.GetEnvironmentVariable("NORTH11_DOCK")=="1")
++            {
++                CampaignCaribbeanPart2.ProveLoadedDockRoundtrip(ts);
++                throw new InvalidOperationException("DOCK11 bounded successful storage and recovery");
++            }
++            if(Environment.GetEnvironmentVariable("NORTH11_F19")=="1") return;
+             throw new InvalidOperationException("CROSS08 bounded Havana");
+         }
+         ts.DepartManual(true,"R3借出後直航新大陸");
+--- a/CampaignCaribbean.cs
++++ b/CampaignCaribbean.cs
+@@ -26,8 +26,12 @@
+         // 1. 離卡恩內 → 海搜 #54 → 繞開小海域 19 港（不觸發 E51，維持 #40 休眠！）直奔委拉克路斯 T65
+         ts.Phase = "加勒比早西與F19解散";
+         ts.Goal = "目標：海搜 #54、委拉克路斯對 F19 宣戰並以最小傷亡清港解散 F19";
+-        ts.DepartManual(true, "直取牙買加");
+-        sail.SailToPort(61,mode,40,"哈瓦那先發宣戰");
++        if(Environment.GetEnvironmentVariable("NORTH11_F19")!="1" || ts.CurrentTown!=61 ||
++            !ts.IsInTownIdle() || (ts.World.Items[148].Flags&DeckRules.PlayerHeldFlag)==0)
++        {
++            ts.DepartManual(true, "直取牙買加");
++            sail.SailToPort(61,mode,40,"哈瓦那先發宣戰");
++        }
+         R54Probe.FirstF19(ts);
+         ts.DrinkInTavern("哈瓦那認識對手");
+         LogM("哈瓦那先行");
+--- a/CampaignCaribbeanPart2.cs
++++ b/CampaignCaribbeanPart2.cs
+@@ -639,6 +639,81 @@
+         ts.ClearDialogs();
+     }
+ 
++    internal static void ProveLoadedDockRoundtrip(TapeSession ts)
++    {
++        void Need(bool ok,string label){if(!ok)throw new InvalidOperationException("DOCK11 "+label);}
++        int[] Active()=>ts.Bot.PlayerFleet.ShipInstanceIds.Where(id=>id!=208).Select(id=>(int)id).ToArray();
++        string Cargo(int id)=>System.Text.Json.JsonSerializer.Serialize(ts.World.Ships[id].CargoSlots);
++        var initial=Active();
++        var loaded=initial.Where(id=>ts.World.Ships[id].ShipTypeId==7).ToArray();
++        Need(ts.CurrentTown==61 && ts.IsInTownIdle() && initial.Length==4 && loaded.Length==2,"preconditions");
++        var cargo=initial.ToDictionary(id=>id,Cargo);
++        var crew=initial.ToDictionary(id=>id,id=>ts.World.Ships[id].SailorCount);
++        void Report(string phase)
++        {
++            foreach(int id in initial)
++            {
++                var q=ts.World.Ships[id];
++                Console.WriteLine($"[DOCK11] {phase} t={ts.Tick} id={id} active={Active().Contains(id)} dock={q.DockedTownId} captain={q.CaptainPersonId} crew={q.SailorCount}/{ts.Rules.Ships.RequiredCrew(q)} cargo={Cargo(id)}");
++                Need(Cargo(id)==cargo[id],"cargo contents changed id="+id);
++            }
++        }
++        void SwapMenu()
++        {
++            ts.Submit(new SelectDockMenu(0),"驗載貨船交換");
++            ts.ClearDialogs();
++            Need(ts.Session.Screen.DockShipSwap!=null,"no swap view");
++        }
++        void Commit()
++        {
++            ts.Submit(new ConfirmDockShipSwap(),"驗交換確認");
++            ts.ClearDialogs();
++            Need(ts.Session.Pending.Screen==ScreenId.PierDockMenu,"exchange not committed");
++        }
++        Report("before");
++        ts.Submit(new EnterFacility(3),"哈瓦那碼頭");
++        ts.ClearDialogs();
++        HandlePierSupplyPrompts(ts);
++        ts.Submit(new SelectPierMenu(1),"哈瓦那船塢");
++        ts.ClearDialogs();
++        SwapMenu();
++        foreach(int id in loaded.Reverse())
++        {
++            var slot=ts.Session.Screen.DockShipSwap!.FleetSlots.Single(q=>q?.ShipId==id)!.Slot;
++            ts.Submit(new DockShipSwapOp("fleet_to_dock",slot),"正式寄放軍貨船 "+id);
++            ts.ClearDialogs();
++        }
++        Commit();
++        Need(Active().SequenceEqual(initial.Where(id=>!loaded.Contains(id)))&&loaded.All(id=>ts.World.Ships[id].DockedTownId==61),"stored actual IDs");
++        Report("stored");
++        SwapMenu();
++        foreach(int id in loaded)
++        {
++            int? slot=null;
++            for(int page=0;page<20;page++)
++            {
++                var view=ts.Session.Screen.DockShipSwap!;
++                slot=view.DockSlots.SingleOrDefault(q=>q.ShipId==id)?.Slot;
++                if(slot.HasValue||!view.CanScrollDown)break;
++                ts.Submit(new DockShipSwapOp("scroll_down"),"檢視實際船塢頁");
++                ts.ClearDialogs();
++            }
++            Need(slot.HasValue,"stored ship not visible "+id);
++            ts.Submit(new DockShipSwapOp("dock_to_fleet",slot!.Value),"正式領回軍貨船 "+id);
++            ts.ClearDialogs();
++        }
++        Commit();
++        Need(Active().SequenceEqual(initial),"recovered IDs/order");
++        Report("recovered");
++        Need(initial.All(id=>ts.World.Ships[id].SailorCount==crew[id] && crew[id]>=ts.Rules.Ships.RequiredCrew(ts.World.Ships[id])),"crew lost or short; do not depart");
++        ts.Submit(new SelectDockMenu(6),"結束船塢測試");
++        ts.ClearDialogs();
++        ts.Submit(new SelectPierMenu(3),"回哈瓦那");
++        ts.ClearDialogs();
++        Need(ts.IsInTownIdle()&&CampaignNorthProof.CountCargo(ts,90)==5&&CampaignNorthProof.CountCargo(ts,91)==2&&CampaignNorthProof.CountCargo(ts,93)==5,"Havana cargo totals");
++        Console.WriteLine($"[DOCK11] OK t={ts.Tick} active={string.Join(",",Active())} reserves={ts.Rules.Pier.SailableDays()}");
++    }
++
+     private static void HandlePierSupplyPrompts(TapeSession ts)
+     {
+         while (ts.Session.Pending.Kind == PendingKind.YesNo && ts.Session.Pending.MsgId is 54 or 958 or 951 or 957 or 961 or 962)
+--- a/CampaignRound2.cs
++++ b/CampaignRound2.cs
+@@ -51,6 +51,12 @@
+ 
+             CampaignCaribbean.ExecuteSeg2B1(ts, sail, mode, opt);
+             Mark("seg2b1_f19");
++            if(Environment.GetEnvironmentVariable("NORTH11_F19")=="1")
++            {
++                Console.WriteLine($"[F19-11] t={ts.Tick} T{ts.CurrentTown} cap={ts.World.Forces[19].CapitalTownId} E127={ts.Session.EventRecordState(127).Completed} cargo={CampaignNorthProof.CountCargo(ts,90)}/{CampaignNorthProof.CountCargo(ts,91)}/{CampaignNorthProof.CountCargo(ts,93)}");
++                if(Environment.GetEnvironmentVariable("NORTH11_POSTF19_DOCK")=="1") CampaignCaribbeanPart2.ProveLoadedDockRoundtrip(ts);
++                throw new InvalidOperationException("F19-11 bounded after Caribbean segment");
++            }
+ 
+             CampaignCaribbeanPart2.ExecuteSeg2B2(ts, sail, mode, opt);
+             Mark("seg2b2_154");
