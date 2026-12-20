@@ -1,0 +1,13 @@
+--- a/CampaignSeaEastEnd.cs
++++ b/CampaignSeaEastEnd.cs
+@@ -247,7 +247,9 @@
+         {
+             // ★Wave 11E+12H 百萬富豪「保留大鷲像 #114 +25% 航速 → 一氣滅 F16 → 再無敵艦和平獵鯊拿 #178」神速線（零 5A、零停戰、零等待！）：
+             // 按地理順路 T51 → T50(買#168) → T84 → T83 → T53 → T52 → (T93若F16有股)，消除 T50↔T51 折返且沿途進港預開 100% 滿港缺口＋免費融殘港！
+-            foreach (int pId in new[] { 51, 50, 84, 83, 93, 53, 52 })
++            bool r103=Environment.GetEnvironmentVariable("R103_DIRECT_JAKARTA")=="1";
++            if(r103) LogM("[R103] first pass go to capital for required #168; discover other ports once on clearance legs");
++            foreach (int pId in r103 ? new[] { 50 } : new[] { 51, 50, 84, 83, 93, 53, 52 })
+             {
+                 if (pId == 93 && Pct(ts.World, 93, 16) <= 0) continue;
+                 if (pId == 50 && Held(ts, 168) && (ts.World.Towns[pId].TownFlags & 2) != 0) continue;
