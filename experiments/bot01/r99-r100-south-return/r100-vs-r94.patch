@@ -1,0 +1,29 @@
+--- a/CampaignCaribbeanPart2.cs
++++ b/CampaignCaribbeanPart2.cs
+@@ -248,16 +248,20 @@
+         LogM($"返 V7(耗{legV7b.Ticks}刻)");
+         var legV2b = sail.SailToVillage(2, mode, restIfAvailable: true, repairIfAvailable: true, maxDays: 25, label: "V7→返V2");
+         LogM($"返 V2(耗{legV2b.Ticks}刻)");
+-        var legT69b = sail.SailToPort(69, mode, 25, "V2→返伯南布哥T69(E128)");
+-        ts.VisitFacilityForEvent(3, "伯南布哥碼頭 E128 合 #161");
+-        if (!Held(ts, 161)) throw new InvalidOperationException($"伯南布哥 E128 未取得 #161！");
+-        LogM($"★伯南布哥 E128 取得 #161 新大陸地圖！(耗{legT69b.Ticks}刻)");
++        bool cayenneReturn=Environment.GetEnvironmentVariable("R100_CAYENNE")=="1";
++        int mapPort=cayenneReturn ? 71 : 69;
++        var legT69b = sail.SailToPort(mapPort, mode, 25, $"V2→返T{mapPort}(E128)");
++        ts.VisitFacilityForEvent(3, $"T{mapPort}碼頭 E128 合 #161");
++        if (!Held(ts, 161)) throw new InvalidOperationException($"T{mapPort} E128 未取得 #161！");
++        LogM($"★T{mapPort} E128 取得 #161 新大陸地圖！(耗{legT69b.Ticks}刻)");
+ 
+-        // 若船在南美有受風暴／暗礁微損，修滿再出發
+         if (ts.Bot.PlayerShips.Any(s => s.Durability < ts.Rules.Shipyard.MaxDurabilityOf(s)))
++        {
++            if(cayenneReturn) throw new InvalidOperationException("R100 Cayenne has no shipyard: preserve pre-search repair requirement");
+             RepairAllAtShipyard(ts, "伯南布哥修船");
++        }
+ 
+-        ts.DepartManual(true, "離伯南布哥海搜第二證 #154");
++        ts.DepartManual(true, $"離T{mapPort}海搜第二證 #154");
+         var leg154 = sail.SailToSearchItem(154, mode, 45, "海搜新大陸第二證 #154");
+         if (!Held(ts, 154)) throw new InvalidOperationException("未取得第二證 #154！");
+         LogM($"★★★第二證 #154 水晶頭蓋骨入手！(2/7，舊線 D886+42，耗{leg154.Ticks}刻，剩續航={ts.Rules.Pier.SailableDays()}日)★★★");
