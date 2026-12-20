@@ -1,0 +1,58 @@
+{
+  "threshold": 47999,
+  "adoptedTicks": 53612,
+  "currentGap": 5613,
+  "status": "no-evaluated-candidate",
+  "decisions": [
+    {
+      "id": "Bot01-North13-first-north-variant",
+      "status": "closed-variant",
+      "latestNativeAnchor": "#154",
+      "t": 33804,
+      "n": 13428399,
+      "proofs": [
+        "#148",
+        "#149",
+        "#154"
+      ],
+      "requiredCargoActuallyRetained": 12,
+      "firstMissing": "#154 -> T29_cargo",
+      "comparison": {
+        "ref": "R94 T29",
+        "t": 33247,
+        "optimisticLocalLatenessTicks": 557,
+        "note": "Even assigning 0 to the absent leg does not beat this historical checkpoint. Not a global lower bound; never borrow R94 tail."
+      },
+      "missingAfter": "Normal T29 with #148/#149/#154 and the exact 5/2/5 before turn-in; no ordinary finish for this run.",
+      "note": "Archived specific failed ordering variant; fresh independent route not barred."
+    },
+    {
+      "id": "peer-Caribbean-preproof-envelope",
+      "status": "non-comparable-entry",
+      "lastAnchor": "Native T65 berth, no governor/E127 receipt",
+      "fromT71": 10080,
+      "t": 10985,
+      "elapsed": 905,
+      "firstMissing": "T71_ready: actual #149 and matched active ships, durability, supplies and F19 entry state",
+      "localStudyGate": 3915,
+      "localTicksLeft": 3010,
+      "note": "This is local arithmetic only; not a matched entry or full-route budget. No storm-run splicing."
+    }
+  ],
+  "controls": [
+    {
+      "id": "T71-through-E127",
+      "observedWindowTicks": 4740,
+      "otherWorkIfUnchanged": 48872,
+      "residualIfZeroAndRestUnchanged": 873,
+      "caveat": "Reference arithmetic only, not an admissible scheduler floor."
+    },
+    {
+      "id": "T71-through-ready-E298",
+      "observedWindowTicks": 4915,
+      "otherWorkIfUnchanged": 48697,
+      "residualIfZeroAndRestUnchanged": 698,
+      "caveat": "Reference arithmetic only, not an admissible scheduler floor."
+    }
+  ]
+}

@@ -1,0 +1,110 @@
+{
+  "threshold": 47999,
+  "pins": {
+    "core": "f65a9713691fa784f2ab7332ec59044dd190a08a",
+    "data": "8f495a4803c97ec0fa1136b9",
+    "hero": 3
+  },
+  "adopted": {
+    "runId": "Bot02-e113-503003",
+    "t": 53612,
+    "n": 14190716,
+    "source": "https://github.com/enjoylyingflat2/uw4-algo/blob/46947ce06d1b2469d92e618459258cf6970e9115/worklog/bot02/reset/t47-e113-receipt/RESULT.md",
+    "facts": {
+      "proofs": [
+        "#149",
+        "#154",
+        "#148",
+        "#150",
+        "#151",
+        "#152",
+        "#153"
+      ],
+      "E54": true,
+      "E56": true,
+      "firstTitle": true,
+      "endSignature": "b9ab38fe22b3d513"
+    }
+  },
+  "singleChangeControls": [
+    {
+      "id": "T71-through-E127",
+      "elapsed": 4740,
+      "source": "https://github.com/enjoylyingflat2/uw4-algo/blob/3a20b163fb9e60d00a726ec23365e1dbb6e28825/worklog/bot02/reset/r3/ocean-dependency-cut-5613.md"
+    },
+    {
+      "id": "T71-through-ready-E298",
+      "elapsed": 4915,
+      "source": "https://github.com/enjoylyingflat2/uw4-algo/blob/643e0eebf83cc2a506f3d87a2dfaa1f1f1f1b23e/worklog/bot02/reset/r3/receipt-route-planner-scope.md"
+    }
+  ],
+  "plans": [
+    {
+      "id": "Bot01-North13-first-north-variant",
+      "order": [
+        "Title_start",
+        "#149",
+        "#148",
+        "E127",
+        "T61_ready",
+        "#154",
+        "T29_cargo",
+        "#150",
+        "#151",
+        "#152",
+        "#153",
+        "Title_end"
+      ],
+      "source": "https://github.com/enjoylyingflat2/uw4-algo/blob/d7d4364d9a627c576dc70c39302f71718c897c66/experiments/bot01/north08-recovery/north13-result.md",
+      "closure": {
+        "latestNativeAnchor": "#154",
+        "t": 33804,
+        "n": 13428399,
+        "proofs": [
+          "#148",
+          "#149",
+          "#154"
+        ],
+        "requiredCargoActuallyRetained": 12,
+        "firstMissing": "#154 -> T29_cargo",
+        "comparison": {
+          "ref": "R94 T29",
+          "t": 33247,
+          "optimisticLocalLatenessTicks": 557,
+          "note": "Even assigning 0 to the absent leg does not beat this historical checkpoint. Not a global lower bound; never borrow R94 tail."
+        },
+        "missingAfter": "Normal T29 with #148/#149/#154 and the exact 5/2/5 before turn-in; no ordinary finish for this run.",
+        "note": "Archived specific failed ordering variant; fresh independent route not barred."
+      }
+    },
+    {
+      "id": "peer-Caribbean-preproof-envelope",
+      "order": [
+        "Title_start",
+        "#149",
+        "T71_ready",
+        "E127",
+        "T61_ready",
+        "#154",
+        "#148",
+        "T29_cargo",
+        "#150",
+        "#151",
+        "#152",
+        "#153",
+        "Title_end"
+      ],
+      "source": "https://github.com/enjoylyingflat2/uw4-algo/blob/643e0eebf83cc2a506f3d87a2dfaa1f1f1f1b23e/worklog/bot02/reset/r3/receipt-route-planner-scope.md",
+      "entryMismatch": {
+        "lastAnchor": "Native T65 berth, no governor/E127 receipt",
+        "fromT71": 10080,
+        "t": 10985,
+        "elapsed": 905,
+        "firstMissing": "T71_ready: actual #149 and matched active ships, durability, supplies and F19 entry state",
+        "localStudyGate": 3915,
+        "localTicksLeft": 3010,
+        "note": "This is local arithmetic only; not a matched entry or full-route budget. No storm-run splicing."
+      }
+    }
+  ]
+}
