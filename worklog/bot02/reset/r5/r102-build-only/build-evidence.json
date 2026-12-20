@@ -1,0 +1,44 @@
+{
+  "compile": {
+    "SDK": "10.0.100",
+    "warnings": 0,
+    "errors": 0,
+    "wall_time_s": 6.33,
+    "dll_sha256": "f1c5f095c6bc441970f40958e01910d492a7c43f658b0598a8da6f565afd8d35"
+  },
+  "original_core": "f65a9713691fa784f2ab7332ec59044dd190a08a",
+  "data_fingerprint": "8f495a4803c97ec0fa1136b9",
+  "launches": 0,
+  "checks": {
+    "core_pinned_clean": true,
+    "same_data_fingerprint": true,
+    "exact_set_modified": true,
+    "double_render": true,
+    "opt_in_only": true,
+    "exact_anchor_budget": true,
+    "two_native_paid_debits": true,
+    "named_yes_only": true,
+    "candidate_no_repair_or_hidden_forecast": true,
+    "crew_invariant": true,
+    "same_route_and_pre263_stop": true,
+    "native_result_not_numeric_share": true
+  },
+  "source": {
+    "CampaignAfricaIndia.cs": "2f7f9d24bc27b582c3c01b290d200a3f9604b2ef9aefb15204862f7446943ae0",
+    "CampaignCaribbean.cs": "09b6111b9300eeb13aa0c8aee2226dc03daf5a49d526278c3da7efe81c58ac20",
+    "CampaignCaribbeanPart2.cs": "fd24439681f05d0454ee32a49e34d3e0b2fb825603b91613700649cb40ff063f",
+    "CampaignMed.cs": "e6728feb28a614ab68718dc1e12e1f9c8b47096736e52ff044e4e20f121223b2",
+    "CampaignNorthLime.cs": "039af00598c21f08470bd18038bde076917ea3eb88ccc2f9abc2374f92ac3652",
+    "CampaignNorthProof.cs": "df4a5ce174bf12e6462e620c039c7ccbd1ab8fbce2300da7fd95591d3b931e40",
+    "CampaignRound2.cs": "f0ca93b3d0b7672e29fa35cc6710b0f0b17ba1f870e85f2d85e0c8d32610118f",
+    "CampaignSeaEastEnd.cs": "5f72be3727ef172ba626ca7f06e6ab9f49a87db3462bcd451e0b6d81a63a99a9",
+    "MainCampaign.cs": "d58525691b808ab0aa57464c1195dd42b9def2806294c49bffd9b8b70e1b4ebd",
+    "Program.cs": "32795cc8728ad4007ab6531e7180dead042e1efba15ed3d4a63176b8084bbf2d",
+    "R102T52.cs": "e6540cfb2e608787bb33d3941ede849a12c848d9f2057da6717fbb1de0552be1",
+    "R2Options.cs": "b247a75e62cbfa4a0b663d5e4e17a5eef55ceac2568b44aa1b09757937a4963b",
+    "R6Open.cs": "6624f18d343970126df9927d0091b5e34e61fe5672f6683881fafa76cfcda8b7",
+    "SailingEngine.cs": "47d4979c2a5ac2bd963279f585cd89678327d9fe37e89a546f112826b5d4d2a2",
+    "TapeSession.cs": "051b7ce167762f4972ccbfe046e43bc64ba3bb7676e54f22e3ecf6a5f0df4394",
+    "Sprint.csproj": "a8c93139ff7d4ae3cffd74fdac587dbb73e109567868f7cdb1e50ae78bace66e"
+  }
+}

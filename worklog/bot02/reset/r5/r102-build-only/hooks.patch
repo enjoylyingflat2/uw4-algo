@@ -1,0 +1,65 @@
+--- a/CampaignSeaEastEnd.cs
++++ b/CampaignSeaEastEnd.cs
+@@ -537,6 +537,7 @@
+ 
+             bool TrySailAndClearPort(int pId)
+             {
++                if (R102T52.Enabled) R102T52.RouteGuard(ts, pId);
+                 if (ts.CurrentTown != pId)
+                 {
+                     // 啟航前先把所有還沒開缺的 100% 敵港並發塞滿 4 槽（目標港 pId 優先！）
+@@ -557,6 +558,7 @@
+                 RepairIfNeeded($"抵T{pId}修船");
+                 BuyOutF16Complete(pId, reserveGold: 32000);
+                 LogM($"清港 T{pId}({ts.World.TownStatics[pId].Name}) 完 | F16=[{string.Join(',', AllF16Ports().Select(p => $"T{p}:{Pct(ts.World, p, 16)}%"))}]");
++                if (R102T52.Enabled && pId == 52) R102T52.AfterT52Clear(ts);
+                 return true;
+             }
+ 
+@@ -743,6 +745,7 @@
+                     }
+                     if (!TrySailAndClearPort(nextTarget))
+                     {
++                        if (R102T52.Enabled) R102T52.DenyRouteFallback(ts);
+                         skipUntil[nextTarget] = f16Rounds + 2;
+                         if (ts.Session.Pending.Screen == ScreenId.OceanSceneView)
+                         {
+@@ -839,6 +842,7 @@
+         // ════════════════════════════════════════════════════════════════════════
+         // 3. F16 已解散（全程和平零敵艦！）：先於當前非麻六甲港過 E112 → 返麻六甲 E263 → 5×7 型獵鯊 E105 → 泗水魚翅 → 麻六甲 E264/E262/E266(#178)＋領回大鷲像＋E113！
+         // ════════════════════════════════════════════════════════════════════════
++        if (R102T52.Enabled) R102T52.BeforeNativeE112(ts, CampaignAfricaIndia.IsAreaFirst(ts, 4));
+         ts.Phase = "東南亞第六證#152與東亞第七證#153";
+         ts.Goal = "目標：F16解散後和平過 E263/獵鯊/#178/#185/#159 海搜第六證 #152，北上東亞解鎖 #179/#186/#160 海搜第七證 #153 返杭過 E54→E56 回標題！";
+         // 若剛解散 F16 後東南亞勢力還差一點沒過第一（因為 T50 雅加達靠壞話融光沒買股）：
+@@ -872,6 +876,7 @@
+             ts.VisitFacilityForEvent(3, $"T{ts.CurrentTown}碼頭 E112");
+             LogM($"T{ts.CurrentTown} E112={ts.Session.EventRecordState(112).Completed}");
+         }
++        if (R102T52.Enabled && R102T52.EndBeforeE263(ts)) return false;
+         if (!ts.Session.EventRecordState(112).Completed)
+         {
+             int e112Port = EmptyPct(ts.World, 80) > 0 ? 80 : 51;
+--- a/Program.cs
++++ b/Program.cs
+@@ -16,6 +16,7 @@
+         if (cmd=="r2" && File.Exists(Path.Combine(outDir,"run.tape.jsonl")))
+             throw new IOException("請指定新的輸出目錄以保留舊操作帶");
+         string commit = GitHead(gameRoot);
++        if (R102T52.Enabled && commit != R102T52.Core) throw new InvalidOperationException("R102 requires the pinned f65 Core");
+         var data = BotSession.GameData.Load(gameRoot);
+         string fp = VideoTape.DataFingerprint(data.Root, 3);
+         Console.WriteLine($"[gem01] commit={commit} data_fp={fp}");
+--- a/TapeSession.cs
++++ b/TapeSession.cs
+@@ -112,8 +112,10 @@
+         if (op.Action is SailStep ss && ss.FramePhase != null)
+             throw new InvalidOperationException("禁止指定 SailStep.FramePhase（違反 A 版規則）");
+ 
++        if (R102T52.Enabled) R102T52.BeforeInput(this, op);
+         op=VisibleSteering.Map(this,op);
+         var r = Driver.Execute(op);
++        if (R102T52.Enabled) R102T52.Observe(this);
+         if (op.Kind is TrialOpKind.Submit or TrialOpKind.YesNo && r.Ok == false)
+             throw new InvalidOperationException($"操作被拒 n={r.N} {op.Kind} {op.Action}: {r.Reason} | screen={VideoTape.FlowSig(Session)}");
+ 

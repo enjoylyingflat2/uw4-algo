@@ -1,5 +1,12 @@
 # Bot02｜李華梅 B 新策略交接
 
+### 2026-12-20｜重啟交接：R102 只有可重建的編譯成果，不開局
+
+- 最快仍 [E113 53,612 刻／D1116+44](../../../worklog/bot02/reset/t47-e113-receipt/RESULT.md)，七證、E54/E56、首 Title，未官驗；嚴格破千尚差5,613刻。沒有新的進度或操作帶留在暫存待抓。
+- [R102 原碼／render／差異／編譯證據](../../../worklog/bot02/reset/r5/r102-build-only/) 均在 Bot02 B。用 Core `f65a9713…`／指紋 `8f495a4803c97ec0fa1136b9`、採用 E113 `563aedde…` 的15檔和 SDK10.0.100。執行 `python3 render.py "$E113_SOURCE" "$FRESH_BUILD"` 再 `dotnet build "$FRESH_BUILD/Sprint.csproj" -m:1 -c Release -p:GameRoot="$CORE_DIR" -p:NuGetAudit=false -p:UseSharedCompilation=false --disable-build-servers`。本輪雙生成相同、0警告／0錯誤、12項靜驗；DLL 只在隔離雲暫存、可重編且不必保留。
+- 策略護欄和編譯已有核對，**沒有執行、沒有遊戲收據、沒有實跑核准**。下一步先由 Astra／audit 審獨立 diff；另行同意後才能做一個 opt-in 短局，要求 T52 原 t44548/n13990308、兩筆公開具名約款各實付 1000金／48刻、同局 T51 真 E112/cap98 ≤46211，停 E263 前。任何一道不過就保留 STOP，不切回去補操作或報整局。未設 `BOT02_R102_T52=1` 則不改採用基線。
+
+
 ### 2026-12-20 中午｜先北海貨隊已證可通，原路速度結案
 
 - [NORTH10](https://github.com/enjoylyingflat2/uw4-algo/blob/f009c8b375e49b489a6a227ce50c1b009c37a162/experiments/bot01/north08-recovery/NORTH10_RESULT.md) 首 T61 t19224；[NORTH11](https://github.com/enjoylyingflat2/uw4-algo/blob/e0957d61a6e9bbe967c7c5802c1ffa932825f965/experiments/bot01/north08-recovery/NORTH11_RESULT.md) 是另一次標題局，首 T61 未刊，**不可相減成同局 5197**。後者真 F19／E127／E298＋P21 至 t24421，#15/#16 同港寄領 0 刻保原箱及各27員，艦長清除不自回。
