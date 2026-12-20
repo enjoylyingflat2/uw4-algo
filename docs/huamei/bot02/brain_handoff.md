@@ -1,5 +1,11 @@
 # Bot02｜李華梅 B 新策略交接
 
+### 2026-12-20 中午｜先北海貨隊已證可通，原路速度結案
+
+- [NORTH10](https://github.com/enjoylyingflat2/uw4-algo/blob/f009c8b375e49b489a6a227ce50c1b009c37a162/experiments/bot01/north08-recovery/NORTH10_RESULT.md) 首 T61 t19224；[NORTH11](https://github.com/enjoylyingflat2/uw4-algo/blob/e0957d61a6e9bbe967c7c5802c1ffa932825f965/experiments/bot01/north08-recovery/NORTH11_RESULT.md) 是另一次標題局，首 T61 未刊，**不可相減成同局 5197**。後者真 F19／E127／E298＋P21 至 t24421，#15/#16 同港寄領 0 刻保原箱及各27員，艦長清除不自回。
+- 入港唯一暫存備案（**未試／不開**）：若旗艦實載 k=4/5、沒有足艙單船但真可購兩艘原裝三格，兩船依序佔第五現役位，分3及1/2箱，各留同一 T61。戰後先停戰翼、領原三翼，兩暫存船再依序進第五位回貨並寄空船；離線恆為≤5現役、最多8本案停船，無須96刻改艙。需實價/真船位/空臨倉/原員額，讀原 #8 上 #114（不預拆裝），不是准買或准開局。[單船與原生門](https://github.com/enjoylyingflat2/uw4-algo/blob/80f65434f101e695d874f056bf04b697cd302f73/worklog/bot02/reset/r5/t61-early-north-cargo-ledger.md)；貨艙畫面無實例ID或買價，船ID用碼頭交換卡。
+- [NORTH13 實測](https://github.com/enjoylyingflat2/uw4-algo/blob/d7d4364d9a627c576dc70c39302f71718c897c66/experiments/bot01/north08-recovery/north13-result.md) 過鬼船、原四船12箱不變拿 #154 **t33804**，未駛 T29；已晚於本方同端交貨 t33386 和 R94 t33247，**先北海原策略不採、不重跑**。就緒→勝 +1714（含搜戰，不歸因單一機制）、戰前整備較 R94 +192。E113 **53,612** 與嚴格 47,999 不變；轉獨立離線證據排程，不啟動遊戲。
+
 ## 2026-12-20 午夜交接｜實跑結果與下一個可用證據
 
 - 雲端缺件已實際補齊：[標準樣例三項驗收](https://github.com/enjoylyingflat2/uw4-algo/commit/6a53d2c7a0a8dfc9f99e902d6c86bbb244564139)（真資料指紋、5 項、6,651/6,651）、[E113 原 gate 純建置](https://github.com/enjoylyingflat2/uw4-algo/commit/80599a785d11bd7fd707d24ff61f03a1fd59e9e3)（15/15 雙渲染，0/0，18/18），不是正式錄帶。下一次冷啟動若只剩 Git 上遮蔽版日志，不能把雜湊當原始件；需重新產生或使用真正有來源的本機雲件。
